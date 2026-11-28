@@ -968,30 +968,206 @@ def build_ps3() -> None:
     out.mkdir(parents=True, exist_ok=True)
     w_out.mkdir(parents=True, exist_ok=True)
 
+    # Authentic Sony PS3 XMB silver-white sculpted glass material:
+    # solid opaque pearl-white to cool-silver gradient (never translucent overlapping
+    # blobs), subtle dark sapphire drop shadow for legibility over bright silk caustics,
+    # and a crisp faint ice-white XMB aura.
     ps3_defs = '''<defs>
-      <filter id="xmbGlow" x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="2.4" result="blur"/>
-        <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.78  0 0 0 0 0.9  0 0 0 0 1  0 0 0 0.65 0" result="tint"/>
-        <feMerge><feMergeNode in="tint"/><feMergeNode in="SourceGraphic"/></feMerge>
+      <filter id="xmbGlow" x="-28%" y="-28%" width="156%" height="156%">
+        <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#030a1e" flood-opacity="0.44" result="shadow"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="auraBlur"/>
+        <feFlood flood-color="#d4ecff" flood-opacity="0.34" result="auraColor"/>
+        <feComposite in="auraColor" in2="auraBlur" operator="in" result="aura"/>
+        <feMerge>
+          <feMergeNode in="shadow"/>
+          <feMergeNode in="aura"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
       </filter>
+      <filter id="xmbSoftShadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#04102a" flood-opacity="0.36"/>
+      </filter>
+      <linearGradient id="xmbBody" x1="0" y1="0" x2="0.18" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+        <stop offset="0.52" stop-color="#f2f7ff" stop-opacity="0.98"/>
+        <stop offset="1" stop-color="#c6ddf8" stop-opacity="0.95"/>
+      </linearGradient>
+      <linearGradient id="xmbBack" x1="0" y1="0" x2="0.2" y2="1">
+        <stop offset="0" stop-color="#e5f0ff" stop-opacity="0.92"/>
+        <stop offset="1" stop-color="#9cbce6" stop-opacity="0.86"/>
+      </linearGradient>
+      <linearGradient id="xmbSun" x1="0.15" y1="0" x2="0.85" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+        <stop offset="0.55" stop-color="#f5f9ff" stop-opacity="0.98"/>
+        <stop offset="1" stop-color="#cfe4fc" stop-opacity="0.95"/>
+      </linearGradient>
+      <linearGradient id="xmbSheen" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0.82"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="xmbDrop" x1="0.2" y1="0" x2="0.8" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0.98"/>
+        <stop offset="1" stop-color="#b4d4fa" stop-opacity="0.92"/>
+      </linearGradient>
+      <linearGradient id="xmbBolt" x1="0.2" y1="0" x2="0.8" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+        <stop offset="0.6" stop-color="#f6fbff" stop-opacity="0.98"/>
+        <stop offset="1" stop-color="#c8e2ff" stop-opacity="0.95"/>
+      </linearGradient>
+      <linearGradient id="xmbMist" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#dcecff" stop-opacity="0.55"/>
+        <stop offset="0.25" stop-color="#ffffff" stop-opacity="0.96"/>
+        <stop offset="0.75" stop-color="#f0f7ff" stop-opacity="0.92"/>
+        <stop offset="1" stop-color="#c4ddfa" stop-opacity="0.50"/>
+      </linearGradient>
       <linearGradient id="crystal" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="40" y2="58">
         <stop offset="0" stop-color="#ffffff" stop-opacity="0.98"/>
         <stop offset="0.48" stop-color="#dcebff" stop-opacity="0.88"/>
         <stop offset="1" stop-color="#9cc6fa" stop-opacity="0.72"/>
       </linearGradient>
-      <linearGradient id="crystalSoft" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="8" y2="58">
-        <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
-        <stop offset="1" stop-color="#8ab8f0" stop-opacity="0.32"/>
-      </linearGradient>
     </defs>'''
 
-    # 4a. XMB Category Icons: Brightness (Display/Sun crystal) & Weather (Network/Cloud crystal)
+    # Unified single-silhouette sculpted PS3 cloud path (centered around 0,0; ~39x25).
+    CLOUD_PATH = (
+        "M -12.0,9.0 L 12.5,9.0 "
+        "C 17.2,9.0 20.4,5.7 20.4,1.3 "
+        "C 20.4,-2.7 17.5,-5.8 13.5,-6.2 "
+        "C 12.6,-12.0 7.7,-16.0 1.8,-16.0 "
+        "C -3.7,-16.0 -8.4,-12.4 -9.7,-7.3 "
+        "C -14.7,-6.9 -18.4,-3.1 -18.4,1.7 "
+        "C -18.4,5.9 -15.6,9.0 -12.0,9.0 Z"
+    )
+
+    def p_cloud(cx: float, cy: float, s: float, back: bool = False) -> str:
+        fill = "url(#xmbBack)" if back else "url(#xmbBody)"
+        stroke_op = "0.55" if back else "0.90"
+        filt = "" if back else ' filter="url(#xmbSoftShadow)"'
+        sheen = (
+            "" if back else
+            '<path d="M -7.0,-7.8 C -5.4,-12.2 -1.2,-14.3 3.2,-14.1 C 7.2,-13.9 10.2,-11.4 11.2,-7.6" '
+            'fill="none" stroke="#ffffff" stroke-width="1.25" stroke-opacity="0.88" stroke-linecap="round"/>'
+        )
+        return (
+            f'<g transform="translate({cx:.2f},{cy:.2f}) scale({s:.3f})"{filt}>'
+            f'<path d="{CLOUD_PATH}" fill="{fill}" stroke="#ffffff" stroke-width="0.95" stroke-opacity="{stroke_op}" stroke-linejoin="round"/>'
+            f'{sheen}'
+            f'</g>'
+        )
+
+    def p_sun(cx: float, cy: float, r: float, faint: bool = False) -> str:
+        op = ' opacity="0.58"' if faint else ""
+        # 8 sleek tapered crystalline rays (wider cleanly in middle, crisp tips).
+        rays = []
+        r_in = r * 1.32
+        r_out = r * 1.98
+        half_w = max(1.05, r * 0.125)
+        for k in range(8):
+            a = k * math.pi / 4.0
+            ca, sa = math.cos(a), math.sin(a)
+            px, py = -sa, ca
+            x1, y1 = cx + r_in * ca, cy + r_in * sa
+            x2, y2 = cx + r_out * ca, cy + r_out * sa
+            xm, ym = cx + (r_in + (r_out - r_in) * 0.42) * ca, cy + (r_in + (r_out - r_in) * 0.42) * sa
+            rays.append(
+                f'<path d="M {x1:.2f},{y1:.2f} '
+                f'L {xm + px * half_w:.2f},{ym + py * half_w:.2f} '
+                f'L {x2:.2f},{y2:.2f} '
+                f'L {xm - px * half_w:.2f},{ym - py * half_w:.2f} Z" '
+                f'fill="url(#xmbSun)" stroke="#ffffff" stroke-width="0.45" stroke-opacity="0.75" stroke-linejoin="round"/>'
+            )
+        return (
+            f'<g{op}>'
+            f'{"".join(rays)}'
+            f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="url(#xmbSun)" stroke="#ffffff" stroke-width="1.0"/>'
+            f'<ellipse cx="{cx - r * 0.16:.2f}" cy="{cy - r * 0.34:.2f}" rx="{r * 0.50:.2f}" ry="{r * 0.24:.2f}" '
+            f'fill="url(#xmbSheen)" transform="rotate(-18 {cx - r * 0.16:.2f} {cy - r * 0.34:.2f})"/>'
+            f'</g>'
+        )
+
+    def p_moon(cx: float, cy: float, r: float) -> str:
+        # True geometric crescent moon path (zero mask artifacts).
+        # Outer arc: radius r; inner cutout arc shifted upper-right.
+        x0 = cx + r * 0.20
+        y0 = cy - r * 0.98
+        x1 = cx + r * 0.92
+        y1 = cy + r * 0.38
+        ri = r * 0.80
+        return (
+            f'<path d="M {x0:.2f},{y0:.2f} '
+            f'A {r:.2f},{r:.2f} 0 1,0 {x1:.2f},{y1:.2f} '
+            f'A {ri:.2f},{ri:.2f} 0 1,1 {x0:.2f},{y0:.2f} Z" '
+            f'fill="url(#xmbBody)" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>'
+        )
+
+    def p_star(cx: float, cy: float, r: float, op: float = 0.95) -> str:
+        # Sharp 4-point PS3 XMB sparkle star.
+        c = r * 0.22
+        return (
+            f'<path d="M {cx:.2f},{cy - r:.2f} '
+            f'Q {cx + c:.2f},{cy - c:.2f} {cx + r:.2f},{cy:.2f} '
+            f'Q {cx + c:.2f},{cy + c:.2f} {cx:.2f},{cy + r:.2f} '
+            f'Q {cx - c:.2f},{cy + c:.2f} {cx - r:.2f},{cy:.2f} '
+            f'Q {cx - c:.2f},{cy - c:.2f} {cx:.2f},{cy - r:.2f} Z" '
+            f'fill="#ffffff" fill-opacity="{op:.2f}"/>'
+        )
+
+    def p_drop(x: float, y: float, length: float = 9.2) -> str:
+        # Sleek angled teardrop raindrop (tapered tip at top, plump bead at bottom).
+        dx = -length * 0.28
+        dy = length
+        tip_x, tip_y = x, y
+        bot_x, bot_y = x + dx, y + dy
+        # Perpendicular unit vector for teardrop belly width
+        inv = 1.0 / math.hypot(dx, dy)
+        nx, ny = -dy * inv, dx * inv
+        w = length * 0.22
+        mid_x, mid_y = tip_x + dx * 0.72, tip_y + dy * 0.72
+        return (
+            f'<path d="M {tip_x:.2f},{tip_y:.2f} '
+            f'C {mid_x + nx * w:.2f},{mid_y + ny * w:.2f} '
+            f'{bot_x + nx * w * 0.95:.2f},{bot_y + ny * w * 0.35:.2f} '
+            f'{bot_x:.2f},{bot_y:.2f} '
+            f'C {bot_x - nx * w * 0.95:.2f},{bot_y - ny * w * 0.35:.2f} '
+            f'{mid_x - nx * w:.2f},{mid_y - ny * w:.2f} '
+            f'{tip_x:.2f},{tip_y:.2f} Z" '
+            f'fill="url(#xmbDrop)" stroke="#ffffff" stroke-width="0.55" stroke-opacity="0.82"/>'
+        )
+
+    def p_flake(cx: float, cy: float, r: float) -> str:
+        # Intricate 6-pointed crystalline XMB snowflake with delicate chevrons.
+        parts = []
+        for k in range(6):
+            a = k * math.pi / 3.0 - math.pi / 2.0
+            ca, sa = math.cos(a), math.sin(a)
+            x2, y2 = cx + r * ca, cy + r * sa
+            parts.append(f'<line x1="{cx:.2f}" y1="{cy:.2f}" x2="{x2:.2f}" y2="{y2:.2f}"/>')
+            # Tiny crystal chevron at 62% along arm
+            bx, by = cx + r * 0.60 * ca, cy + r * 0.60 * sa
+            for sign in (-1.0, 1.0):
+                ba = a + sign * 0.72
+                parts.append(
+                    f'<line x1="{bx:.2f}" y1="{by:.2f}" '
+                    f'x2="{bx + r * 0.34 * math.cos(ba):.2f}" y2="{by + r * 0.34 * math.sin(ba):.2f}"/>'
+                )
+        return (
+            f'<g stroke="url(#xmbBody)" stroke-width="1.35" stroke-linecap="round">'
+            f'{"".join(parts)}'
+            f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r * 0.18:.2f}" fill="#ffffff" stroke="none"/>'
+            f'</g>'
+        )
+
+    def p_ribbon(x1: float, y: float, x2: float, h: float = 2.8, op: float = 0.95) -> str:
+        r = h / 2.0
+        return (
+            f'<rect x="{x1:.2f}" y="{y - r:.2f}" width="{x2 - x1:.2f}" height="{h:.2f}" '
+            f'rx="{r:.2f}" fill="url(#xmbMist)" fill-opacity="{op:.2f}"/>'
+        )
+
+    # 4a. XMB Category Icons: Brightness (Sculpted Sun) & Weather (Unified Dual-Layer Cloud)
     cat_bright = f'''<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
       {ps3_defs}
       <g filter="url(#xmbGlow)">
-        <circle cx="24" cy="24" r="9.5" fill="url(#crystal)" stroke="#ffffff" stroke-width="0.9"/>
-        <ellipse cx="22" cy="20" rx="5.5" ry="2.8" fill="#ffffff" fill-opacity="0.65"/>
-        {''.join(f'<line x1="{24 + 13.5 * math.cos(a):.2f}" y1="{24 + 13.5 * math.sin(a):.2f}" x2="{24 + 18.5 * math.cos(a):.2f}" y2="{24 + 18.5 * math.sin(a):.2f}" stroke="url(#crystal)" stroke-width="2.6" stroke-linecap="round"/>' for a in [k * math.pi / 4 for k in range(8)])}
+        {p_sun(24, 24, 8.2)}
       </g>
     </svg>'''
     render_svg(cat_bright, out / "xmb_cat_brightness", 48, 48)
@@ -999,11 +1175,8 @@ def build_ps3() -> None:
     cat_weather = f'''<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
       {ps3_defs}
       <g filter="url(#xmbGlow)">
-        <circle cx="17" cy="28" r="7.5" fill="url(#crystal)"/>
-        <circle cx="25.5" cy="21" r="9.8" fill="url(#crystal)"/>
-        <circle cx="33" cy="27.5" r="7.2" fill="url(#crystal)"/>
-        <rect x="16" y="25" width="17" height="10.5" rx="5" fill="url(#crystal)"/>
-        <path d="M18,16 A8.5,8.5 0 0,1 32,16" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-opacity="0.85" stroke-linecap="round"/>
+        {p_cloud(28.5, 22.0, 0.56, back=True)}
+        {p_cloud(22.5, 28.5, 0.80, back=False)}
       </g>
     </svg>'''
     render_svg(cat_weather, out / "xmb_cat_weather", 48, 48)
@@ -1060,59 +1233,59 @@ def build_ps3() -> None:
     </svg>'''
     render_svg(ps3_btn_svg, out / "ps3_orb_btn", 40, 40)
 
-    # 4e. PS3 XMB Etched-Crystal Weather Icons (64x64 -> 1x/2x/3x)
-    def p_sun(cx: float, cy: float, r: float, faint: bool = False) -> str:
-        op = 'opacity="0.5"' if faint else ""
-        rays = "".join(
-            f'<line x1="{cx + r * 1.32 * math.cos(a):.2f}" y1="{cy + r * 1.32 * math.sin(a):.2f}" '
-            f'x2="{cx + r * 1.85 * math.cos(a):.2f}" y2="{cy + r * 1.85 * math.sin(a):.2f}" '
-            f'stroke="url(#crystal)" stroke-width="2.4" stroke-linecap="round"/>'
-            for a in [k * math.pi / 4 for k in range(8)]
-        )
-        return f'<g {op}><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#crystal)" stroke="#ffffff" stroke-width="0.8"/>{rays}</g>'
+    # 4e. PS3 XMB Sculpted Silver-White Weather Icons (64x64 -> 1x/2x/3x)
+    # Vector question mark for `unknown` (no system font dependency).
+    q_mark = (
+        '<path d="M 28.0,42.2 C 28.0,39.4 30.2,37.6 32.8,37.6 C 35.4,37.6 37.3,39.2 37.3,41.6 '
+        'C 37.3,43.5 36.1,44.7 34.4,45.8 C 33.1,46.6 32.6,47.4 32.6,48.8" '
+        'fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>'
+        '<circle cx="32.6" cy="53.6" r="1.75" fill="#ffffff"/>'
+    )
 
-    def p_moon(cx: float, cy: float, r: float) -> str:
-        return f'''<mask id="pm_{int(cx)}">
-          <rect width="64" height="64" fill="black"/>
-          <circle cx="{cx}" cy="{cy}" r="{r}" fill="white"/>
-          <circle cx="{cx + r * 0.45}" cy="{cy - r * 0.35}" r="{r * 0.85}" fill="black"/>
-        </mask>
-        <circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#crystal)" mask="url(#pm_{int(cx)})"/>'''
-
-    def p_cloud(cx: float, cy: float, s: float) -> str:
-        return f'''<g transform="translate({cx},{cy}) scale({s})">
-          <circle cx="-9.5" cy="3" r="8" fill="url(#crystal)"/>
-          <circle cx="0.5" cy="-3.5" r="10.2" fill="url(#crystal)"/>
-          <circle cx="10.5" cy="2.5" r="7.8" fill="url(#crystal)"/>
-          <rect x="-11" y="1" width="22" height="10" rx="5" fill="url(#crystal)"/>
-          <path d="M-7,-6 A9,9 0 0,1 8,-7" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-opacity="0.8" stroke-linecap="round"/>
-        </g>'''
-
-    def p_drop(x: float, y: float) -> str:
-        return f'<line x1="{x}" y1="{y}" x2="{x - 2.5}" y2="{y + 8}" stroke="url(#crystal)" stroke-width="2.4" stroke-linecap="round"/>'
-
-    def p_flake(cx: float, cy: float, r: float) -> str:
-        lines = "".join(
-            f'<line x1="{cx}" y1="{cy}" x2="{cx + r * math.cos(a):.2f}" y2="{cy + r * math.sin(a):.2f}"/>'
-            for a in [k * math.pi / 3 - math.pi / 2 for k in range(6)]
-        )
-        return f'<g stroke="url(#crystal)" stroke-width="1.8" stroke-linecap="round">{lines}</g>'
+    # Horizon sun dome for `atmospheric` (haze).
+    haze_sun = (
+        '<clipPath id="hazeClip"><rect x="0" y="0" width="64" height="36"/></clipPath>'
+        f'<g clip-path="url(#hazeClip)">{p_sun(32, 35, 11.2, faint=True)}</g>'
+    )
 
     ps3_cases = {
-        "clear_day": p_sun(32, 32, 12.5),
-        "clear_night": p_moon(30, 33, 13) + '<circle cx="48" cy="17" r="2" fill="#ffffff"/><circle cx="16" cy="18" r="1.4" fill="#dcebff"/><circle cx="47" cy="47" r="1.6" fill="#dcebff"/>',
-        "partly_cloudy_day": p_sun(22, 22, 9.5) + p_cloud(34, 38, 0.94),
-        "partly_cloudy_night": p_moon(21, 22, 9.5) + '<circle cx="48" cy="14" r="1.8" fill="#ffffff"/>' + p_cloud(34, 38, 0.94),
-        "cloudy": p_cloud(38, 25, 0.72) + p_cloud(29, 38, 0.98),
-        "drizzle": p_cloud(32, 25, 0.95) + p_drop(22, 42) + p_drop(33, 45) + p_drop(44, 42),
-        "rain": p_cloud(32, 23, 0.96) + p_drop(20, 41) + p_drop(30, 44) + p_drop(40, 41) + p_drop(48, 44),
-        "heavy_rain": p_cloud(32, 22, 0.98) + p_drop(16, 40) + p_drop(25, 43) + p_drop(34, 40) + p_drop(43, 43) + p_drop(51, 40),
-        "thunderstorm": p_cloud(32, 22, 0.98) + '<polygon points="35,34 44,34 36,44 43,44 29,59 33,47 27,47" fill="#ffffff"/>' + p_drop(18, 43) + p_drop(50, 43),
-        "snow": p_cloud(32, 23, 0.95) + p_flake(19, 47, 5) + p_flake(33, 52, 4.5) + p_flake(46, 47, 4.8),
-        "mist": '<g stroke="url(#crystal)" stroke-width="3.6" stroke-linecap="round"><line x1="10" y1="24" x2="54" y2="24"/><line x1="16" y1="33" x2="48" y2="33"/><line x1="9" y1="42" x2="44" y2="42"/><line x1="20" y1="51" x2="54" y2="51"/></g>',
-        "atmospheric": p_sun(32, 24, 11, faint=True) + '<g stroke="url(#crystal)" stroke-width="3.8" stroke-linecap="round"><line x1="11" y1="42" x2="53" y2="42"/><line x1="18" y1="51" x2="46" y2="51"/></g>',
-        "fog": p_cloud(32, 22, 0.90) + '<g stroke="url(#crystal)" stroke-width="4" stroke-linecap="round"><line x1="9" y1="40" x2="50" y2="40"/><line x1="16" y1="49" x2="55" y2="49"/></g>',
-        "unknown": p_cloud(32, 27, 0.95) + '<text x="32" y="54" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="16" fill="#ffffff">?</text>',
+        "clear_day": p_sun(32, 32, 11.8),
+        "clear_night": p_moon(29.5, 33.5, 13.8) + p_star(48.5, 16.5, 4.4, 0.96) + p_star(16.0, 17.5, 2.8, 0.78) + p_star(47.5, 46.5, 3.2, 0.82),
+        "partly_cloudy_day": p_sun(22.5, 23.0, 8.6) + p_cloud(35.5, 40.5, 0.96),
+        "partly_cloudy_night": p_moon(21.5, 23.0, 9.2) + p_star(46.0, 15.0, 3.4, 0.90) + p_cloud(35.5, 40.5, 0.96),
+        "cloudy": p_cloud(39.0, 27.5, 0.72, back=True) + p_cloud(28.5, 39.5, 0.98),
+        "drizzle": p_cloud(32.0, 27.5, 0.98) + p_drop(22.5, 42.5, 8.2) + p_drop(33.5, 45.0, 8.2) + p_drop(44.0, 42.5, 8.2),
+        "rain": p_cloud(32.0, 26.0, 0.98) + p_drop(19.5, 41.0, 9.5) + p_drop(29.0, 44.5, 9.5) + p_drop(38.5, 41.0, 9.5) + p_drop(47.5, 44.5, 9.5),
+        "heavy_rain": (
+            p_cloud(32.0, 24.5, 1.00)
+            + p_drop(16.5, 39.5, 10.2) + p_drop(24.5, 44.0, 10.2)
+            + p_drop(33.0, 39.5, 10.2) + p_drop(41.5, 44.0, 10.2) + p_drop(49.5, 39.5, 10.2)
+        ),
+        "thunderstorm": (
+            p_cloud(32.0, 24.5, 1.00)
+            + '<polygon points="34.2,34.5 43.2,34.5 36.2,44.2 42.6,44.2 28.4,59.5 32.6,47.2 26.8,47.2" '
+              'fill="url(#xmbBolt)" stroke="#ffffff" stroke-width="0.7" stroke-linejoin="round"/>'
+            + p_drop(18.0, 42.5, 9.2) + p_drop(49.5, 42.5, 9.2)
+        ),
+        "snow": p_cloud(32.0, 25.5, 0.98) + p_flake(19.0, 47.0, 5.2) + p_flake(33.0, 52.0, 4.8) + p_flake(46.0, 47.0, 5.0),
+        "mist": (
+            p_ribbon(10, 22, 52, 3.0, 0.96)
+            + p_ribbon(16, 31, 55, 3.0, 0.88)
+            + p_ribbon(9, 40, 46, 3.0, 0.80)
+            + p_ribbon(19, 49, 53, 3.0, 0.72)
+        ),
+        "atmospheric": (
+            haze_sun
+            + p_ribbon(10, 39, 54, 3.0, 0.96)
+            + p_ribbon(15, 47, 50, 3.0, 0.86)
+            + p_ribbon(21, 55, 44, 2.8, 0.74)
+        ),
+        "fog": (
+            p_cloud(32.0, 24.5, 0.92)
+            + p_ribbon(10, 41.5, 52, 3.1, 0.94)
+            + p_ribbon(15, 50.0, 54, 3.1, 0.82)
+        ),
+        "unknown": p_cloud(32.0, 25.5, 0.94) + q_mark,
     }
     for cond, body in ps3_cases.items():
         svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">{ps3_defs}<g filter="url(#xmbGlow)">{body}</g></svg>'

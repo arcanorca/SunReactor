@@ -105,6 +105,8 @@ class FakeDaemon:
              "topology": "present"},
         ]
         scenario = args.scenario
+        if scenario == "empty":
+            self.monitors = []
         if scenario == "single":
             self.monitors = self.monitors[:1]
         if scenario in ("triple", "longnames"):
@@ -419,7 +421,7 @@ def main() -> None:
     ap.add_argument("--theme", default="handheld")
     ap.add_argument("--old", action="store_true")
     ap.add_argument("--scenario", default="default",
-                    choices=["default", "manual", "paused", "single", "unknown", "noweather",
+                    choices=["default", "manual", "paused", "single", "empty", "unknown", "noweather",
                              "triple", "longnames", "offline"])
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--theme-warning", default="",

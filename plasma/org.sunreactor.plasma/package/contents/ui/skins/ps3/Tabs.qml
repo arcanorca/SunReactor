@@ -8,6 +8,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 
 import "../../engine"
 import "../../modules/Modules.js" as Modules
@@ -49,10 +50,18 @@ FocusScope {
                 required property var modelData
                 readonly property bool selected: modelData.id === root.current
                 readonly property bool lit: selected || mouse.containsMouse
-                readonly property real iconSize: root.style.snap(root.style.unit * (selected ? 1.55 : 1.15))
+                readonly property real iconSize: root.style.snap(root.style.unit * (selected ? 1.48 : 1.12))
+                property real glowPulse: 0.78
+
+                SequentialAnimation on glowPulse {
+                    running: tab.selected && root.style.animateUi && root.Window.window !== null && root.Window.window.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.96; duration: 1600; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.56; duration: 1600; easing.type: Easing.InOutSine }
+                }
 
                 implicitWidth: Math.max(glyph.width, label.implicitWidth) + root.style.gap2
-                implicitHeight: glyph.height + label.height + root.style.gap * 2 + root.style.line2 * 3
+                implicitHeight: glyph.height + label.height + root.style.gap * 1.5
 
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData.text
@@ -60,22 +69,6 @@ FocusScope {
                 Accessible.checkable: true
                 Accessible.checked: selected
                 Accessible.onPressAction: root.picked(tab.modelData.id)
-
-                Rectangle {
-                    property bool auditIgnore: true
-                    visible: opacity > 0.01
-                    opacity: tab.lit ? 1.0 : 0.0
-                    anchors.centerIn: glyph
-                    width: tab.iconSize * 1.55
-                    height: width
-                    radius: width / 2
-                    color: root.style.alpha(root.style.accentSoft, tab.selected ? 0.16 : 0.08)
-
-                    Behavior on opacity {
-                        enabled: root.style.animateUi
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                    }
-                }
 
                 XmbIcon {
                     id: glyph
@@ -87,6 +80,26 @@ FocusScope {
                     color: tab.lit ? root.style.ink : root.style.inkDim
 
                     Behavior on size {
+                        enabled: root.style.animateUi
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
+                }
+
+                // Authentic PS3 XMB luminous white text glow on the active category label.
+                MultiEffect {
+                    property bool auditIgnore: true
+                    anchors.fill: label
+                    visible: opacity > 0.01 && label.width > 0 && label.height > 0
+                    source: visible ? label : null
+                    autoPaddingEnabled: true
+                    blurEnabled: true
+                    blurMax: 16
+                    blur: 1.0
+                    colorization: 1.0
+                    colorizationColor: "#d8eeff"
+                    opacity: tab.selected ? tab.glowPulse : (mouse.containsMouse ? 0.38 : 0.0)
+
+                    Behavior on opacity {
                         enabled: root.style.animateUi
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
@@ -107,27 +120,6 @@ FocusScope {
                     lineHeightMode: Text.FixedHeight
                     lineHeight: (tab.selected ? root.style.sizeTab : root.style.sizeLegend)
                     Accessible.ignored: true
-                }
-
-                // The selected page: a soft under-glow and a bright hairline under the word.
-                Rectangle {
-                    visible: tab.selected
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: label.bottom
-                    anchors.topMargin: root.style.gap
-                    width: label.width + root.style.gap2
-                    height: root.style.snap(root.style.line2 * 3)
-                    radius: height / 2
-                    color: root.style.alpha(root.style.ink, 0.18)
-                }
-                Rectangle {
-                    visible: tab.selected
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: label.bottom
-                    anchors.topMargin: root.style.gap
-                    width: label.width + root.style.gap2
-                    height: root.style.line2
-                    color: root.style.ink
                 }
 
                 // Keyboard focus on the selected page: a hairline ring of light.

@@ -647,6 +647,16 @@ PlasmaExtras.Representation {
             width: panel.width - 2 * root.edgeInset - root.theme.gridUnit
             spacing: root.theme.sectionSpacing
 
+            EmptyDisplaysGuide {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                theme: root.theme
+                domain: root.domain
+                visible: panel.modelData === "brightness"
+                    && root.hasLiveOrStale
+                    && (!root.client.monitors || root.client.monitors.length === 0)
+            }
+
             Repeater {
                 model: root.modulesOn(panel.modelData)
 

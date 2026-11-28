@@ -16,6 +16,9 @@ RowLayout {
     property string command: ""
     property string domain: ""
     property bool expand: false
+    property color fgColor: Kirigami.Theme.textColor
+    property color bgColor: Kirigami.Theme.alternateBackgroundColor
+    property color borderColor: Qt.alpha(fgColor, 0.25)
     readonly property alias copied: feedback.running
     readonly property alias field: commandField
 
@@ -45,7 +48,7 @@ RowLayout {
         topPadding: Kirigami.Units.smallSpacing
         bottomPadding: Kirigami.Units.smallSpacing
         font: Kirigami.Theme.fixedWidthFont
-        color: Kirigami.Theme.textColor
+        color: root.fgColor
         selectionColor: Kirigami.Theme.highlightColor
         selectedTextColor: Kirigami.Theme.highlightedTextColor
         Accessible.name: root.command
@@ -53,10 +56,10 @@ RowLayout {
         // Themed by hand: the default frame can paint a light box under light text.
         background: Rectangle {
             radius: Kirigami.Units.cornerRadius
-            color: Kirigami.Theme.alternateBackgroundColor
+            color: root.bgColor
             border.width: 1
             border.color: commandField.activeFocus ? Kirigami.Theme.highlightColor
-                : Qt.alpha(Kirigami.Theme.textColor, 0.25)
+                : root.borderColor
         }
     }
 
@@ -64,6 +67,7 @@ RowLayout {
         id: button
 
         icon.name: root.copied ? "checkmark" : "edit-copy"
+        icon.color: root.fgColor
         display: QQC2.AbstractButton.IconOnly
         text: i18nd(root.domain, "Copy command")
         Accessible.name: text
