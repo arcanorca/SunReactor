@@ -224,6 +224,12 @@ sunreactorctl doctor --report bug.md  # Redacted Markdown bundle to attach to a 
 curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash
 ```
 
+### Quick Uninstall
+```bash
+curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
+```
+*Pass `--purge` (`... | bash -s -- --purge`) to also remove configuration (`~/.config/sunreactor`), state, and cache.*
+
 *The installer verifies the release SHA-256 manifest and installs unprivileged binaries to `~/.local/bin`. When `systemctl --user show-environment` succeeds, it installs, enables, and starts `sunreactord.service`, then verifies that the daemon answers on IPC. On desktops without a usable systemd user manager it writes `~/.config/autostart/sunreactord.desktop` and prints the command to start the daemon now. Use `--no-service` to install without starting brightness automation; `--uninstall` removes both service integration paths.*
 
 *The script requires Bash and can be invoked as `sh install.sh` when Bash is present; on musl and other minimal systems install Bash first. It never assumes `sudo`: dependency hints use `sudo`, `doas`, or `run0` when available and otherwise print the command for you to run. OpenRC and runit examples are in [`contrib/openrc/`](contrib/openrc/) and [`contrib/runit/`](contrib/runit/).*

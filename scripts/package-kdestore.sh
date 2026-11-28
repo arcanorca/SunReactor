@@ -58,7 +58,7 @@ systemctl --user restart plasma-plasmashell.service
 
 ### Uninstall
 \`\`\`bash
-curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash -s -- --uninstall
+curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
 \`\`\`
 
 - **Source & Docs:** https://github.com/arcanorca/SunReactor
