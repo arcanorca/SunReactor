@@ -53,7 +53,7 @@ PlasmoidItem {
     Timer {
         id: deactivateGrace
 
-        interval: 320
+        interval: 600
         onTriggered: {
             const w = root.popupWindow;
             const hovered = root.fullRepresentationItem && root.fullRepresentationItem.popupHovered === true; // qmllint disable missing-property
