@@ -166,7 +166,7 @@ Item {
 
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
-                    text: root.tr("Works on Arch/CachyOS, Fedora, Debian/Ubuntu & openSUSE · Uninstall: uninstall.sh")
+                    text: root.tr("Uninstall anytime with uninstall.sh (pass --purge to remove config).")
                     textFormat: Text.PlainText
                     font: Kirigami.Theme.smallFont
                     color: Kirigami.Theme.disabledTextColor
