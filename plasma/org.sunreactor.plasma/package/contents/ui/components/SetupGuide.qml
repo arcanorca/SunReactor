@@ -166,7 +166,7 @@ Item {
 
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
-                    text: root.tr("Arch/AUR: yay -S plasma6-applets-sunreactor · Uninstall: add --uninstall")
+                    text: root.tr("Works on Arch/CachyOS, Fedora, Debian/Ubuntu & openSUSE · Uninstall: add --uninstall")
                     textFormat: Text.PlainText
                     font: Kirigami.Theme.smallFont
                     color: Kirigami.Theme.disabledTextColor

@@ -56,11 +56,6 @@ curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh 
 systemctl --user restart plasma-plasmashell.service
 \`\`\`
 
-### Arch / CachyOS (AUR)
-\`\`\`bash
-yay -S plasma6-applets-sunreactor
-\`\`\`
-
 ### Uninstall
 \`\`\`bash
 curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash -s -- --uninstall

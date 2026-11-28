@@ -1,6 +1,6 @@
 /*
  * Onboarding helper card shown when sunreactord is running, but no displays
- * have been configured yet (e.g. fresh GitHub / AUR / manual install before
+ * have been configured yet (e.g. fresh GitHub / source / manual install before
  * running the interactive TUI setup wizard). Guides the user to configure
  * monitors, city/location, and sun schedule via `sunreactorctl tui`.
  */
