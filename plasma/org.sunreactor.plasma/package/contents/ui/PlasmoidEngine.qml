@@ -10,19 +10,22 @@ import org.kde.plasma.plasmoid
 import "engine"
 
 ThemeEngine {
-    // Plasma adds the main.xml configuration keys dynamically.
-    mode: Plasmoid.configuration.themeMode // qmllint disable missing-property
-    pinnedId: Plasmoid.configuration.pinnedTheme // qmllint disable missing-property
-    accentOverride: Plasmoid.configuration.accentOverride // qmllint disable missing-property
-    densityOverride: Plasmoid.configuration.densityOverride // qmllint disable missing-property
-    rendererOverride: Plasmoid.configuration.rendererOverride // qmllint disable missing-property
-    pixelScaleOverride: Plasmoid.configuration.pixelScale // qmllint disable missing-property
-    weatherIconStyleOverride: Plasmoid.configuration.weatherIconStyle // qmllint disable missing-property
-    modulesOverride: Plasmoid.configuration.moduleOrder // qmllint disable missing-property
-    hiddenModules: Plasmoid.configuration.hiddenModules // qmllint disable missing-property
-    uiScaleOverride: Plasmoid.configuration.uiScale // qmllint disable missing-property
-    xboxDarkModeOverride: Plasmoid.configuration.xboxDarkMode // qmllint disable missing-property
-    nothingLightModeOverride: Plasmoid.configuration.nothingLightMode // qmllint disable missing-property
-    macosLightModeOverride: Plasmoid.configuration.macosLightMode // qmllint disable missing-property
-    braunLightModeOverride: Plasmoid.configuration.braunLightMode // qmllint disable missing-property
+    // Plasma adds the main.xml configuration keys dynamically; guard against
+    // null when instantiated standalone in offscreen QML tests.
+    readonly property var cfg: Plasmoid.configuration // qmllint disable missing-property
+
+    mode: cfg ? cfg.themeMode : "follow"
+    pinnedId: cfg ? cfg.pinnedTheme : ""
+    accentOverride: cfg ? cfg.accentOverride : ""
+    densityOverride: cfg ? cfg.densityOverride : ""
+    rendererOverride: cfg ? cfg.rendererOverride : ""
+    pixelScaleOverride: cfg ? cfg.pixelScaleOverride : 0
+    weatherIconStyleOverride: cfg ? cfg.weatherIconStyleOverride : ""
+    modulesOverride: cfg ? cfg.moduleOrder : []
+    hiddenModules: cfg ? cfg.hiddenModules : []
+    uiScaleOverride: cfg ? cfg.uiScale : 0
+    xboxDarkModeOverride: cfg ? cfg.xboxDarkMode : false
+    nothingLightModeOverride: cfg ? cfg.nothingLightMode : false
+    macosLightModeOverride: cfg ? cfg.macosLightMode : false
+    braunLightModeOverride: cfg ? cfg.braunLightMode : false
 }

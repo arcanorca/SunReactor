@@ -250,6 +250,27 @@ if (BUILD_TESTING)
                     -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
         set_tests_properties(test_commit_throttle PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
+        # Pure desktop layout helper, compact tile, and mode-switching tests (no plasma-workspace required).
+        add_test(NAME test_desktop_helper
+            COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_desktop_helper.qml
+                    -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
+        set_tests_properties(test_desktop_helper PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
+        find_file(SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR
+            NAMES qmldir
+            PATHS "${KDE_INSTALL_FULL_QMLDIR}/org/kde/plasma/private/containmentlayoutmanager"
+                  "/usr/lib/qt6/qml/org/kde/plasma/private/containmentlayoutmanager"
+            NO_DEFAULT_PATH)
+        if (SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR)
+            # Desktop layout thresholds, compact tile, and AppletsLayout container integration.
+            add_test(NAME test_desktop_layout
+                COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_desktop_layout.qml
+                        -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
+            set_tests_properties(test_desktop_layout PROPERTIES
+                ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+        endif()
     endif()
 
     add_executable(test_cyberpunk_layout
@@ -273,4 +294,33 @@ if (BUILD_TESTING)
     add_test(NAME test_cyberpunk_layout COMMAND test_cyberpunk_layout)
     set_tests_properties(test_cyberpunk_layout PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.35;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
+    find_file(SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR
+        NAMES qmldir
+        PATHS "${KDE_INSTALL_FULL_QMLDIR}/org/kde/plasma/private/containmentlayoutmanager"
+              "/usr/lib/qt6/qml/org/kde/plasma/private/containmentlayoutmanager"
+        NO_DEFAULT_PATH)
+    if (SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR)
+        add_executable(test_desktop_layout_live
+            tests/test_desktop_layout.cpp
+        )
+
+        target_compile_definitions(test_desktop_layout_live PRIVATE
+            QML_IMPORT_DIR="${CMAKE_CURRENT_BINARY_DIR}/qml"
+            PLASMA_UI_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/ui"
+        )
+
+        target_link_libraries(test_desktop_layout_live PRIVATE
+            Qt6::Core
+            Qt6::Gui
+            Qt6::Network
+            Qt6::Qml
+            Qt6::Quick
+            Qt6::Test
+        )
+
+        add_test(NAME test_desktop_layout_live COMMAND test_desktop_layout_live)
+        set_tests_properties(test_desktop_layout_live PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.0;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+    endif()
 endif()

@@ -491,6 +491,9 @@ PlasmoidItem {
             readonly property var client: loadedDesktop ? loadedDesktop.client : root.daemon // qmllint disable missing-property
             readonly property var theme: loadedDesktop ? loadedDesktop.theme : null // qmllint disable missing-property
             readonly property var harness: loadedDesktop ? loadedDesktop.harness : root.harness // qmllint disable missing-property
+            readonly property string shownPage: loadedDesktop ? loadedDesktop.shownPage : "" // qmllint disable missing-property
+            readonly property string currentPage: loadedDesktop ? loadedDesktop.currentPage : "" // qmllint disable missing-property
+            readonly property real popupHeight: loadedDesktop ? loadedDesktop.popupHeight : height // qmllint disable missing-property
             readonly property bool popupHovered: loadedDesktop ? loadedDesktop.popupHovered : false // qmllint disable missing-property
             readonly property int activePopupMenus: loadedDesktop ? loadedDesktop.activePopupMenus : 0 // qmllint disable missing-property
             readonly property var harnessWindow: loadedDesktop ? loadedDesktop.harnessWindow : null // qmllint disable missing-property
@@ -507,10 +510,10 @@ PlasmoidItem {
                 }
             }
 
-            Layout.minimumWidth: loadedDesktop ? loadedDesktop.Layout.minimumWidth : Kirigami.Units.gridUnit * 10
+            Layout.minimumWidth: loadedDesktop ? loadedDesktop.Layout.minimumWidth : Kirigami.Units.gridUnit * 3
             Layout.preferredWidth: loadedDesktop ? loadedDesktop.Layout.preferredWidth : Kirigami.Units.gridUnit * 19
             Layout.maximumWidth: Number.POSITIVE_INFINITY
-            Layout.minimumHeight: loadedDesktop ? loadedDesktop.Layout.minimumHeight : Kirigami.Units.gridUnit * 10
+            Layout.minimumHeight: loadedDesktop ? loadedDesktop.Layout.minimumHeight : Kirigami.Units.gridUnit * 3
             Layout.preferredHeight: loadedDesktop ? loadedDesktop.Layout.preferredHeight : Kirigami.Units.gridUnit * 20
             Layout.maximumHeight: Number.POSITIVE_INFINITY
 
@@ -524,6 +527,7 @@ PlasmoidItem {
                     if (active && root.daemon) {
                         setSource(Qt.resolvedUrl("DesktopRepresentation.qml"), {
                             client: root.daemon,
+                            plasmoidItem: root,
                         });
                     } else {
                         source = "";

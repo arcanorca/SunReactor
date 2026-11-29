@@ -40,14 +40,16 @@ PlasmaExtras.Representation {
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     readonly property Theme theme: engine.theme
 
+    readonly property var plasmoidCfg: Plasmoid.configuration // qmllint disable missing-property
+
     PlasmoidEngine {
         id: engine
 
         client: root.client
-        xboxDarkModeOverride: Plasmoid.configuration.xboxDarkMode || root.harnessXboxDark // qmllint disable missing-property
-        nothingLightModeOverride: Plasmoid.configuration.nothingLightMode || root.harnessNothingLight // qmllint disable missing-property
-        macosLightModeOverride: Plasmoid.configuration.macosLightMode || root.harnessMacosLight // qmllint disable missing-property
-        braunLightModeOverride: Plasmoid.configuration.braunLightMode || root.harnessBraunLight // qmllint disable missing-property
+        xboxDarkModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.xboxDarkMode : false) || root.harnessXboxDark
+        nothingLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.nothingLightMode : false) || root.harnessNothingLight
+        macosLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.macosLightMode : false) || root.harnessMacosLight
+        braunLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.braunLightMode : false) || root.harnessBraunLight
     }
 
     readonly property bool harnessXboxDark: {
@@ -71,13 +73,16 @@ PlasmaExtras.Representation {
         id: moduleSettings
 
         // Plasma adds the main.xml configuration keys dynamically.
-        overrideMinutes: Plasmoid.configuration.overrideDurationMinutes // qmllint disable missing-property
-        defaultSuspendMinutes: Plasmoid.configuration.defaultSuspendMinutes // qmllint disable missing-property
-        showSolarElevation: Plasmoid.configuration.showSolarElevation // qmllint disable missing-property
+        overrideMinutes: root.plasmoidCfg ? root.plasmoidCfg.overrideDurationMinutes : 30
+        defaultSuspendMinutes: root.plasmoidCfg ? root.plasmoidCfg.defaultSuspendMinutes : 60
+        showSolarElevation: root.plasmoidCfg ? root.plasmoidCfg.showSolarElevation : false
     }
 
     /*! True when hosted directly inside DesktopRepresentation on the Plasma desktop. */
     property bool desktopEmbedded: false
+    /*! True when DesktopRepresentation is collapsed into its tiny compact tile,
+        deactivating off-screen page modules until expanded back to full mode. */
+    property bool desktopCompact: false
 
     function closePopups(): void {
         themeButton.closePicker();
@@ -123,7 +128,7 @@ PlasmaExtras.Representation {
     Binding {
         target: root.theme
         property: "gridContentWidth"
-        value: pages.width - 2 * root.edgeInset - root.theme.gridUnit
+        value: Math.max(1, pages.width - 2 * root.edgeInset - root.theme.gridUnit)
     }
 
     /*! Status line, tab row and the gap above the pages. */
@@ -527,15 +532,20 @@ PlasmaExtras.Representation {
                             root.showPage(id);
                         }
                         function onDarkModeToggled(dark: bool): void {
-                            Plasmoid.configuration.xboxDarkMode = dark; // qmllint disable missing-property
+                            if (root.plasmoidCfg) {
+                                root.plasmoidCfg.xboxDarkMode = dark;
+                            }
                         }
                         function onLightModeToggled(light: bool): void {
+                            if (!root.plasmoidCfg) {
+                                return;
+                            }
                             if (root.theme.themeId === "nothing") {
-                                Plasmoid.configuration.nothingLightMode = light; // qmllint disable missing-property
+                                root.plasmoidCfg.nothingLightMode = light;
                             } else if (root.theme.themeId === "macos") {
-                                Plasmoid.configuration.macosLightMode = light; // qmllint disable missing-property
+                                root.plasmoidCfg.macosLightMode = light;
                             } else if (root.theme.themeId === "braun") {
-                                Plasmoid.configuration.braunLightMode = light; // qmllint disable missing-property
+                                root.plasmoidCfg.braunLightMode = light;
                             }
                         }
                     }
@@ -563,12 +573,14 @@ PlasmaExtras.Representation {
                     client: root.client
                     visible: root.hasLiveOrStale
                     // Plasma adds the main.xml configuration keys dynamically.
-                    themeMode: Plasmoid.configuration.themeMode // qmllint disable missing-property
-                    pinnedId: Plasmoid.configuration.pinnedTheme // qmllint disable missing-property
-                    onFollowRequested: Plasmoid.configuration.themeMode = "follow" // qmllint disable missing-property
+                    themeMode: root.plasmoidCfg ? root.plasmoidCfg.themeMode : "follow"
+                    pinnedId: root.plasmoidCfg ? root.plasmoidCfg.pinnedTheme : ""
+                    onFollowRequested: if (root.plasmoidCfg) root.plasmoidCfg.themeMode = "follow"
                     onPinRequested: id => {
-                        Plasmoid.configuration.pinnedTheme = id; // qmllint disable missing-property
-                        Plasmoid.configuration.themeMode = "pinned"; // qmllint disable missing-property
+                        if (root.plasmoidCfg) {
+                            root.plasmoidCfg.pinnedTheme = id;
+                            root.plasmoidCfg.themeMode = "pinned";
+                        }
                     }
                 }
             }
@@ -644,7 +656,7 @@ PlasmaExtras.Representation {
             id: pageColumn
 
             x: root.edgeInset
-            width: panel.width - 2 * root.edgeInset - root.theme.gridUnit
+            width: Math.max(1, panel.width - 2 * root.edgeInset - root.theme.gridUnit)
             spacing: root.theme.sectionSpacing
 
             EmptyDisplaysGuide {
@@ -710,7 +722,7 @@ PlasmaExtras.Representation {
         // Every module exposes `available` (modules/Modules.js); the
         // loaded type is only known at run time.
         visible: status === Loader.Ready && item !== null && item.available === true // qmllint disable missing-property
-        active: moduleSource.length > 0 && (!pageSlot || (root.client.popupOpen && pageCurrent))
+        active: moduleSource.length > 0 && !root.desktopCompact && (!pageSlot || (root.client.popupOpen && pageCurrent))
 
         onModuleSourceChanged: load()
         onActiveChanged: load()
