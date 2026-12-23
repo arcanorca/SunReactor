@@ -38,7 +38,7 @@ Item {
     /*! On the C64 a button is a key in brackets; reverse video means pressed. */
     readonly property bool bracketed: style.c64 && !choice
     readonly property bool down: mouse.pressed || (checked && !radio && !cursor)
-    readonly property int padX: style.c64 ? (choice ? 8 : 0) : (radio ? 0 : (cursor ? 0 : (style.mac ? 9 : (style.amiga ? 5 : 4))))
+    readonly property int padX: style.c64 ? (choice ? 8 : 2) : (radio ? 0 : (cursor ? 0 : (style.mac ? 9 : (style.amiga ? 5 : 4))))
     readonly property int lead: radio ? 18 : (cursor ? 8 : 0)
     readonly property int caretWidth: caret && !style.c64 ? (label.text.length > 0 ? 12 : 8) : 0
 
@@ -113,8 +113,9 @@ Item {
             }
         }
         if (activeFocus && enabled) {
-            Chrome.push(out, padX + lead, H - (framed ? 3 : 1), label.artWidth, 1,
-                        down ? s.selectInk : s.hot);
+            // On the C64 under the key: inside, it would run into the reversed glyphs.
+            Chrome.push(out, padX + lead, framed ? H - 3 : (s.c64 ? H + 1 : H - 1), label.artWidth, 1,
+                        down && !s.c64 ? s.selectInk : s.hot);
         }
         return out;
     }
@@ -126,7 +127,7 @@ Item {
     PixelLabel {
         theme: root.theme
         style: root.style
-        visible: root.cursor && (root.checked || root.activeFocus)
+        visible: root.cursor && (root.checked || root.activeFocus || mouse.pressed)
         y: Math.floor((root.height - capHeight) / 2)
         text: "▶"
         color: root.checked ? root.style.ink : root.style.dim
