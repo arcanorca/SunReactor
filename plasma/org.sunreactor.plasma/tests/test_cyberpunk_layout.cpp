@@ -1685,8 +1685,6 @@ void TestCyberpunkLayout::tabBarsStepWithLeftRightKeys()
     view.setResizeMode(QQuickView::SizeViewToRootObject);
 
     const char *tabUrls[] = {
-        "skins/amiga/Tabs.qml",
-        "skins/commodore64/Tabs.qml",
         "skins/nds/Tabs.qml",
         "components/tabs/PixelTabs.qml",
         "skins/native/Tabs.qml",

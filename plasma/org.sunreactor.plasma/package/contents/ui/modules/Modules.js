@@ -147,15 +147,6 @@ var SKINS = {
         forecast: "skins/ps3/Forecast.qml",
         suntimes: "skins/ps3/SunTimes.qml"
     },
-    "id:amiga": {
-        telemetry: "skins/amiga/Telemetry.qml",
-        curve: "skins/amiga/LightCycle.qml",
-        displays: "skins/amiga/Displays.qml",
-        automation: "skins/amiga/Automation.qml",
-        weather: "skins/amiga/Weather.qml",
-        forecast: "skins/amiga/Forecast.qml",
-        suntimes: "skins/amiga/SunTimes.qml"
-    },
     "id:wii": {
         telemetry: "skins/wii/Telemetry.qml",
         curve: "skins/wii/LightCycle.qml",
@@ -164,15 +155,6 @@ var SKINS = {
         weather: "skins/wii/Weather.qml",
         forecast: "skins/wii/Forecast.qml",
         suntimes: "skins/wii/SunTimes.qml"
-    },
-    "id:commodore64": {
-        telemetry: "skins/commodore64/Telemetry.qml",
-        curve: "skins/commodore64/LightCycle.qml",
-        displays: "skins/commodore64/Displays.qml",
-        automation: "skins/commodore64/Automation.qml",
-        weather: "skins/commodore64/Weather.qml",
-        forecast: "skins/commodore64/Forecast.qml",
-        suntimes: "skins/commodore64/SunTimes.qml"
     },
     "id:nds": {
         telemetry: "skins/nds/Telemetry.qml",
@@ -292,10 +274,8 @@ var TABBAR = {
     "id:winxp": "skins/winxp/Tabs.qml",
     "id:ps3": "skins/ps3/Tabs.qml",
     "id:macos": "skins/macos/Tabs.qml",
-    "id:amiga": "skins/amiga/Tabs.qml",
     "id:wii": "skins/wii/Tabs.qml",
     "id:nds": "skins/nds/Tabs.qml",
-    "id:commodore64": "skins/commodore64/Tabs.qml",
     "id:xbox360": "skins/xbox360/Tabs.qml"
 };
 
@@ -364,7 +344,7 @@ var WEATHERICON_DIR = "components/weathericons/";
 var WEATHERICON = {
     "id:nothing": WEATHERICON_DIR + "NothingIcon.qml",
     "id:casiodigital": WEATHERICON_DIR + "CasioIcon.qml",
-    "id:commodore64": WEATHERICON_DIR + "C64Icon.qml",
+    "id:commodore64": WEATHERICON_DIR + "AmigaIcon.qml",
     "id:amiga": WEATHERICON_DIR + "AmigaIcon.qml",
     "id:ps3": WEATHERICON_DIR + "Ps3Icon.qml",
     "id:macos": WEATHERICON_DIR + "MacosIcon.qml",
