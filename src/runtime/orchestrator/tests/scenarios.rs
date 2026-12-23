@@ -1390,6 +1390,40 @@ fn restart_right_after_return() -> Row {
     sim.finish("restart right after return", kept(&[(DESK, 80)], 80))
 }
 
+/// The restarted daemon writes over the dim, then the script puts back what it
+/// had saved before the restart. Nobody chose that value.
+fn stale_restore_after_restart(name: &'static str, restored_first: bool) -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.run(60);
+    sim.idle();
+    sim.run(120);
+    show(&sim, 5);
+    sim.run(8 * 3600);
+    sim.restart();
+    // The new watcher reports idle 30 seconds after its own start.
+    sim.user_idle = false;
+    sim.idle();
+    sim.run(10);
+    if restored_first {
+        show(&sim, DAY);
+    }
+    sim.active();
+    sim.run(1);
+    if !restored_first {
+        show(&sim, DAY);
+    }
+    sim.run(90);
+    sim.finish(name, unhurried(DESK_NIGHT))
+}
+
+fn script_restores_after_restart() -> Row {
+    stale_restore_after_restart("restart while dimmed, stale restore on return", false)
+}
+
+fn script_restores_before_the_return() -> Row {
+    stale_restore_after_restart("restart while dimmed, stale restore before return", true)
+}
+
 /// What the status text is built from while a brightness cannot be told.
 #[test]
 fn display_wait_names_the_reason_and_keeps_the_last_value() {
@@ -1840,6 +1874,8 @@ fn scenario_table() {
         own_dim_turned_off,
         buttons_during_own_dim,
         restart_right_after_return,
+        script_restores_after_restart,
+        script_restores_before_the_return,
     ];
     let mut table = String::from(
         "| scenario | final | on target after | writes | dimmed/dark writes | hold | result |\n\

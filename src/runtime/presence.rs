@@ -107,7 +107,8 @@ impl DaemonRuntime {
         // as it was: nothing has dimmed yet. An idle hint arrives after the dim
         // and dark displays are not read. At start there is no "as it was": the
         // daemon may have come up behind a lock screen.
-        let seen_before = std::mem::replace(&mut self.seat_known, true);
+        let seen_before = self.seat_known_since.is_some();
+        let known_since = *self.seat_known_since.get_or_insert(now);
         if leaving
             && seen_before
             && !(session.idle || session.sleeping || session.inactive || session.screens_off)
@@ -122,7 +123,7 @@ impl DaemonRuntime {
         }
 
         if leaving {
-            self.absence = Some(Absence::starting(now));
+            self.absence = Some(Absence::starting(now, known_since));
             tracing::debug!("user_away");
         }
         if let Some(absence) = self.absence.as_mut() {

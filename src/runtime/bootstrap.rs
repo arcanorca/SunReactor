@@ -154,7 +154,7 @@ impl DaemonRuntime {
             last_deferred_kick: None,
             accept_log: AcceptLog::default(),
             session: Session::default(),
-            seat_known: false,
+            seat_known_since: None,
             absence: None,
             settling: None,
             returned_until: None,

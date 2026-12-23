@@ -158,7 +158,9 @@ same way) 10 seconds later:
 
 Never after a lock, blank or sleep, never for the built-in panel after its lid was closed (other
 monitors of a docked laptop count), never for a monitor that stopped answering meanwhile, and never
-for 0, 50 or 100.
+for 0, 50 or 100. Nothing is held either after an absence the daemon started into (it began within a
+minute of start): a script may still put back a value it saved before the restart, so the return
+opens a recovery window instead.
 
 **3. Silence is not a choice.** A monitor that stops answering is not written for up to 15 minutes
 (after that it is treated as a monitor that only takes writes). A disconnected connector that does

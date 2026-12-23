@@ -85,8 +85,8 @@ pub struct DaemonRuntime {
     /// What logind last said about the seat.
     pub(super) accept_log: AcceptLog,
     pub(super) session: Session,
-    /// The seat has been looked at since the daemon started.
-    pub(super) seat_known: bool,
+    /// When the seat was first looked at since the daemon started.
+    pub(super) seat_known_since: Option<Instant>,
     /// Set while the user is idle or the desktop has the display.
     pub(super) absence: Option<Absence>,
     pub(super) settling: Option<Settling>,

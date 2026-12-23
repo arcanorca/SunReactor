@@ -25,6 +25,10 @@ use crate::config::MonitorConfig;
 use crate::runtime::orchestrator::DaemonRuntime;
 use crate::runtime::wake::WakeReason;
 
+/// A new idle watcher reports 30 seconds without input after its own start, so
+/// an absence this close to the daemon's start may have begun before it.
+const START_UNSURE: Duration = Duration::from_mins(1);
+
 /// How long after input returns a desktop or script gets to undo what it did,
 /// before a value found on return is taken for the user's.
 const SETTLE: Duration = Duration::from_secs(10);
@@ -43,15 +47,19 @@ pub(super) struct Absence {
     pub(super) lid_closed: bool,
     /// Monitors that stopped answering: what they show now is their own doing.
     silent: BTreeSet<String>,
+    /// The daemon started into it: a desktop may still restore what it saved
+    /// before, which looks like a person's change.
+    from_start: bool,
 }
 
 impl Absence {
-    pub(super) fn starting(since: Instant) -> Self {
+    pub(super) fn starting(since: Instant, daemon_since: Instant) -> Self {
         Self {
             since,
             taken: false,
             lid_closed: false,
             silent: BTreeSet::new(),
+            from_start: since.saturating_duration_since(daemon_since) < START_UNSURE,
         }
     }
 }
@@ -120,7 +128,7 @@ impl DaemonRuntime {
         if !absence.taken {
             self.returned_until = Some(now + RETURN_FADE_WINDOW);
         }
-        if changed || long {
+        if changed || long || absence.from_start {
             // The desktop restores what it dimmed, sometimes to an old value of
             // its own.
             let _ = self.request_wake_reassert(WakeReason::WaylandIdleResume);
@@ -178,6 +186,7 @@ impl DaemonRuntime {
             }
             changed = true;
             if absence.taken
+                || absence.from_start
                 || hold_s == 0
                 || panel_was_shut.display_off(monitor)
                 || !a_person_can_have_set(monitor, left, shows)
