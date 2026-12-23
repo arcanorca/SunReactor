@@ -410,6 +410,26 @@ impl DaemonRuntime {
         self.run_once_at_with_runner(now_utc, runner, true)
     }
 
+    /// The resync nobody asked for (daemon start, a time jump after resume).
+    /// Behind a lock screen or without input it is an ordinary scheduled write,
+    /// which leaves a taken or dimmed monitor alone; behind a lock the
+    /// baselines still go, so the first write after it is not skipped.
+    pub(super) fn run_unasked_resync_at_with_runner<R: ProcessRunner + Sync>(
+        &mut self,
+        now_utc: DateTime<Utc>,
+        runner: &R,
+        clear_backoff: bool,
+    ) -> Result<TickReport, RuntimeError> {
+        let presence = self.presence();
+        if !(presence.taken || presence.away) {
+            return self.run_resync_at_with_runner(now_utc, runner, clear_backoff);
+        }
+        if presence.taken {
+            self.prepare_apply_resync(clear_backoff);
+        }
+        self.run_once_at_with_runner(now_utc, runner, false)
+    }
+
     /// Starts at most one bounded capability observation away from the control
     /// loop. Only the completed snapshot is published back to the runtime.
     pub(crate) fn begin_capability_refresh_with_runner<R>(&mut self, runner: R)

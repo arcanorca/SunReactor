@@ -156,6 +156,8 @@ impl DaemonRuntime {
                     .monitor(id)
                     .and_then(|state| state.last_applied_percent)
             }) else {
+                // A write is still owed (a resync behind the lock screen).
+                changed = true;
                 continue;
             };
             if shows.abs_diff(left) <= EXTERNAL_CHANGE_THRESHOLD_PCT

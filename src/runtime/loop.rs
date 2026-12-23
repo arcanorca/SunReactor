@@ -316,7 +316,7 @@ impl DaemonRuntime {
     ) {
         cadence.note_tick_attempt();
         desktop_idle.note_tick_attempt(now_utc);
-        match self.run_resync_at_with_runner(now_utc, runner, clear_backoff) {
+        match self.run_unasked_resync_at_with_runner(now_utc, runner, clear_backoff) {
             Ok(report) => log_tick(&report),
             Err(error) => log_tick_error(&error),
         }

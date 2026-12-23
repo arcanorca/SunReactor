@@ -355,14 +355,19 @@ impl Sim {
         self.runtime
             .handle_display_event(crate::platform::DisplayRecoveryReason::Resume);
         // What the time-jump detector does in the daemon loop.
-        let now = self.now_utc();
-        let _ = self
-            .runtime
-            .run_resync_at_with_runner(now, &self.runner, true);
+        self.resync();
         let _ = self
             .runtime
             .request_wake_reassert(crate::runtime::wake::WakeReason::SystemResume);
         self.publish_topology();
+    }
+
+    /// The resync the daemon runs by itself: after start and after a time jump.
+    fn resync(&mut self) {
+        let now = self.now_utc();
+        let _ = self
+            .runtime
+            .run_unasked_resync_at_with_runner(now, &self.runner, true);
     }
 
     fn publish_topology(&mut self) {
@@ -1122,6 +1127,78 @@ fn mute_after_start() -> Row {
     )
 }
 
+/// Resume to a lock screen: nothing is written until it is unlocked.
+fn resume_to_lock_screen() -> Row {
+    let mut sim = Sim::new(&[DESK, PANEL]);
+    sim.session(Change::Locked(true));
+    sim.suspend();
+    show(&sim, 100);
+    sim.guard();
+    sim.resume(3600);
+    sim.run(120);
+    sim.unguard();
+    sim.session(Change::Locked(false));
+    sim.mark(DAY);
+    sim.run(90);
+    sim.finish("resume to the lock screen, unlock", auto(BOTH_DAY))
+}
+
+fn resume_with_screens_off() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.session(Change::Screens(false));
+    blank(&sim, false);
+    sim.suspend();
+    sim.guard();
+    sim.resume(3600);
+    sim.run(120);
+    sim.unguard();
+    desktop_unblank(&mut sim);
+    show(&sim, 100);
+    sim.mark(DAY);
+    sim.run(90);
+    sim.finish("resume with the screens still off", auto(DESK_DAY))
+}
+
+fn daemon_start_on_lock_screen() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.restart();
+    sim.session(Change::Locked(true));
+    show(&sim, 15);
+    sim.guard();
+    sim.run(8);
+    sim.resync();
+    sim.run(120);
+    sim.unguard();
+    sim.session(Change::Locked(false));
+    sim.mark(DAY);
+    sim.run(90);
+    sim.finish("daemon (re)starts behind the lock screen", auto(DESK_DAY))
+}
+
+/// A monitor that takes writes but no reads is still rewritten after a resume
+/// behind the lock screen.
+fn mute_resume_to_lock_screen() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.on(DESK, |d| d.mute = true);
+    sim.session(Change::Locked(true));
+    sim.suspend();
+    show(&sim, 100);
+    sim.guard();
+    sim.resume(3600);
+    sim.run(120);
+    sim.unguard();
+    sim.session(Change::Locked(false));
+    sim.run(90);
+    sim.finish(
+        "write-only monitor, resume to the lock screen",
+        Want {
+            values: DESK_DAY,
+            hold: None,
+            max_writes: None,
+        },
+    )
+}
+
 /// What the status text is built from while a brightness cannot be told.
 #[test]
 fn display_wait_names_the_reason_and_keeps_the_last_value() {
@@ -1559,6 +1636,10 @@ fn scenario_table() {
         held_value_changed_while_idle,
         held_value_dimmed_by_script,
         lock_right_after_return,
+        resume_to_lock_screen,
+        resume_with_screens_off,
+        daemon_start_on_lock_screen,
+        mute_resume_to_lock_screen,
     ];
     let mut table = String::from(
         "| scenario | final | on target after | writes | dimmed/dark writes | hold | result |\n\
