@@ -15,7 +15,6 @@ pub struct ExternalHold {
 
 /// What the daemon knows about the seat: whether anybody is there and whether
 /// there is a lit display to talk to. All false when nothing reports it.
-#[allow(clippy::struct_excessive_bools)] // independent facts from separate sources
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Presence {
     /// No input, or `taken`: a change on a monitor is not a person's.

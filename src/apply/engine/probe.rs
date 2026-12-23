@@ -422,7 +422,6 @@ fn judge_observation(
 
 /// Nothing explains the value but drift: write the target back, if the write
 /// limits allow, fading a small difference while the user watches.
-#[allow(clippy::too_many_arguments)] // the ladder's own context, passed on
 fn correct_drift(
     monitor: &MonitorConfig,
     target: &PerMonitorTarget,
