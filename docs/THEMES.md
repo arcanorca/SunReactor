@@ -339,7 +339,7 @@ NativeStyle {
 |---|---|
 | `radius`, `buttonHeight`, `horizontalPadding`, `verticalPadding`, `grooveHeight`, `handleSize`, `cardPadding` | metrics (logical px) |
 | `secondaryText`, `outline`, `separator`, `trackColor`, `controlColor` | colour roles derived from the palette |
-| `checkedText` | the text of a pressed or checked button |
+| `checkedText`, `currentTabText` | the text of a pressed or checked button and of the current tab |
 | `controlWeight` | the text weight of buttons and tabs |
 | `modeSpacing` | the gap between the mode segments (0 joins them) |
 | `rowSeparators` | lines between the rows of a card (a boxed list) |
@@ -392,6 +392,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `material` | Material Components for Android 1.14.0: baseline scheme, slider, button group, tab and card tokens | Apache-2.0 |
 | `sweet` | EliverLara's Sweet, commit c405a6a (2026-08-13), `gtk-4.0/gtk.css` and `gtk-dark.css` | GPL-3.0 |
 | `arc` | jnsh's Arc 20221218 (Debian `arc-theme` build), `Arc` and `Arc-Dark` gtk-4.0 | GPL-3.0 |
+| `cosmic` | libcosmic, commit ea55b48 (2026-12-23): COSMIC Dark and Light palettes, their derivation rules, slider, tab, segmented control and list styles | MPL-2.0 |
 
 ## 7. Built-in themes and flagship skins
 
@@ -417,6 +418,7 @@ The registry contains the built-in themes below, in list order:
 | `sweet` | Sweet | Desktop | desktop | native | native skin, own style |
 | `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
 | `arc` | Arc | Desktop | desktop | native | native skin, own style |
+| `cosmic` | COSMIC | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |

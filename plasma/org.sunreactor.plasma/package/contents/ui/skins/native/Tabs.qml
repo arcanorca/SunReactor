@@ -79,7 +79,7 @@ PlasmaComponents3.TabBar {
             Binding {
                 target: tab.Kirigami.Theme
                 property: "textColor"
-                value: root.theme.fg
+                value: tab.checked ? root.style.currentTabText : root.theme.fg
                 when: root.style.drawn
             }
         }

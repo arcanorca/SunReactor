@@ -22,6 +22,7 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
         include_str!("builtin/classicmacintosh.toml"),
     ),
     ("commodore64", include_str!("builtin/commodore64.toml")),
+    ("cosmic", include_str!("builtin/cosmic.toml")),
     ("cyberpunk", include_str!("builtin/cyberpunk.toml")),
     ("dracula", include_str!("builtin/dracula.toml")),
     ("everforest", include_str!("builtin/everforest.toml")),

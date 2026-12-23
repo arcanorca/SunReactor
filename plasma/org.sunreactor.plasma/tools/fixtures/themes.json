@@ -1,5 +1,5 @@
 {
- "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 47 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
+ "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 48 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
  "adwaita": {
   "name": "Adwaita",
   "accent": "#3584e4",
@@ -635,6 +635,67 @@
    ]
   },
   "group": "retro"
+ },
+ "cosmic": {
+  "name": "COSMIC",
+  "accent": "#63d0df",
+  "secondary_accent": "#a1c0eb",
+  "bg": "#1b1b1b",
+  "fg": "#e7e7e7",
+  "text_muted": "#b0b0b0",
+  "id": "cosmic",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#1b1b1b",
+   "fg": "#e7e7e7",
+   "accent": "#63d0df",
+   "secondary_accent": "#a1c0eb",
+   "border_active": "#63d0df",
+   "border_inactive": "#585858",
+   "text_muted": "#b0b0b0",
+   "success": "#5edb8c",
+   "warning": "#ffa37d",
+   "error": "#ffa09a"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#1b1b1b",
+    "#585858",
+    "#b0b0b0",
+    "#e7e7e7"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 8,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#d7d7d7",
+   "fg": "#121212",
+   "accent": "#00525a",
+   "secondary_accent": "#2e496d",
+   "border_active": "#00525a",
+   "border_inactive": "#ababab",
+   "text_muted": "#3f3f3f",
+   "success": "#00572c",
+   "warning": "#792c00",
+   "error": "#890418"
+  }
  },
  "cyberpunk": {
   "name": "Cyberpunk",
