@@ -19,8 +19,8 @@ ThemeEngine {
     accentOverride: cfg ? cfg.accentOverride : ""
     densityOverride: cfg ? cfg.densityOverride : ""
     rendererOverride: cfg ? cfg.rendererOverride : ""
-    pixelScaleOverride: cfg ? cfg.pixelScaleOverride : 0
-    weatherIconStyleOverride: cfg ? cfg.weatherIconStyleOverride : ""
+    pixelScaleOverride: cfg ? cfg.pixelScale : 0
+    weatherIconStyleOverride: cfg ? cfg.weatherIconStyle : "auto"
     modulesOverride: cfg ? cfg.moduleOrder : []
     hiddenModules: cfg ? cfg.hiddenModules : []
     uiScaleOverride: cfg ? cfg.uiScale : 0
