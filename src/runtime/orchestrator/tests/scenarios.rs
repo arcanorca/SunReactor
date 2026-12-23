@@ -695,6 +695,28 @@ fn lock_screen() -> Row {
     sim.finish("lock screen dims and blanks, unlock", auto(DESK_DAY))
 }
 
+/// The monitor cannot be read on return (no EDID proves its bus), so only a
+/// later tick sees what changed behind the lock screen.
+fn changed_while_locked(name: &'static str, locked_s: u64) -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.on(DESK, |d| d.unverified = true);
+    sim.session(Change::Locked(true));
+    sim.run(5);
+    dim(&sim);
+    sim.run(locked_s);
+    sim.session(Change::Locked(false));
+    sim.run(1800);
+    sim.finish(name, auto(DESK_DAY))
+}
+
+fn changed_while_locked_long() -> Row {
+    changed_while_locked("unread monitor, changed while locked", 600)
+}
+
+fn changed_while_locked_briefly() -> Row {
+    changed_while_locked("unread monitor, changed in a short lock", 10)
+}
+
 fn lid_with_external() -> Row {
     let mut sim = Sim::new(&[DESK, PANEL]);
     sim.session(Change::Lid(true));
@@ -1916,6 +1938,8 @@ fn scenario_table() {
         coarse_grid_of_five,
         coarse_grid_of_seven,
         coarse_grid_back_after_a_write,
+        changed_while_locked_long,
+        changed_while_locked_briefly,
         repeated_idle_cycles,
         coarse_panel_7,
         coarse_panel_15,

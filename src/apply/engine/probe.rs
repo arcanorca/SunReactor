@@ -249,9 +249,7 @@ fn treat_as_reconnected(
         holds.remove(logical_id);
     }
     if sinks.state.monitor(logical_id).is_some() {
-        let monitor_state = sinks.state.monitor_mut(logical_id);
-        monitor_state.last_applied_percent = None;
-        monitor_state.last_applied_at_epoch_s = None;
+        sinks.state.monitor_mut(logical_id).drop_baseline();
     }
     tracing::info!(logical_id = %logical_id, "monitor_reconnected; recovery_correction_armed");
 }

@@ -11,7 +11,9 @@
 //!
 //! Never after a lock, blank or sleep, never for the panel after its lid was
 //! closed, never for a monitor that stopped answering, and never for 0, 50 or
-//! 100, which is what a monitor resets itself to.
+//! 100, which is what a monitor resets itself to. A monitor that cannot be
+//! read on return from a lock, blank or sleep loses its baseline, so that the
+//! next tick cannot take what it finds for the user's change either.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
@@ -189,12 +191,20 @@ impl DaemonRuntime {
         let mut held = BTreeMap::new();
         for monitor in &self.config.monitors {
             let id = &monitor.logical_id;
-            if !monitor.enabled || presence.display_off(monitor) || absence.silent.contains(id) {
+            if !monitor.enabled {
                 continue;
             }
-            let Ok(Some(observation)) =
-                apply::dispatch::probe_monitor_percent(runner, monitor, &settings)
-            else {
+            let observation = (!presence.display_off(monitor) && !absence.silent.contains(id))
+                .then(|| apply::dispatch::probe_monitor_percent(runner, monitor, &settings))
+                .and_then(|read| read.ok().flatten());
+            let Some(observation) = observation else {
+                // Unread now, and the desktop had it meanwhile: whatever a
+                // later tick finds is not the user's doing.
+                if absence.taken && !self.external_holds.contains_key(id) {
+                    if let Some(state) = self.state.monitors.get_mut(id) {
+                        state.drop_baseline();
+                    }
+                }
                 continue;
             };
             let shows = observation.percent;
