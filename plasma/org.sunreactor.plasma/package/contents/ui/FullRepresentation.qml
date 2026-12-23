@@ -728,11 +728,13 @@ PlasmaExtras.Representation {
             }
 
             // Comfortable bottom breathing room on the Weather page so cards
-            // never sit flush against the popup bottom edge.
+            // never sit flush against the popup bottom edge. A desktop widget
+            // ends every page with the same margin as its sides.
             Item {
                 Layout.fillWidth: true
-                implicitHeight: Math.round(root.theme.gridUnit * 0.55)
-                visible: panel.modelData === "weather"
+                Layout.topMargin: root.theme.isNative ? -pageColumn.spacing : 0
+                implicitHeight: root.theme.isNative ? root.edgeInset : Math.round(root.theme.gridUnit * 0.55)
+                visible: root.theme.isNative || panel.modelData === "weather"
             }
         }
     }

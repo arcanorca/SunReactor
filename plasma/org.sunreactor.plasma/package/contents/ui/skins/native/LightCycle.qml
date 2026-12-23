@@ -70,7 +70,8 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: root.curves.length > 1
-        spacing: 0
+        // Frames never touch: the gap is the same between any two chips.
+        spacing: Math.round(Kirigami.Units.smallSpacing * root.theme.scaleFactor)
 
         Repeater {
             model: root.curves.length > 1 ? root.curves.length + 1 : 0
