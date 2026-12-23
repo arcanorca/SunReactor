@@ -1,8 +1,7 @@
 /*
- * The keyboard-and-write logic of the terminal family's Displays list (terminal
- * and hackergreen draw it differently, they act the same): the cursor over the
- * controls, the values and ranges asked for but not yet reported back, the
- * throttled writes to the daemon, and the keys.
+ * The keyboard logic of the terminal family's Displays list (terminal and
+ * hackergreen draw it differently, they act the same): the cursor over the
+ * controls and the keys. Values and writes are the display rows' own.
  *
  * The skin owns the focus scope and the drawing; it hands the scope in and routes
  * its key events here:
@@ -12,45 +11,31 @@
  *   Keys.onPressed: event => ctl.handleKey(event)
  *
  * A "control" is one cursor stop: { mon, field } with mon -1 for "All displays"
- * (shown only when showAll), else an index into monitors, and field "value", or
- * "min" / "max" for an open range editor.
+ * (shown only when showAll), else an index into the monitors, and field "value",
+ * or "min" / "max" for an open range editor.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import org.sunreactor.plasma
 
-import "../../components"
-import "../../modules"
 import "../../modules/Monitors.js" as Monitors
 
 Item {
     id: root
 
-    required property SunReactorClient client
-    required property ModuleSettings settings
+    /*! The DisplaysModel. */
+    required property var displays
+    /*! mon -> the DisplayRowModel the skin draws it from. */
+    required property var rowFor
     /*! The skin's focus scope: it takes focus on a click and hands it on at the list's ends. */
     required property Item scope
-    required property var monitors
     required property bool showAll
     /*! Home / End jump to the ends of the cursor's range. */
     property bool jumpKeys: false
     /*! False when stale/disconnected so sliders and keys cannot queue writes. */
     property bool interactive: true
 
-    /*! logicalId -> true while that display's range is open. */
-    property var expanded: ({})
-    /*! Values asked for that the daemon has not reported back yet: logicalId (or "*" for all
-        displays) -> percent. */
-    property var pendingPct: ({})
-    /*! logicalId -> [min, max]. */
-    property var pendingLimits: ({})
-    property var _dirtyPct: ({})
-    property var _dirtyLimits: ({})
-    property var _sentPct: ({})
-    property var _sentLimits: ({})
-    property int _throttleSeq: 0
     property int cursorIndex: 0
 
     readonly property var targets: {
@@ -58,9 +43,9 @@ Item {
         if (showAll) {
             out.push({ mon: -1, field: "value" });
         }
-        monitors.forEach((m, i) => {
+        displays.monitors.forEach((m, i) => {
             out.push({ mon: i, field: "value" });
-            if (expanded[m.logicalId] && Monitors.hasValidLimits(m)) {
+            if (Monitors.isExpanded(displays.expandedLimits, m.logicalId) && Monitors.hasValidLimits(m)) {
                 out.push({ mon: i, field: "min" });
                 out.push({ mon: i, field: "max" });
             }
@@ -82,175 +67,48 @@ Item {
         scope.forceActiveFocus(Qt.MouseFocusReason);
     }
 
-    function shownPct(key, reported) {
-        return pendingPct[key] !== undefined ? pendingPct[key] : reported;
-    }
-    function shownLimits(m) {
-        return pendingLimits[m.logicalId] !== undefined ? pendingLimits[m.logicalId] : [m.minPct, m.maxPct];
-    }
-    function _reportedPct(key) {
-        if (key === "*") {
-            return Math.round(client.globalPercent);
-        }
-        for (let i = 0; i < monitors.length; ++i) {
-            if (monitors[i].logicalId === key) {
-                return monitors[i].percent !== undefined ? Math.round(monitors[i].percent) : -1;
-            }
-        }
-        return -1;
-    }
-    function _hasDirty() {
-        for (const k in _dirtyPct) {
-            if (Object.prototype.hasOwnProperty.call(_dirtyPct, k)) {
-                return true;
-            }
-        }
-        for (const k in _dirtyLimits) {
-            if (Object.prototype.hasOwnProperty.call(_dirtyLimits, k)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    function _kickThrottle(fromKey) {
-        if (!_hasDirty()) {
-            sendThrottle.reset();
-            return;
-        }
-        _throttleSeq += 1;
-        if (fromKey) {
-            sendThrottle.nudge(_throttleSeq);
-        } else {
-            sendThrottle.schedule(_throttleSeq);
+    /*! The pointer drags a bar, or lets go of it. */
+    function drag(mon, value) {
+        if (interactive) {
+            rowFor(mon).drag(value);
         }
     }
-    function setPct(key, value, fromKey) {
-        if (!interactive) {
-            return;
+    function dragLimits(mon, minPct, maxPct) {
+        if (interactive && rowFor(mon).hasLimits) {
+            rowFor(mon).dragLimits(minPct, maxPct);
         }
-        const clamped = Math.max(0, Math.min(100, Math.round(value)));
-        const baseline = _sentPct[key] !== undefined ? _sentPct[key] : _reportedPct(key);
-        const nextPending = Object.assign({}, pendingPct);
-        const nextDirty = Object.assign({}, _dirtyPct);
-        if (clamped === baseline) {
-            delete nextDirty[key];
-            if (_sentPct[key] === undefined) {
-                delete nextPending[key];
-            }
-            pendingPct = nextPending;
-            _dirtyPct = nextDirty;
-            _kickThrottle(fromKey);
-            return;
-        }
-        nextPending[key] = clamped;
-        nextDirty[key] = clamped;
-        pendingPct = nextPending;
-        _dirtyPct = nextDirty;
-        _kickThrottle(fromKey);
-        settleTimer.restart();
     }
-    function setLimits(m, minPct, maxPct, fromKey) {
-        if (!interactive || !Monitors.hasValidLimits(m)) {
-            return;
+    function release(mon) {
+        if (interactive) {
+            rowFor(mon).release();
         }
-        const lo = Math.max(0, Math.min(100, Math.round(minPct)));
-        const hi = Math.max(lo, Math.min(100, Math.round(maxPct)));
-        const key = m.logicalId;
-        const base = _sentLimits[key] !== undefined ? _sentLimits[key] : [m.minPct, m.maxPct];
-        const nextPending = Object.assign({}, pendingLimits);
-        const nextDirty = Object.assign({}, _dirtyLimits);
-        if (lo === base[0] && hi === base[1]) {
-            delete nextDirty[key];
-            if (_sentLimits[key] === undefined) {
-                delete nextPending[key];
-            }
-            pendingLimits = nextPending;
-            _dirtyLimits = nextDirty;
-            _kickThrottle(fromKey);
-            return;
-        }
-        nextPending[key] = [lo, hi];
-        nextDirty[key] = [lo, hi];
-        pendingLimits = nextPending;
-        _dirtyLimits = nextDirty;
-        _kickThrottle(fromKey);
-        settleTimer.restart();
     }
-    function flush() {
-        sendThrottle.reset();
-        if (!interactive) {
-            return;
+    function toggleRange(mon) {
+        const row = rowFor(mon);
+        if (row.hasLimits) {
+            row.toggleLimits();
         }
-        const sentP = Object.assign({}, _sentPct);
-        for (const key in _dirtyPct) {
-            if (!Object.prototype.hasOwnProperty.call(_dirtyPct, key)) {
-                continue;
-            }
-            const val = _dirtyPct[key];
-            sentP[key] = val;
-            if (key === "*") {
-                client.setGlobalOverride(val, settings.overrideMinutes);
-            } else {
-                client.setMonitorOverride(key, val, settings.overrideMinutes);
-            }
-        }
-        const sentL = Object.assign({}, _sentLimits);
-        for (const key in _dirtyLimits) {
-            if (!Object.prototype.hasOwnProperty.call(_dirtyLimits, key)) {
-                continue;
-            }
-            const pair = _dirtyLimits[key];
-            sentL[key] = pair;
-            client.setMonitorLimits(key, pair[0], pair[1]);
-        }
-        _sentPct = sentP;
-        _sentLimits = sentL;
-        _dirtyPct = ({});
-        _dirtyLimits = ({});
-    }
-    function toggleRange(m) {
-        if (!Monitors.hasValidLimits(m)) {
-            return;
-        }
-        const next = Object.assign({}, expanded);
-        next[m.logicalId] = !next[m.logicalId];
-        expanded = next;
     }
     function automatic(mon) {
-        if (!interactive) {
-            return;
+        if (interactive) {
+            rowFor(mon).clear();
         }
-        if (mon < 0) {
-            client.clearAllOverrides();
-        } else {
-            client.clearMonitorOverride(monitors[mon].logicalId);
-        }
-        pendingPct = ({});
-        _dirtyPct = ({});
-        _sentPct = ({});
     }
     /*! Writes the value of the cursor's bar (or the range boundary it is on). */
     function adjust(delta) {
         if (!cursor || !interactive) {
             return;
         }
-        if (cursor.mon < 0) {
-            if (client.globalPercent >= 0) {
-                setPct("*", shownPct("*", client.globalPercent) + delta, true);
-            }
-            return;
-        }
-        const m = monitors[cursor.mon];
+        const row = rowFor(cursor.mon);
         if (cursor.field === "value") {
-            if (Monitors.controllable(m) && m.percent >= 0) {
-                setPct(m.logicalId, shownPct(m.logicalId, m.percent) + delta, true);
+            if (row.controllable && row.percent >= 0) {
+                row.nudge(row.percent + delta);
             }
-        } else if (Monitors.hasValidLimits(m)) {
-            const lim = shownLimits(m);
+        } else if (row.hasLimits) {
             if (cursor.field === "min") {
-                setLimits(m, Math.min(lim[0] + delta, lim[1]), lim[1], true);
+                row.nudgeLimits(Math.min(row.minPct + delta, row.maxPct), row.maxPct);
             } else {
-                setLimits(m, lim[0], Math.max(lim[1] + delta, lim[0]), true);
+                row.nudgeLimits(row.minPct, Math.max(row.maxPct + delta, row.minPct));
             }
         }
     }
@@ -259,41 +117,10 @@ Item {
         if (!cursor || cursor.field !== "value" || !interactive) {
             return;
         }
-        if (cursor.mon < 0) {
-            if (client.globalPercent >= 0) {
-                setPct("*", top ? 100 : 0, true);
-            }
-            return;
+        const row = rowFor(cursor.mon);
+        if (row.controllable && row.percent >= 0) {
+            row.nudge(top ? (row.hasLimits ? row.maxPct : 100) : (row.hasLimits ? row.minPct : 0));
         }
-        const m = monitors[cursor.mon];
-        if (Monitors.controllable(m) && m.percent >= 0) {
-            const lim = Monitors.hasValidLimits(m) ? shownLimits(m) : [0, 100];
-            setPct(m.logicalId, top ? lim[1] : lim[0], true);
-        }
-    }
-
-    /*! The daemon's own target for a display right now (day_curve), or -1. */
-    function targetNow(logicalId) {
-        const curve = client.dayCurve;
-        if (!curve || !curve.monitors) {
-            return -1;
-        }
-        for (const c of curve.monitors) {
-            if (c.monitorId === logicalId && c.samples.length > 1) {
-                const s = c.samples;
-                const t = client.nowEpochS;
-                if (t < s[0].t || t > s[s.length - 1].t) {
-                    return -1;
-                }
-                for (let i = 1; i < s.length; ++i) {
-                    if (s[i].t >= t) {
-                        const f = (t - s[i - 1].t) / Math.max(1, s[i].t - s[i - 1].t);
-                        return Math.round(s[i - 1].pct + (s[i].pct - s[i - 1].pct) * f);
-                    }
-                }
-            }
-        }
-        return -1;
     }
 
     // --- keys ----------------------------------------------------------------------
@@ -348,7 +175,7 @@ Item {
         case Qt.Key_Enter:
         case Qt.Key_Space:
             if (cursor && cursor.mon >= 0) {
-                toggleRange(monitors[cursor.mon]);
+                toggleRange(cursor.mon);
             }
             break;
         case Qt.Key_A:
@@ -359,8 +186,8 @@ Item {
             }
             break;
         case Qt.Key_Escape:
-            if (cursor && cursor.mon >= 0 && expanded[monitors[cursor.mon].logicalId]) {
-                toggleRange(monitors[cursor.mon]);
+            if (cursor && cursor.mon >= 0 && rowFor(cursor.mon).limitsOpen) {
+                toggleRange(cursor.mon);
                 cursorIndex = targets.findIndex(t => t.mon === cursor.mon && t.field === "value");
             } else {
                 return;
@@ -370,26 +197,5 @@ Item {
             return;
         }
         event.accepted = true;
-    }
-
-    CommitThrottle {
-        id: sendThrottle
-
-        reportedValue: -1
-        onCommitted: root.flush()
-    }
-    // After the last change, give the daemon time to report it back.
-    Timer {
-        id: settleTimer
-
-        interval: 2500
-        onTriggered: {
-            root.pendingPct = ({});
-            root.pendingLimits = ({});
-            root._dirtyPct = ({});
-            root._dirtyLimits = ({});
-            root._sentPct = ({});
-            root._sentLimits = ({});
-        }
     }
 }

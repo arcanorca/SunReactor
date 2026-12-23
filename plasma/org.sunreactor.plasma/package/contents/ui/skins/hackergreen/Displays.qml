@@ -48,13 +48,17 @@ FocusScope {
     }
 
     // --- cursor, pending values and writes: shared with the other terminal skin ----
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
     DisplaysControl {
         id: ctl
 
-        client: root.client
-        settings: root.settings
+        displays: list
+        rowFor: mon => mon < 0 ? all : blocks.itemAt(mon)["entry"]
         scope: root
-        monitors: root.monitors
         showAll: root.showAll
         interactive: root.client.isConnected
     }
@@ -98,7 +102,7 @@ FocusScope {
                 width: parent.width
                 height: term.ch
 
-                readonly property int shown: ctl.shownPct("*", root.client.globalPercent)
+                readonly property int shown: all.percent
 
                 HgRow {
                     tm: term
@@ -119,11 +123,11 @@ FocusScope {
                     fillColor: root.client.isOverrideActive ? root.theme.warning : root.theme.accent
                     onMoved: value => {
                         ctl.select(-1, "value");
-                        ctl.setPct("*", value);
+                        ctl.drag(-1, value);
                     }
                     onReleased: value => {
-                        ctl.setPct("*", value);
-                        ctl.flush();
+                        ctl.drag(-1, value);
+                        ctl.release(-1);
                     }
                 }
                 HgValue {
@@ -136,6 +140,8 @@ FocusScope {
 
             // --- one block per display (no blank row between them: the Brightness page budget) ---
             Repeater {
+                id: blocks
+
                 model: list.count
 
                 delegate: Column {
@@ -150,10 +156,10 @@ FocusScope {
                     readonly property var m: entry.monitor || ({ logicalId: "" })
                     readonly property bool canWrite: entry.controllable
                     readonly property bool hasLimits: entry.hasLimits
-                    readonly property bool open: hasLimits && ctl.expanded[m.logicalId] === true
-                    readonly property int shown: ctl.shownPct(m.logicalId, m.percent)
-                    readonly property var limits: hasLimits ? ctl.shownLimits(m) : [0, 100]
-                    readonly property int target: ctl.targetNow(m.logicalId)
+                    readonly property bool open: hasLimits && entry.limitsOpen
+                    readonly property int shown: entry.percent
+                    readonly property var limits: hasLimits ? [entry.minPct, entry.maxPct] : [0, 100]
+                    readonly property int target: entry.target
                     readonly property bool manual: entry.manual
                     readonly property bool unavailable: entry.unavailable
                     readonly property bool current: ctl.isCursor(block.index, "value")
@@ -187,11 +193,11 @@ FocusScope {
                                 : (block.manual ? root.theme.warning : root.theme.accent)
                             onMoved: value => {
                                 ctl.select(block.index, "value");
-                                ctl.setPct(block.m.logicalId, value);
+                                ctl.drag(block.index, value);
                             }
                             onReleased: value => {
-                                ctl.setPct(block.m.logicalId, value);
-                                ctl.flush();
+                                ctl.drag(block.index, value);
+                                ctl.release(block.index);
                             }
                         }
                         HgValue {
@@ -269,7 +275,7 @@ FocusScope {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                ctl.toggleRange(block.m);
+                                ctl.toggleRange(block.index);
                                 ctl.select(block.index, block.open ? "min" : "value");
                             }
                         }
@@ -307,11 +313,11 @@ FocusScope {
                                 && ctl.cursor.field !== "value" ? ctl.cursor.field : ""
                             onMoved: (minPct, maxPct) => {
                                 ctl.select(block.index, minPct !== block.limits[0] ? "min" : "max");
-                                ctl.setLimits(block.m, minPct, maxPct);
+                                ctl.dragLimits(block.index, minPct, maxPct);
                             }
                             onReleased: (minPct, maxPct) => {
-                                ctl.setLimits(block.m, minPct, maxPct);
-                                ctl.flush();
+                                ctl.dragLimits(block.index, minPct, maxPct);
+                                ctl.release(block.index);
                             }
                         }
                     }

@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import "../components"
 import "DayCurve.js" as DayCurve
 import "Monitors.js" as Monitors
 
@@ -24,13 +25,14 @@ QtObject {
     readonly property string logicalId: monitor ? String(monitor.logicalId) : ""
     readonly property string name: master ? displays.settings.allDisplaysLabel : logicalId
 
-    readonly property int percent: master ? displays.client.globalPercent : _number("percent")
+    /*! What the user asked for, until the daemon reports something new. */
+    readonly property int percent: askedPercent >= 0 ? askedPercent : reportedPercent
     readonly property int applied: _number("appliedPercent")
     /*! Where the automatic curve wants the display now, or -1. */
     readonly property real target: monitor
         ? DayCurve.targetAt(displays.client.dayCurve, logicalId, displays.client.nowEpochS) : -1
-    readonly property int minPct: _number("minPct")
-    readonly property int maxPct: _number("maxPct")
+    readonly property int minPct: askedMin >= 0 ? askedMin : reportedMin
+    readonly property int maxPct: askedMax >= 0 ? askedMax : reportedMax
     readonly property bool hasLimits: monitor !== null && Monitors.hasValidLimits(monitor)
     readonly property bool limitsOpen: monitor !== null && Monitors.isExpanded(displays.expandedLimits, logicalId)
 
@@ -50,11 +52,96 @@ QtObject {
     /*! The sentence behind the tag, else "". */
     readonly property string notice: monitor
         ? Monitors.monitorNotice(monitor, displays.settings.contestedNotice, displays.settings.deferredNotice) : ""
+
+    // The daemon answers a request with a later status. Until that brings a
+    // new value the user's own stays, so a released handle does not jump back.
+    readonly property int reportedPercent: master ? displays.client.globalPercent : _number("percent")
+    readonly property int reportedMin: _number("minPct")
+    readonly property int reportedMax: _number("maxPct")
+    property int askedPercent: -1
+    property int askedMin: -1
+    property int askedMax: -1
+    onReportedPercentChanged: if (!percentWrite.pending) {
+        askedPercent = -1;
+    }
+    onReportedMinChanged: if (!limitsWrite.pending) {
+        askedMin = -1;
+    }
+    onReportedMaxChanged: if (!limitsWrite.pending) {
+        askedMax = -1;
+    }
+    onLogicalIdChanged: _forget()
+
+    // It may also keep its value, or refuse: then the daemon's is shown again.
+    readonly property Timer patience: Timer {
+        interval: 5000
+        onTriggered: root._forget()
+    }
+    readonly property Connections refusal: Connections {
+        target: root.displays.client
+        function onErrorOccurred() {
+            root._forget();
+        }
+    }
+    function _forget() {
+        percentWrite.reset();
+        limitsWrite.reset();
+        askedPercent = askedMin = askedMax = -1;
+    }
+
+    // Writes for a skin that draws its own bar: at most one per quarter second
+    // while it moves (drag, or nudge for a key), and the last one on release.
+    readonly property CommitThrottle percentWrite: CommitThrottle {
+        reportedValue: root.reportedPercent
+        onCommitted: v => root.request(v)
+    }
+    /*! Both limits as one number, so they share one throttle. */
+    readonly property CommitThrottle limitsWrite: CommitThrottle {
+        reportedValue: root.reportedMin >= 0 && root.reportedMax >= 0 ? root.reportedMin * 101 + root.reportedMax : -1
+        onCommitted: v => root.setLimits(Math.floor(v / 101), v % 101)
+    }
+    function _ask(percent) {
+        askedPercent = Math.max(0, Math.min(100, Math.round(percent)));
+        patience.restart();
+        return askedPercent;
+    }
+    function _askLimits(minPct, maxPct) {
+        askedMin = Math.max(0, Math.min(100, Math.round(minPct)));
+        askedMax = Math.max(askedMin, Math.min(100, Math.round(maxPct)));
+        patience.restart();
+        return askedMin * 101 + askedMax;
+    }
+    function drag(percent) {
+        percentWrite.schedule(_ask(percent));
+    }
+    function nudge(percent) {
+        percentWrite.nudge(_ask(percent));
+    }
+    function dragLimits(minPct, maxPct) {
+        limitsWrite.schedule(_askLimits(minPct, maxPct));
+    }
+    function nudgeLimits(minPct, maxPct) {
+        limitsWrite.nudge(_askLimits(minPct, maxPct));
+    }
+    function release() {
+        percentWrite.release();
+        limitsWrite.release();
+    }
+    /*! One limit moved: it stops at the other. */
+    function setMin(percent) {
+        setLimits(Math.min(percent, maxPct), maxPct);
+    }
+    function setMax(percent) {
+        setLimits(minPct, Math.max(percent, minPct));
+    }
+
     function _number(key) {
         return monitor !== null && monitor[key] !== undefined ? monitor[key] : -1;
     }
 
     function request(percent) {
+        askedPercent = percent;
+        patience.restart();
         if (master) {
             displays.client.setGlobalOverride(percent, displays.settings.overrideMinutes);
         } else if (monitor !== null) {
@@ -63,6 +150,7 @@ QtObject {
     }
     /*! Back to automatic: ends the hold on an outside change, or the override. */
     function clear() {
+        _forget();
         if (master) {
             displays.client.clearAllOverrides();
         } else if (held) {
@@ -73,6 +161,9 @@ QtObject {
     }
     function setLimits(minPct, maxPct) {
         if (monitor !== null) {
+            askedMin = minPct;
+            askedMax = maxPct;
+            patience.restart();
             displays.client.setMonitorLimits(logicalId, minPct, maxPct);
         }
     }
