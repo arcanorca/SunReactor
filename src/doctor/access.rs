@@ -123,8 +123,9 @@ pub(super) struct I2cInputs<'a> {
     pub(super) sysfs_root: &'a Path,
     /// Groups of this session, as `id -nG` lists them.
     pub(super) session_groups: Option<&'a [String]>,
-    /// `/etc/group` lists this user in `i2c`.
-    pub(super) configured_i2c: bool,
+    /// The text of `/etc/group`.
+    pub(super) etc_group: &'a str,
+    pub(super) user: &'a str,
 }
 
 /// The first connected external display none of whose buses opens, and why.
@@ -169,7 +170,8 @@ pub(super) fn classify_i2c(
         dev_root,
         sysfs_root,
         session_groups,
-        configured_i2c,
+        etc_group,
+        user,
     } = *inputs;
     let found = |state, how: String| (state, how);
     if connectors.external.as_ref().is_some_and(Vec::is_empty) && discovery.ddc_monitors.is_empty()
@@ -181,7 +183,7 @@ pub(super) fn classify_i2c(
     }
     let in_group = session_groups.is_some_and(|groups| groups.iter().any(|group| group == "i2c"));
     let denied = |how: String| {
-        if configured_i2c && !in_group {
+        if lists_member(etc_group, "i2c", user) && !in_group {
             (
                 I2cAccessState::I2cGroupConfiguredButSessionStale,
                 format!("{how}; /etc/group lists you in i2c but this session is not in it"),
@@ -249,9 +251,7 @@ pub(super) fn classify_i2c(
     }
     let by_group = in_group
         && fs::metadata(device)
-            .ok()
-            .and_then(|metadata| group_name_for_gid(metadata.gid()))
-            .is_some_and(|group| group == "i2c");
+            .is_ok_and(|metadata| group_name(etc_group, metadata.gid()) == Some("i2c"));
     if by_group {
         found(I2cAccessState::AccessGrantedByI2cGroup, how)
     } else {
@@ -259,17 +259,29 @@ pub(super) fn classify_i2c(
     }
 }
 
-fn group_name_for_gid(gid: u32) -> Option<String> {
-    fs::read_to_string("/etc/group")
-        .ok()?
-        .lines()
-        .find_map(|line| {
-            let mut fields = line.split(':');
-            let name = fields.next()?;
-            fields.next()?;
-            let candidate = fields.next()?.parse::<u32>().ok()?;
-            (candidate == gid).then(|| name.to_owned())
-        })
+/// The fields `name:password:gid:members` of each `/etc/group` line.
+fn groups(etc_group: &str) -> impl Iterator<Item = [&str; 4]> {
+    etc_group.lines().filter_map(|line| {
+        let mut fields = line.split(':');
+        Some([
+            fields.next()?,
+            fields.next()?,
+            fields.next()?,
+            fields.next()?,
+        ])
+    })
+}
+
+fn group_name(etc_group: &str, gid: u32) -> Option<&str> {
+    groups(etc_group)
+        .find(|fields| fields[2].parse() == Ok(gid))
+        .map(|fields| fields[0])
+}
+
+fn lists_member(etc_group: &str, group: &str, user: &str) -> bool {
+    !user.is_empty()
+        && groups(etc_group)
+            .any(|fields| fields[0] == group && fields[3].split(',').any(|member| member == user))
 }
 
 /// `external` says a monitor is known to be connected, which makes a missing

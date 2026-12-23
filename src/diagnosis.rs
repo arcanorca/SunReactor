@@ -1,6 +1,7 @@
 //! Why a display cannot be driven: one classification and one set of fix
 //! commands shared by discovery, the daemon's status, doctor and the TUI.
 
+use std::ffi::OsStr;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
@@ -24,13 +25,6 @@ pub enum Distro {
 }
 
 impl Distro {
-    #[must_use]
-    pub fn detect() -> Self {
-        fs::read_to_string("/etc/os-release")
-            .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
-            .map_or(Self::Other, |content| Self::from_os_release(&content))
-    }
-
     /// `ID` first, then each `ID_LIKE` entry.
     #[must_use]
     pub fn from_os_release(content: &str) -> Self {
@@ -90,10 +84,6 @@ pub struct System {
     pub ddcutil_rules: bool,
 }
 
-fn any_exists(paths: &[&str]) -> bool {
-    paths.iter().any(|path| Path::new(path).exists())
-}
-
 /// Gives an i2c group to every bus, for sessions no `uaccess` rule reaches.
 const I2C_RULE: &str =
     r#"echo 'SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"'"#;
@@ -106,30 +96,36 @@ impl System {
         let root = rustix::process::geteuid().is_root();
         #[cfg(not(target_os = "linux"))]
         let root = false;
-        let in_path = |program: &str| {
-            std::env::var_os("PATH").is_some_and(|path| {
-                std::env::split_paths(&path).any(|dir| dir.join(program).is_file())
-            })
-        };
+        Self::detect_in(
+            Path::new("/"),
+            &std::env::var_os("PATH").unwrap_or_default(),
+            std::env::var_os("container").is_some(),
+            root,
+        )
+    }
+
+    /// What the filesystem under `top` says.
+    fn detect_in(top: &Path, path: &OsStr, container_env: bool, root: bool) -> Self {
+        let exists = |names: &[&str]| names.iter().any(|name| top.join(name).exists());
         let ddcutil_rules = [
-            "/usr/lib/udev/rules.d",
-            "/lib/udev/rules.d",
-            "/etc/udev/rules.d",
+            "usr/lib/udev/rules.d",
+            "lib/udev/rules.d",
+            "etc/udev/rules.d",
         ]
         .iter()
-        .filter_map(|dir| fs::read_dir(dir).ok())
+        .filter_map(|dir| fs::read_dir(top.join(dir)).ok())
         .flatten()
         .flatten()
         .any(|entry| entry.file_name().to_string_lossy().contains("ddcutil-i2c"));
         Self {
-            distro: Distro::detect(),
-            systemd: Path::new("/run/systemd/system").exists(),
+            distro: fs::read_to_string(top.join("etc/os-release"))
+                .or_else(|_| fs::read_to_string(top.join("usr/lib/os-release")))
+                .map_or(Distro::Other, |content| Distro::from_os_release(&content)),
+            systemd: exists(&["run/systemd/system"]),
             root,
-            container: any_exists(&["/.dockerenv", "/run/.containerenv"])
-                || std::env::var_os("container").is_some(),
-            doas: any_exists(&["/usr/bin/doas", "/bin/doas"])
-                && !any_exists(&["/usr/bin/sudo", "/bin/sudo"]),
-            ddcutil_installed: in_path("ddcutil"),
+            container: container_env || exists(&[".dockerenv", "run/.containerenv"]),
+            doas: exists(&["usr/bin/doas", "bin/doas"]) && !exists(&["usr/bin/sudo", "bin/sudo"]),
+            ddcutil_installed: std::env::split_paths(path).any(|dir| dir.join("ddcutil").is_file()),
             ddcutil_rules,
         }
     }
@@ -541,6 +537,184 @@ mod tests {
         assert!(load(Distro::Void).contains("/etc/modules-load.d/"));
         assert!(load(Distro::Alpine).ends_with("tee -a /etc/modules"));
         assert!(load(Distro::NixOs).contains("hardware.i2c.enable"));
+    }
+
+    #[test]
+    fn the_system_is_read_from_what_is_on_disk() {
+        let top = tempfile::tempdir().expect("tempdir");
+        let detect = |container, root| {
+            let path = top.path().join("bin");
+            System::detect_in(top.path(), path.as_os_str(), container, root)
+        };
+        let bare = detect(false, false);
+        assert_eq!(
+            bare,
+            System {
+                distro: Distro::Other,
+                systemd: false,
+                root: false,
+                container: false,
+                doas: false,
+                ddcutil_installed: false,
+                ddcutil_rules: false,
+            }
+        );
+        assert!(detect(true, true).container && detect(true, true).root);
+
+        for dir in [
+            "usr/lib/udev/rules.d",
+            "usr/bin",
+            "bin",
+            "run/systemd/system",
+        ] {
+            fs::create_dir_all(top.path().join(dir)).expect("dir");
+        }
+        for (file, content) in [
+            ("usr/lib/os-release", "ID=void\n"),
+            ("usr/lib/udev/rules.d/60-ddcutil-i2c.rules", ""),
+            ("usr/bin/doas", ""),
+            ("bin/ddcutil", ""),
+            (".dockerenv", ""),
+        ] {
+            fs::write(top.path().join(file), content).expect("file");
+        }
+        let full = detect(false, false);
+        assert_eq!(full.distro, Distro::Void);
+        assert!(full.systemd && full.container && full.doas);
+        assert!(full.ddcutil_installed && full.ddcutil_rules);
+        fs::write(top.path().join("usr/bin/sudo"), "").expect("sudo");
+        assert!(
+            !detect(false, false).doas,
+            "sudo is preferred where both are"
+        );
+        fs::remove_file(top.path().join(".dockerenv")).expect("leave");
+        fs::write(top.path().join("run/.containerenv"), "").expect("podman");
+        assert!(detect(false, false).container);
+    }
+
+    #[test]
+    fn nixos_and_alpine_are_told_their_own_way() {
+        let fix = |distro, code| System { distro, ..PLAIN }.fix_command(code).expect("fix");
+        let installed = System {
+            distro: Distro::NixOs,
+            ddcutil_installed: true,
+            ..PLAIN
+        };
+        let denied = installed
+            .fix_command(ProblemCode::I2cPermissionDenied)
+            .expect("fix");
+        assert!(denied.contains("hardware.i2c.enable"), "{denied}");
+        assert!(!denied.contains("groupadd"), "{denied}");
+        let panel = fix(Distro::NixOs, ProblemCode::BacklightNotWritable);
+        assert!(
+            panel.contains("extraGroups") && !panel.contains("usermod"),
+            "{panel}"
+        );
+        let panel = fix(Distro::Alpine, ProblemCode::BacklightNotWritable);
+        assert!(
+            panel.starts_with("sudo addgroup \"$USER\" video &&"),
+            "{panel}"
+        );
+    }
+
+    #[test]
+    fn root_and_containers_are_never_told_to_install_for_a_refused_bus() {
+        for system in [
+            System {
+                root: true,
+                ..PLAIN
+            },
+            System {
+                container: true,
+                ..PLAIN
+            },
+            System {
+                distro: Distro::Other,
+                ..PLAIN
+            },
+        ] {
+            let fix = system
+                .fix_command(ProblemCode::I2cPermissionDenied)
+                .expect("fix");
+            assert!(!fix.contains("ddcutil"), "{system:?}: {fix}");
+        }
+    }
+
+    #[test]
+    fn only_a_line_about_a_bus_names_a_bus_problem() {
+        let unrelated = "Error = EACCES(13): /var/log/ddcutil.log\n";
+        assert_eq!(classify_ddcutil_output(unrelated, false), None);
+    }
+
+    #[test]
+    fn a_failed_write_is_named_after_its_cause() {
+        let io = |message: &str| BackendError::Io {
+            backend: BackendKind::Ddc,
+            program: String::from("ddcutil"),
+            message: message.to_owned(),
+            attempts: 1,
+        };
+        let missing = BackendError::MissingProgram {
+            backend: BackendKind::Ddc,
+            program: String::from("ddcutil"),
+            attempts: 1,
+        };
+        let timeout = BackendError::CommandTimeout {
+            backend: BackendKind::Ddc,
+            program: String::from("ddcutil"),
+            after: std::time::Duration::from_secs(8),
+            detail: String::new(),
+            attempts: 1,
+        };
+        for (error, on_ddc, on_panel) in [
+            (
+                missing,
+                ProblemCode::DdcutilMissing,
+                ProblemCode::WriteFailed,
+            ),
+            (
+                io("Permission denied"),
+                ProblemCode::I2cPermissionDenied,
+                ProblemCode::BacklightNotWritable,
+            ),
+            (
+                io("Error = EACCES(13)"),
+                ProblemCode::I2cPermissionDenied,
+                ProblemCode::BacklightNotWritable,
+            ),
+            (timeout, ProblemCode::DdcTimeout, ProblemCode::WriteFailed),
+            (
+                io("Display not found"),
+                ProblemCode::DisplayNotFound,
+                ProblemCode::WriteFailed,
+            ),
+            (
+                io("monitor not found"),
+                ProblemCode::DisplayNotFound,
+                ProblemCode::WriteFailed,
+            ),
+            (
+                io("DDC communication failed"),
+                ProblemCode::DdcNotResponding,
+                ProblemCode::WriteFailed,
+            ),
+            (
+                io("something else"),
+                ProblemCode::WriteFailed,
+                ProblemCode::WriteFailed,
+            ),
+        ] {
+            assert_eq!(
+                classify_write_error(BackendKind::Ddc, &error),
+                on_ddc,
+                "{error}"
+            );
+            assert_eq!(
+                classify_write_error(BackendKind::Backlight, &error),
+                on_panel,
+                "{error}"
+            );
+        }
     }
 
     #[test]

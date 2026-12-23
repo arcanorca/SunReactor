@@ -3,10 +3,15 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::access::{self, BacklightAccessState, Connector, Connectors, I2cAccessState, I2cInputs};
-use super::{daemon_check, ddcutil_check, sysfs_check, theme_checks, CheckResult, CheckStatus};
+use super::{
+    as_seen_by, daemon_check, daemon_executable, ddcutil_check, hardware_checks, path_checks,
+    ping_check, summarize, sysfs_check, theme_checks, CheckResult, CheckStatus, Roots,
+};
 use crate::backends::testutil::FakeRunner;
+use crate::config::{ControlPath, MonitorConfig};
 use crate::diagnosis::{Distro, System};
-use crate::discovery::{BacklightDeviceDiscovery, DiscoveryReport};
+use crate::discovery::{BackendStatusKind, BacklightDeviceDiscovery, DiscoveryReport};
+use crate::ipc::{Response, ResponseEnvelope};
 use crate::process::{CommandError, CommandOutput, ProcessRunner};
 
 const SYSTEM: System = System {
@@ -77,16 +82,31 @@ impl Machine {
     }
 
     fn i2c(&self, groups: &[&str], configured_i2c: bool) -> (I2cAccessState, String) {
+        let etc_group = if configured_i2c {
+            "i2c:x:999:other,me\n"
+        } else {
+            "i2c:x:999:other\n"
+        };
+        self.i2c_with(groups, etc_group, &nothing_found(self.dir.path()))
+    }
+
+    fn i2c_with(
+        &self,
+        groups: &[&str],
+        etc_group: &str,
+        report: &DiscoveryReport,
+    ) -> (I2cAccessState, String) {
         let groups: Vec<String> = groups.iter().map(|group| (*group).to_owned()).collect();
         access::classify_i2c(
             &I2cInputs {
                 dev_root: &self.path("dev"),
                 sysfs_root: &self.path("sys-i2c"),
                 session_groups: Some(&groups),
-                configured_i2c,
+                etc_group,
+                user: "me",
             },
             &access::connectors(&self.path("drm")),
-            &nothing_found(self.dir.path()),
+            report,
         )
     }
 }
@@ -338,4 +358,268 @@ fn theme_checks_name_broken_files_and_fail_on_unusable_configured_theme() {
     let checks = theme_checks(&registry, Some(&ThemeId::new("nord")));
     assert_eq!(checks[0].status, CheckStatus::Pass);
     assert_eq!(checks[1].status, CheckStatus::Warn);
+}
+
+#[test]
+fn an_open_bus_is_credited_to_the_i2c_group_only_when_it_is_that_group() {
+    use std::os::unix::fs::MetadataExt;
+
+    let machine = Machine::new();
+    machine.bus("i2c-7");
+    machine.connector("card1-DP-1", "connected", Some("i2c-7"));
+    let gid = fs::metadata(machine.path("dev/i2c-7")).expect("bus").gid();
+    let mut report = nothing_found(machine.dir.path());
+    let owned_by_i2c = format!("root:x:{}:\ni2c:x:{gid}:\n", gid + 1);
+    let owned_by_users = format!("users:x:{gid}:me\ni2c:x:{}:\n", gid + 1);
+    let state = |groups: &[&str], etc_group: &str, report: &DiscoveryReport| {
+        machine.i2c_with(groups, etc_group, report).0
+    };
+
+    assert_eq!(
+        state(&["i2c"], &owned_by_i2c, &report),
+        I2cAccessState::AccessGrantedByI2cGroup
+    );
+    for (groups, etc_group) in [
+        (&["users"][..], &owned_by_i2c),
+        (&["i2c"][..], &owned_by_users),
+    ] {
+        assert_eq!(
+            state(groups, etc_group, &report),
+            I2cAccessState::AccessGrantedByUaccess
+        );
+    }
+
+    // ddcutil looked and saw no monitor although the bus opens.
+    report.backends.ddcutil.status = BackendStatusKind::Ok;
+    assert_eq!(
+        state(&["users"], "", &report),
+        I2cAccessState::DdcCiDisabledOrUnavailable
+    );
+}
+
+#[test]
+fn a_connector_without_a_bus_and_a_bus_that_is_gone_are_not_refusals() {
+    let machine = Machine::new();
+    machine.bus("i2c-0");
+    machine.connector("card1-DP-1", "connected", None);
+    assert_eq!(
+        machine.i2c(&[], false).0,
+        I2cAccessState::AccessGrantedByUaccess
+    );
+    fs::remove_file(machine.path("dev/i2c-0")).expect("remove");
+    // A node that cannot be opened at all says so, not "reads only".
+    std::os::unix::fs::symlink("/nonexistent", machine.path("dev/i2c-0")).expect("link");
+    let (state, how) = machine.i2c(&[], false);
+    assert_eq!(state, I2cAccessState::DeviceExistsButPermissionDenied);
+    assert!(
+        how.starts_with("opening ") && how.contains("failed"),
+        "{how}"
+    );
+}
+
+/// Answers `id` and `--help`; `kscreen-doctor` is not installed.
+struct Answers {
+    groups: &'static str,
+    exit: i32,
+}
+
+impl ProcessRunner for Answers {
+    fn run(
+        &self,
+        _program: &str,
+        _args: &[String],
+        _timeout: Duration,
+    ) -> Result<CommandOutput, CommandError> {
+        Ok(CommandOutput {
+            stdout: self.groups.to_owned(),
+            stderr: String::new(),
+            exit_code: Some(self.exit),
+        })
+    }
+}
+
+#[test]
+fn hardware_checks_read_the_session_groups_and_the_connectors() {
+    let machine = Machine::new();
+    machine.read_only_bus("i2c-7");
+    machine.connector("card1-DP-1", "connected", Some("i2c-7"));
+    let report = nothing_found(machine.dir.path());
+    let dev = machine.path("dev");
+    let sysfs = machine.path("sys-i2c");
+    let drm = machine.path("drm");
+    let roots = Roots {
+        dev: &dev,
+        i2c_sysfs: &sysfs,
+        drm: &drm,
+        etc_group: "i2c:x:999:me\n",
+        user: "me",
+    };
+    let hardware = |exit, system| {
+        summarize(hardware_checks(
+            &Answers {
+                groups: "users i2c\n",
+                exit,
+            },
+            &report,
+            &roots,
+            system,
+        ))
+    };
+
+    // The session is in i2c, so this is a plain refusal; without `id` it looks
+    // like a session older than the group.
+    let found = hardware(0, SYSTEM);
+    assert_eq!(
+        found.i2c_access,
+        I2cAccessState::DeviceExistsButPermissionDenied
+    );
+    assert!(!found.overall_healthy);
+    // The bus, and ddcutil missing with a monitor plugged in.
+    assert_eq!(found.blocking_errors, 2);
+    assert_eq!(
+        found.backlight_access,
+        BacklightAccessState::NoInternalPanel
+    );
+    assert_eq!(
+        hardware(1, SYSTEM).i2c_access,
+        I2cAccessState::I2cGroupConfiguredButSessionStale
+    );
+    assert!(found.checks.iter().all(|check| check.code != "SR-ROOT"));
+    let root = hardware(
+        0,
+        System {
+            root: true,
+            ..SYSTEM
+        },
+    );
+    assert_eq!(root.checks[0].code, "SR-ROOT");
+}
+
+#[test]
+fn root_sees_errors_about_the_users_own_files_as_warnings() {
+    let error = || CheckResult::error("SR-X", "m", "how", "fix");
+    let as_root = System {
+        root: true,
+        ..SYSTEM
+    };
+    assert_eq!(as_seen_by(SYSTEM, error()).status, CheckStatus::Error);
+    assert_eq!(as_seen_by(as_root, error()).status, CheckStatus::Warn);
+    let fine = as_seen_by(as_root, CheckResult::pass("SR-X", "m"));
+    assert_eq!(fine.status, CheckStatus::Pass);
+}
+
+#[test]
+fn the_daemon_checks_say_what_answered() {
+    let launch = |exit| daemon_check(&Answers { groups: "", exit }, "sunreactord").code;
+    assert_eq!(launch(0), "SR-DAEMON-EXEC-OK");
+    assert_eq!(launch(1), "SR-DAEMON-EXEC-ERR");
+    assert!(daemon_executable().ends_with("sunreactord"));
+
+    let answered = |response| {
+        ping_check(
+            SYSTEM,
+            Ok(ResponseEnvelope {
+                version: crate::ipc::PROTOCOL_VERSION,
+                response,
+            }),
+        )
+        .code
+    };
+    let message = String::from("pong");
+    assert_eq!(answered(Response::Pong { message }), "SR-IPC-OK");
+    let message = String::from("ok");
+    assert_eq!(answered(Response::Ack { message }), "SR-IPC-PROTOCOL-ERR");
+    let dead = |system| ping_check(system, Err(String::from("refused")));
+    assert!(dead(SYSTEM)
+        .fix
+        .expect("fix")
+        .starts_with("systemctl --user"));
+    let other_init = System {
+        systemd: false,
+        ..SYSTEM
+    };
+    assert!(dead(other_init).fix.expect("fix").contains("sunreactord &"));
+}
+
+#[test]
+fn sysfs_results_are_reported_only_when_there_is_a_panel() {
+    let machine = Machine::new();
+    let mut report = nothing_found(machine.dir.path());
+    report.backends.sysfs.status = BackendStatusKind::Ok;
+    assert!(sysfs_check(&report).is_none());
+    report.backlight_devices.push(panel(&machine));
+    assert_eq!(sysfs_check(&report).expect("check").code, "SR-BACKLIGHT-OK");
+    report.backends.sysfs.status = BackendStatusKind::Error;
+    assert_eq!(
+        sysfs_check(&report).expect("check").code,
+        "SR-BACKLIGHT-WARN"
+    );
+}
+
+#[test]
+fn every_enabled_monitor_gets_its_path_and_an_unusable_pin_is_named() {
+    let pinned = |id: &str, control_path, enabled| MonitorConfig {
+        logical_id: id.to_owned(),
+        control_path,
+        enabled,
+        ..MonitorConfig::default()
+    };
+    let checks = path_checks(
+        &Answers {
+            groups: "",
+            exit: 0,
+        },
+        &[
+            pinned("free", None, true),
+            pinned("logind", Some(ControlPath::Logind), true),
+            pinned("off", None, false),
+        ],
+    );
+    let codes: Vec<_> = checks.iter().map(|check| check.code.as_str()).collect();
+    assert_eq!(codes, ["SR-PATH", "SR-PATH-UNAVAILABLE"]);
+    checks.iter().for_each(assert_complete);
+}
+
+#[test]
+fn logind_and_kde_are_asked_through_the_desktop_link() {
+    use crate::backends::desktop::testkit::{
+        external, logind, output, Kde, Machine as Desk, PanelWrites, PrivateBus, Runner,
+    };
+
+    let Some(bus) = PrivateBus::start() else {
+        return;
+    };
+    let desk = Desk::new();
+    desk.connect("card1-DP-3", "Mi Monitor", 5);
+    desk.panel("intel_backlight", 100);
+    let _session = logind(&bus, false, &PanelWrites::default());
+    let _kde = Kde::start(&bus, &[("display1", "Xiaomi Mi Monitor", false)]);
+    let runner = Runner::new(desk.link(&bus.address, &bus.address), &output("DP-3", true));
+
+    let checks = path_checks(&runner, &[external("Mi Monitor", "card1-DP-3")]);
+    let codes: Vec<_> = checks.iter().map(|check| check.code.as_str()).collect();
+    assert_eq!(codes, ["SR-PATH", "SR-KDE-IN-STEP"]);
+
+    let machine = Machine::new();
+    let mut report = nothing_found(machine.dir.path());
+    let mut device = panel(&machine);
+    let mut monitor = device.clone();
+    monitor.device_name = String::from("ddcci4");
+    // Only the panel is asked about; a ddcci entry is an external monitor.
+    device.sysfs_path = String::from("/sys/class/backlight/intel_backlight");
+    report.backlight_devices = vec![monitor, device];
+    let (dev, sysfs, drm) = (machine.path("dev"), machine.path("sys-i2c"), desk.drm());
+    let hardware = hardware_checks(
+        &runner,
+        &report,
+        &Roots {
+            dev: &dev,
+            i2c_sysfs: &sysfs,
+            drm: &drm,
+            etc_group: "",
+            user: "",
+        },
+        SYSTEM,
+    );
+    assert_eq!(hardware.backlight_access, BacklightAccessState::Logind);
 }

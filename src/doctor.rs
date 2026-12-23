@@ -10,7 +10,9 @@ use crate::backends::BackendKind;
 use crate::config::{MonitorConfig, MonitorSelector};
 use crate::diagnosis::System;
 use crate::discovery::{self, BackendStatusKind, DiscoveryReport};
-use crate::ipc::{ControlSocket, ProblemCode, Request, RequestEnvelope, Response};
+use crate::ipc::{
+    ControlSocket, ProblemCode, Request, RequestEnvelope, Response, ResponseEnvelope,
+};
 use crate::process::{CommandError, ProcessRunner, RealProcessRunner};
 
 pub use access::{BacklightAccessState, I2cAccessState};
@@ -51,14 +53,19 @@ pub fn run_diagnostics() -> DoctorReport {
     crate::backends::desktop::connect();
     let runner = RealProcessRunner;
     let discovery = discovery::discover();
-    run_diagnostics_with(
-        &runner,
-        &discovery,
-        Path::new("/dev"),
-        Path::new("/sys/class/i2c-dev"),
-        Path::new("/sys/class/drm"),
-        System::detect(),
-    )
+    let system = System::detect();
+    let etc_group = fs::read_to_string("/etc/group").unwrap_or_default();
+    let user = std::env::var("USER").unwrap_or_default();
+    let roots = Roots {
+        dev: Path::new("/dev"),
+        i2c_sysfs: Path::new("/sys/class/i2c-dev"),
+        drm: Path::new("/sys/class/drm"),
+        etc_group: &etc_group,
+        user: &user,
+    };
+    let mut hardware = hardware_checks(&runner, &discovery, &roots, system);
+    hardware.checks.extend(session_checks(&runner, system));
+    summarize(hardware)
 }
 
 /// Which brightness path each enabled monitor would use from this session, why
@@ -116,14 +123,28 @@ fn desktop_check<R: ProcessRunner>(
     })
 }
 
-fn run_diagnostics_with<R: ProcessRunner>(
+/// Where the hardware checks look.
+struct Roots<'a> {
+    dev: &'a Path,
+    i2c_sysfs: &'a Path,
+    drm: &'a Path,
+    etc_group: &'a str,
+    user: &'a str,
+}
+
+struct Hardware {
+    checks: Vec<CheckResult>,
+    i2c_access: I2cAccessState,
+    backlight_access: BacklightAccessState,
+}
+
+/// Whether the monitors and the panel can be reached.
+fn hardware_checks<R: ProcessRunner>(
     runner: &R,
     discovery: &DiscoveryReport,
-    dev_root: &Path,
-    i2c_sysfs_root: &Path,
-    drm_root: &Path,
+    roots: &Roots<'_>,
     system: System,
-) -> DoctorReport {
+) -> Hardware {
     let mut checks = Vec::new();
     if system.root {
         checks.push(CheckResult::warn(
@@ -135,7 +156,7 @@ fn run_diagnostics_with<R: ProcessRunner>(
     }
 
     let groups = current_group_names(runner);
-    let connectors = access::connectors(drm_root);
+    let connectors = access::connectors(roots.drm);
     let external = connectors
         .external
         .as_ref()
@@ -143,10 +164,11 @@ fn run_diagnostics_with<R: ProcessRunner>(
 
     let i2c = access::classify_i2c(
         &access::I2cInputs {
-            dev_root,
-            sysfs_root: i2c_sysfs_root,
+            dev_root: roots.dev,
+            sysfs_root: roots.i2c_sysfs,
             session_groups: groups.as_deref(),
-            configured_i2c: configured_i2c_membership(),
+            etc_group: roots.etc_group,
+            user: roots.user,
         },
         &connectors,
         discovery,
@@ -179,14 +201,25 @@ fn run_diagnostics_with<R: ProcessRunner>(
     checks.push(ddcutil_check(discovery, external, system));
     checks.extend(sysfs_check(discovery));
 
-    // Errors about the user's own files and daemon are only warnings to root,
-    // who has neither.
-    let own = |mut check: CheckResult| {
-        if system.root && check.status == CheckStatus::Error {
-            check.status = CheckStatus::Warn;
-        }
-        check
-    };
+    Hardware {
+        checks,
+        i2c_access,
+        backlight_access,
+    }
+}
+
+/// Errors about the user's own files and daemon are only warnings to root, who
+/// has neither.
+fn as_seen_by(system: System, mut check: CheckResult) -> CheckResult {
+    if system.root && check.status == CheckStatus::Error {
+        check.status = CheckStatus::Warn;
+    }
+    check
+}
+
+/// The configuration, what it drives, and the daemon.
+fn session_checks<R: ProcessRunner>(runner: &R, system: System) -> Vec<CheckResult> {
+    let mut checks = Vec::new();
     let config = crate::config::load();
     checks.push(match &config {
         Ok(report) => CheckResult::pass(
@@ -197,12 +230,15 @@ fn run_diagnostics_with<R: ProcessRunner>(
                 report.config.monitors.len()
             ),
         ),
-        Err(error) => own(CheckResult::error(
-            "SR-CONFIG-ERR",
-            error.to_string(),
-            "loading the configuration file",
-            "Fix what the message names in ~/.config/sunreactor/config.toml",
-        )),
+        Err(error) => as_seen_by(
+            system,
+            CheckResult::error(
+                "SR-CONFIG-ERR",
+                error.to_string(),
+                "loading the configuration file",
+                "Fix what the message names in ~/.config/sunreactor/config.toml",
+            ),
+        ),
     });
     if let Ok(report) = &config {
         checks.extend(path_checks(runner, &report.config.monitors));
@@ -211,19 +247,26 @@ fn run_diagnostics_with<R: ProcessRunner>(
         &crate::theme::registry(),
         config.as_ref().ok().map(|report| &report.config.tui.theme),
     ));
-    checks.push(own(daemon_check(runner, &daemon_executable())));
-    checks.push(own(check_ipc(system)));
+    checks.push(as_seen_by(
+        system,
+        daemon_check(runner, &daemon_executable()),
+    ));
+    checks.push(as_seen_by(system, check_ipc(system)));
+    checks
+}
 
-    let blocking_errors = checks
+fn summarize(hardware: Hardware) -> DoctorReport {
+    let blocking_errors = hardware
+        .checks
         .iter()
         .filter(|check| check.status == CheckStatus::Error)
         .count();
     DoctorReport {
-        checks,
+        checks: hardware.checks,
         overall_healthy: blocking_errors == 0,
         blocking_errors,
-        i2c_access,
-        backlight_access,
+        i2c_access: hardware.i2c_access,
+        backlight_access: hardware.backlight_access,
     }
 }
 
@@ -398,12 +441,6 @@ impl CheckResult {
 }
 
 fn check_ipc(system: System) -> CheckResult {
-    let how = "pinging the daemon's control socket";
-    let start = if system.systemd {
-        "systemctl --user enable --now sunreactord.service"
-    } else {
-        "Run `sunreactord &` (the installer also adds a login autostart entry)"
-    };
     let socket = match ControlSocket::from_runtime() {
         Ok(socket) => socket,
         Err(error) => {
@@ -415,13 +452,27 @@ fn check_ipc(system: System) -> CheckResult {
             )
         }
     };
-    let restart = if system.systemd {
-        "systemctl --user restart sunreactord.service"
+    let reply = socket
+        .send_request(&RequestEnvelope::new(Request::Ping))
+        .map_err(|error| error.to_string());
+    ping_check(system, reply)
+}
+
+fn ping_check(system: System, reply: Result<ResponseEnvelope, String>) -> CheckResult {
+    let how = "pinging the daemon's control socket";
+    let (start, restart) = if system.systemd {
+        (
+            "systemctl --user enable --now sunreactord.service",
+            "systemctl --user restart sunreactord.service",
+        )
     } else {
-        "Stop sunreactord and start it again"
+        (
+            "Run `sunreactord &` (the installer also adds a login autostart entry)",
+            "Stop sunreactord and start it again",
+        )
     };
-    match socket.send_request(&RequestEnvelope::new(Request::Ping)) {
-        Ok(response) if matches!(response.response, Response::Pong { .. }) => {
+    match reply {
+        Ok(envelope) if matches!(envelope.response, Response::Pong { .. }) => {
             CheckResult::pass("SR-IPC-OK", "Daemon IPC responded to ping.")
         }
         Ok(response) => CheckResult::error(
@@ -430,7 +481,7 @@ fn check_ipc(system: System) -> CheckResult {
             how,
             restart,
         ),
-        Err(error) => CheckResult::error("SR-IPC-ERR", error.to_string(), how, start),
+        Err(error) => CheckResult::error("SR-IPC-ERR", error, how, start),
     }
 }
 
@@ -444,22 +495,6 @@ fn current_group_names<R: ProcessRunner>(runner: &R) -> Option<Vec<String>> {
             .split_whitespace()
             .map(str::to_owned)
             .collect()
-    })
-}
-
-fn configured_i2c_membership() -> bool {
-    let Some(user) = std::env::var_os("USER") else {
-        return false;
-    };
-    let user = user.to_string_lossy();
-    fs::read_to_string("/etc/group").ok().is_some_and(|groups| {
-        groups.lines().any(|line| {
-            let fields = line.split(':').collect::<Vec<_>>();
-            fields.first() == Some(&"i2c")
-                && fields
-                    .get(3)
-                    .is_some_and(|members| members.split(',').any(|member| member == user))
-        })
     })
 }
 
