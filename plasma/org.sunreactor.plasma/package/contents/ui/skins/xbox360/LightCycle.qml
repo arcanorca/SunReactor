@@ -15,6 +15,7 @@ import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
 import "../../modules/DayCurve.js" as DayCurve
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -236,9 +237,8 @@ ColumnLayout {
                     }
                 }
 
-                Shape {
+                CurveShape {
                     anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
                         strokeWidth: -1

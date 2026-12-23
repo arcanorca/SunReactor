@@ -28,6 +28,7 @@ import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
 import "../../modules/DayCurve.js" as DayCurve
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -191,10 +192,9 @@ ColumnLayout {
         }
 
         // What the weather costs, then the curve itself.
-        Shape {
+        CurveShape {
             anchors.fill: parent
             visible: !root.showAll && root.current !== null
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeWidth: -1
@@ -211,14 +211,13 @@ ColumnLayout {
         Repeater {
             model: root.showAll ? root.curves : (root.current ? [root.current] : [])
 
-            delegate: Shape {
+            delegate: CurveShape {
                 id: curveShape
 
                 required property var modelData
                 required property int index
 
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeColor: !root.showAll || curveShape.index === 0 ? root.theme.accent

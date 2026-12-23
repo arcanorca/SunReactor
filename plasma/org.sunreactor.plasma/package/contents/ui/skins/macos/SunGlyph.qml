@@ -7,6 +7,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
+import "../../components"
 
 Item {
     id: root
@@ -41,9 +42,8 @@ Item {
     width: size
     height: size
 
-    Shape {
+    CurveShape {
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.color

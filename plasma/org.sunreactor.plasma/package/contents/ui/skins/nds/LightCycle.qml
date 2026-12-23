@@ -273,12 +273,11 @@ Item {
             color: root.style.alpha(root.style.ink, 0.07)
         }
 
-        Shape {
+        CurveShape {
             x: 0
             y: 0
             width: root.glassW
             height: root.glassH
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: "transparent"

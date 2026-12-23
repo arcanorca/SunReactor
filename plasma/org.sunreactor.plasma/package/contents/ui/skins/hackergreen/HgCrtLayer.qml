@@ -10,6 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "../../engine"
+import "../../components"
 
 Item {
     id: crt
@@ -32,9 +33,8 @@ Item {
         return d;
     }
 
-    Shape {
+    CurveShape {
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: Qt.rgba(0, 0, 0, 0.12)

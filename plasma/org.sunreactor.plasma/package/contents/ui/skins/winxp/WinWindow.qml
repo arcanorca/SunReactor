@@ -10,6 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
+import "../../components"
 
 Item {
     id: root
@@ -24,9 +25,8 @@ Item {
     implicitHeight: body.y + body.implicitHeight + style.pad + edge
 
     // Frame, client area and title band.
-    Shape {
+    CurveShape {
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: "transparent"
@@ -124,9 +124,8 @@ Item {
                     }
                 }
 
-                Shape {
+                CurveShape {
                     anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
                         strokeColor: root.style.white

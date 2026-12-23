@@ -20,6 +20,7 @@ import org.sunreactor.plasma
 
 import "../engine"
 import "PanelData.js" as PanelData
+import "../components"
 
 Item {
     id: root
@@ -220,9 +221,8 @@ Item {
         height: root.theme.grid.snap(root.view.vertical ? root.view.thickness * 0.5 : root.view.graphicSize * 0.72)
         width: root.theme.grid.snap(root.view.vertical ? root.view.thickness * 0.86 : height * 2.6)
 
-        Shape {
+        CurveShape {
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeWidth: -1
