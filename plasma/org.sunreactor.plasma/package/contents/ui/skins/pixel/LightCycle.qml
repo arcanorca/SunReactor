@@ -111,7 +111,7 @@ Item {
                 Flow {
                     visible: root.curves.length > 1
                     width: column.width
-                    spacing: pstyle.mac ? 16 : (pstyle.amiga ? 4 : 8)
+                    spacing: pstyle.mac ? 2 : (pstyle.amiga ? 4 : 8)
 
                     Repeater {
                         model: root.curves.length > 1 ? root.curves.length + 1 : 0
@@ -123,6 +123,8 @@ Item {
 
                             theme: root.theme
                             style: pstyle
+                            // Radio buttons stand apart sideways, not between lines.
+                            width: implicitWidth + (pstyle.mac ? 14 : 0)
                             choice: true
                             checked: root.selected === value
                             text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
