@@ -47,6 +47,9 @@ Item {
 
     /*! The popup's FullRepresentation: the audited viewport. Set by the containment. */
     property var representation: null
+    /*! The FullRepresentation itself: the desktop panel's popup wraps it in a shell. */
+    readonly property var popupItem: representation && representation.loadedPopup
+        ? representation.loadedPopup : representation
     property bool finished: false
     property int attempts: 0
     readonly property int maxAttempts: 40
@@ -80,8 +83,20 @@ Item {
     Timer {
         id: retry
 
-        interval: 150
+        // Longer than the popup's gutter delay, so a pending gutter shows as a change.
+        interval: 200
         onTriggered: audit.attempt()
+    }
+
+    property string lastLayout: ""
+
+    // A popup still growing, or a gutter still to come, is not what anyone sees.
+    function layoutHeld(): bool {
+        const p = audit.popupItem;
+        const layout = [p.height, p.headerHeight, p.pageHeight, p.gutter].join(" ");
+        const held = layout === audit.lastLayout;
+        audit.lastLayout = layout;
+        return held;
     }
 
     function attempt(): void {
@@ -89,6 +104,10 @@ Item {
             return;
         }
         audit.attempts += 1;
+        if (!audit.layoutHeld() && audit.attempts < audit.maxAttempts) {
+            retry.restart();
+            return;
+        }
         let state;
         try {
             state = audit.measure();
@@ -142,8 +161,9 @@ Item {
 
     /*! The class name without the QML suffix ("PixelPanel_QML_3" -> "PixelPanel"). */
     function classOf(item): string {
-        // QObject's string form is "ClassName(0x...)"; QML types are "Name_QML_n" or "Name_QMLTYPE_n".
-        return String(item).replace(/\(0x[0-9a-fA-F]+\)$/, "").replace(/_QML(TYPE)?_\d+$/, "").replace(/^QQuick/, "");
+        // QObject's string form is "ClassName(0x...)", with any objectName after the
+        // address; QML types are "Name_QML_n" or "Name_QMLTYPE_n".
+        return String(item).replace(/\(0x[0-9a-fA-F]+(, ".*")?\)$/, "").replace(/_QML(TYPE)?_\d+$/, "").replace(/^QQuick/, "");
     }
 
     /*! The item's box in viewport coordinates, or null when it has no size. */
