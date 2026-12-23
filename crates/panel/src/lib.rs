@@ -11,12 +11,21 @@
 //!    `changed` in a window of `width` x `height`.
 //! 4. Drop the panel when the window closes: it holds all of its memory.
 //!
-//! The host sends `status` itself, every few seconds while the panel is open.
-//! Everything else the panel needs it asks for with [`Action::Send`].
+//! The host sends `status` itself, every few seconds while the panel is open,
+//! and hands the answers in with no id. Everything else the panel needs it asks
+//! for with [`Action::Send`], whose `id` comes back with the answer: the host
+//! may send several at once and answer in any order. Retrying is the panel's
+//! work: a `busy` refusal is asked again for up to 30 s (a later request of the
+//! same kind replaces it), a `rejected` one puts the control back. The host
+//! sends each action once; if it cannot deliver it, it calls
+//! [`Panel::disconnected`].
 
 use std::time::{Duration, Instant};
 
-pub use sunreactor::ipc::{Request, Response};
+pub use sunreactor::ipc::{ErrorCode, Request, Response};
+
+/// Names one [`Action::Send`].
+pub type RequestId = u64;
 
 /// What the host knows and the daemon does not.
 #[derive(Debug, Clone, PartialEq)]
@@ -39,6 +48,9 @@ pub struct Settings {
     pub max_height: u32,
     /// What the offline card tells the user to run.
     pub start_command: String,
+    /// The system's accent colour as red, green, blue. `fluent` takes it, with
+    /// text on it kept readable; `None` is the theme's own.
+    pub accent: Option<[u8; 3]>,
 }
 
 impl Default for Settings {
@@ -52,6 +64,7 @@ impl Default for Settings {
             hour12: false,
             max_height: 900,
             start_command: String::from("sunreactord"),
+            accent: None,
         }
     }
 }
@@ -106,8 +119,12 @@ pub enum Key {
 /// What the panel wants done outside itself.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
-    /// Send to the daemon and hand the answer to [`Panel::receive`].
-    Send(Request),
+    /// Send to the daemon and hand the answer to [`Panel::receive`] with
+    /// this `id`.
+    Send {
+        id: RequestId,
+        request: Request,
+    },
     /// The user picked a theme: keep it for the next time.
     ThemeChosen(String),
     CopyText(String),
@@ -170,9 +187,9 @@ impl Panel {
         self.settings = settings;
     }
 
-    /// Any answer of the daemon, to the host's `status` or to an
-    /// [`Action::Send`].
-    pub fn receive(&mut self, _response: Response, _now: Instant) {}
+    /// An answer of the daemon: to an [`Action::Send`] with its id, or to the
+    /// host's own `status` with `None`.
+    pub fn receive(&mut self, _reply_to: Option<RequestId>, _response: Response, _now: Instant) {}
 
     /// The daemon cannot be reached: the panel shows the offline card.
     pub fn disconnected(&mut self, _now: Instant) {}
