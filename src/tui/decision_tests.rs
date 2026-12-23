@@ -1950,3 +1950,55 @@ fn weather_that_is_off_shows_neither_age_nor_green() {
     assert!(!view.status_detail.contains("updated"));
     assert!(!view.status_detail.contains('·'));
 }
+
+fn weather_screen(model: &mut Model, width: u16, height: u16) -> String {
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+    terminal.draw(|f| super::ui::ui(f, model)).unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(ratatui::buffer::Cell::symbol)
+        .collect()
+}
+
+#[test]
+fn absurd_weather_and_a_huge_place_name_still_draw() {
+    use super::test_support::dummy_weather_status;
+    let mut model = on(Tab::Weather, 0);
+    model.config.weather.enabled = true;
+    model.config.location.city = "Llanfair ".repeat(40);
+    let mut status = dummy_status(2);
+    let mut weather = dummy_weather_status(true, true, false, Some(1), Some(1.0), 8);
+    weather.temperature = Some(1e30);
+    for point in &mut weather.forecast {
+        point.temperature = -1e30;
+    }
+    status.weather = Some(weather);
+    model.status = Some(status);
+    weather_screen(&mut model, 90, 30);
+    for (width, height) in [(140, 40), (200, 60)] {
+        assert!(weather_screen(&mut model, width, height).contains("Sunrise"));
+    }
+}
+
+#[test]
+fn the_small_automation_view_keeps_the_clock_setting() {
+    let mut model = two_monitor_model();
+    model.active_tab = Tab::Limits;
+    model.config.tui.use_12h_time = true;
+    model.refresh_monitor_milestones();
+    let shown = (40..100)
+        .flat_map(|width| (12..24).map(move |height| (width, height)))
+        .map(|(width, height)| weather_screen(&mut model, width, height))
+        .find_map(|screen| {
+            screen
+                .split_once("Solar noon ")
+                .map(|(_, rest)| rest.chars().take(8).collect::<String>())
+                .filter(|rest| rest.contains(':') && screen.contains("· peak"))
+        })
+        .expect("a size that shows the small cycle");
+    assert!(shown.ends_with('M'), "{shown}");
+}
