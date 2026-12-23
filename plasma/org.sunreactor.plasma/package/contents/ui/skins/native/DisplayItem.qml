@@ -94,6 +94,8 @@ PlasmaComponents3.ItemDelegate {
 
     Layout.fillWidth: true
 
+    // The row is the slider's Tab stop; an ItemDelegate is none by default.
+    focusPolicy: Qt.TabFocus
     background.visible: highlighted
     highlighted: activeFocus
     hoverEnabled: false
