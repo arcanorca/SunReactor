@@ -4,7 +4,7 @@ use crate::solar::{
     validate_location, COARSE_SEARCH_STEP_MINUTES, FINE_SEARCH_STEP_MINUTES,
     NOON_FINAL_WINDOW_SECONDS, NOON_FINE_WINDOW_MINUTES,
 };
-use chrono::{DateTime, Duration, TimeZone, Utc};
+use chrono::{DateTime, Duration, Utc};
 
 pub(crate) fn find_solar_noon(
     start_utc: DateTime<Utc>,
@@ -120,14 +120,12 @@ pub(crate) fn refine_crossing(
 ) -> DateTime<Utc> {
     let mut low_ts = low.timestamp();
     let mut high_ts = high.timestamp();
+    // Every second between two instants is itself one.
+    let instant = |ts| DateTime::from_timestamp(ts, 0).unwrap_or(high);
 
     while high_ts - low_ts > 1 {
         let mid_ts = low_ts + (high_ts - low_ts) / 2;
-        let mid = Utc
-            .timestamp_opt(mid_ts, 0)
-            .single()
-            .unwrap_or_else(Utc::now); // Infallible inside loop bounding
-        let elevation = solar_elevation_utc(mid, location.latitude, location.longitude);
+        let elevation = solar_elevation_utc(instant(mid_ts), location.latitude, location.longitude);
 
         match direction {
             CrossingDirection::Rising => {
@@ -147,14 +145,7 @@ pub(crate) fn refine_crossing(
         }
     }
 
-    let low_dt = Utc
-        .timestamp_opt(low_ts, 0)
-        .single()
-        .unwrap_or_else(Utc::now);
-    let high_dt = Utc
-        .timestamp_opt(high_ts, 0)
-        .single()
-        .unwrap_or_else(Utc::now);
+    let (low_dt, high_dt) = (instant(low_ts), instant(high_ts));
     let low_error =
         (solar_elevation_utc(low_dt, location.latitude, location.longitude) - threshold_deg).abs();
     let high_error =
