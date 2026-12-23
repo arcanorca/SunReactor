@@ -18,11 +18,12 @@ Top: brightness page in Cyberpunk, PS3, Nothing, Synthwave 84, Hacker Green and 
 
 ### Requirements
 - Plasma 6 with KF6 (Kirigami, KPackage) and Qt 6 (Core, Gui, Qml, Quick, Network)
-- CMake 3.22 or newer, `extra-cmake-modules` 6.0 or newer, and a C++20 compiler
+- No compiler or development packages when the release has a prebuilt widget for your system (x86_64 or aarch64, glibc, Qt 6.8 or newer)
+- To build from source: CMake 3.22 or newer, `extra-cmake-modules` 6.0 or newer, a C++20 compiler and the Qt 6 development files
 - `sunreactord` from this version for themes and the day curve (older daemons still work, see Troubleshooting)
 
 ### Install
-From a clone of the repository, the installer builds and installs the widget:
+Piped from GitHub (`curl ... | bash`), the installer downloads the prebuilt widget of the release, checks its SHA-256 and installs it. From a clone, it builds the widget from that source:
 
 ```bash
 ./install.sh                    # installs the widget when plasmashell and kpackagetool6 exist
@@ -38,12 +39,12 @@ without a usable systemd user manager, the daemon installer uses
 above is still generated and the suggested plasmashell restart command is
 printed for the user.
 
-The step builds the plugin with CMake in a temporary directory, copies the plugin and the QML module under `~/.local`, replaces the widget package in one piece, keeps the previous widget in `~/.local/share/sunreactor-backups/`, and clears `${XDG_CACHE_HOME:-~/.cache}/plasmashell/qmlcache` so stale QML/JS bytecode cannot break newly installed modules. When `plasmashell` is running, it warns you to restart it (`systemctl --user restart plasma-plasmashell.service` or `plasmashell --replace`). A failed widget step is reported and never fails the installation or rolls back the daemon.
+When it builds, it first prints the one package command for your distribution. The step stages the plugin in a temporary directory, copies the plugin and the QML module under `~/.local`, replaces the widget package in one piece, keeps the previous widget in `~/.local/share/sunreactor-backups/`, and clears `${XDG_CACHE_HOME:-~/.cache}/plasmashell/qmlcache` so stale QML/JS bytecode cannot break newly installed modules. When `plasmashell` is running, it warns you to restart it (`systemctl --user restart plasma-plasmashell.service` or `plasmashell --replace`). A failed widget step is reported and never fails the installation or rolls back the daemon; a failed build keeps its log in `~/.cache/sunreactor/plasma-widget-build.log`.
 
 By hand, from the repository root:
 
 ```bash
-cmake -S plasma/org.sunreactor.plasma -B build/plasma -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake -S plasma/org.sunreactor.plasma -B build/plasma -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="$HOME/.local"
 cmake --build build/plasma -j"$(nproc)"
 cmake --install build/plasma
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/plasmashell/qmlcache"
