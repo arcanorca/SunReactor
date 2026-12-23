@@ -1596,7 +1596,8 @@ void TestSunReactorClient::testNewThemeIsNormalized()
     QCOMPARE(palette.value(QStringLiteral("bg")).toString(), QStringLiteral("#2e3440"));
     QCOMPARE(palette.value(QStringLiteral("secondaryAccent")).toString(), QStringLiteral("#81a1c1"));
     QCOMPARE(palette.value(QStringLiteral("borderInactive")).toString(), QStringLiteral("#647387"));
-    QCOMPARE(palette.value(QStringLiteral("error")).toString(), QStringLiteral("#bf616a"));
+    // Text tokens are moved toward fg until they read at 4.5:1 (#bf616a does not).
+    QCOMPARE(palette.value(QStringLiteral("error")).toString(), QStringLiteral("#c88d96"));
 
     const QVariantMap widget = theme.value(QStringLiteral("widget")).toMap();
     QCOMPARE(widget.value(QStringLiteral("renderer")).toString(), QStringLiteral("terminal"));
