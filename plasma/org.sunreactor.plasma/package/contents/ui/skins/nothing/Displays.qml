@@ -24,6 +24,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
@@ -140,7 +141,7 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.entry.notice.length > 0 ? channel.entry.notice
+                text: channel.entry.notice.length > 0 && channel.entry.reason.length === 0 ? channel.entry.notice
                     : (channel.hasOverride ? channel.overrideBadge : channel.detail)
                 textFormat: Text.PlainText
                 font: root.style.label
@@ -240,6 +241,17 @@ Rectangle {
                 }
             }
         }
+
+        ProblemNote {
+            Layout.fillWidth: true
+            entry: channel.entry
+            ink: root.style.ink
+            tone: root.style.accent
+            family: root.style.label.family
+            pixelSize: root.style.label.pixelSize
+            capitals: true
+            radius: root.style.gap
+        }
     }
 
     ColumnLayout {
@@ -283,19 +295,13 @@ Rectangle {
 
                 ruled: root.showAllDisplays || index > 0
                 hasOverride: entry.manual || entry.held
-                overrideBadge: entry.held
-                    ? i18ndc(root.domain, "External brightness hold badge, compact", "EXT · %1",
-                             entry.holdAge)
-                    : (root.client.overrideUntilEpochS > root.client.nowEpochS
-                        ? i18ndc(root.domain, "Override badge: set by hand until a time of day", "MAN until %1",
-                                 Format.timeText(root.client.overrideUntilEpochS))
-                        : i18ndc(root.domain, "Override badge: set by hand, no end time", "MAN"))
+                overrideBadge: (entry.held || root.client.overrideUntilEpochS <= root.client.nowEpochS
+                    ? entry.stateText
+                    : i18ndc(root.domain, "Override badge: set by hand until a time of day", "Manual until %1",
+                             Format.timeText(root.client.overrideUntilEpochS))).toLocaleUpperCase()
                 detail: {
-                    if (entry.off) {
-                        return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
-                    }
-                    if (entry.unavailable) {
-                        return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
+                    if (entry.off || entry.unavailable) {
+                        return entry.stateText.toLocaleUpperCase();
                     }
                     const aim = entry.target >= 0 ? String(Math.round(entry.target)) : "—";
                     return i18ndc(root.domain, "Target of a display, in small caps", "TARGET %1", aim);

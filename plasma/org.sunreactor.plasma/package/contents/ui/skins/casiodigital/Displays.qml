@@ -16,6 +16,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "Casio.js" as Casio
@@ -222,6 +223,16 @@ Item {
                 }
             }
         }
+
+        ProblemNote {
+            Layout.fillWidth: true
+            entry: channel.entry
+            ink: root.style.ink
+            family: root.style.cap(root.style.sizeCap).family
+            pixelSize: root.style.cap(root.style.sizeCap).pixelSize
+            capitals: true
+            radius: 1
+        }
     }
 
     CasioBezel {
@@ -238,8 +249,7 @@ Item {
             entry: all
             visible: root.showAllDisplays
             hasOverride: all.manual
-            stateText: all.manual
-                ? i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN") : ""
+            stateText: all.stateShort.toLocaleUpperCase()
         }
 
         Repeater {
@@ -255,25 +265,7 @@ Item {
                 }
 
                 hasOverride: entry.manual || entry.held
-                stateText: {
-                    if (entry.off) {
-                        return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
-                    }
-                    if (entry.unavailable) {
-                        return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
-                    }
-                    if (entry.tag.length > 0) {
-                        return entry.tag;
-                    }
-                    if (entry.manual) {
-                        return i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN");
-                    }
-                    if (entry.held) {
-                        return i18ndc(root.domain, "External brightness hold badge, compact", "EXT %1",
-                                      entry.holdAge);
-                    }
-                    return "";
-                }
+                stateText: entry.stateShort.toLocaleUpperCase()
             }
         }
     }

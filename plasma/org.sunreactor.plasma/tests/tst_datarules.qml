@@ -412,20 +412,26 @@ Item {
         }
 
         function test_monitorNoticesTagsAndValidLimits() {
+            const words = {
+                contestedNotice: "P", deferredNotice: "Q", pausedTag: "Paused", queuedTag: "Queued",
+                notSyncedTag: "Not synced",
+                problemTag: code => ({ display_off: "Display off", display_waking: "Waking", display_not_answering: "Waiting" })[code] || "No access",
+                problemText: (code, text) => text
+            };
             verify(!Monitors.hasValidLimits(null));
             verify(!Monitors.hasValidLimits({ minPct: -1, maxPct: 60 }));
             verify(!Monitors.hasValidLimits({ minPct: 15, maxPct: -1 }));
             verify(Monitors.hasValidLimits({ minPct: 15, maxPct: 60 }));
 
-            compare(Monitors.monitorNotice(null, "P", "Q"), "");
-            compare(Monitors.monitorNotice({ contested: false, writesDeferred: false }, "P", "Q"), "");
-            compare(Monitors.monitorNotice({ contested: true, writesDeferred: true }, "P", "Q"), "P");
-            compare(Monitors.monitorNotice({ contested: false, writesDeferred: true }, "P", "Q"), "Q");
-            compare(Monitors.monitorNotice({ pathNote: "N" }, "P", "Q"), "N");
-            compare(Monitors.monitorNotice({ contested: true, pathNote: "N" }, "P", "Q"), "P");
-            compare(Monitors.monitorTag({ pathNote: "N" }, "P", "Q"), "Not synced");
-            compare(Monitors.monitorTag({ pathNote: "N", hasOverride: true }, "P", "Q"), "");
-            compare(Monitors.monitorTag({ contested: true, writesDeferred: false }, "Paused", "Queued"), "Paused");
+            compare(Monitors.monitorNotice(null, words), "");
+            compare(Monitors.monitorNotice({ contested: false, writesDeferred: false }, words), "");
+            compare(Monitors.monitorNotice({ contested: true, writesDeferred: true }, words), "P");
+            compare(Monitors.monitorNotice({ contested: false, writesDeferred: true }, words), "Q");
+            compare(Monitors.monitorNotice({ pathNote: "N" }, words), "N");
+            compare(Monitors.monitorNotice({ contested: true, pathNote: "N" }, words), "P");
+            compare(Monitors.monitorTag({ pathNote: "N" }, words), "Not synced");
+            compare(Monitors.monitorTag({ pathNote: "N", hasOverride: true }, words), "");
+            compare(Monitors.monitorTag({ contested: true, writesDeferred: false }, words), "Paused");
             const denied = { enabled: true, problemCode: "i2c_permission_denied", problemText: "No.", problemFix: "x" };
             const off = { enabled: false, problemCode: "" };
             compare(Monitors.blockingProblem([denied, off]).fix, "x");
@@ -435,19 +441,19 @@ Item {
             compare(Monitors.blockingProblem([{ enabled: true, unreachable: true }]), null);
             compare(Monitors.blockingProblem([off]), null);
             const broken = { contested: true, problemCode: "i2c_permission_denied", problemText: "Why." };
-            compare(Monitors.monitorTag(broken, "Paused", "Queued"), "No access");
-            compare(Monitors.monitorNotice(broken, "Paused", "Queued"), "Why.");
-            compare(Monitors.monitorTag({ contested: false, writesDeferred: true }, "Paused", "Queued"), "Queued");
+            compare(Monitors.monitorTag(broken, words), "No access");
+            compare(Monitors.monitorNotice(broken, words), "Why.");
+            compare(Monitors.monitorTag({ contested: false, writesDeferred: true }, words), "Queued");
 
             // A sleeping display is waiting: not unavailable, not blocking.
             const asleep = { enabled: true, problemCode: "display_off", problemText: "The display is off.",
                              problemFix: "", topology: "temporarily_unavailable" };
-            compare(Monitors.monitorTag(asleep, "Paused", "Queued"), "Display off");
+            compare(Monitors.monitorTag(asleep, words), "Display off");
             verify(!Monitors.unavailable(asleep));
             verify(Monitors.controllable(asleep));
             compare(Monitors.blockingProblem([asleep]), null);
-            compare(Monitors.monitorTag({ problemCode: "display_waking" }, "P", "Q"), "Waking");
-            compare(Monitors.monitorTag({ problemCode: "display_not_answering" }, "P", "Q"), "Waiting");
+            compare(Monitors.monitorTag({ problemCode: "display_waking" }, words), "Waking");
+            compare(Monitors.monitorTag({ problemCode: "display_not_answering" }, words), "Waiting");
 
             verify(!Monitors.hasStatus(null));
             verify(!Monitors.hasStatus({ isConnected: false, statusStale: false }));

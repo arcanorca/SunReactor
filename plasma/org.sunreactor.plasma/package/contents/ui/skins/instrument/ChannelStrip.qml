@@ -172,7 +172,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            visible: root.entry.notice.length > 0
+            visible: root.entry.notice.length > 0 && root.entry.reason.length === 0
             text: root.entry.notice
             textFormat: Text.PlainText
             font: root.style.legendFont
@@ -324,5 +324,15 @@ ColumnLayout {
             font: root.style.dataSmallFont
             text: "100"
         }
+    }
+
+    ProblemNote {
+        Layout.fillWidth: true
+        entry: root.entry
+        Layout.leftMargin: root.indent
+        ink: root.style.ink
+        tone: root.style.warning
+        family: root.style.legendFont.family
+        pixelSize: root.style.legendFont.pixelSize
     }
 }

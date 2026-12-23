@@ -248,6 +248,14 @@ Item {
                 value: row.entry.maxPct >= 0 ? row.entry.maxPct : 100
             }
         }
+
+        ProblemNote {
+            Layout.fillWidth: true
+            entry: row.entry
+            ink: row.style.ink
+            family: row.style.legendFont.family
+            pixelSize: row.style.legendFont.pixelSize
+        }
     }
 
     // DDC/CI writes travel over an I2C bus that does not like packet storms,

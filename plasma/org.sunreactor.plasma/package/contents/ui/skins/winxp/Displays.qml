@@ -15,6 +15,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 
@@ -183,6 +184,14 @@ WinWindow {
                 }
             }
         }
+
+        ProblemNote {
+            Layout.fillWidth: true
+            entry: row.entry
+            ink: row.style.ink
+            family: row.style.smallFont.family
+            pixelSize: row.style.smallFont.pixelSize
+        }
     }
 
     WinGroupBox {
@@ -196,8 +205,7 @@ WinWindow {
             visible: root.showAllDisplays
             style: root.ui
             hasOverride: all.manual
-            hint: all.manual
-                ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
+            hint: all.stateText
         }
 
         Repeater {

@@ -18,6 +18,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../terminal"
@@ -232,16 +233,16 @@ FocusScope {
                                 const m = block.m;
                                 const notice = block.entry.notice;
                                 if (!m.enabled) {
-                                    out.push({ t: i18ndc(root.domain, "This display is excluded from automation", "[ OFF ]"), c: t.textMuted, b: true });
+                                    out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.textMuted, b: true });
                                 } else if (m.unreachable) {
                                     out.push({ t: i18ndc(root.domain, "Display is not answering; seconds until the next try",
                                                          "[ RETRY %1s ]", m.backoffRemainingS), c: t.warning, b: true });
-                                } else if (block.unavailable) {
-                                    out.push({ t: i18ndc(root.domain, "This display is not answering", "[ OFFLINE ]"), c: t.error, b: true });
+                                } else if (block.unavailable || block.entry.reason.length > 0) {
+                                    out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.error, b: true });
                                 } else if (notice.length > 0) {
                                     out.push(Hg.flag(t, "warn", notice));
                                 } else if (block.manual) {
-                                    out.push(Hg.flag(t, "warn", i18ndc(root.domain, "This brightness was set by hand", "MANUAL")));
+                                    out.push(Hg.flag(t, "warn", block.entry.stateText.toLocaleUpperCase()));
                                 } else {
                                     out.push(Hg.flag(t, "ok", i18ndc(root.domain, "Brightness follows the automatic curve", "AUTO")));
                                 }
@@ -296,6 +297,19 @@ FocusScope {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: ctl.automatic(block.index)
                         }
+                    }
+
+                    ProblemNote {
+                        x: term.cx(2)
+                        width: parent.width - term.cx(2)
+                        entry: block.entry
+                        ink: root.theme.fg
+                        tone: root.theme.warning
+                        family: term.family
+                        pixelSize: root.theme.fontSizeSmall
+                        radius: 0
+                        // A whole number of text rows: the frame counts in them.
+                        height: Math.ceil(implicitHeight / term.ch) * term.ch
                     }
 
                     // The range: the track, then the minimum and maximum rows.

@@ -15,6 +15,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import "../../components"
 import "../../modules"
 import org.kde.kirigami as Kirigami
 
@@ -249,5 +250,15 @@ ColumnLayout {
                 bracketColor: root.style.muted
             }
         }
+    }
+
+    ProblemNote {
+        Layout.fillWidth: true
+        entry: root.entry
+        ink: root.style.ink
+        tone: root.style.yellow
+        family: root.style.tinyFont.family
+        pixelSize: root.style.tinyFont.pixelSize
+        radius: 0
     }
 }

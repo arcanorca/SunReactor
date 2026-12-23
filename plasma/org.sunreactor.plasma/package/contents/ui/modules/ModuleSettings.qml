@@ -22,4 +22,50 @@ QtObject {
                                                     "Queued, applying shortly")
     readonly property string pausedTag: i18ndc(domain, "Compact tag when another app is changing this display", "Paused")
     readonly property string queuedTag: i18ndc(domain, "Compact tag when a write is queued", "Queued")
+    readonly property string notSyncedTag: i18ndc(domain, "Compact tag: the KDE slider does not follow", "Not synced")
+    readonly property string silentNotice: i18ndc(domain, "Display notice without a reason from the daemon",
+                                                  "Not answering. SunReactor retries by itself.")
+
+    /*! Short label for a daemon problem code. */
+    function problemTag(code: string): string {
+        const c = "Short label for a display problem";
+        switch (code) {
+        case "ddcutil_missing": return i18ndc(domain, c, "No ddcutil");
+        case "i2c_dev_missing": return i18ndc(domain, c, "No i2c-dev");
+        case "i2c_permission_denied": return i18ndc(domain, c, "No access");
+        case "display_not_found": return i18ndc(domain, c, "Not found");
+        case "ddc_not_responding": return i18ndc(domain, c, "No DDC/CI");
+        case "ddc_timeout": return i18ndc(domain, c, "Timeout");
+        case "backlight_not_writable": return i18ndc(domain, c, "Read-only");
+        case "write_failed": return i18ndc(domain, c, "Failed");
+        case "display_off": return i18ndc(domain, c, "Display off");
+        case "display_not_answering": return i18ndc(domain, c, "Waiting");
+        case "display_waking": return i18ndc(domain, c, "Waking");
+        default: return i18ndc(domain, c, "Error");
+        }
+    }
+
+    /*! The daemon's sentence for a monitor's problem, translated by its code; a
+        code this widget does not know keeps the daemon's own words. */
+    function problemText(code: string, daemonText: string): string {
+        let sentence = "";
+        switch (code) {
+        case "ddcutil_missing": sentence = i18nd(domain, "ddcutil is not installed."); break;
+        case "i2c_dev_missing": sentence = i18nd(domain, "i2c-dev module not loaded."); break;
+        case "i2c_permission_denied": sentence = i18nd(domain, "Permission denied: /dev/i2c bus."); break;
+        case "display_not_found": sentence = i18nd(domain, "Display not found."); break;
+        case "ddc_not_responding":
+            sentence = i18nd(domain, "No DDC/CI answer. Enable DDC/CI in the monitor's menu.");
+            break;
+        case "ddc_timeout": sentence = i18nd(domain, "Monitor timed out."); break;
+        case "backlight_not_writable": sentence = i18nd(domain, "Permission denied: backlight."); break;
+        case "write_failed": sentence = i18nd(domain, "Brightness write failed."); break;
+        case "display_off": sentence = i18nd(domain, "The display is off."); break;
+        case "display_not_answering": sentence = i18nd(domain, "Waiting for the display."); break;
+        case "display_waking": sentence = i18nd(domain, "The display is waking."); break;
+        default: return daemonText;
+        }
+        const last = /Last known brightness: (\d+)%/.exec(daemonText);
+        return last ? sentence + " " + i18nd(domain, "Last known brightness: %1%.", last[1]) : sentence;
+    }
 }

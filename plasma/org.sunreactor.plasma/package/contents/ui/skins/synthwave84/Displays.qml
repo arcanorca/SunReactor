@@ -238,6 +238,16 @@ ColumnLayout {
                 }
             }
 
+            ProblemNote {
+                Layout.fillWidth: true
+                entry: card.entry
+                ink: root.style.ink
+                tone: root.style.yellow
+                family: root.style.dataSmallFont.family
+                pixelSize: root.style.dataSmallFont.pixelSize
+                radius: root.style.gap
+            }
+
             // The limits: a night minimum and a day maximum, two more tubes.
             ColumnLayout {
                 Layout.fillWidth: true

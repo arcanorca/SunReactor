@@ -58,8 +58,7 @@ ColumnLayout {
         entry: all
         visible: root.showAllDisplays
         style: root.style
-        stateText: all.manual
-            ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
+        stateText: all.stateText
     }
 
     Repeater {
@@ -76,25 +75,7 @@ ColumnLayout {
 
             style: root.style
             hasOverride: entry.manual || entry.held
-            stateText: {
-                if (entry.off) {
-                    return i18ndc(root.domain, "This display is excluded from automation", "Off");
-                }
-                if (entry.unavailable) {
-                    return i18ndc(root.domain, "This display is not answering", "Unavailable");
-                }
-                if (entry.notice.length > 0) {
-                    return entry.notice;
-                }
-                if (entry.manual) {
-                    return i18ndc(root.domain, "This brightness was set by hand", "Manual");
-                }
-                if (entry.held) {
-                    return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                  entry.holdAge);
-                }
-                return "";
-            }
+            stateText: entry.reason.length === 0 && entry.notice.length > 0 ? entry.notice : entry.stateText
         }
     }
 

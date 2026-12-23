@@ -47,11 +47,14 @@ QtObject {
     readonly property bool held: monitor !== null && !manual && Monitors.hasExternalHold(monitor)
     readonly property string holdAge: held ? Monitors.externalHoldAge(Monitors.externalHoldSeconds(monitor)) : ""
     /*! Short tag for a problem, a contested or a deferred display, else "". */
-    readonly property string tag: monitor
-        ? Monitors.monitorTag(monitor, displays.settings.pausedTag, displays.settings.queuedTag) : ""
+    readonly property string tag: monitor ? Monitors.monitorTag(monitor, displays.settings) : ""
     /*! The sentence behind the tag, else "". */
-    readonly property string notice: monitor
-        ? Monitors.monitorNotice(monitor, displays.settings.contestedNotice, displays.settings.deferredNotice) : ""
+    readonly property string notice: monitor ? Monitors.monitorNotice(monitor, displays.settings) : ""
+    /*! Why the daemon cannot drive the display, else "". */
+    readonly property string reason: monitor === null || off ? ""
+        : (monitor.problemText ? notice : unavailable ? displays.settings.silentNotice : "")
+    /*! The command that fixes `reason`, if there is one. */
+    readonly property string fix: reason.length > 0 ? (monitor.problemFix || "") : ""
 
     // The daemon answers a request with a later status. Until that brings a
     // new value the user's own stays, so a released handle does not jump back.
@@ -136,14 +139,15 @@ QtObject {
         setLimits(minPct, Math.max(percent, minPct));
     }
 
-    /*! The state in a word, "" while it simply follows the curve. */
+    /*! The state in a word, "" while it simply follows the curve; the short form
+        is for narrow drawings. One vocabulary for every skin. */
     readonly property string stateText: {
         const domain = displays.settings.domain;
         if (off) {
             return i18ndc(domain, "Display state: excluded from automation", "Off");
         }
         if (unavailable) {
-            return i18ndc(domain, "Display state: not answering", "No link");
+            return i18ndc(domain, "Display state: not answering", "Unavailable");
         }
         if (tag.length > 0) {
             return tag;
@@ -151,7 +155,23 @@ QtObject {
         if (manual) {
             return i18ndc(domain, "Display state: set by hand", "Manual");
         }
-        return held ? i18ndc(domain, "Display state: changed outside SunReactor", "Ext · %1", holdAge) : "";
+        return held ? i18ndc(domain, "Display state: changed outside SunReactor", "Held · %1", holdAge) : "";
+    }
+    readonly property string stateShort: {
+        const domain = displays.settings.domain;
+        if (off) {
+            return i18ndc(domain, "Display state, short: excluded from automation", "Off");
+        }
+        if (unavailable) {
+            return i18ndc(domain, "Display state, short: not answering", "N/A");
+        }
+        if (tag.length > 0) {
+            return tag;
+        }
+        if (manual) {
+            return i18ndc(domain, "Display state, short: set by hand", "Man");
+        }
+        return held ? i18ndc(domain, "Display state, short: changed outside SunReactor", "Held") : "";
     }
 
     function _number(key) {

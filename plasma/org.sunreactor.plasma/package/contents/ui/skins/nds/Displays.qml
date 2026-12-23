@@ -77,7 +77,7 @@ Item {
 
                 delegate: DisplayPanel {
                     width: panelsCol.width
-                    height: expanded && !master ? root.panelH + root.limitsH : root.panelH
+                    height: (expanded && !master ? root.panelH + root.limitsH : root.panelH) + noteH
                 }
             }
         }
@@ -108,6 +108,8 @@ Item {
             index: panel.index - (list.showAll ? 1 : 0)
         }
         readonly property bool expanded: entry.limitsOpen
+        /*! What the reason and fix of a blocked display add below the panel. */
+        readonly property real noteH: entry.reason.length > 0 ? problem.implicitHeight + root.inset : 0
 
         readonly property bool master: entry.master
         readonly property bool unavailable: entry.unavailable
@@ -117,18 +119,8 @@ Item {
         readonly property int maxPct: entry.maxPct
         readonly property bool hasLimits: entry.hasLimits
         readonly property string notice: entry.notice
-        readonly property string hint: {
-            if (entry.off) {
-                return i18ndc(root.domain, "This display is excluded from automation", "Off");
-            }
-            if (unavailable) {
-                return i18ndc(root.domain, "This display is not answering, compact", "N/A");
-            }
-            if (entry.tag.length > 0) {
-                return entry.tag;
-            }
-            return "";
-        }
+        readonly property string hint: entry.manual && !entry.off && !entry.unavailable && entry.tag.length === 0
+            ? "" : entry.stateShort
         readonly property bool overridden: entry.manual || knob.editing
         readonly property string name: entry.name
 
@@ -138,6 +130,19 @@ Item {
 
         Accessible.role: Accessible.Grouping
         Accessible.name: name
+
+        ProblemNote {
+            id: problem
+
+            x: Math.round(root.gu * 0.8)
+            y: panel.height - panel.noteH
+            width: panel.width - 2 * x
+            entry: panel.entry
+            ink: root.style.ink
+            family: root.style.family
+            pixelSize: Math.round(root.gu * 0.7)
+            radius: 0
+        }
 
         Text {
             x: Math.round(root.gu * 0.8)
