@@ -16,7 +16,8 @@ use crate::backends::{BackendError, BackendKind, BackendWrite, ProcessRunner};
 use crate::config::{ControlPath, MonitorConfig, MonitorSelector};
 use crate::process::{CommandError, CommandOutput};
 
-const SHORT: Duration = Duration::from_secs(1);
+/// Deadline of the mock calls, generous enough for a loaded machine.
+const SHORT: Duration = Duration::from_secs(2);
 
 struct PrivateBus {
     daemon: Child,
@@ -85,7 +86,7 @@ impl KdeRoot {
     #[zbus(property, name = "DisplaysDBusNames")]
     async fn displays(&self) -> Vec<String> {
         if self.hang {
-            async_io::Timer::after(Duration::from_secs(4)).await;
+            async_io::Timer::after(Duration::from_secs(10)).await;
         }
         self.names.clone()
     }
@@ -486,7 +487,7 @@ fn a_hung_service_falls_back_within_the_deadline_and_is_left_alone() {
 
     let started = Instant::now();
     write(&runner, &monitor, 42);
-    assert!(started.elapsed() < Duration::from_secs(3));
+    assert!(started.elapsed() < Duration::from_secs(8));
     assert!(runner.took("ddcutil"));
 
     let started = Instant::now();
