@@ -95,20 +95,12 @@ impl Model {
                 milestone_entry.adjusted_time_local =
                     milestone_entry.base_time_local + chrono::Duration::minutes(i64::from(offset));
             }
-            // Re-enforce monotonicity: each adjusted time must be >= previous + 1 min
+            // Each milestone stays at least a minute after the one before it.
             for index in 1..schedule.milestones.len() {
                 let minimum = schedule.milestones[index - 1].adjusted_time_local
                     + chrono::Duration::minutes(1);
                 if schedule.milestones[index].adjusted_time_local < minimum {
                     schedule.milestones[index].adjusted_time_local = minimum;
-                }
-            }
-            // Backward pass: each adjusted time must be <= next - 1 min
-            for index in (0..schedule.milestones.len().saturating_sub(1)).rev() {
-                let maximum = schedule.milestones[index + 1].adjusted_time_local
-                    - chrono::Duration::minutes(1);
-                if schedule.milestones[index].adjusted_time_local > maximum {
-                    schedule.milestones[index].adjusted_time_local = maximum;
                 }
             }
         }

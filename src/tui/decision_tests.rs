@@ -165,9 +165,11 @@ fn settings_rows_change_both_ways() {
 fn effects_off_stops_the_running_animation() {
     let mut model = on(Tab::Settings, setting::EFFECTS);
     model.config.tui.effects = crate::config::MotionLevel::Reduced;
-    model
-        .motion
-        .trigger_output_roll("mon-0", 1, 2, Instant::now());
+    model.motion.trigger(
+        crate::tui::motion::TransientKind::CurveMorph,
+        Instant::now(),
+        Duration::from_secs(5),
+    );
     model.toggle_active_setting();
     if model.config.tui.effects == crate::config::MotionLevel::Off {
         assert!(model.motion.active_transient.is_none());
@@ -333,6 +335,9 @@ fn pasted_text_fills_the_field_and_is_never_a_command() {
     update::update(&mut model, Message::Paste("q".into()));
     assert!(!model.should_quit);
     model.form.fps_input = tui_input::Input::default();
+    let typed = model.form.fps_input.value().to_string();
+    update::update(&mut model, Message::Paste("77".into()));
+    assert_eq!(model.form.fps_input.value(), typed, "not while browsing");
     model.input_mode = InputMode::Editing;
     update::update(&mut model, Message::Paste(" 2q4\n".into()));
     assert_eq!(model.form.fps_input.value(), "24");
@@ -1044,6 +1049,8 @@ fn milestone_order_is_kept_when_offsets_collide() {
             marked += usize::from(gave_way);
         }
         assert!(marked > 0, "{minutes}");
+        // The milestone before the shifted one is never dragged along.
+        assert_eq!(moved[0].adjusted_time_local, base[0].base_time_local);
     }
     let moved = adjust(&mut model, 1, 1);
     assert!(!model.is_milestone_constrained("mon-0", &moved[1]));
@@ -1200,4 +1207,304 @@ fn every_failure_says_what_failed() {
             matches!(&model.action_state, ActionState::Success { message, .. } if message.starts_with("Settings saved"))
         );
     }
+}
+
+#[test]
+fn a_city_is_found_by_any_of_its_words_first() {
+    let first = super::cities::search_cities("ombo")[0];
+    assert_eq!(super::cities::get_cities()[first].name, "Kom Ombo");
+}
+
+#[test]
+fn more_glyphs_have_an_ascii_form() {
+    let palette = crate::config::ThemeId::new("breeze").palette();
+    let caps = TerminalCaps {
+        depth: ColorDepth::TrueColor,
+        ascii: true,
+    };
+    for (glyph, expected) in [
+        ("╬", "+"),
+        ("▞", "#"),
+        ("▶", ">"),
+        ("▸", ">"),
+        ("✻", "*"),
+        ("◆", "*"),
+        ("–", "-"),
+    ] {
+        let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 1, 1));
+        buffer.content[0].set_symbol(glyph);
+        caps.adapt(&mut buffer, &palette);
+        assert_eq!(buffer.content[0].symbol(), expected, "{glyph}");
+    }
+}
+
+#[test]
+fn a_colour_with_just_enough_chroma_keeps_its_hue() {
+    let palette = crate::config::ThemeId::new("breeze").palette();
+    let caps = TerminalCaps {
+        depth: ColorDepth::Ansi,
+        ascii: false,
+    };
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 1, 1));
+    buffer.content[0].fg = ratatui::style::Color::Rgb(160, 100, 100);
+    caps.adapt(&mut buffer, &palette);
+    assert_ne!(buffer.content[0].fg, ratatui::style::Color::Reset);
+}
+
+#[test]
+fn an_empty_workspace_offers_the_import() {
+    for tab in ['1', '2'] {
+        let mut model = Model::new();
+        model.config.monitors.clear();
+        model.status = Some(dummy_status(0));
+        let rx = commands(&mut model);
+        key(&mut model, KeyCode::Char(tab));
+        key(&mut model, KeyCode::Enter);
+        assert!(discovers(&rx), "tab {tab}");
+        assert!(!model.tabs_focused);
+    }
+    let mut model = Model::new();
+    model.config.monitors.clear();
+    model.status = None;
+    assert_eq!(model.monitors_count(), 0);
+    for horizontal in [false, true] {
+        model.monitor_selector_horizontal = horizontal;
+        model.tabs_focused = false;
+        for code in [KeyCode::Right, KeyCode::Down] {
+            key(&mut model, code);
+            assert!(!focus(&model).2, "{code:?}");
+        }
+    }
+}
+
+#[test]
+fn switching_tabs_saves_first() {
+    let mut model = two_monitor_model();
+    model.config_dirty = true;
+    key(&mut model, KeyCode::Char('3'));
+    assert_eq!(model.active_tab, Tab::Location);
+    assert!(!model.config_dirty);
+}
+
+#[test]
+fn a_resize_keeps_the_row_in_range() {
+    let mut model = on(Tab::Location, 99);
+    model.handle_resize(80, 24);
+    assert_eq!(model.active_setting, 3);
+}
+
+#[test]
+fn effects_off_is_the_only_level_that_stops_motion() {
+    let mut model = on(Tab::Settings, setting::EFFECTS);
+    for _ in 0..4 {
+        model.motion.level = crate::config::MotionLevel::Instrument;
+        model.motion.trigger(
+            crate::tui::motion::TransientKind::CurveMorph,
+            Instant::now(),
+            Duration::from_secs(5),
+        );
+        model.toggle_active_setting();
+        let off = model.config.tui.effects == crate::config::MotionLevel::Off;
+        assert_eq!(model.motion.active_transient.is_none(), off);
+    }
+}
+
+#[test]
+fn monitor_chips_step_both_ways_and_one_monitor_keeps_its_row() {
+    let mut model = two_monitor_model();
+    let mut third = model.config.monitors[1].clone();
+    third.logical_id = "mon-2".into();
+    model.config.monitors.push(third);
+    model.form = super::form::FormState::new(&model.config);
+    model.status = None;
+    key(&mut model, KeyCode::Char('2'));
+    key(&mut model, KeyCode::Right);
+    assert_eq!(model.selected_monitor, 1);
+    key(&mut model, KeyCode::Left);
+    assert_eq!(model.selected_monitor, 0);
+    model.selected_monitor_id = Some("mon-2".into());
+    model.selected_monitor = 0;
+    model.clamp_monitor_selection();
+    assert_eq!(model.selected_monitor, 2, "the id wins over the index");
+
+    let mut single = two_monitor_model();
+    single.config.monitors.truncate(1);
+    single.status = Some(dummy_status(1));
+    single.selected_monitor_milestone = 2;
+    single.select_next_monitor();
+    single.select_previous_monitor();
+    assert_eq!(single.selected_monitor_milestone, 2);
+}
+
+#[test]
+fn a_curve_at_its_limit_is_not_saved_again() {
+    let mut model = two_monitor_model();
+    model.config.monitors[0].transition_gamma = crate::config::MAX_TRANSITION_GAMMA;
+    model.active_tab = Tab::Limits;
+    model.step_monitor_curve(0.05);
+    assert!(!model.config_dirty);
+}
+
+#[test]
+fn typed_values_reach_the_config_exactly() {
+    let base = two_monitor_model().config;
+    let apply = |change: &dyn Fn(&mut super::form::FormState)| {
+        let mut form = super::form::FormState::new(&base);
+        change(&mut form);
+        let mut config = base.clone();
+        form.apply_to_config(&mut config);
+        config
+    };
+    let input = |value: &str| tui_input::Input::new(value.into());
+    let cloud = apply(&|f| f.cloud_dimming_input = input("20"));
+    assert_eq!(cloud.weather.cloud_dimming_percent(), 20);
+    assert_eq!(apply(&|f| f.fps_input = input("0")).tui.fps, base.tui.fps);
+    let max = crate::config::MAX_TRANSITION_GAMMA;
+    let before = base.monitors[0].transition_gamma;
+    for (value, expected) in [
+        ("1.234".to_string(), 1.23),
+        (max.to_string(), max),
+        ((max + 1.0).to_string(), before),
+        ("0".into(), before),
+        ("-1".into(), before),
+        ("inf".into(), before),
+    ] {
+        let config = apply(&|f| f.monitor_curve_inputs[0] = input(&value));
+        let gamma = config.monitors[0].transition_gamma;
+        assert!((gamma - expected).abs() < 1e-9, "{value}: {gamma}");
+    }
+}
+
+#[test]
+fn a_key_from_the_environment_is_shown() {
+    let mut config = crate::config::Config::default();
+    config.weather.api_key = None;
+    config.weather.api_key_env = Some("PATH".into());
+    let form = super::form::FormState::new(&config);
+    assert!(!form.api_key_input.value().is_empty());
+}
+
+#[test]
+fn number_fields_take_their_punctuation() {
+    let mut model = on(Tab::Location, 1);
+    model.start_editing();
+    press(&mut model, KeyCode::Char('u'), KeyModifiers::CONTROL);
+    for character in "-1.5x:".chars() {
+        key(&mut model, KeyCode::Char(character));
+    }
+    assert_eq!(model.form.lat_input.value(), "-1.5");
+}
+
+#[test]
+fn the_maximum_of_a_range_is_edited_in_its_own_field() {
+    let mut model = two_monitor_model();
+    key(&mut model, KeyCode::Enter);
+    key(&mut model, KeyCode::Down);
+    key(&mut model, KeyCode::Enter);
+    let expected = model.form.monitor_inputs[0].1.value().to_string();
+    assert_eq!(
+        model.active_input_ref().map(tui_input::Input::value),
+        Some(expected.as_str())
+    );
+    press(&mut model, KeyCode::Char('u'), KeyModifiers::CONTROL);
+    key(&mut model, KeyCode::Char('9'));
+    assert_eq!(model.form.monitor_inputs[0].1.value(), "9");
+}
+
+#[test]
+fn a_schedule_that_exists_is_not_recomputed_on_selection() {
+    let mut model = two_monitor_model();
+    model.refresh_monitor_milestones();
+    model.preview_job = None;
+    model.select_next_monitor();
+    assert!(model.preview_job.is_none());
+}
+
+#[test]
+fn an_outdated_preview_is_dropped_and_the_row_stays_in_range() {
+    let mut model = two_monitor_model();
+    model.monitor_milestones.clear();
+    model.last_milestone_refresh_minute = None;
+    model.refresh_monitor_milestones_if_needed();
+    model.preview_job.as_mut().expect("a job").0 += 1;
+    let wait = |model: &mut Model| {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while model.preview_job.is_some() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+            model.poll_preview_refresh();
+        }
+    };
+    wait(&mut model);
+    assert!(model.monitor_milestones.is_empty(), "stale result applied");
+    model.selected_monitor_milestone = 99;
+    model.last_milestone_refresh_minute = None;
+    model.refresh_monitor_milestones_if_needed();
+    wait(&mut model);
+    let count = model.monitor_milestones[0].milestones.len();
+    assert_eq!(model.selected_monitor_milestone, count - 1);
+}
+
+#[test]
+fn the_day_of_the_preview_starts_at_local_midnight() {
+    let mut model = two_monitor_model();
+    model.config.location.latitude = 35.7;
+    model.config.location.longitude = 139.7;
+    model.config.location.timezone = "Asia/Tokyo".into();
+    model.config.location.city = String::new();
+    model.timezone_cache = tz::TimeZone::from_posix_tz("Asia/Tokyo").ok();
+    model.refresh_monitor_milestones();
+    let samples = &model.monitor_curves[0].samples;
+    assert!(
+        samples[samples.len() / 2] > samples[0] + 10.0,
+        "noon vs night"
+    );
+}
+
+#[test]
+fn an_unchanged_status_rolls_nothing() {
+    use super::worker::IpcEvent;
+    let mut model = two_monitor_model();
+    model.motion.level = crate::config::MotionLevel::Instrument;
+    let mut status = dummy_status(2);
+    status.monitors[0].last_applied_percent = Some(10);
+    status.monitors[1].last_applied_percent = Some(90);
+    for _ in 0..2 {
+        model.motion.active_transient = None;
+        update::update(
+            &mut model,
+            Message::Ipc(IpcEvent::Status(Box::new(status.clone()))),
+        );
+    }
+    assert!(model.motion.active_transient.is_none());
+}
+
+#[test]
+fn a_cloud_change_that_times_out_is_rolled_back() {
+    let mut model = on(Tab::Settings, setting::CLOUD_DIMMING);
+    let before = model.config.weather.cloud_dimming_percent();
+    model.step_cloud_dimming(1);
+    if let ActionState::Pending { started_at, .. } = &mut model.action_state {
+        *started_at = Instant::now().checked_sub(Duration::from_mins(1)).unwrap();
+    }
+    model.check_action_state_expiration();
+    assert_eq!(model.config.weather.cloud_dimming_percent(), before);
+}
+
+#[test]
+fn the_tab_bar_and_the_top_rows_take_their_own_keys() {
+    let mut model = on(Tab::Location, 2);
+    model.tabs_focused = false;
+    key(&mut model, KeyCode::Up);
+    assert_eq!((model.active_setting, model.tabs_focused), (1, false));
+
+    let mut model = on(Tab::Settings, setting::SHOW_LOGO);
+    model.tabs_focused = true;
+    let logo = model.config.tui.show_logo;
+    key(&mut model, KeyCode::Char(' '));
+    assert_eq!(model.config.tui.show_logo, logo);
+
+    let mut model = two_monitor_model();
+    model.tabs_focused = false;
+    key(&mut model, KeyCode::Esc);
+    assert!(model.tabs_focused, "Esc from the list");
 }

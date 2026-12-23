@@ -223,22 +223,23 @@ fn exchange(
                 format!("daemon unavailable ({message})"),
             ))
         }
-        Err(IpcError::Io { source, .. })
-            if matches!(
-                source.kind(),
-                std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
-            ) =>
-        {
-            Err((
-                ErrorCategory::Timeout,
-                String::from("daemon did not respond (timeout)"),
-            ))
-        }
+        Err(IpcError::Io { source, .. }) if is_timeout(source.kind()) => Err((
+            ErrorCategory::Timeout,
+            String::from("daemon did not respond (timeout)"),
+        )),
         Err(error) => {
             mark_disconnected(evt_tx, connection_state, error.to_string());
             Err((ErrorCategory::Transport, error.to_string()))
         }
     }
+}
+
+/// A read or write that ran out of time: Unix reports it either way.
+fn is_timeout(kind: std::io::ErrorKind) -> bool {
+    matches!(
+        kind,
+        std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+    )
 }
 
 fn poll_daemon_status(
@@ -324,5 +325,16 @@ mod tests {
         command_tx
             .send(IpcCommand::Shutdown)
             .expect("worker should accept shutdown");
+    }
+}
+
+#[cfg(test)]
+mod timeout_tests {
+    #[test]
+    fn only_a_timeout_counts_as_one() {
+        use std::io::ErrorKind;
+        assert!(super::is_timeout(ErrorKind::TimedOut));
+        assert!(super::is_timeout(ErrorKind::WouldBlock));
+        assert!(!super::is_timeout(ErrorKind::BrokenPipe));
     }
 }

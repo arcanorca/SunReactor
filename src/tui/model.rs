@@ -128,7 +128,6 @@ pub struct NextMilestoneInfo {
 pub enum ActiveInputKind {
     Decimal,
     Integer,
-    Time,
     Text,
     Secret,
     Toggle,
