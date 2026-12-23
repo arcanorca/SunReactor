@@ -321,6 +321,70 @@ mod tests {
         Ok(resolve_local_datetime(datetime, location)?.fixed_offset())
     }
 
+    /// Sun events are exact to the second: past the threshold at the instant,
+    /// short of it one second earlier; noon is the highest of its day.
+    #[test]
+    fn sun_events_are_the_first_second_past_their_threshold() {
+        use crate::solar::ephemeris::solar_elevation_utc;
+
+        for (zone, latitude, longitude) in [
+            ("Europe/Istanbul", 41.0, 29.0),
+            ("Pacific/Auckland", -36.85, 174.76),
+            ("America/Anchorage", 61.2, -149.9),
+        ] {
+            let location = Location::from_timezone_name(latitude, longitude, zone).unwrap();
+            for month in [1, 4, 7, 10] {
+                let date = NaiveDate::from_ymd_opt(2026, month, 15).unwrap();
+                let events = safe_get_sun_events(date, &location).unwrap();
+                let elevation = |at: DateTime<FixedOffset>, offset_s| {
+                    let at = at.with_timezone(&Utc) + Duration::seconds(offset_s);
+                    solar_elevation_utc(at, latitude, longitude)
+                };
+                for (event, threshold, rising) in [
+                    (events.dawn, -6.0, true),
+                    (events.sunrise, -0.833, true),
+                    (events.sunset, -0.833, false),
+                    (events.dusk, -6.0, false),
+                ] {
+                    let Some(at) = event else { continue };
+                    let above = |offset_s| (elevation(at, offset_s) >= threshold) == rising;
+                    let past = if rising {
+                        above(0) && !above(-1)
+                    } else {
+                        elevation(at, 0) <= threshold && elevation(at, -1) > threshold
+                    };
+                    assert!(past, "{zone} {date}: {at} at {threshold}");
+                }
+                let peak = elevation(events.noon, 0);
+                for offset_s in [-3600, -600, -60, -10, -2, 2, 10, 60, 600, 3600] {
+                    assert!(elevation(events.noon, offset_s) <= peak, "{zone} {date}");
+                }
+                assert!(events.dawn < events.sunrise && events.sunset < events.dusk);
+            }
+        }
+    }
+
+    #[test]
+    fn coordinates_off_the_globe_are_refused() {
+        let at = |latitude, longitude| {
+            let location = Location::from_timezone_name(latitude, longitude, "UTC").unwrap();
+            validate_location(&location).is_ok()
+        };
+        assert!(at(90.0, 180.0) && at(-90.0, -180.0));
+        for (latitude, longitude) in [(90.1, 0.0), (-90.1, 0.0), (0.0, 180.1), (0.0, -180.1)] {
+            assert!(!at(latitude, longitude), "{latitude} {longitude}");
+        }
+    }
+
+    /// Samoa skipped all of 30 December 2011.
+    #[test]
+    fn a_skipped_day_starts_at_the_next_instant_that_exists() {
+        assert_eq!(
+            boundary_utc("Pacific/Apia", 2011, 12, 30),
+            boundary_utc("Pacific/Apia", 2011, 12, 31)
+        );
+    }
+
     #[test]
     fn day_boundary_survives_dst_that_skips_local_midnight() {
         // Cairo, Santiago and Havana jump 00:00 -> 01:00: the day starts at 01:00.

@@ -7,20 +7,12 @@ use tz::TimeZone;
 /// The solar module never guesses the local timezone from the host
 /// environment. Callers resolve the timezone once and then reuse this typed
 /// location for solar and policy calculations.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Location {
     pub latitude: f64,
     pub longitude: f64,
     pub timezone: Arc<TimeZone>,
     pub timezone_name: String,
-}
-
-impl PartialEq for Location {
-    fn eq(&self, other: &Self) -> bool {
-        self.latitude == other.latitude
-            && self.longitude == other.longitude
-            && self.timezone_name == other.timezone_name
-    }
 }
 
 impl Location {
@@ -106,4 +98,39 @@ pub struct SafeSunEvents {
     pub noon: DateTime<FixedOffset>,
     pub sunset: Option<DateTime<FixedOffset>>,
     pub dusk: Option<DateTime<FixedOffset>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CrossingDirection::{Falling, Rising};
+
+    /// A crossing needs both sides of the threshold; touching it counts once,
+    /// and resting on it does not.
+    #[test]
+    fn a_crossing_needs_movement_through_the_threshold() {
+        for (previous, next, rising, falling) in [
+            (-1.0, 1.0, true, false),
+            (1.0, -1.0, false, true),
+            (-1.0, 0.0, true, false),
+            (0.0, 1.0, true, false),
+            (1.0, 0.0, false, true),
+            (0.0, -1.0, false, true),
+            (0.0, 0.0, false, false),
+            (1.0, 2.0, false, false),
+            (2.0, 1.0, false, false),
+            (-2.0, -1.0, false, false),
+            (-1.0, -2.0, false, false),
+        ] {
+            assert_eq!(
+                Rising.crossed(previous, next, 0.0),
+                rising,
+                "{previous} {next}"
+            );
+            assert_eq!(
+                Falling.crossed(previous, next, 0.0),
+                falling,
+                "{previous} {next}"
+            );
+        }
+    }
 }
