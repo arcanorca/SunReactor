@@ -444,7 +444,8 @@ QQC2.Popup {
                 font.family: root.textFamily
                 font.pixelSize: root.captionPx
                 font.weight: Font.DemiBold
-                font.capitalization: Font.SmallCaps
+                // Qt's small capitals ignore the locale: a Turkish i would become I.
+                font.capitalization: /^(tr|az)/.test(Qt.locale().name) ? Font.MixedCase : Font.SmallCaps
                 color: root.theme.textMuted
                 Accessible.role: Accessible.Heading
             }
