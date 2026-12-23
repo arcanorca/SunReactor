@@ -3,6 +3,7 @@
 
 use super::deviation::{Deviation, Readback};
 use super::plan::TargetFacts;
+use super::refusal::held_record;
 use super::summary::monitor_record;
 use super::ApplySinks;
 use crate::apply::dispatch::read_monitor_percent;
@@ -292,19 +293,13 @@ pub(super) fn external_hold_gate<R: ProcessRunner>(
         if let Some(engine) = sinks.fade_engine.as_deref_mut() {
             engine.active_fades.remove(&monitor.logical_id);
         }
-        return ControlFlow::Break(ApplyRecord {
-            backoff_until_epoch_s: Some(hold.until_epoch_s),
-            ..monitor_record(
-                monitor,
-                requested_percent,
-                hold.observed_percent,
-                ApplyStatus::SkippedHysteresis,
-                format!(
-                    "external brightness hold active for {}s",
-                    hold.until_epoch_s.saturating_sub(facts.now_epoch_s)
-                ),
-            )
-        });
+        return ControlFlow::Break(held_record(
+            monitor,
+            requested_percent,
+            hold.observed_percent,
+            hold.until_epoch_s,
+            facts.now_epoch_s,
+        ));
     }
 
     if let Some(holds) = sinks.external_holds.as_deref_mut() {

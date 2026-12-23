@@ -328,7 +328,6 @@ fn reconcile_observation(
 
 /// The decision ladder of [`reconcile_observation`], run with the hardware
 /// evidence already folded into `ownership`.
-#[allow(clippy::too_many_lines)] // one linear decision ladder
 fn judge_observation(
     monitor: &MonitorConfig,
     target: &PerMonitorTarget,
@@ -408,6 +407,34 @@ fn judge_observation(
         Deviation::Drift(observed) => observed,
     };
 
+    correct_drift(
+        monitor,
+        target,
+        observed,
+        ownership,
+        monitor_state,
+        env,
+        sinks,
+        read,
+        write,
+    )
+}
+
+/// Nothing explains the value but drift: write the target back, if the write
+/// limits allow, fading a small difference while the user watches.
+#[allow(clippy::too_many_arguments)] // the ladder's own context, passed on
+fn correct_drift(
+    monitor: &MonitorConfig,
+    target: &PerMonitorTarget,
+    observed: u8,
+    ownership: Ownership,
+    monitor_state: &crate::state::MonitorRuntimeState,
+    env: &ProbeEnv,
+    sinks: &mut ApplySinks<'_>,
+    read: &impl Fn(&MonitorConfig) -> Result<Option<BackendObservation>, BackendError>,
+    write: &impl Fn(&MonitorConfig, &PerMonitorTarget, u8) -> Result<BackendWrite, BackendError>,
+) -> Correction {
+    let requested = target.percent.min(100);
     tracing::info!(
         logical_id = %monitor.logical_id,
         requested_percent = requested,

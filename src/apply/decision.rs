@@ -123,8 +123,24 @@ impl<'a> AdmissionFacts<'a> {
 
 /// Evaluates whether `path` is permitted to write to `facts.logical_id` at
 /// `now_epoch_s`. See the module-level table for per-path rules.
-#[allow(clippy::too_many_lines)] // one ordered table of rules
 pub(crate) fn admit_write(
+    path: WritePath,
+    facts: &AdmissionFacts<'_>,
+    state: &RuntimeState,
+    now_epoch_s: u64,
+) -> Result<(), SkipReason> {
+    forbidden(path, facts, state, now_epoch_s)?;
+    if !facts.check_rate_limits {
+        return Ok(());
+    }
+    if path == WritePath::Tick {
+        tick_throttle(facts, now_epoch_s)?;
+    }
+    write_rate(path, facts, state, now_epoch_s)
+}
+
+/// Whether this write must not happen at all right now.
+fn forbidden(
     path: WritePath,
     facts: &AdmissionFacts<'_>,
     state: &RuntimeState,
@@ -169,41 +185,51 @@ pub(crate) fn admit_write(
         return Err(SkipReason::AlreadyMatches);
     }
 
-    if !facts.check_rate_limits {
-        return Ok(());
+    Ok(())
+}
+
+/// The scheduled tick also waits out a failure backoff and the minimum write
+/// interval.
+fn tick_throttle(facts: &AdmissionFacts<'_>, now_epoch_s: u64) -> Result<(), SkipReason> {
+    if let Some(backoff) = facts.backoff.filter(|backoff| {
+        backoff.backend == facts.backend
+            && backoff
+                .suppress_until_epoch_s
+                .is_some_and(|until| until > now_epoch_s)
+    }) {
+        let suppress_until_epoch_s = backoff.suppress_until_epoch_s.unwrap_or(now_epoch_s);
+        let remaining_s = suppress_until_epoch_s.saturating_sub(now_epoch_s);
+        return Err(SkipReason::Backoff {
+            remaining_s,
+            suppress_until_epoch_s,
+            failure_kind: backoff.failure_kind,
+            consecutive_failures: backoff.consecutive_failures,
+        });
     }
 
-    if matches!(path, WritePath::Tick) {
-        if let Some(backoff) = facts.backoff.filter(|backoff| {
-            backoff.backend == facts.backend
-                && backoff
-                    .suppress_until_epoch_s
-                    .is_some_and(|until| until > now_epoch_s)
-        }) {
-            let suppress_until_epoch_s = backoff.suppress_until_epoch_s.unwrap_or(now_epoch_s);
-            let remaining_s = suppress_until_epoch_s.saturating_sub(now_epoch_s);
-            return Err(SkipReason::Backoff {
-                remaining_s,
-                suppress_until_epoch_s,
-                failure_kind: backoff.failure_kind,
-                consecutive_failures: backoff.consecutive_failures,
-            });
-        }
-
-        if state::write_interval_active(
-            facts.last_applied_at_epoch_s,
-            now_epoch_s,
-            facts.min_apply_interval,
-        ) {
-            let elapsed_s =
-                now_epoch_s.saturating_sub(facts.last_applied_at_epoch_s.unwrap_or(now_epoch_s));
-            return Err(SkipReason::MinInterval {
-                elapsed_s,
-                min_interval_s: facts.min_apply_interval.as_secs(),
-            });
-        }
+    if state::write_interval_active(
+        facts.last_applied_at_epoch_s,
+        now_epoch_s,
+        facts.min_apply_interval,
+    ) {
+        let elapsed_s =
+            now_epoch_s.saturating_sub(facts.last_applied_at_epoch_s.unwrap_or(now_epoch_s));
+        return Err(SkipReason::MinInterval {
+            elapsed_s,
+            min_interval_s: facts.min_apply_interval.as_secs(),
+        });
     }
+    Ok(())
+}
 
+/// How often the monitor may be written: the probe's correction interval, the
+/// user's rate cap, or the write budget.
+fn write_rate(
+    path: WritePath,
+    facts: &AdmissionFacts<'_>,
+    state: &RuntimeState,
+    now_epoch_s: u64,
+) -> Result<(), SkipReason> {
     let fresh_baseline = facts.last_applied_percent.is_none();
 
     if matches!(path, WritePath::Probe)

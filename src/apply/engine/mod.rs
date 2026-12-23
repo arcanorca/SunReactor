@@ -21,6 +21,7 @@ mod fade_step;
 mod gate;
 mod plan;
 mod probe;
+mod refusal;
 mod summary;
 #[cfg(test)]
 mod tests;
