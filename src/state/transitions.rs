@@ -541,7 +541,7 @@ impl RuntimeState {
     pub(crate) fn normalized(mut self) -> Self {
         self.schema_version = STATE_SCHEMA_VERSION;
         // Never written out, so it must not count as a change either.
-        self.health = Default::default();
+        self.health = super::health::Health::default();
         if self.suspend_indefinite {
             self.suspend_until_epoch_s = None;
         }
