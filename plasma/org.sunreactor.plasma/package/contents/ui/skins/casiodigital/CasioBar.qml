@@ -39,7 +39,7 @@ Item {
     readonly property bool known: value >= 0
     readonly property bool live: interactive && known && enabled
     readonly property bool editing: held.editing
-    readonly property int shown: held.shown
+    readonly property int shown: Math.max(0, held.shown)
     readonly property int lit: shown <= 0 ? 0 : Math.round(shown * cells / 100)
 
     signal committed(int value)

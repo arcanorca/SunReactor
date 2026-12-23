@@ -33,7 +33,7 @@ Item {
     readonly property bool live: known && enabled
     /*! What is drawn: the user's own value while they are at it, else the daemon's. */
     readonly property bool editing: held.editing
-    readonly property int shown: held.shown
+    readonly property int shown: Math.max(0, held.shown)
 
     readonly property real trackH: style.snap(style.unit * 0.72)
     readonly property real ratio: Math.max(0, Math.min(1, (shown - from) / Math.max(1, to - from)))

@@ -29,7 +29,7 @@ Item {
     readonly property real grooveH: root.style.snap(root.style.sizeBody * 0.8)
     /*! Distance the thumb's centre travels. */
     readonly property real travel: Math.max(0, width - thumbW)
-    readonly property int shown: held.shown
+    readonly property int shown: Math.max(root.from, Math.min(root.to, held.shown))
     readonly property real fillLength: shown / 100 * travel
 
     signal requested(int value)

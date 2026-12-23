@@ -22,7 +22,7 @@ CommitThrottle {
     /*! The user's own value, or -1 when the daemon's is shown. */
     property int ownValue: -1
     readonly property bool editing: ownValue >= 0
-    readonly property int shown: editing ? ownValue : Math.max(from, Math.min(to, value))
+    readonly property int shown: editing ? ownValue : value
 
     reportedValue: value
 
