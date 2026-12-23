@@ -131,10 +131,13 @@ fn run_monitor_discovery(evt_tx: &mpsc::SyncSender<IpcEvent>) {
         // before exposing a partial set as importable configuration.
         std::thread::sleep(Duration::from_millis(250));
         let retry = crate::discovery::discover();
-        let retry_is_better = retry.summary.viable_targets > report.summary.viable_targets
-            || (retry.summary.viable_targets == report.summary.viable_targets
-                && !retry.has_incomplete_ddc_probe());
-        if retry_is_better {
+        if retry_is_better(
+            (
+                retry.summary.viable_targets,
+                retry.has_incomplete_ddc_probe(),
+            ),
+            report.summary.viable_targets,
+        ) {
             report = retry;
         }
     }
@@ -234,6 +237,12 @@ fn exchange(
     }
 }
 
+/// A second probe replaces the first when it found more, or as much and
+/// finished.
+fn retry_is_better((found, incomplete): (usize, bool), first_found: usize) -> bool {
+    found > first_found || (found == first_found && !incomplete)
+}
+
 /// A read or write that ran out of time: Unix reports it either way.
 fn is_timeout(kind: std::io::ErrorKind) -> bool {
     matches!(
@@ -329,7 +338,16 @@ mod tests {
 }
 
 #[cfg(test)]
-mod timeout_tests {
+mod decision_tests {
+    #[test]
+    fn a_retry_wins_only_with_more_or_a_finished_equal() {
+        use super::retry_is_better;
+        assert!(retry_is_better((2, true), 1));
+        assert!(retry_is_better((1, false), 1));
+        assert!(!retry_is_better((1, true), 1));
+        assert!(!retry_is_better((0, false), 1));
+    }
+
     #[test]
     fn only_a_timeout_counts_as_one() {
         use std::io::ErrorKind;

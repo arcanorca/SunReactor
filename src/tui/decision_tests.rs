@@ -990,6 +990,10 @@ fn an_adopted_config_moves_the_globe_only_when_the_place_moved() {
         &mut model,
         "[location]\nlatitude = 10.0\nlongitude = 5.0\n"
     ));
+    assert!(!reload(
+        &mut model,
+        "[location]\nlatitude = 10.0\nlongitude = 5.0\n[tui]\nfps = 33\n"
+    ));
     // Too soon after the last look: not read again.
     std::fs::write(&path, "[tui]\nfps = 55\n").unwrap();
     model.reload_config_if_changed();
@@ -1230,6 +1234,8 @@ fn more_glyphs_have_an_ascii_form() {
         ("✻", "*"),
         ("◆", "*"),
         ("–", "-"),
+        ("→", ">"),
+        ("☀", "*"),
     ] {
         let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 1, 1));
         buffer.content[0].set_symbol(glyph);
@@ -1382,6 +1388,9 @@ fn a_key_from_the_environment_is_shown() {
     config.weather.api_key_env = Some("PATH".into());
     let form = super::form::FormState::new(&config);
     assert!(!form.api_key_input.value().is_empty());
+    config.weather.api_key = Some("mine".into());
+    let form = super::form::FormState::new(&config);
+    assert_eq!(form.api_key_input.value(), "mine", "the file wins");
 }
 
 #[test]
@@ -1469,13 +1478,18 @@ fn an_unchanged_status_rolls_nothing() {
     status.monitors[0].last_applied_percent = Some(10);
     status.monitors[1].last_applied_percent = Some(90);
     for _ in 0..2 {
-        model.motion.active_transient = None;
+        model.motion.output_roll = None;
         update::update(
             &mut model,
             Message::Ipc(IpcEvent::Status(Box::new(status.clone()))),
         );
     }
-    assert!(model.motion.active_transient.is_none());
+    for id in ["mon-0", "mon-1"] {
+        assert!(
+            model.motion.output_roll(id, Instant::now()).is_none(),
+            "{id}"
+        );
+    }
 }
 
 #[test]
@@ -1507,4 +1521,29 @@ fn the_tab_bar_and_the_top_rows_take_their_own_keys() {
     model.tabs_focused = false;
     key(&mut model, KeyCode::Esc);
     assert!(model.tabs_focused, "Esc from the list");
+}
+
+#[test]
+fn every_drawing_glyph_has_a_drawing_like_ascii_form() {
+    let palette = crate::config::ThemeId::new("breeze").palette();
+    let caps = TerminalCaps {
+        depth: ColorDepth::TrueColor,
+        ascii: true,
+    };
+    let ascii = |glyph: char| {
+        let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 1, 1));
+        buffer.content[0].set_symbol(&glyph.to_string());
+        caps.adapt(&mut buffer, &palette);
+        buffer.content[0].symbol().to_string()
+    };
+    for (glyphs, expected) in [("─━╌═—–−", "-"), ("│┃║", "|"), ("●✻◆☀", "*")]
+    {
+        for glyph in glyphs.chars() {
+            assert_eq!(ascii(glyph), expected, "{glyph}");
+        }
+    }
+    for glyph in '\u{2500}'..='\u{259f}' {
+        let shown = ascii(glyph);
+        assert!("-|+/\\Xx#_.=".contains(&shown), "{glyph} -> {shown}");
+    }
 }
