@@ -98,6 +98,8 @@ impl RuntimeState {
             .collect::<std::collections::BTreeSet<_>>();
         let mut changed = false;
 
+        self.health
+            .retain(|logical_id| valid_ids.contains(logical_id));
         self.monitors.retain(|logical_id, _| {
             let keep = valid_ids.contains(logical_id);
             if !keep {
@@ -538,6 +540,8 @@ impl RuntimeState {
 
     pub(crate) fn normalized(mut self) -> Self {
         self.schema_version = STATE_SCHEMA_VERSION;
+        // Never written out, so it must not count as a change either.
+        self.health = Default::default();
         if self.suspend_indefinite {
             self.suspend_until_epoch_s = None;
         }

@@ -6,12 +6,12 @@ use super::plan::TargetFacts;
 use super::summary::monitor_record;
 use super::ApplySinks;
 use crate::apply::dispatch::read_monitor_percent;
-use crate::apply::health::{self, HardwareEvidence};
 use crate::apply::types::{
     ApplyRecord, ApplySettings, ApplyStatus, ExternalHold, Presence,
     BLIND_REASSERT_INTERVAL_SECONDS, EXTERNAL_CHANGE_THRESHOLD_PCT, OWN_WRITE_GRACE_SECONDS,
 };
 use crate::backends::{BackendObservation, ProcessRunner};
+use crate::state::health::HardwareEvidence;
 use crate::state::MonitorRuntimeState;
 use std::ops::ControlFlow;
 use std::time::Duration;
@@ -347,10 +347,10 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
     }
     let read = || read_monitor_percent(runner, monitor, settings);
     let idle = facts.ownership.away;
-    let recently_silent = health::recently_silent(id, facts.now_epoch_s);
+    let recently_silent = sinks.state.health.recently_silent(id, facts.now_epoch_s);
     // A configured connector may be stale (cable moved), so it alone is not
     // proof: the monitor must be silent too.
-    let detail = if health::connector_off(monitor) && read().is_err() {
+    let detail = if crate::apply::connector_off(monitor) && read().is_err() {
         "waiting for the display: disconnected"
     } else if facts.forced {
         return ControlFlow::Continue(());
@@ -360,7 +360,7 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
         return ControlFlow::Continue(());
     } else {
         match read() {
-            Err(_) if recently_silent || (idle && health::stopped_answering(id)) => {
+            Err(_) if recently_silent || (idle && sinks.state.health.stopped_answering(id)) => {
                 "waiting for the display: it does not answer"
             }
             Ok(observation) => {
@@ -435,7 +435,7 @@ pub(super) fn integrity_gate<R: ProcessRunner>(
     if read.is_ok() {
         // Consumed after the verdict below: `facts.ownership` already holds
         // the evidence this readback is judged with.
-        health::acknowledge_readback(&monitor.logical_id);
+        sinks.state.health.acknowledge_readback(&monitor.logical_id);
     }
     match read {
         Ok(observation)
@@ -555,7 +555,10 @@ fn integrity_mismatch<R: ProcessRunner>(
         Deviation::Contested => contested_record(
             monitor,
             requested_percent,
-            health::contested_until(&monitor.logical_id, facts.now_epoch_s),
+            sinks
+                .state
+                .health
+                .contested_until(&monitor.logical_id, facts.now_epoch_s),
         ),
         Deviation::Drift(observed) => {
             tracing::info!(

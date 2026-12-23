@@ -4,7 +4,6 @@ use super::gate::{self, Ownership};
 use super::summary::monitor_record;
 use super::{ApplyInputs, ApplySinks};
 use crate::apply::decision::{admit_write, AdmissionFacts, SkipReason, WritePath};
-use crate::apply::health;
 use crate::apply::types::{
     ApplyRecord, ApplySettings, ApplyStatus, Presence, MANUAL_MAX_WRITES_PER_WINDOW,
     MANUAL_MIN_GAP_SECONDS, MANUAL_WINDOW_SECONDS, WRITE_BUDGET_WINDOW_SECONDS,
@@ -74,7 +73,7 @@ impl<'a> TargetFacts<'a> {
     fn observe(
         monitor: &'a MonitorConfig,
         requested_percent: u8,
-        state: &RuntimeState,
+        state: &mut RuntimeState,
         recovery_until_epoch_s: Option<u64>,
         presence: Presence,
         now_epoch_s: u64,
@@ -90,8 +89,9 @@ impl<'a> TargetFacts<'a> {
             presence,
             now_epoch_s,
         )
-        .with_hardware(health::observe_hardware(
-            monitor,
+        .with_hardware(state.health.observe_hardware(
+            &monitor.logical_id,
+            crate::apply::connector_off(monitor),
             recovery_until_epoch_s,
             now_epoch_s,
         ));
@@ -271,9 +271,12 @@ fn plan_target<'a, R: ProcessRunner>(
     }
     fade_gate(&facts, settings, applied_percent, sinks)?;
 
-    health::acknowledge_readback(&monitor.logical_id);
+    sinks.state.health.acknowledge_readback(&monitor.logical_id);
     if facts.forced {
-        health::record_manual_write(&monitor.logical_id, facts.now_epoch_s);
+        sinks
+            .state
+            .health
+            .record_manual_write(&monitor.logical_id, facts.now_epoch_s);
     }
     ControlFlow::Continue(PlannedWrite {
         monitor,
@@ -384,6 +387,7 @@ fn skip_record_for_reason(
             )
         }
         SkipReason::ManualCap { retry_at_epoch_s } => {
+            sinks.state.health.defer_manual_write(&monitor.logical_id);
             tracing::debug!(logical_id = %monitor.logical_id, retry_at = retry_at_epoch_s, "forced_write_deferred; latest_value_applies_later");
             ApplyRecord {
                 backoff_until_epoch_s: Some(retry_at_epoch_s),
@@ -504,9 +508,12 @@ fn fade_gate(
     }
     // No budget event here: every fade step is counted when it is written.
     if facts.forced {
-        health::record_manual_write(&monitor.logical_id, facts.now_epoch_s);
+        sinks
+            .state
+            .health
+            .record_manual_write(&monitor.logical_id, facts.now_epoch_s);
     }
-    health::acknowledge_readback(&monitor.logical_id);
+    sinks.state.health.acknowledge_readback(&monitor.logical_id);
     ControlFlow::Break(monitor_record(
         monitor,
         facts.requested_percent,

@@ -154,15 +154,19 @@ impl DaemonRuntime {
                             observed_percent: hold.observed_percent,
                         }),
                     writes: Some(self.write_budget_status(&monitor.logical_id, now_epoch_s)),
-                    contested: crate::apply::is_contested(&monitor.logical_id, now_epoch_s),
-                    contested_until_epoch_s: crate::apply::contested_until(
-                        &monitor.logical_id,
-                        now_epoch_s,
-                    ),
-                    manual_deferred_until_epoch_s: crate::apply::deferred_manual_until(
-                        &monitor.logical_id,
-                        now_epoch_s,
-                    ),
+                    contested: self
+                        .state
+                        .health
+                        .contested_until(&monitor.logical_id, now_epoch_s)
+                        .is_some(),
+                    contested_until_epoch_s: self
+                        .state
+                        .health
+                        .contested_until(&monitor.logical_id, now_epoch_s),
+                    manual_deferred_until_epoch_s: self
+                        .state
+                        .health
+                        .deferred_manual_until(&monitor.logical_id, now_epoch_s),
                     problem,
                 }
             })

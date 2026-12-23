@@ -532,7 +532,7 @@ impl DaemonRuntime {
 
         let previous_override = self.state.manual_override.clone();
         match monitor_id {
-            Some(logical_id) => apply::clear_contested(logical_id),
+            Some(logical_id) => self.state.health.clear_contested(logical_id),
             None => self.clear_all_contested(),
         }
         let changed = if let Some(logical_id) = monitor_id {

@@ -31,6 +31,9 @@ pub struct RuntimeState {
     /// Where automatic display adoption stands; absent until monitors exist.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first_run: Option<FirstRun>,
+    /// What has been observed of each monitor since the daemon started.
+    #[serde(skip)]
+    pub(crate) health: super::health::Health,
 }
 
 /// See `runtime::first_run` for the rule.
@@ -75,6 +78,7 @@ impl Default for RuntimeState {
             weather: None,
             external_holds: BTreeMap::new(),
             first_run: None,
+            health: super::health::Health::default(),
         }
     }
 }

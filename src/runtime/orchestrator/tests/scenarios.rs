@@ -64,7 +64,6 @@ impl Sim {
     fn new(monitors: &[&'static str]) -> Self {
         static SERIAL: AtomicU64 = AtomicU64::new(0);
         let run = SERIAL.fetch_add(1, Ordering::Relaxed);
-        crate::apply::health::reset_for_test();
 
         let mut report = test_config_report();
         report.config.daemon.smooth_transition = true;
@@ -411,7 +410,6 @@ impl Sim {
     }
 
     fn restart(&mut self) {
-        crate::apply::health::reset_for_test();
         self.runtime = Self::boot(&self.temp, &self.report);
         self.after_boot();
     }
@@ -486,7 +484,7 @@ impl Sim {
         }
         let now = self.epoch0 + self.t_ms / 1000;
         for (id, _, _) in &self.displays {
-            if crate::apply::is_contested(id, now) {
+            if self.runtime.state.health.contested_until(id, now).is_some() {
                 problems.push(format!("{id} contested"));
             }
         }
@@ -495,7 +493,6 @@ impl Sim {
         }
         TEST_EPOCH_S.with(|c| c.set(None));
         TEST_INSTANT.with(|c| c.set(None));
-        crate::apply::health::reset_for_test();
         self.displays.clear();
         Row {
             name,

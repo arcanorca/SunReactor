@@ -9,7 +9,6 @@ use super::ApplySinks;
 use crate::apply::decision::{
     admit_write, record_attempted_hardware_write, AdmissionFacts, SkipReason, WritePath,
 };
-use crate::apply::health;
 use crate::apply::types::{
     ExternalHold, Presence, DIM_DIFFERENCE_PCT, EXTERNAL_CHANGE_THRESHOLD_PCT,
 };
@@ -154,7 +153,11 @@ pub(crate) fn probe_and_correct_with_external_state(
                 summary.silent.push(monitor.logical_id.clone());
                 // One failed read is noise. Only a powered-off connector or a
                 // run of failures over time arms "reconnected" detection.
-                if health::record_read_failure(monitor, inputs.now_epoch_s) {
+                if sinks.state.health.record_read_failure(
+                    &monitor.logical_id,
+                    crate::apply::connector_off(monitor),
+                    inputs.now_epoch_s,
+                ) {
                     if let Some(down) = probe_sinks.unreachable_monitors.as_deref_mut() {
                         down.insert(monitor.logical_id.clone());
                     }
@@ -169,10 +172,11 @@ pub(crate) fn probe_and_correct_with_external_state(
         };
         summary.answered += 1;
         // Silence followed by a factory value is a power button, not a choice.
-        if health::interrupted(&monitor.logical_id) && is_reset_shaped(observed) {
-            health::mark_power_event(&monitor.logical_id, inputs.now_epoch_s);
+        let health = &mut sinks.state.health;
+        if health.interrupted(&monitor.logical_id) && is_reset_shaped(observed) {
+            health.mark_power_event(&monitor.logical_id, inputs.now_epoch_s);
         }
-        health::record_read_success(&monitor.logical_id, observed);
+        health.record_read_success(&monitor.logical_id, observed);
         if probe_sinks
             .unreachable_monitors
             .as_deref_mut()
@@ -231,7 +235,7 @@ fn treat_as_reconnected(
     now_epoch_s: u64,
     sinks: &mut ApplySinks<'_>,
 ) {
-    health::mark_power_event(logical_id, now_epoch_s);
+    sinks.state.health.mark_power_event(logical_id, now_epoch_s);
     let kept_hold = sinks
         .external_holds
         .as_deref()
@@ -296,8 +300,9 @@ fn reconcile_observation(
         env.presence,
         env.now_epoch_s,
     )
-    .with_hardware(health::observe_hardware(
-        monitor,
+    .with_hardware(sinks.state.health.observe_hardware(
+        &monitor.logical_id,
+        crate::apply::connector_off(monitor),
         env.recovery_until_epoch_s,
         env.now_epoch_s,
     ));
@@ -309,7 +314,10 @@ fn reconcile_observation(
         || sinks
             .state
             .quantization_accepted(&monitor.logical_id, requested, observed);
-    health::note_readback(&monitor.logical_id, right, env.now_epoch_s);
+    sinks
+        .state
+        .health
+        .note_readback(&monitor.logical_id, right, env.now_epoch_s);
     let correction = judge_observation(
         monitor,
         target,
@@ -321,7 +329,7 @@ fn reconcile_observation(
         read,
         write,
     );
-    health::acknowledge_readback(&monitor.logical_id);
+    sinks.state.health.acknowledge_readback(&monitor.logical_id);
     correction
 }
 
@@ -471,7 +479,7 @@ fn write_correction(
     match outcome {
         Ok(result) => {
             if write_was_ignored(monitor, result.applied_percent, read) {
-                health::note_ignored_write(&monitor.logical_id);
+                sinks.state.health.note_ignored_write(&monitor.logical_id);
                 // The monitor accepted the command but did not change (still
                 // waking). Do not claim success: the baseline stays as it was
                 // and the next probe retries.

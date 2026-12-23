@@ -98,7 +98,10 @@ impl DaemonRuntime {
     /// or "waking", never "unknown".
     #[must_use]
     pub fn display_wait(&self, logical_id: &str) -> (Option<apply::DisplayWait>, Option<u8>) {
-        let (wait, last_known) = apply::monitor_wait(logical_id, crate::state::current_epoch_s());
+        let (wait, last_known) = self
+            .state
+            .health
+            .monitor_wait(logical_id, crate::state::current_epoch_s());
         let Some(monitor) = self
             .config
             .monitors

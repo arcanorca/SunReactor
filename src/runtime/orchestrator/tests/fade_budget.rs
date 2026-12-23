@@ -188,20 +188,25 @@ fn fade_step_for_unknown_or_unsafe_monitor_is_never_written() {
 
 #[test]
 fn automatic_fade_step_stops_and_drops_when_monitor_is_contested() {
-    crate::apply::health::reset_for_test();
     let temp = TempDir::new();
     let mut runtime = runtime_with_fade(&temp, false);
     let runner = RecordingRunner::new();
     for at in [NOW - 300, NOW - 200, NOW - 100] {
-        crate::apply::health::note_contest_event("internal", at + 10, Some(20), Some(at), 80);
+        runtime
+            .state
+            .health
+            .note_contest_event("internal", at + 10, Some(20), Some(at), 80);
     }
-    assert!(crate::apply::is_contested("internal", NOW));
+    assert!(runtime
+        .state
+        .health
+        .contested_until("internal", NOW)
+        .is_some());
 
     apply(&mut runtime, &runner, &step(35, false, false), NOW);
 
     assert!(writes(&runner).is_empty());
     assert!(!runtime.fade_engine.active_fades.contains_key("internal"));
-    crate::apply::health::reset_for_test();
 }
 
 #[test]

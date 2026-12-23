@@ -342,7 +342,7 @@ impl DaemonRuntime {
             }
             Ok(None) => true,
             // A monitor that just stopped answering is not written blind.
-            Err(_) => !crate::apply::stopped_answering(&monitor.logical_id),
+            Err(_) => !self.state.health.stopped_answering(&monitor.logical_id),
         }
     }
 
@@ -727,7 +727,7 @@ impl DaemonRuntime {
     /// [`DEFERRED_KICK_MIN_GAP`] so a stale marker cannot spin the loop.
     fn queue_deferred_manual_apply(&mut self) {
         let now_epoch_s = crate::state::current_epoch_s();
-        let Some(at) = crate::apply::next_deferred_manual_at(now_epoch_s) else {
+        let Some(at) = self.state.health.next_deferred_manual_at(now_epoch_s) else {
             return;
         };
         if at > now_epoch_s || self.has_pending_apply() {
@@ -744,19 +744,22 @@ impl DaemonRuntime {
         self.mark_pending_apply(true, false);
     }
 
-    fn deferred_manual_deadline() -> Option<Instant> {
+    fn deferred_manual_deadline(&self) -> Option<Instant> {
         let now_epoch_s = crate::state::current_epoch_s();
-        crate::apply::next_deferred_manual_at(now_epoch_s).map(|at| {
-            Instant::now()
-                + Duration::from_secs(at.saturating_sub(now_epoch_s)).max(DEFERRED_KICK_MIN_GAP)
-        })
+        self.state
+            .health
+            .next_deferred_manual_at(now_epoch_s)
+            .map(|at| {
+                Instant::now()
+                    + Duration::from_secs(at.saturating_sub(now_epoch_s)).max(DEFERRED_KICK_MIN_GAP)
+            })
     }
 
     fn next_wake_deadline(&self, desktop_idle: &DesktopIdleSync) -> Option<Instant> {
         [
             desktop_idle.next_deadline(),
             self.probe_schedule.next_deadline(),
-            Self::deferred_manual_deadline(),
+            self.deferred_manual_deadline(),
         ]
         .into_iter()
         .flatten()

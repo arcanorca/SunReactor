@@ -21,7 +21,6 @@
 //! | Manual cap (`60 / 600s`, `1s` gap) | no | no | no (admitted when queued) | yes | Prevents slider floods from wearing EEPROM while never dropping the latest user value. |
 //! | Already matches `last_applied` | via hysteresis | via readback | yes | via baseline read | `FadeStep` skips duplicate rounded steps without consuming write budget. |
 
-use super::health;
 use super::types::{
     MAX_WRITES_PER_WINDOW, MIN_CORRECTION_INTERVAL_SECONDS, WRITE_BUDGET_WINDOW_SECONDS,
 };
@@ -150,7 +149,7 @@ pub(crate) fn admit_write(
     let bypass_contested = matches!(path, WritePath::Forced)
         || (matches!(path, WritePath::FadeStep) && facts.budget_exempt);
     if !bypass_contested {
-        if let Some(until_epoch_s) = health::contested_until(facts.logical_id, now_epoch_s) {
+        if let Some(until_epoch_s) = state.health.contested_until(facts.logical_id, now_epoch_s) {
             return Err(SkipReason::Contested { until_epoch_s });
         }
     }
@@ -218,9 +217,12 @@ pub(crate) fn admit_write(
     }
 
     if matches!(path, WritePath::Forced) {
-        return match health::manual_slot(facts.logical_id, now_epoch_s) {
-            Ok(()) => Ok(()),
-            Err(retry_at_epoch_s) => Err(SkipReason::ManualCap { retry_at_epoch_s }),
+        return match state
+            .health
+            .manual_capped_until(facts.logical_id, now_epoch_s)
+        {
+            None => Ok(()),
+            Some(retry_at_epoch_s) => Err(SkipReason::ManualCap { retry_at_epoch_s }),
         };
     }
 
@@ -301,11 +303,12 @@ mod tests {
 
     #[test]
     fn fade_step_stops_when_automatic_and_contested_but_user_fade_passes() {
-        health::reset_for_test();
+        let mut state = RuntimeState::default();
         for at in [1_000, 1_100, 1_200] {
-            health::note_contest_event("panel", at + 10, Some(39), Some(at), 80);
+            state
+                .health
+                .note_contest_event("panel", at + 10, Some(39), Some(at), 80);
         }
-        let state = RuntimeState::default();
         let mut facts = base_facts();
         facts.fade_target_percent = Some(70);
 
@@ -319,7 +322,6 @@ mod tests {
             admit_write(WritePath::FadeStep, &facts, &state, 1_250),
             Ok(())
         );
-        health::reset_for_test();
     }
 
     #[test]

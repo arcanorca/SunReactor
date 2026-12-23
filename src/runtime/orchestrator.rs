@@ -171,9 +171,9 @@ impl DaemonRuntime {
 
     /// Forgets the "another controller is fighting this monitor" verdict for
     /// every configured monitor (config reload, resume, clear-override).
-    pub(super) fn clear_all_contested(&self) {
+    pub(super) fn clear_all_contested(&mut self) {
         for monitor in &self.config.monitors {
-            apply::clear_contested(&monitor.logical_id);
+            self.state.health.clear_contested(&monitor.logical_id);
         }
     }
 
@@ -251,7 +251,7 @@ impl DaemonRuntime {
         tracing::warn!(jump_s, "wall_clock_jump_detected; windows_shifted");
         self.state.shift_window_timestamps(jump_s);
         crate::runtime::clock::shift_holds(&mut self.external_holds, jump_s);
-        crate::apply::shift_windows(jump_s);
+        self.state.health.shift_windows(jump_s);
         if let Some(until) = self.recovery_until_epoch_s.as_mut() {
             *until = if jump_s >= 0 {
                 until.saturating_add(jump_s.unsigned_abs())
@@ -270,7 +270,7 @@ impl DaemonRuntime {
         let mut clamped = self.state.clamp_future_timestamps(now_epoch_s);
         clamped +=
             crate::runtime::clock::clamp_holds(&mut self.external_holds, now_epoch_s, max_hold_s);
-        clamped += crate::apply::clamp_future_windows(now_epoch_s);
+        clamped += self.state.health.clamp_future_windows(now_epoch_s);
         if let Some(until) = self.recovery_until_epoch_s {
             let max_until = now_epoch_s
                 .saturating_add(state::CLOCK_SKEW_TOLERANCE_S)
