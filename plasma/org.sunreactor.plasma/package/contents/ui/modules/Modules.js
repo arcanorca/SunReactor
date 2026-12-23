@@ -202,7 +202,8 @@ var NATIVE_DIR = "skins/native/";
  * names its own style file here (docs/THEMES.md, "Native themes").
  */
 var NATIVE_STYLES = {
-    "adwaita": NATIVE_DIR + "AdwaitaStyle.qml"
+    "adwaita": NATIVE_DIR + "AdwaitaStyle.qml",
+    "yaru": NATIVE_DIR + "YaruStyle.qml"
 };
 
 /*!

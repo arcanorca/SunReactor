@@ -55,5 +55,6 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
     ("wii", include_str!("builtin/wii.toml")),
     ("winxp", include_str!("builtin/winxp.toml")),
     ("xbox360", include_str!("builtin/xbox360.toml")),
+    ("yaru", include_str!("builtin/yaru.toml")),
     ("zenburn", include_str!("builtin/zenburn.toml")),
 ];
