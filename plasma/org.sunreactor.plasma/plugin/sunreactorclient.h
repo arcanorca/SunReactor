@@ -133,7 +133,7 @@ private:
         glyphStyle, legacy, palette{...}, widget{...}. Empty until a status with
         a usable theme arrives; kept across a disconnect (it is cosmetic). */
     Q_PROPERTY(QVariantMap theme READ theme NOTIFY themeChanged)
-    /*! `list_themes`: [{ id, name, family, bg, fg, accent, secondaryAccent }]. */
+    /*! `list_themes`: [{ id, name, family, group, bg, fg, accent, secondaryAccent }]. */
     Q_PROPERTY(QVariantList themeList READ themeList NOTIFY themeListChanged)
     /*! Theme id to keep fetched with `get_theme`; empty = nothing pinned. */
     Q_PROPERTY(QString pinnedThemeId READ pinnedThemeId WRITE setPinnedThemeId NOTIFY pinnedThemeIdChanged)

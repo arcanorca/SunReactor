@@ -111,6 +111,51 @@ const QStringList &defaultModules()
     return moduleIds();
 }
 
+/// The ten tokens from a palette object, gaps filled from `flat` (the legacy
+/// flat fields) or derived. Empty without a usable bg/fg pair.
+QVariantMap normalizePalette(const QJsonObject &palette, const QJsonObject &flat)
+{
+    const auto colour = [&](const char *key) {
+        const QString fromPalette = normalizeColor(palette.value(QLatin1String(key)).toString());
+        return fromPalette.isEmpty() ? normalizeColor(flat.value(QLatin1String(key)).toString()) : fromPalette;
+    };
+
+    const QString bg = colour("bg");
+    const QString fg = colour("fg");
+    if (bg.isEmpty() || fg.isEmpty()) {
+        return {};
+    }
+    const QString accent = colour("accent").isEmpty() ? fg : colour("accent");
+    const QString secondary = colour("secondary_accent").isEmpty() ? accent : colour("secondary_accent");
+    const QString muted = colour("text_muted").isEmpty() ? mix(bg, fg, 0.6) : colour("text_muted");
+    const auto orDerived = [&](const char *key, const QString &derived) {
+        const QString c = colour(key);
+        return c.isEmpty() ? derived : c;
+    };
+
+    QVariantMap pal;
+    pal[QStringLiteral("bg")] = bg;
+    pal[QStringLiteral("fg")] = fg;
+    pal[QStringLiteral("accent")] = accent;
+    pal[QStringLiteral("secondaryAccent")] = secondary;
+    pal[QStringLiteral("textMuted")] = muted;
+    pal[QStringLiteral("borderActive")] = orDerived("border_active", accent);
+    pal[QStringLiteral("borderInactive")] = orDerived("border_inactive", mix(bg, muted, 0.5));
+    pal[QStringLiteral("success")] = orDerived("success", secondary);
+    pal[QStringLiteral("warning")] = orDerived("warning", accent);
+    pal[QStringLiteral("error")] = orDerived("error", QStringLiteral("#d9534f"));
+    return pal;
+}
+
+QString normalizeGroup(const QJsonValue &value, const QString &family)
+{
+    const QString fallback = family == QLatin1String("desktop") ? QStringLiteral("desktop")
+        : family == QLatin1String("terminal")                   ? QStringLiteral("editor")
+        : family == QLatin1String("pixel")                      ? QStringLiteral("retro")
+                                                                : QStringLiteral("hardware");
+    return oneOf(value, {"desktop", "editor", "hardware", "retro"}, fallback);
+}
+
 } // namespace
 
 QString normalizeColor(const QString &value)
@@ -127,7 +172,14 @@ QVariantMap familyDefaults(const QString &family)
     w[QStringLiteral("shades")] = QVariantList{};
     w[QStringLiteral("glow")] = 0.0;
     w[QStringLiteral("modules")] = QVariant(defaultModules());
-    if (family == QLatin1String("pixel")) {
+    if (family == QLatin1String("desktop")) {
+        w[QStringLiteral("renderer")] = QStringLiteral("native");
+        w[QStringLiteral("font")] = QStringLiteral("sans");
+        w[QStringLiteral("density")] = QStringLiteral("comfortable");
+        w[QStringLiteral("border")] = QStringLiteral("line");
+        w[QStringLiteral("radius")] = 5;
+        w[QStringLiteral("dither")] = QStringLiteral("none");
+    } else if (family == QLatin1String("pixel")) {
         w[QStringLiteral("renderer")] = QStringLiteral("pixel");
         w[QStringLiteral("font")] = QStringLiteral("bitmap8");
         w[QStringLiteral("density")] = QStringLiteral("compact");
@@ -167,36 +219,10 @@ QVariantMap normalizeTheme(const QJsonObject &theme)
     const QJsonObject palette = theme.value(QStringLiteral("palette")).toObject();
     const bool legacy = !theme.value(QStringLiteral("palette")).isObject();
 
-    // Palette entries come from `palette`, or from the flat legacy fields.
-    const auto colour = [&](const char *key) {
-        const QString fromPalette = normalizeColor(palette.value(QLatin1String(key)).toString());
-        return fromPalette.isEmpty() ? normalizeColor(theme.value(QLatin1String(key)).toString()) : fromPalette;
-    };
-
-    const QString bg = colour("bg");
-    const QString fg = colour("fg");
-    if (bg.isEmpty() || fg.isEmpty()) {
+    const QVariantMap pal = normalizePalette(palette, theme);
+    if (pal.isEmpty()) {
         return {};
     }
-    const QString accent = colour("accent").isEmpty() ? fg : colour("accent");
-    const QString secondary = colour("secondary_accent").isEmpty() ? accent : colour("secondary_accent");
-    const QString muted = colour("text_muted").isEmpty() ? mix(bg, fg, 0.6) : colour("text_muted");
-    const auto orDerived = [&](const char *key, const QString &derived) {
-        const QString c = colour(key);
-        return c.isEmpty() ? derived : c;
-    };
-
-    QVariantMap pal;
-    pal[QStringLiteral("bg")] = bg;
-    pal[QStringLiteral("fg")] = fg;
-    pal[QStringLiteral("accent")] = accent;
-    pal[QStringLiteral("secondaryAccent")] = secondary;
-    pal[QStringLiteral("textMuted")] = muted;
-    pal[QStringLiteral("borderActive")] = orDerived("border_active", accent);
-    pal[QStringLiteral("borderInactive")] = orDerived("border_inactive", mix(bg, muted, 0.5));
-    pal[QStringLiteral("success")] = orDerived("success", secondary);
-    pal[QStringLiteral("warning")] = orDerived("warning", accent);
-    pal[QStringLiteral("error")] = orDerived("error", QStringLiteral("#d9534f"));
 
     const QString name = theme.value(QStringLiteral("name")).toString().trimmed();
     QString id = theme.value(QStringLiteral("id")).toString().trimmed();
@@ -215,7 +241,7 @@ QVariantMap normalizeTheme(const QJsonObject &theme)
     const QJsonObject widget = theme.value(QStringLiteral("widget")).toObject();
     QVariantMap w = defaults;
 
-    w[QStringLiteral("renderer")] = oneOf(widget.value(QStringLiteral("renderer")), {"pixel", "vector", "terminal"},
+    w[QStringLiteral("renderer")] = oneOf(widget.value(QStringLiteral("renderer")), {"pixel", "vector", "terminal", "native"},
                                           defaults.value(QStringLiteral("renderer")).toString());
     w[QStringLiteral("font")] = oneOf(widget.value(QStringLiteral("font")),
                                       {"bitmap8", "bitmap_vga", "mono", "sans", "display"},
@@ -276,7 +302,12 @@ QVariantMap normalizeTheme(const QJsonObject &theme)
         oneOf(theme.value(QStringLiteral("glyph_style")), {"rounded", "pixel"},
               family == QLatin1String("pixel") ? QStringLiteral("pixel") : QStringLiteral("rounded"));
     out[QStringLiteral("legacy")] = legacy;
+    out[QStringLiteral("group")] = normalizeGroup(theme.value(QStringLiteral("group")), family);
     out[QStringLiteral("palette")] = pal;
+    const QVariantMap light = normalizePalette(theme.value(QStringLiteral("palette_light")).toObject(), {});
+    if (!light.isEmpty()) {
+        out[QStringLiteral("paletteLight")] = light;
+    }
     out[QStringLiteral("widget")] = w;
     return out;
 }
@@ -300,6 +331,7 @@ QVariantMap normalizeSummary(const QJsonObject &entry)
         {QStringLiteral("id"), id},
         {QStringLiteral("name"), name.isEmpty() ? id : name},
         {QStringLiteral("family"), family},
+        {QStringLiteral("group"), normalizeGroup(entry.value(QStringLiteral("group")), family)},
         {QStringLiteral("bg"), bg},
         {QStringLiteral("fg"), fg},
         {QStringLiteral("accent"), accent.isEmpty() ? fg : accent},

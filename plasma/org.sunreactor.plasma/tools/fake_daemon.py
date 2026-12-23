@@ -286,11 +286,15 @@ class FakeDaemon:
             return self.unknown_variant(name)
         if name == "list_themes":
             themes = []
-            for tid in self.themes:
+            groups = ("desktop", "editor", "hardware", "retro")
+            order = sorted(self.themes, key=lambda t: (groups.index(self.themes[t]["group"]),
+                                                        self.themes[t]["name"].lower()))
+            for tid in order:
                 t = self.themes[tid]
                 p = t["palette"]
                 themes.append({"id": tid, "name": t["name"], "family": t["family"], "bg": p["bg"],
-                               "fg": p["fg"], "accent": p["accent"], "secondary_accent": p["secondary_accent"]})
+                               "fg": p["fg"], "accent": p["accent"], "secondary_accent": p["secondary_accent"],
+                               "group": t["group"]})
             return self.envelope("themes", themes=themes)
         if name == "get_theme":
             tid = str(req.get("id", ""))
