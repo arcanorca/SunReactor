@@ -630,6 +630,14 @@ pub struct MonitorStatus {
     /// Why this display cannot be driven right now; absent when it can.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub problem: Option<DisplayProblem>,
+    /// Brightness path the last write took and why, e.g. `ddcutil` or
+    /// `sysfs (logind refused: ...)`. Omitted until the first write, and by
+    /// older daemons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub control_path: Option<String>,
+    /// Something about that path the user would want to know; usually absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub control_path_note: Option<String>,
 }
 
 /// Stable machine codes for [`DisplayProblem`].
@@ -881,6 +889,8 @@ mod tests {
                 }),
                 contested: false,
                 contested_until_epoch_s: None,
+                control_path: None,
+                control_path_note: None,
                 manual_deferred_until_epoch_s: None,
             }],
             solar_elevation: Some(12.5),

@@ -21,6 +21,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 mod bootstrap;
+#[cfg(target_os = "linux")]
+mod desktop;
 mod fade_budget;
 mod ipc_characterization;
 mod ipc_mutations;
@@ -168,6 +170,7 @@ fn test_config_report() -> ConfigReport {
                 gain: 1.0,
                 transition_gamma: 1.4,
                 milestone_adjustments: Vec::new(),
+                control_path: None,
                 selector: MonitorSelector {
                     connector: None,
                     serial: None,

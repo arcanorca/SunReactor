@@ -175,8 +175,21 @@ pub struct MonitorConfig {
     #[serde(default = "default_transition_gamma")]
     pub transition_gamma: f64,
     pub milestone_adjustments: Vec<MonitorMilestoneAdjustment>,
+    /// Pins how this monitor is driven. Unset picks the best path at runtime.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub control_path: Option<ControlPath>,
     #[serde(flatten)]
     pub selector: MonitorSelector,
+}
+
+/// A brightness path, see `docs/DESKTOPS.md`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ControlPath {
+    Logind,
+    Sysfs,
+    Brightnessctl,
+    Ddcutil,
 }
 
 impl Default for MonitorConfig {
@@ -191,6 +204,7 @@ impl Default for MonitorConfig {
             gain: 1.0,
             transition_gamma: 0.5,
             milestone_adjustments: Vec::new(),
+            control_path: None,
             selector: MonitorSelector::default(),
         }
     }

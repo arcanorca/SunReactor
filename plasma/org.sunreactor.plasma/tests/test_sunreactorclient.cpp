@@ -532,6 +532,7 @@ void TestSunReactorClient::testDisplayProblemReachesQml()
     QJsonObject monitor;
     monitor[QStringLiteral("logical_id")] = QStringLiteral("desk");
     monitor[QStringLiteral("problem")] = problem;
+    monitor[QStringLiteral("control_path_note")] = QStringLiteral("KDE is not kept in step: why.");
     QJsonObject status;
     status[QStringLiteral("monitors")] = QJsonArray{monitor};
     status[QStringLiteral("display_problem")] = problem;
@@ -547,6 +548,8 @@ void TestSunReactorClient::testDisplayProblemReachesQml()
              problem.value(QStringLiteral("message")).toString());
     QCOMPARE(first.value(QStringLiteral("problemFix")).toString(),
              problem.value(QStringLiteral("fix")).toString());
+    QCOMPARE(first.value(QStringLiteral("pathNote")).toString(),
+             QStringLiteral("KDE is not kept in step: why."));
     QCOMPARE(client.displayProblem().value(QStringLiteral("code")).toString(),
              QStringLiteral("i2c_permission_denied"));
 }

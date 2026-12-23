@@ -1,3 +1,5 @@
+use crate::backends::BackendKind;
+use crate::config::ControlPath;
 use std::collections::HashSet;
 
 use super::{
@@ -243,6 +245,20 @@ fn validate_monitor(
         errors.push(ValidationError::new(
             format!("{field_prefix}.transition_gamma"),
             format!("must be finite and within 0 < gamma <= {MAX_TRANSITION_GAMMA}"),
+        ));
+    }
+
+    let unfit = match monitor.control_path {
+        Some(ControlPath::Ddcutil) => monitor.backend == BackendKind::Backlight,
+        Some(ControlPath::Logind | ControlPath::Sysfs | ControlPath::Brightnessctl) => {
+            monitor.backend == BackendKind::Ddc
+        }
+        None => false,
+    };
+    if unfit {
+        errors.push(ValidationError::new(
+            format!("{field_prefix}.control_path"),
+            "ddcutil drives ddc monitors; logind, sysfs and brightnessctl drive backlight panels",
         ));
     }
 
