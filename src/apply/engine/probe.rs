@@ -469,44 +469,40 @@ fn write_correction(
     write: &impl Fn(&MonitorConfig, &PerMonitorTarget, u8) -> Result<BackendWrite, BackendError>,
 ) -> Correction {
     let outcome = write(monitor, target, requested);
-    record_attempted_hardware_write(
-        sinks.state,
-        &monitor.logical_id,
-        env.now_epoch_s,
-        &outcome,
-        "hardware_write",
-    );
-    match outcome {
-        Ok(result) => {
-            if write_was_ignored(monitor, result.applied_percent, read) {
-                sinks.state.health.note_ignored_write(&monitor.logical_id);
-                // The monitor accepted the command but did not change (still
-                // waking). Do not claim success: the baseline stays as it was
-                // and the next probe retries.
-                tracing::info!(
-                    logical_id = %monitor.logical_id,
-                    requested_percent = requested,
-                    "wake_probe_write_not_applied; will_retry_next_probe"
-                );
-                return Correction::Failed;
-            }
-            sinks.state.record_write_success(
+    if let Ok(done) = &outcome {
+        if write_was_ignored(monitor, done.applied_percent, read) {
+            // The monitor accepted the command but did not change (still
+            // waking). The write counts, but the baseline stays as it was and
+            // the next probe retries.
+            record_attempted_hardware_write(
+                sinks.state,
                 &monitor.logical_id,
-                requested,
-                result.applied_percent,
                 env.now_epoch_s,
+                &outcome,
+                "hardware_write",
             );
+            sinks.state.health.note_ignored_write(&monitor.logical_id);
             tracing::info!(
                 logical_id = %monitor.logical_id,
-                applied_percent = result.applied_percent,
+                requested_percent = requested,
+                "wake_probe_write_not_applied; will_retry_next_probe"
+            );
+            return Correction::Failed;
+        }
+    }
+    match super::write::book(sinks.state, monitor, requested, outcome, env.now_epoch_s) {
+        Ok(done) => {
+            tracing::info!(
+                logical_id = %monitor.logical_id,
+                applied_percent = done.applied_percent,
                 "wake_probe_corrected"
             );
             Correction::Corrected
         }
-        Err(error) => {
+        Err(failed) => {
             tracing::debug!(
                 logical_id = %monitor.logical_id,
-                error = %error,
+                error = %failed.error,
                 "wake_probe_write_failed"
             );
             Correction::Failed

@@ -1,11 +1,16 @@
 use super::super::*;
 #[cfg(target_os = "linux")]
 use super::support::SlowRunner;
+use super::support::{
+    apply_policy_with_runner_monitors, apply_policy_with_runner_monitors_external,
+    apply_policy_with_runner_reconciled,
+};
 use super::support::{fast_settings, test_monitor, test_policy};
 use crate::apply::types::ApplyStatus;
 use crate::backends::{testutil::FakeRunner, BackendKind};
 #[cfg(target_os = "linux")]
 use crate::config::{MonitorConfig, MonitorSelector};
+use crate::runtime::topology::CapabilitySnapshot;
 use std::collections::BTreeMap;
 use std::time::Duration;
 #[cfg(target_os = "linux")]
@@ -26,8 +31,6 @@ fn reconciled_apply_skips_unavailable_topology_before_dispatch() {
         &runner,
         1000,
         &CapabilitySnapshot::default(),
-        None,
-        None,
     );
 
     assert_eq!(summary.skipped, 1);

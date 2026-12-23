@@ -138,6 +138,20 @@ pub(super) fn matches_within_quantization(observed: u8, expected: u8) -> bool {
     observed.abs_diff(expected) <= QUANTIZATION_TOLERANCE_PCT
 }
 
+/// Whether `observed` is what was last left on the monitor, or already what is
+/// about to be written. Anything else was changed by someone.
+pub(super) fn shows_as_left(
+    state: &crate::state::RuntimeState,
+    logical_id: &str,
+    last_applied_percent: Option<u8>,
+    requested: u8,
+    observed: u8,
+) -> bool {
+    last_applied_percent.is_some_and(|last| matches_within_quantization(observed, last))
+        || matches_within_quantization(observed, requested)
+        || state.quantization_accepted(logical_id, requested, observed)
+}
+
 /// Outcome of re-reading a value that looked like an external change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Confirmation {
@@ -364,14 +378,13 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
                 "waiting for the display: it does not answer"
             }
             Ok(observation) => {
-                let is = |value| matches_within_quantization(observation.percent, value);
-                let as_left = facts.monitor_state.last_applied_percent.is_some_and(is)
-                    || is(facts.requested_percent)
-                    || sinks.state.quantization_accepted(
-                        id,
-                        facts.requested_percent,
-                        observation.percent,
-                    );
+                let as_left = shows_as_left(
+                    sinks.state,
+                    id,
+                    facts.monitor_state.last_applied_percent,
+                    facts.requested_percent,
+                    observation.percent,
+                );
                 if !(idle && facts.ownership.unattended(as_left)) {
                     return ControlFlow::Continue(());
                 }

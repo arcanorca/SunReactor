@@ -1,6 +1,10 @@
 #[cfg(target_os = "linux")]
 use super::super::*;
 #[cfg(target_os = "linux")]
+use super::support::{
+    apply_policy_with_runner_monitors, apply_policy_with_runner_monitors_external,
+};
+#[cfg(target_os = "linux")]
 use super::support::{fast_settings, test_monitor, test_policy, GETVCP_PANEL};
 #[cfg(target_os = "linux")]
 use crate::apply::types::ApplyStatus;

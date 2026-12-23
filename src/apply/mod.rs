@@ -7,8 +7,7 @@ pub mod engine;
 pub mod types;
 
 pub(crate) use connector::connector_off;
-pub(crate) use dispatch::*;
-pub use engine::*;
+pub(crate) use engine::*;
 pub use types::*;
 
 /// Why a monitor's brightness cannot be told or set right now.
