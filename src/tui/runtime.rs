@@ -1,77 +1,171 @@
 use std::error::Error;
-use std::io;
+use std::io::{self, Stdout};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crossterm::{
     cursor::Show,
     event::{
-        self, Event, KeyEventKind, KeyboardEnhancementFlags, PopKeyboardEnhancementFlags,
+        self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEventKind,
+        KeyModifiers, KeyboardEnhancementFlags, PopKeyboardEnhancementFlags,
         PushKeyboardEnhancementFlags,
     },
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use ratatui::{
-    backend::{Backend, CrosstermBackend},
-    Terminal,
-};
+use ratatui::{backend::CrosstermBackend, Terminal};
 
 use super::worker::IpcCommand;
 use super::{ui, update, DaemonConnection, Model};
 
-struct TerminalGuard {
-    keyboard_enhanced: bool,
-}
+type Screen = Terminal<CrosstermBackend<Stdout>>;
 
-impl Drop for TerminalGuard {
-    fn drop(&mut self) {
-        if self.keyboard_enhanced {
-            let _ = execute!(io::stdout(), PopKeyboardEnhancementFlags);
-        }
-        let _ = disable_raw_mode();
-        let _ = execute!(io::stdout(), LeaveAlternateScreen, Show);
-    }
-}
+/// Shared with the panic hook, which cannot borrow the guard.
+static KEYBOARD_ENHANCED: AtomicBool = AtomicBool::new(false);
 
-pub fn run() -> Result<String, Box<dyn Error>> {
+fn enter_terminal() -> io::Result<()> {
     enable_raw_mode()?;
-    let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen)?;
+    execute!(io::stdout(), EnterAlternateScreen, EnableBracketedPaste)?;
     // Terminals speaking the kitty keyboard protocol can report Ctrl+Tab and
     // Ctrl+Shift+Tab; others keep their usual keys.
-    let keyboard_enhanced = matches!(
+    let enhanced = matches!(
         crossterm::terminal::supports_keyboard_enhancement(),
         Ok(true)
     ) && execute!(
-        stdout,
+        io::stdout(),
         PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
     )
     .is_ok();
-    let guard = TerminalGuard { keyboard_enhanced };
+    KEYBOARD_ENHANCED.store(enhanced, Ordering::SeqCst);
+    Ok(())
+}
 
-    let backend = CrosstermBackend::new(stdout);
-    let mut terminal = Terminal::new(backend)?;
+/// Best effort and safe to repeat: the terminal may already be gone.
+fn restore_terminal() {
+    if KEYBOARD_ENHANCED.swap(false, Ordering::SeqCst) {
+        let _ = execute!(io::stdout(), PopKeyboardEnhancementFlags);
+    }
+    let _ = disable_raw_mode();
+    let _ = execute!(
+        io::stdout(),
+        DisableBracketedPaste,
+        LeaveAlternateScreen,
+        Show
+    );
+}
+
+struct TerminalGuard;
+
+impl Drop for TerminalGuard {
+    fn drop(&mut self) {
+        restore_terminal();
+    }
+}
+
+/// Signals the loop answers between frames, so the terminal is always handed
+/// back in a usable state.
+#[derive(Default)]
+struct Signals {
+    quit: Arc<AtomicBool>,
+    suspend: Arc<AtomicBool>,
+    resumed: Arc<AtomicBool>,
+}
+
+impl Signals {
+    fn register() -> io::Result<Self> {
+        let signals = Self::default();
+        #[cfg(unix)]
+        {
+            use signal_hook::consts::{SIGCONT, SIGHUP, SIGINT, SIGTERM, SIGTSTP};
+            for signal in [SIGTERM, SIGHUP, SIGINT] {
+                signal_hook::flag::register(signal, Arc::clone(&signals.quit))?;
+            }
+            signal_hook::flag::register(SIGTSTP, Arc::clone(&signals.suspend))?;
+            signal_hook::flag::register(SIGCONT, Arc::clone(&signals.resumed))?;
+        }
+        Ok(signals)
+    }
+}
+
+/// Stops the process as Ctrl+Z would, with the terminal handed back first.
+/// Where there is no job control the kernel ignores the stop and the screen is
+/// simply redrawn.
+#[cfg(unix)]
+fn stop_until_continued() {
+    // SAFETY: `sigaction` only reads and writes the zero-initialised structs
+    // passed to it, and the previous disposition is put back unchanged.
+    unsafe {
+        let mut default: libc::sigaction = std::mem::zeroed();
+        default.sa_sigaction = libc::SIG_DFL;
+        let mut previous: libc::sigaction = std::mem::zeroed();
+        if libc::sigaction(
+            libc::SIGTSTP,
+            std::ptr::addr_of!(default),
+            std::ptr::addr_of_mut!(previous),
+        ) == 0
+        {
+            libc::raise(libc::SIGTSTP);
+            libc::sigaction(
+                libc::SIGTSTP,
+                std::ptr::addr_of!(previous),
+                std::ptr::null_mut(),
+            );
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn stop_until_continued() {}
+
+pub fn run() -> Result<String, Box<dyn Error>> {
+    // Release builds abort on panic, so no destructor would run.
+    let previous_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        restore_terminal();
+        previous_hook(info);
+    }));
+
+    let signals = Signals::register()?;
+    let guard = TerminalGuard;
+    enter_terminal()?;
+    let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
 
     let mut app = Model::new();
-    let result = run_app(&mut terminal, &mut app);
+    app.terminal_caps = super::caps::TerminalCaps::detect();
+    let result = run_app(&mut terminal, &mut app, &signals);
 
     let _ = app.ipc_tx.try_send(IpcCommand::Shutdown);
-
     drop(guard);
-
-    if let Err(error) = result {
-        println!("{error:?}");
-    }
+    result?;
 
     Ok(String::from("TUI exited successfully."))
 }
 
-fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut Model) -> io::Result<()> {
+fn run_app(terminal: &mut Screen, app: &mut Model, signals: &Signals) -> io::Result<()> {
     app.update_cell_metrics();
     let mut redraw_requested = true;
     let mut last_static_draw = Instant::now();
 
     loop {
+        if signals.quit.load(Ordering::SeqCst) {
+            // A pending keyboard adjustment is still what the user asked for.
+            if app.config_dirty {
+                app.save_config();
+            }
+            return Ok(());
+        }
+        if signals.suspend.swap(false, Ordering::SeqCst) {
+            restore_terminal();
+            stop_until_continued();
+            signals.resumed.store(true, Ordering::SeqCst);
+        }
+        if signals.resumed.swap(false, Ordering::SeqCst) {
+            enter_terminal()?;
+            terminal.clear()?;
+            redraw_requested = true;
+        }
+
         let now = Instant::now();
         // Pending daemon requests animate a spinner; everything else animates
         // only while a bounded transient is running.
@@ -105,36 +199,32 @@ fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut Model) -> io::Resul
             Duration::from_millis(100)
         };
 
-        if event::poll(poll_timeout)? {
-            match event::read()? {
-                Event::Key(key) => {
-                    if key.kind != KeyEventKind::Release {
-                        update::update(app, update::Message::Key(key));
-                        redraw_requested = true;
-                    }
-                }
-                Event::Resize(cols, rows) => {
-                    update::update(app, update::Message::Resize(cols, rows));
-                    redraw_requested = true;
-                }
-                _ => {}
+        let mut wait = poll_timeout;
+        loop {
+            match event::poll(wait) {
+                Ok(true) => {}
+                Ok(false) => break,
+                // A signal can interrupt the wait; the loop head handles it.
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => break,
+                Err(error) => return Err(error),
             }
-
-            while event::poll(Duration::from_millis(0))? {
-                match event::read()? {
-                    Event::Key(key) => {
-                        if key.kind != KeyEventKind::Release {
-                            update::update(app, update::Message::Key(key));
-                            redraw_requested = true;
-                        }
-                    }
-                    Event::Resize(cols, rows) => {
-                        update::update(app, update::Message::Resize(cols, rows));
-                        redraw_requested = true;
-                    }
-                    _ => {}
+            wait = Duration::ZERO;
+            let message = match event::read()? {
+                Event::Key(key) if key.kind == KeyEventKind::Release => continue,
+                Event::Key(key)
+                    if key.code == KeyCode::Char('z')
+                        && key.modifiers.contains(KeyModifiers::CONTROL) =>
+                {
+                    signals.suspend.store(true, Ordering::SeqCst);
+                    break;
                 }
-            }
+                Event::Key(key) => update::Message::Key(key),
+                Event::Paste(text) => update::Message::Paste(text),
+                Event::Resize(cols, rows) => update::Message::Resize(cols, rows),
+                _ => continue,
+            };
+            update::update(app, message);
+            redraw_requested = true;
         }
 
         while let Ok(ipc_event) = app.ipc_rx.try_recv() {

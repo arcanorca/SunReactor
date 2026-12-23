@@ -18,7 +18,8 @@ pub(crate) enum IpcCommand {
 pub(crate) enum IpcEvent {
     Status(Box<StatusResponse>),
     MonitorDiscovery(Box<crate::discovery::DiscoveryReport>),
-    Disconnected,
+    /// Why the daemon could not be asked for status.
+    Disconnected(String),
     Connected,
     CommandSucceeded {
         command_id: u64,
@@ -79,11 +80,7 @@ pub(crate) fn spawn_ipc_worker(
                             &mut connection_state,
                         );
                     }
-                    Ok(IpcCommand::DiscoverMonitors) => {
-                        if target.hardware_discovery {
-                            run_monitor_discovery(&evt_tx);
-                        }
-                    }
+                    Ok(IpcCommand::DiscoverMonitors) => discover_in_background(&target, &evt_tx),
                     Err(mpsc::TryRecvError::Empty) => break,
                     Err(mpsc::TryRecvError::Disconnected) => return,
                 }
@@ -107,11 +104,7 @@ pub(crate) fn spawn_ipc_worker(
                         &mut connection_state,
                     );
                 }
-                Ok(IpcCommand::DiscoverMonitors) => {
-                    if target.hardware_discovery {
-                        run_monitor_discovery(&evt_tx);
-                    }
-                }
+                Ok(IpcCommand::DiscoverMonitors) => discover_in_background(&target, &evt_tx),
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,
             }
@@ -119,6 +112,14 @@ pub(crate) fn spawn_ipc_worker(
     });
 
     (cmd_tx, evt_rx)
+}
+
+/// Probing can take many seconds; status polls and commands must not wait.
+fn discover_in_background(target: &WorkerTarget, evt_tx: &mpsc::SyncSender<IpcEvent>) {
+    if target.hardware_discovery {
+        let evt_tx = evt_tx.clone();
+        thread::spawn(move || run_monitor_discovery(&evt_tx));
+    }
 }
 
 fn run_monitor_discovery(evt_tx: &mpsc::SyncSender<IpcEvent>) {
@@ -143,10 +144,10 @@ fn run_monitor_discovery(evt_tx: &mpsc::SyncSender<IpcEvent>) {
         incomplete_ddc_probe = report.has_incomplete_ddc_probe(),
         "tui_monitor_discovery_completed"
     );
-    let _ = evt_tx.try_send(IpcEvent::MonitorDiscovery(Box::new(report)));
+    // Blocking: this result must not be dropped behind queued status events.
+    let _ = evt_tx.send(IpcEvent::MonitorDiscovery(Box::new(report)));
 }
 
-#[allow(clippy::too_many_lines)]
 fn send_ipc_request(
     target: &WorkerTarget,
     command_id: u64,
@@ -163,120 +164,79 @@ fn send_ipc_request(
         "tui_ipc_request_dispatched"
     );
 
-    let socket = match target.socket() {
-        Ok(socket) => socket,
-        Err(error) => {
-            mark_disconnected(evt_tx, connection_state);
-            tracing::warn!(
+    let outcome = exchange(target, request, evt_tx, connection_state);
+    let duration_ms = start.elapsed().as_millis() as u64;
+    match outcome {
+        Ok(message) => {
+            tracing::info!(command_id, action = ?action, duration_ms, response = %message, "tui_ipc_request_succeeded");
+            let _ = evt_tx.try_send(IpcEvent::CommandSucceeded {
                 command_id,
-                action = ?action,
-                error = %error,
-                "tui_ipc_socket_unavailable"
-            );
+                action,
+                message,
+            });
+            poll_daemon_status(target, evt_tx, connection_state);
+        }
+        Err((error_category, message)) => {
+            tracing::warn!(command_id, action = ?action, duration_ms, category = ?error_category, error = %message, "tui_ipc_request_failed");
             let _ = evt_tx.try_send(IpcEvent::CommandFailed {
                 command_id,
                 action,
-                error_category: ErrorCategory::DaemonUnavailable,
-                message: String::from("daemon socket not found"),
+                error_category,
+                message,
             });
-            return;
         }
-    };
+    }
+}
+
+/// Sends one request: the daemon's acknowledgement, or what went wrong.
+fn exchange(
+    target: &WorkerTarget,
+    request: Request,
+    evt_tx: &mpsc::SyncSender<IpcEvent>,
+    connection_state: &mut DaemonConnection,
+) -> Result<String, (ErrorCategory, String)> {
+    let socket = target.socket().map_err(|error| {
+        mark_disconnected(evt_tx, connection_state, error.to_string());
+        (
+            ErrorCategory::DaemonUnavailable,
+            String::from("daemon socket not found"),
+        )
+    })?;
 
     match socket.send_request(&RequestEnvelope::new(request)) {
         Ok(response) => {
             mark_connected(evt_tx, connection_state);
-            let duration_ms = start.elapsed().as_millis() as u64;
-
             let kind_name = response.kind_name();
             match response.response {
-                Response::Ack { message } => {
-                    tracing::info!(
-                        command_id,
-                        action = ?action,
-                        duration_ms,
-                        response = %message,
-                        "tui_ipc_request_succeeded"
-                    );
-                    let _ = evt_tx.try_send(IpcEvent::CommandSucceeded {
-                        command_id,
-                        action,
-                        message,
-                    });
-                    poll_daemon_status(target, evt_tx, connection_state);
-                }
-                Response::Error { code: _, message } => {
-                    tracing::warn!(
-                        command_id,
-                        action = ?action,
-                        duration_ms,
-                        error = %message,
-                        "tui_ipc_request_rejected"
-                    );
-                    let _ = evt_tx.try_send(IpcEvent::CommandFailed {
-                        command_id,
-                        action,
-                        error_category: ErrorCategory::DaemonRejected,
-                        message,
-                    });
-                }
-                _ => {
-                    tracing::warn!(
-                        command_id,
-                        action = ?action,
-                        response_kind = kind_name,
-                        "tui_ipc_unexpected_response"
-                    );
-                    let _ = evt_tx.try_send(IpcEvent::CommandFailed {
-                        command_id,
-                        action,
-                        error_category: ErrorCategory::Transport,
-                        message: format!("unexpected daemon response: {kind_name}"),
-                    });
-                }
+                Response::Ack { message } => Ok(message),
+                Response::Error { message, .. } => Err((ErrorCategory::DaemonRejected, message)),
+                _ => Err((
+                    ErrorCategory::Transport,
+                    format!("unexpected daemon response: {kind_name}"),
+                )),
             }
         }
         Err(IpcError::Unavailable { message, .. }) => {
-            mark_disconnected(evt_tx, connection_state);
-            tracing::warn!(
-                command_id,
-                action = ?action,
-                error = %message,
-                "tui_ipc_daemon_unavailable"
-            );
-            let _ = evt_tx.try_send(IpcEvent::CommandFailed {
-                command_id,
-                action,
-                error_category: ErrorCategory::DaemonUnavailable,
-                message: format!("daemon unavailable ({message})"),
-            });
+            mark_disconnected(evt_tx, connection_state, message.clone());
+            Err((
+                ErrorCategory::DaemonUnavailable,
+                format!("daemon unavailable ({message})"),
+            ))
         }
         Err(IpcError::Io { source, .. })
-            if source.kind() == std::io::ErrorKind::TimedOut
-                || source.kind() == std::io::ErrorKind::WouldBlock =>
+            if matches!(
+                source.kind(),
+                std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+            ) =>
         {
-            tracing::warn!(command_id, action = ?action, "tui_ipc_request_timed_out");
-            let _ = evt_tx.try_send(IpcEvent::CommandFailed {
-                command_id,
-                action,
-                error_category: ErrorCategory::Timeout,
-                message: String::from("daemon did not respond (timeout)"),
-            });
+            Err((
+                ErrorCategory::Timeout,
+                String::from("daemon did not respond (timeout)"),
+            ))
         }
         Err(error) => {
-            mark_disconnected(evt_tx, connection_state);
-            tracing::warn!(
-                command_id,
-                action = ?action,
-                error = %error,
-                "tui_ipc_transport_error"
-            );
-            let _ = evt_tx.try_send(IpcEvent::CommandFailed {
-                command_id,
-                action,
-                error_category: ErrorCategory::Transport,
-                message: error.to_string(),
-            });
+            mark_disconnected(evt_tx, connection_state, error.to_string());
+            Err((ErrorCategory::Transport, error.to_string()))
         }
     }
 }
@@ -286,25 +246,29 @@ fn poll_daemon_status(
     evt_tx: &mpsc::SyncSender<IpcEvent>,
     connection_state: &mut DaemonConnection,
 ) {
-    match target.socket() {
+    let reason = match target.socket() {
         Ok(socket) => match socket.send_request(&RequestEnvelope::new(Request::Status)) {
             Ok(response) => {
-                if let Response::Status { status } = response.response {
-                    mark_connected(evt_tx, connection_state);
-                    let _ = evt_tx.try_send(IpcEvent::Status(Box::new(status)));
+                let kind_name = response.kind_name();
+                match response.response {
+                    Response::Status { status } => {
+                        mark_connected(evt_tx, connection_state);
+                        let _ = evt_tx.try_send(IpcEvent::Status(Box::new(status)));
+                        return;
+                    }
+                    // A daemon of another version refuses the request; say so.
+                    Response::Error { message, .. } => message,
+                    _ => format!("unexpected daemon response: {kind_name}"),
                 }
             }
-            Err(_) => mark_disconnected(evt_tx, connection_state),
+            Err(error) => error.to_string(),
         },
-        Err(_) => mark_disconnected(evt_tx, connection_state),
-    }
+        Err(error) => error.to_string(),
+    };
+    mark_disconnected(evt_tx, connection_state, reason);
 }
 
 /// Notifies the UI thread if the daemon connection transitions to connected.
-///
-/// - Complexity: O(1) time, O(1) space.
-/// - Safety: Safe; non-blocking channel send.
-/// - Allocations: 0 heap allocations.
 fn mark_connected(evt_tx: &mpsc::SyncSender<IpcEvent>, state: &mut DaemonConnection) {
     if *state != DaemonConnection::Connected {
         let _ = evt_tx.try_send(IpcEvent::Connected);
@@ -313,13 +277,13 @@ fn mark_connected(evt_tx: &mpsc::SyncSender<IpcEvent>, state: &mut DaemonConnect
 }
 
 /// Notifies the UI thread if the daemon connection transitions to disconnected.
-///
-/// - Complexity: O(1) time, O(1) space.
-/// - Safety: Safe; non-blocking channel send.
-/// - Allocations: 0 heap allocations.
-fn mark_disconnected(evt_tx: &mpsc::SyncSender<IpcEvent>, state: &mut DaemonConnection) {
+fn mark_disconnected(
+    evt_tx: &mpsc::SyncSender<IpcEvent>,
+    state: &mut DaemonConnection,
+    reason: String,
+) {
     if *state != DaemonConnection::Disconnected {
-        let _ = evt_tx.try_send(IpcEvent::Disconnected);
+        let _ = evt_tx.try_send(IpcEvent::Disconnected(reason));
         *state = DaemonConnection::Disconnected;
     }
 }
@@ -348,7 +312,7 @@ mod tests {
         let event = event_rx
             .recv_timeout(Duration::from_secs(1))
             .expect("the initial failed poll should report a disconnected daemon");
-        assert!(matches!(event, IpcEvent::Disconnected));
+        assert!(matches!(event, IpcEvent::Disconnected(_)));
 
         let mut model = Model::new();
         update::update(&mut model, Message::Ipc(event));

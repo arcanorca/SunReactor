@@ -1,5 +1,6 @@
 mod actions;
 mod app;
+mod caps;
 pub mod cities;
 pub mod command;
 mod form;
@@ -25,6 +26,6 @@ pub use geometry::{
     WORLD_ASPECT,
 };
 pub use model::{ActiveInputKind, DaemonConnection, InputMode, Model, MonitorPaneFocus, Tab};
-pub use motion::{ActiveActivity, MotionLevel, TransientKind, UiMotionState};
+pub use motion::{MotionLevel, TransientKind, UiMotionState};
 pub use runtime::run;
 pub use theme::{Palette, SemanticStyles};

@@ -18,7 +18,7 @@ use ratatui::{
 use super::super::kit::{self, FieldKind, FieldState};
 use super::super::truncate;
 use super::layout::display_name;
-use crate::ipc::{MonitorStatus, ProblemCode};
+use crate::ipc::{DisplayProblem, MonitorStatus, ProblemCode};
 use crate::tui::model::OperationalMode;
 use crate::tui::motion::TransientKind;
 use crate::tui::theme::SemanticStyles;
@@ -134,24 +134,81 @@ fn problem_tag(code: ProblemCode) -> &'static str {
     }
 }
 
-/// Word-wraps `text` behind the data-line indent.
-fn wrapped(text: &str, width: u16, style: ratatui::style::Style) -> Vec<Line<'static>> {
+/// Word-wraps `text` behind the data-line indent. A word longer than the row
+/// is split, so a fix command is never cut off.
+pub(crate) fn wrapped(text: &str, width: u16, style: ratatui::style::Style) -> Vec<Line<'static>> {
     let room = usize::from(width).saturating_sub(2).max(8);
     let mut rows = vec![String::new()];
     for word in text.split_whitespace() {
         let row = rows.last_mut().expect("starts with one row");
         if !row.is_empty() && row.chars().count() + 1 + word.chars().count() > room {
-            rows.push(word.to_owned());
-        } else {
-            if !row.is_empty() {
-                row.push(' ');
+            rows.push(String::new());
+        } else if !row.is_empty() {
+            row.push(' ');
+        }
+        for character in word.chars() {
+            if rows.last().expect("never empty").chars().count() >= room {
+                rows.push(String::new());
             }
-            row.push_str(word);
+            rows.last_mut().expect("never empty").push(character);
         }
     }
     rows.into_iter()
         .map(|row| Line::from(vec![Span::raw(kit::BLANK_CURSOR), Span::styled(row, style)]))
         .collect()
+}
+
+/// The daemon's reason and its fix command.
+pub(crate) fn problem_lines(
+    problem: &DisplayProblem,
+    width: u16,
+    styles: &SemanticStyles,
+) -> Vec<Line<'static>> {
+    let style = if problem.code.is_waiting() {
+        styles.text_muted
+    } else {
+        styles.status_warning
+    };
+    let mut lines = wrapped(&problem.message, width, style);
+    if let Some(fix) = &problem.fix {
+        lines.extend(wrapped(&format!("Fix: {fix}"), width, styles.text_primary));
+    }
+    lines
+}
+
+/// Fits the three sections into `height` rows. The problem and the range
+/// controls stay; the rest is cut from the bottom. Returns the lines and the
+/// row where the range section starts.
+fn stack_sections(
+    mut brightness: Vec<Line<'static>>,
+    problem_rows: usize,
+    range: Vec<Line<'static>>,
+    automation: Vec<Line<'static>>,
+    height: usize,
+    range_focused: bool,
+) -> (Vec<Line<'static>>, Option<usize>) {
+    // Heading plus the problem: what must not be lost.
+    let essential = (problem_rows + 1).min(brightness.len());
+    let room = height.saturating_sub(range.len() + 1);
+    // While the range is being changed it outranks the problem text.
+    let keep = if range_focused {
+        room.max(1)
+    } else {
+        room.max(essential)
+    };
+    brightness.truncate(keep);
+    let mut lines = brightness;
+    let mut range_row = None;
+    if lines.len() + 1 + range.len() <= height {
+        lines.push(Line::from(""));
+        range_row = Some(lines.len());
+        lines.extend(range);
+        if lines.len() + 1 + automation.len() <= height {
+            lines.push(Line::from(""));
+            lines.extend(automation);
+        }
+    }
+    (lines, range_row)
 }
 
 /// `Path` and its value, wrapped under its own column.
@@ -191,7 +248,7 @@ pub(crate) fn monitor_limits(app: &Model, logical_id: &str) -> Option<(u8, u8, f
         .map(|monitor| (monitor.min_pct, monitor.max_pct, monitor.transition_gamma))
 }
 
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines)] // one pane, top to bottom
 pub(crate) fn render_monitor_detail(
     f: &mut Frame,
     app: &mut Model,
@@ -235,16 +292,9 @@ pub(crate) fn render_monitor_detail(
     // ── Brightness ────────────────────────────────────────────────────────
     let mut brightness = vec![kit::heading("Brightness", width, styles)];
     if let Some(problem) = &monitor.problem {
-        let style = if problem.code.is_waiting() {
-            styles.text_muted
-        } else {
-            styles.status_warning
-        };
-        brightness.extend(wrapped(&problem.message, width, style));
-        if let Some(fix) = &problem.fix {
-            brightness.extend(wrapped(&format!("Fix: {fix}"), width, styles.text_primary));
-        }
+        brightness.extend(problem_lines(problem, width, styles));
     }
+    let problem_rows = brightness.len() - 1;
     brightness.push(kit::data_line(
         "Applied",
         LABEL_WIDTH,
@@ -372,30 +422,14 @@ pub(crate) fn render_monitor_detail(
         ));
     }
 
-    // Sections collapse from the bottom when the terminal is short.
-    let sections = [brightness, range, automation];
-    let mut lines: Vec<Line> = Vec::new();
-    let mut range_row = None;
-    for (index, section) in sections.into_iter().enumerate() {
-        let gap = usize::from(!lines.is_empty());
-        if lines.len() + gap + section.len() > usize::from(inner.height) {
-            // The range controls are the interactive core; keep them even if
-            // Brightness must shrink to its first rows.
-            if index == 1 && lines.len() > 2 {
-                let keep = usize::from(inner.height).saturating_sub(section.len() + 1);
-                lines.truncate(keep.max(1));
-            } else {
-                break;
-            }
-        }
-        if !lines.is_empty() {
-            lines.push(Line::from(""));
-        }
-        if index == 1 {
-            range_row = Some(lines.len());
-        }
-        lines.extend(section);
-    }
+    let (lines, range_row) = stack_sections(
+        brightness,
+        problem_rows,
+        range,
+        automation,
+        usize::from(inner.height),
+        detail_focused,
+    );
     f.render_widget(Paragraph::new(lines), inner);
 
     if detail_focused && editing {

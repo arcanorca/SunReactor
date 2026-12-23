@@ -1,9 +1,8 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-use crate::tui::model::settings_index;
+use crate::tui::model::{settings_index, ActionKind};
 use crate::tui::{ActiveInputKind, Model, Tab};
 
-#[allow(clippy::too_many_lines)]
 pub(super) fn handle_editing_key(key: KeyEvent, app: &mut Model) {
     let has_ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
 
@@ -48,22 +47,27 @@ pub(super) fn handle_editing_key(key: KeyEvent, app: &mut Model) {
             app.move_cursor_end();
         }
         KeyCode::Char('w') if has_ctrl => {
+            app.secret_edited = true;
             app.delete_prev_word_active_input();
             update_city_search_if_location(app);
         }
         KeyCode::Char('u') if has_ctrl => {
+            app.secret_edited = true;
             app.handle_input_request(tui_input::InputRequest::DeleteLine);
             update_city_search_if_location(app);
         }
         KeyCode::Char('k') if has_ctrl => {
+            app.secret_edited = true;
             app.handle_input_request(tui_input::InputRequest::DeleteTillEnd);
             update_city_search_if_location(app);
         }
         KeyCode::Backspace => {
+            app.secret_edited = true;
             app.backspace_active_input();
             update_city_search_if_location(app);
         }
         KeyCode::Delete => {
+            app.secret_edited = true;
             app.delete_active_input();
             update_city_search_if_location(app);
         }
@@ -71,72 +75,103 @@ pub(super) fn handle_editing_key(key: KeyEvent, app: &mut Model) {
             app.insert_char_to_active_input(c);
             update_city_search_if_location(app);
         }
-        KeyCode::Enter => {
-            if matches!(app.active_tab, Tab::Location) && app.active_setting == 0 {
-                if let Some(&idx) = app
-                    .form
-                    .city_search_results
-                    .get(app.form.city_search_selected_index)
-                {
-                    let city = &crate::tui::cities::get_cities()[idx];
-                    app.form.lat_input =
-                        tui_input::Input::default().with_value(city.lat.to_string());
-                    app.form.lon_input =
-                        tui_input::Input::default().with_value(city.lon.to_string());
-                    app.form.timezone_input =
-                        tui_input::Input::default().with_value(city.timezone.clone());
-                    app.form.city_search_input = tui_input::Input::default()
-                        .with_value(format!("{}, {}", city.name, city.country));
-                    app.form.city_search_results.clear();
-                    app.form.city_search_selected_index = 0;
-                    app.status = None;
-
-                    if app.save_config() {
-                        app.stop_editing();
-                    }
-                } else {
-                    // If empty or no match, restore committed value rather than wiping coordinates
-                    app.cancel_editing();
-                }
-            } else if matches!(app.active_tab, Tab::Settings)
-                && app.active_setting == settings_index::SUSPEND_DURATION
-            {
-                app.suspend_writes();
-                app.stop_editing();
-            } else if matches!(app.active_tab, Tab::Settings)
-                && app.active_setting == settings_index::CLOUD_DIMMING
-            {
-                let percent = app.form.cloud_dimming_input.value().trim().parse::<u8>();
-                if let Ok(percent) = percent {
-                    if app.commit_cloud_dimming_value(percent) {
-                        app.stop_editing();
-                    }
-                } else {
-                    app.action_state = crate::tui::model::ActionState::Error {
-                        action: crate::tui::model::ActionKind::SetCloudDimming,
-                        category: crate::tui::model::ErrorCategory::Validation,
-                        message: String::from("Cloud dimming must be a whole percentage"),
-                        completed_at: std::time::Instant::now(),
-                    };
-                }
-            } else if matches!(app.active_tab, Tab::Monitors) {
-                let is_min = app.monitor_control_index == 0;
-                if app.save_config() {
-                    app.motion.trigger(
-                        crate::tui::motion::TransientKind::RangeCommit { min: is_min },
-                        std::time::Instant::now(),
-                        std::time::Duration::from_millis(350),
-                    );
-                    app.stop_editing();
-                }
-            } else if app.save_config() {
-                app.stop_editing();
-            }
-        }
+        KeyCode::Enter => commit_edit(app),
         KeyCode::Esc => {
             app.cancel_editing();
         }
         _ => {}
+    }
+}
+
+/// Inserts pasted text into the field, dropping what the field cannot hold.
+pub(super) fn paste(text: &str, app: &mut Model) {
+    for character in text.trim().chars() {
+        if accepts_char(app.active_input_kind(), character) {
+            app.insert_char_to_active_input(character);
+        }
+    }
+    update_city_search_if_location(app);
+}
+
+/// Enter in a field: validate, save, and leave edit mode on success.
+fn commit_edit(app: &mut Model) {
+    match (app.active_tab, app.active_setting) {
+        (Tab::Location, 0) => adopt_city(app),
+        // `s` suspends; this field only chooses for how long.
+        (Tab::Settings, settings_index::SUSPEND_DURATION) => {
+            match app.form.suspend_duration_minutes() {
+                Ok(_) => app.stop_editing(),
+                Err(error) => app.reject_value(ActionKind::Suspend, &error),
+            }
+        }
+        (Tab::Settings, settings_index::CLOUD_DIMMING) => {
+            match app.form.cloud_dimming_input.value().trim().parse::<u8>() {
+                Ok(percent) => {
+                    if app.commit_cloud_dimming_value(percent) {
+                        app.stop_editing();
+                    }
+                }
+                Err(_) => app.reject_value(
+                    ActionKind::SetCloudDimming,
+                    "Cloud dimming must be a whole percentage",
+                ),
+            }
+        }
+        // The masked field starts empty: Enter alone must not remove the key.
+        (Tab::Settings, settings_index::WEATHER_API_KEY)
+            if !app.secret_edited && app.form.api_key_input.value().is_empty() =>
+        {
+            app.cancel_editing();
+        }
+        (Tab::Monitors, _) => {
+            let is_min = app.monitor_control_index == 0;
+            if app.save_config() {
+                app.motion.trigger(
+                    crate::tui::motion::TransientKind::RangeCommit { min: is_min },
+                    std::time::Instant::now(),
+                    std::time::Duration::from_millis(350),
+                );
+                app.stop_editing();
+            }
+        }
+        (tab, setting) => {
+            // Typed coordinates are no longer the chosen city's.
+            if tab == Tab::Location && matches!(setting, 1 | 2) && app.coordinates_changed() {
+                app.form.city_search_input = tui_input::Input::default();
+            }
+            if app.save_config() {
+                app.stop_editing();
+            }
+        }
+    }
+}
+
+fn adopt_city(app: &mut Model) {
+    let selected = app
+        .form
+        .city_search_results
+        .get(app.form.city_search_selected_index);
+    let Some(city) = selected.and_then(|&index| crate::tui::cities::get_cities().get(index)) else {
+        let query = app.form.city_search_input.value().trim().to_owned();
+        if query.is_empty() {
+            app.cancel_editing();
+        } else {
+            app.reject_value(
+                ActionKind::SaveConfig,
+                "No city matches; Esc, then set latitude and longitude",
+            );
+        }
+        return;
+    };
+    let text = |value: String| tui_input::Input::default().with_value(value);
+    app.form.lat_input = text(city.lat.to_string());
+    app.form.lon_input = text(city.lon.to_string());
+    app.form.timezone_input = text(city.timezone.clone());
+    app.form.city_search_input = text(format!("{}, {}", city.name, city.country));
+    app.form.city_search_results.clear();
+    app.form.city_search_selected_index = 0;
+    if app.save_config() {
+        app.stop_editing();
     }
 }
 

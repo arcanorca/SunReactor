@@ -19,9 +19,11 @@ impl Model {
         &self,
         now_local: &chrono::DateTime<chrono::FixedOffset>,
     ) -> Option<NextMilestoneInfo> {
-        let schedule = self
-            .selected_monitor_schedule()
-            .or_else(|| self.monitor_milestones.first())?;
+        let schedule = if self.selected_monitor_logical_id().is_some() {
+            self.selected_monitor_schedule()?
+        } else {
+            self.monitor_milestones.first()?
+        };
 
         let (next, is_tomorrow) = if let Some(future) = schedule
             .milestones
@@ -62,8 +64,11 @@ impl Model {
     }
 
     pub(super) fn refresh_monitor_milestones_if_empty(&mut self) {
-        if self.monitor_milestones.is_empty() && !self.monitor_milestones_dirty {
-            self.refresh_monitor_milestones();
+        if self.monitor_milestones.is_empty()
+            && !self.monitor_milestones_dirty
+            && self.preview_job.is_none()
+        {
+            self.request_preview_refresh();
         }
     }
 
