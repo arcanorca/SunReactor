@@ -132,15 +132,13 @@ fn xprintidle_poll_loop(shutdown: &Arc<AtomicBool>, timeout_ms: u64) {
         // else: xprintidle invocation failed this cycle — skip and retry next
         // interval rather than flapping state.
 
-        // Sleep in short increments so shutdown is responsive.
-        let deadline = Instant::now()
-            .checked_add(XPRINTIDLE_POLL_INTERVAL)
-            .unwrap_or_else(Instant::now);
-        while Instant::now() < deadline {
-            if shutdown.load(Ordering::Relaxed) {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(500));
+        // Dropping the watcher unparks the thread.
+        let started = Instant::now();
+        while !shutdown.load(Ordering::Relaxed) {
+            let Some(left) = XPRINTIDLE_POLL_INTERVAL.checked_sub(started.elapsed()) else {
+                break;
+            };
+            std::thread::park_timeout(left);
         }
     }
 }

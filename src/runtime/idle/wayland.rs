@@ -4,7 +4,9 @@
 use super::command::fire_sunreactorctl;
 use super::watcher::IdleWatcher;
 use super::Signals;
+use crate::runtime::waker::{wait_readable, wake_loop};
 use std::os::fd::AsRawFd;
+use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -50,9 +52,7 @@ impl WaylandIdleState {
 
     /// One dark output of several is not "the screens are off".
     fn publish_screens(&self) {
-        self.signals
-            .screens_off
-            .store(all_off(self.outputs.values()), Ordering::Release);
+        self.signals.set_screens_off(all_off(self.outputs.values()));
     }
 }
 
@@ -191,7 +191,7 @@ impl Dispatch<ExtIdleNotificationV1, IdleTimer> for WaylandIdleState {
 fn report_idle(signals: &Signals, timer: IdleTimer, idle: bool) -> Option<&'static str> {
     match timer {
         IdleTimer::Away => {
-            signals.user_idle.store(idle, Ordering::Release);
+            signals.set_user_idle(idle);
             None
         }
         IdleTimer::Dim => Some(if idle { "idle-dim" } else { "idle-wake" }),
@@ -204,23 +204,32 @@ fn report_idle(signals: &Signals, timer: IdleTimer, idle: bool) -> Option<&'stat
 pub(super) fn spawn(timeout_minutes: u64, signals: Arc<Signals>) -> Option<IdleWatcher> {
     let shutdown = Arc::new(AtomicBool::new(false));
     let thread_shutdown = Arc::clone(&shutdown);
+    let (stop, stopped) = UnixStream::pair().ok()?;
     let dim_timeout_ms = dim_timeout_ms(timeout_minutes);
     let handle = std::thread::Builder::new()
         .name(String::from("wayland-idle-notify"))
         .spawn(move || {
-            watch_wayland_idle(dim_timeout_ms, thread_shutdown, Arc::clone(&signals));
+            watch_wayland_idle(
+                dim_timeout_ms,
+                thread_shutdown,
+                &stopped,
+                Arc::clone(&signals),
+            );
             // A dead watcher must not leave the user idle or the screens off.
-            signals.user_idle.store(false, Ordering::Release);
-            signals.screens_off.store(false, Ordering::Release);
+            signals.set_user_idle(false);
+            signals.set_screens_off(false);
+            // The loop starts another.
+            wake_loop();
         })
         .ok()?;
     tracing::info!(strategy = "wayland_ext_idle_notify", "idle_watcher_started");
-    Some(IdleWatcher::thread(shutdown, handle))
+    Some(IdleWatcher::thread(shutdown, handle).stopped_by(stop))
 }
 
 fn watch_wayland_idle(
     dim_timeout_ms: Option<u32>,
     shutdown: Arc<AtomicBool>,
+    stopped: &UnixStream,
     signals: Arc<Signals>,
 ) {
     let Ok(connection) = Connection::connect_to_env() else {
@@ -268,7 +277,7 @@ fn watch_wayland_idle(
         }
     }
     while !state.shutdown.load(Ordering::Relaxed) {
-        if !dispatch_wayland_once(&mut queue, &mut state) {
+        if !dispatch_wayland_once(&mut queue, &mut state, stopped) {
             break;
         }
     }
@@ -286,6 +295,7 @@ fn dim_timeout_ms(timeout_minutes: u64) -> Option<u32> {
 fn dispatch_wayland_once(
     queue: &mut wayland_client::EventQueue<WaylandIdleState>,
     state: &mut WaylandIdleState,
+    stopped: &UnixStream,
 ) -> bool {
     let _ = queue.dispatch_pending(state);
     // Requests are buffered: without this the compositor never hears of the
@@ -296,22 +306,15 @@ fn dispatch_wayland_once(
     let Some(read_guard) = queue.prepare_read() else {
         return true;
     };
-    let mut pollfd = libc::pollfd {
-        fd: read_guard.connection_fd().as_raw_fd(),
-        events: libc::POLLIN,
-        revents: 0,
-    };
-    // SAFETY: `pollfd` is a valid, exclusively borrowed pollfd and nfds is 1.
-    let result = unsafe { libc::poll(&raw mut pollfd, 1, 100) };
-    if state.shutdown.load(Ordering::Relaxed) {
+    let [events, stop] = wait_readable(
+        [read_guard.connection_fd().as_raw_fd(), stopped.as_raw_fd()],
+        None,
+    );
+    if stop || state.shutdown.load(Ordering::Relaxed) {
         drop(read_guard);
         return false;
     }
-    if result < 0 {
-        drop(read_guard);
-        return false;
-    }
-    if result == 0 {
+    if !events {
         drop(read_guard);
         return true;
     }

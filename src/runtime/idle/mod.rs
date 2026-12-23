@@ -35,6 +35,22 @@ pub(super) struct Signals {
     screens_off: AtomicBool,
 }
 
+/// A watcher reports here; a change wakes the daemon loop.
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+impl Signals {
+    fn set_user_idle(&self, idle: bool) {
+        if self.user_idle.swap(idle, Ordering::AcqRel) != idle {
+            crate::runtime::waker::wake_loop();
+        }
+    }
+
+    fn set_screens_off(&self, off: bool) {
+        if self.screens_off.swap(off, Ordering::AcqRel) != off {
+            crate::runtime::waker::wake_loop();
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum IdleSyncAction {
     DelayedSync,

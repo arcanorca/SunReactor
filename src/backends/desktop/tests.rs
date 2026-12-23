@@ -371,7 +371,10 @@ fn a_gnome_change_is_read_from_the_panel_it_wrote() {
         .unwrap();
         // Longer than the settle time, or each signal would restart it.
         std::thread::sleep(super::GNOME_SETTLE + Duration::from_millis(100));
+        let settles_at = runner.link.settles_at();
         changes = runner.link.take_user_changes(&runner, &monitors);
+        // The loop sleeps until then.
+        assert!(changes.is_empty() || settles_at.is_some_and(|at| at <= Instant::now()));
     }
     assert_eq!(changes, [(String::from("panel"), 65)]);
 }

@@ -29,6 +29,8 @@ struct IpcDrainOutcome {
 }
 
 const DEFERRED_KICK_MIN_GAP: Duration = Duration::from_secs(5);
+/// Where nothing can end a sleep early (not Linux), the longest one.
+#[cfg(not(target_os = "linux"))]
 const SHUTDOWN_SLEEP_SLICE: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,13 +103,13 @@ impl LoopCadence {
     }
 
     fn next_sleep_duration(&self, elapsed: Duration, extra_deadline: Option<Instant>) -> Duration {
-        let remaining = self.tick_interval.saturating_sub(elapsed);
+        let mut remaining = self.tick_interval.saturating_sub(elapsed);
         if let Some(deadline) = extra_deadline {
-            let deadline_remaining = deadline.saturating_duration_since(Instant::now());
-            remaining.min(deadline_remaining).min(SHUTDOWN_SLEEP_SLICE)
-        } else {
-            remaining.min(SHUTDOWN_SLEEP_SLICE)
+            remaining = remaining.min(deadline.saturating_duration_since(Instant::now()));
         }
+        #[cfg(not(target_os = "linux"))]
+        let remaining = remaining.min(SHUTDOWN_SLEEP_SLICE);
+        remaining
     }
 }
 
@@ -208,13 +210,22 @@ impl DaemonRuntime {
         cadence: &mut LoopCadence,
         desktop_idle: &mut DesktopIdleSync,
         listener: &BoundControlSocket,
+        front_desk: &FrontDesk,
     ) {
         match action {
             LoopAction::RunTick => {
                 self.execute_scheduled_tick(now_utc, runner, cadence, desktop_idle);
             }
             LoopAction::RunFadeStep => self.run_fade_step(now_utc, runner, listener),
-            LoopAction::Sleep(duration) => wait_for_ipc_or_sleep(listener, duration),
+            // Something this pass set going is done first, not slept on.
+            LoopAction::Sleep(_) if self.has_pending_apply() => {}
+            LoopAction::Sleep(duration) => {
+                front_desk.resting();
+                #[cfg(target_os = "linux")]
+                super::waker::sleep_until_rung(listener.as_raw_fd(), duration);
+                #[cfg(not(target_os = "linux"))]
+                wait_for_ipc_or_sleep(listener, duration);
+            }
         }
     }
 
@@ -385,6 +396,7 @@ impl DaemonRuntime {
         desktop_idle: &mut DesktopIdleSync,
         apply_after_drain: &mut bool,
         shutdown_requested: &mut F,
+        front_desk: &FrontDesk,
     ) -> Result<bool, RuntimeError>
     where
         F: FnMut() -> bool,
@@ -470,6 +482,11 @@ impl DaemonRuntime {
             return Ok(true);
         }
 
+        // What this pass wrote, the desktop hears before a sleep.
+        #[cfg(target_os = "linux")]
+        if matches!(action, LoopAction::Sleep(_)) {
+            self.follow_desktop();
+        }
         self.perform_loop_action(
             action,
             now_utc,
@@ -477,6 +494,7 @@ impl DaemonRuntime {
             cadence,
             desktop_idle,
             listener,
+            front_desk,
         );
         Ok(true)
     }
@@ -505,6 +523,7 @@ impl DaemonRuntime {
                 &mut desktop_idle,
                 &mut apply_after_drain,
                 &mut shutdown_requested,
+                &front_desk,
             ) {
                 Ok(true) => {}
                 Ok(false) => break,
@@ -613,11 +632,35 @@ impl DaemonRuntime {
             })
     }
 
-    fn next_wake_deadline(&self, desktop_idle: &DesktopIdleSync) -> Option<Instant> {
+    /// When the first fade waiting for the write budget goes on.
+    fn parked_fade_deadline(&self) -> Option<Instant> {
+        let at = self
+            .fade_engine
+            .active_fades
+            .values()
+            .filter_map(|fade| fade.resume_at_epoch_s)
+            .min()?;
+        Some(
+            Instant::now()
+                + Duration::from_secs(at.saturating_sub(crate::state::current_epoch_s())),
+        )
+    }
+
+    pub(super) fn next_wake_deadline(&self, desktop_idle: &DesktopIdleSync) -> Option<Instant> {
+        #[cfg(target_os = "linux")]
+        let desktop_settles =
+            crate::backends::desktop::link().and_then(crate::backends::desktop::Link::settles_at);
+        #[cfg(not(target_os = "linux"))]
+        let desktop_settles = None;
         [
+            desktop_settles,
             desktop_idle.next_deadline(),
             self.probe_schedule.next_deadline(),
             self.deferred_manual_deadline(),
+            self.settling_deadline(),
+            self.parked_fade_deadline(),
+            self.capability_refresh
+                .next_due(self.last_capabilities.is_some()),
         ]
         .into_iter()
         .flatten()

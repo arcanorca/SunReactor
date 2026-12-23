@@ -4,6 +4,7 @@
 //! and joined.
 
 use super::{swayidle, xprintidle, Signals};
+use std::os::unix::net::UnixStream;
 use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -16,10 +17,12 @@ pub(super) struct IdleWatcher {
 enum Inner {
     /// `swayidle`, which runs `sunreactorctl idle-dim` / `idle-wake` itself.
     Process(Mutex<Child>),
-    /// A Wayland event loop or an `xprintidle` poll.
+    /// A Wayland event loop or an `xprintidle` poll. It is unparked, and its
+    /// `stop` dropped, to end its wait.
     Thread {
         shutdown: Arc<AtomicBool>,
         handle: Option<JoinHandle<()>>,
+        stop: Option<UnixStream>,
     },
 }
 
@@ -35,8 +38,19 @@ impl IdleWatcher {
             inner: Inner::Thread {
                 shutdown,
                 handle: Some(handle),
+                stop: None,
             },
         }
+    }
+
+    /// For a thread that waits on a descriptor: the other end of what it
+    /// watches.
+    #[cfg(feature = "wayland")]
+    pub(super) fn stopped_by(mut self, other_end: UnixStream) -> Self {
+        if let Inner::Thread { stop, .. } = &mut self.inner {
+            *stop = Some(other_end);
+        }
+        self
     }
 
     pub(super) fn is_alive(&self) -> bool {
@@ -48,7 +62,9 @@ impl IdleWatcher {
                     .try_wait(),
                 Ok(None)
             ),
-            Inner::Thread { shutdown, handle } => {
+            Inner::Thread {
+                shutdown, handle, ..
+            } => {
                 !shutdown.load(Ordering::Relaxed)
                     && handle.as_ref().is_some_and(|handle| !handle.is_finished())
             }
@@ -64,9 +80,15 @@ impl Drop for IdleWatcher {
                 let _ = child.kill();
                 let _ = child.wait();
             }
-            Inner::Thread { shutdown, handle } => {
+            Inner::Thread {
+                shutdown,
+                handle,
+                stop,
+            } => {
                 shutdown.store(true, Ordering::Relaxed);
+                drop(stop.take());
                 if let Some(handle) = handle.take() {
+                    handle.thread().unpark();
                     let _ = handle.join();
                 }
             }

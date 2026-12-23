@@ -251,6 +251,11 @@ impl DaemonRuntime {
         changed
     }
 
+    /// When the holds taken on return are judged.
+    pub(super) fn settling_deadline(&self) -> Option<Instant> {
+        self.settling.as_ref().map(|settling| settling.until)
+    }
+
     /// Drops the holds whose value is gone by now: it was not the user's.
     /// `at_once` judges before the settling time is over, because the desktop
     /// is about to take the displays.

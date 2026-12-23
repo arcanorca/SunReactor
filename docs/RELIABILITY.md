@@ -207,7 +207,7 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 | Evidence | Source |
 |---|---|
-| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind), polled every second |
+| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind): `PrepareForSleep` and `PropertiesChanged` signals, read once a minute anyway; `LidClosed` every 5 seconds on a machine with a lid |
 | Lock, idle, seat | logind session `LockedHint`, `IdleHint` (graphical sessions), `Active` |
 | No input | Wayland `ext-idle-notify-v1`, 30 seconds, honouring idle inhibitors |
 | Screens off | KDE `org_kde_kwin_dpms`, all outputs off |
@@ -215,6 +215,10 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 No privileges are needed. GNOME has no `ext-idle-notify`: a dim there is first seen as a change by
 the user, and rule 4's restore release undoes that hold when GNOME restores the value.
+
+The daemon loop sleeps until a client, one of these sources, a shutdown signal or its next
+deadline (tick, probe, hold, parked fade) wakes it. On a desktop at rest that is about 80 thread
+wake-ups a minute, probes included; a lid adds about 170 for the `LidClosed` reads.
 
 ### Probe Schedule
 
