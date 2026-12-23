@@ -71,7 +71,8 @@ QQC2.Popup {
     /*! The popover's fill: the theme's bg at 96%, keeping foreground labels
         crisp even over neon themes while subtly tinting the surface. Only the
         fill is translucent; text, swatches and the hairline border stay opaque. */
-    readonly property color fill: root.theme.alpha(root.theme.bg, 0.96)
+    // A desktop widget's menus are opaque.
+    readonly property color fill: root.theme.alpha(root.theme.bg, root.theme.isNative ? 1 : 0.96)
     /*! Row text. The theme's fg when it reads on bg (WCAG 4.5:1); otherwise the
         darkest or lightest tone of bg, by whether the surface is light (bg luminance
         above 0.6) or dark. */
