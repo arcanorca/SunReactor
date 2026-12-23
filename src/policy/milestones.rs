@@ -317,3 +317,135 @@ fn milestone_factor(milestone: AutomationMilestone, peak_factor: f64) -> f64 {
         AutomationMilestone::Peak => peak_factor,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use chrono::{NaiveDate, Utc};
+
+    use super::*;
+    use crate::config::{MonitorConfig, MonitorMilestoneAdjustment, SolarPolicyConfig};
+    use crate::solar::Location;
+
+    fn istanbul() -> Location {
+        Location::from_timezone_name(41.0082, 28.9784, "Europe/Istanbul").unwrap()
+    }
+
+    fn monitor(offsets: &[(AutomationMilestone, i16)]) -> MonitorConfig {
+        MonitorConfig {
+            logical_id: String::from("m"),
+            min_pct: 0,
+            max_pct: 100,
+            transition_gamma: 1.0,
+            milestone_adjustments: offsets
+                .iter()
+                .map(|&(milestone, minutes_offset)| MonitorMilestoneAdjustment {
+                    milestone,
+                    minutes_offset,
+                })
+                .collect(),
+            ..MonitorConfig::default()
+        }
+    }
+
+    fn date() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 10, 13).unwrap()
+    }
+
+    fn schedule_at(at: LocalTime, monitor: MonitorConfig) -> Vec<MonitorMilestone> {
+        compute_monitor_milestones(&PolicyContext {
+            now_utc: at.with_timezone(&Utc),
+            location: &istanbul(),
+            config: &SolarPolicyConfig::default(),
+            monitors: &[monitor],
+            weather_multiplier: None,
+        })
+        .unwrap()
+        .remove(0)
+        .milestones
+    }
+
+    #[test]
+    fn each_milestone_carries_its_share_of_the_range() {
+        let location = istanbul();
+        let config = SolarPolicyConfig::default();
+        let noon = Calendar::new(&location, &config)
+            .day(date())
+            .unwrap()
+            .sun
+            .noon;
+        let targets: Vec<u8> = schedule_at(noon, monitor(&[]))
+            .iter()
+            .map(|milestone| milestone.target_percent)
+            .collect();
+        assert_eq!(targets, [0, 25, 50, 75, 100, 75, 50, 25, 0]);
+    }
+
+    #[test]
+    fn a_cycle_runs_from_its_dawn_to_the_next() {
+        let location = istanbul();
+        let config = SolarPolicyConfig::default();
+        let dawn = Calendar::new(&location, &config)
+            .day(date())
+            .unwrap()
+            .takeover();
+        let date_of = |at| {
+            schedule_at(at, monitor(&[]))[4]
+                .base_time_local
+                .date_naive()
+        };
+
+        assert_eq!(date_of(dawn), date());
+        assert_eq!(
+            date_of(dawn - Duration::seconds(1)),
+            date().pred_opt().unwrap()
+        );
+    }
+
+    /// A moved milestone shows the value the unmoved curve has at its own
+    /// time, and the time in between is stretched evenly.
+    #[test]
+    fn moved_milestones_stretch_the_time_between_them() {
+        use AutomationMilestone::{Fall50, Rise50};
+        let location = istanbul();
+        let config = SolarPolicyConfig::default();
+        let calendar = Calendar::new(&location, &config);
+        let noon = calendar.day(date()).unwrap().sun.noon;
+        let moved = monitor(&[(Rise50, 40), (Fall50, -30)]);
+        let schedule = schedule_at(noon, moved.clone());
+        assert_eq!(schedule[2].minutes_offset, 40);
+        assert_eq!(schedule[6].minutes_offset, -30);
+
+        let close = |left: LocalTime, right: LocalTime| (left - right).num_seconds().abs() <= 1;
+        for pair in schedule.windows(2) {
+            for quarter in 0..=4 {
+                let along = |from: LocalTime, to: LocalTime| from + (to - from) * quarter / 4;
+                let at = along(pair[0].adjusted_time_local, pair[1].adjusted_time_local);
+                let expected = along(pair[0].base_time_local, pair[1].base_time_local);
+                let actual = unadjusted_instant(&calendar, &moved, at);
+                assert!(close(actual, expected), "{pair:?} {quarter}: {actual}");
+            }
+        }
+        assert_eq!(unadjusted_instant(&calendar, &monitor(&[]), noon), noon);
+    }
+
+    #[test]
+    fn offsets_stop_at_local_midnight_and_before_the_next_dawn() {
+        use AutomationMilestone::{NightFloor, RiseStart};
+        let location = istanbul();
+        let config = SolarPolicyConfig::default();
+        let calendar = Calendar::new(&location, &config);
+        let noon = calendar.day(date()).unwrap().sun.noon;
+        let schedule = schedule_at(noon, monitor(&[(RiseStart, -720), (NightFloor, 720)]));
+
+        let start = schedule[0].adjusted_time_local;
+        assert_eq!(start.date_naive(), date());
+        assert_eq!((start.hour(), start.minute()), (0, 0));
+
+        let next = calendar.day(date().succ_opt().unwrap()).unwrap().takeover();
+        let gap = next - schedule[8].adjusted_time_local;
+        assert!(
+            gap > Duration::zero() && gap <= Duration::minutes(2),
+            "{gap}"
+        );
+    }
+}

@@ -250,6 +250,27 @@ mod tests {
     }
 
     #[test]
+    fn a_solar_curve_without_an_order_is_refused() {
+        for (twilight, full) in [
+            (3.0, 3.0),
+            (4.0, 3.0),
+            (f64::NAN, 3.0),
+            (-6.0, f64::INFINITY),
+        ] {
+            let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
+            input.config.twilight_elevation_start = twilight;
+            input.config.day_elevation_full = full;
+            assert!(
+                matches!(
+                    compute_policy(&input.as_context()),
+                    Err(PolicyError::InvalidSolarCurve { .. })
+                ),
+                "{twilight} {full}"
+            );
+        }
+    }
+
+    #[test]
     fn invalid_weather_modifier_returns_structured_error() {
         let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
         input.weather_multiplier = Some(1.2);
