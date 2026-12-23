@@ -492,10 +492,7 @@ fn a_hung_service_falls_back_within_the_deadline_and_is_left_alone() {
 
     let started = Instant::now();
     write(&runner, &monitor, 43);
-    assert!(
-        started.elapsed() < Duration::from_millis(500),
-        "asked again"
-    );
+    assert!(started.elapsed() < SHORT, "asked again");
     assert!(path_of(&runner, &monitor).1.contains("did not answer"));
 }
 

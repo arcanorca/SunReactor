@@ -162,6 +162,7 @@ impl DaemonRuntime {
 
     /// A brightness the user chose with the desktop's own controls is held at
     /// once, instead of waiting for a probe to notice it.
+    #[cfg(any(target_os = "linux", test))]
     pub(super) fn adopt_desktop_changes(&mut self, changes: Vec<(String, u8)>) {
         let hold_seconds = self.max_hold_seconds();
         if changes.is_empty() || hold_seconds == 0 {
