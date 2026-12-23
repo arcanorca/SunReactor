@@ -640,12 +640,12 @@ mod tests {
             "zenburn",
         ];
 
-        assert_eq!(ThemeId::all().len(), 45);
+        assert_eq!(ThemeId::all().len(), 46);
         assert_eq!(legacy_names.len(), 35);
 
         let added = [
-            "adwaita", "breeze", "macos", "material", "nds", "ps3", "wii", "winxp", "xbox360",
-            "yaru",
+            "adwaita", "breeze", "macos", "material", "nds", "ps3", "sweet", "wii", "winxp",
+            "xbox360", "yaru",
         ];
         let mut legacy_ids: Vec<ThemeId> = ThemeId::all()
             .into_iter()

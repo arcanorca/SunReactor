@@ -290,7 +290,7 @@ fn ipc_theme_requests_serve_the_registry_and_status_carries_full_theme() {
     let Response::Themes { themes } = response.response else {
         panic!("themes response expected");
     };
-    assert_eq!(themes.len(), 45);
+    assert_eq!(themes.len(), 46);
     assert!(themes
         .iter()
         .any(|t| t.id == "vfd_hifi" && t.family == "instrument"));

@@ -204,6 +204,7 @@ var NATIVE_DIR = "skins/native/";
 var NATIVE_STYLES = {
     "adwaita": NATIVE_DIR + "AdwaitaStyle.qml",
     "material": NATIVE_DIR + "MaterialStyle.qml",
+    "sweet": NATIVE_DIR + "SweetStyle.qml",
     "yaru": NATIVE_DIR + "YaruStyle.qml"
 };
 

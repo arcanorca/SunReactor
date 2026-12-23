@@ -339,6 +339,7 @@ NativeStyle {
 |---|---|
 | `radius`, `buttonHeight`, `horizontalPadding`, `verticalPadding`, `grooveHeight`, `handleSize`, `cardPadding` | metrics (logical px) |
 | `secondaryText`, `outline`, `separator`, `trackColor`, `controlColor` | colour roles derived from the palette |
+| `checkedText` | the text of a pressed or checked button |
 | `controlWeight` | the text weight of buttons and tabs |
 | `modeSpacing` | the gap between the mode segments (0 joins them) |
 | `rowSeparators` | lines between the rows of a card (a boxed list) |
@@ -365,6 +366,11 @@ KDE's own colours. In light Breeze the accent `#3daee9` on `#eff0f1` is 2.18:1
 (slider fill, focus, checked state), success and warning are about 2.5:1, and
 error and the secondary accent are below 4.5:1 (3.7 and 4.1).
 
+Sweet draws its own gradient (`#00f17d` to `#00f7d2`) on the slider fill and the
+tab line in both schemes; on the light track it is well below 3:1, so the knob
+and the percentage carry the value there. Its checked buttons take dark text:
+the original's near-white on `#00ba93` is about 2.5:1.
+
 **Light and dark.** "Follow the desktop" follows the Plasma colour scheme, the
 desktop the widget runs in. A GTK setting (`org.gnome.desktop.interface
 color-scheme`) is not read, and the terminal UI always uses the dark palette: it
@@ -380,6 +386,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `adwaita` | libadwaita 1.10.0, the stylesheet built into the library (GNOME 49+ look) | LGPL-2.1-or-later |
 | `yaru` | Ubuntu's Yaru 26.10.3, `gtk/src/default/gtk-4.0` and the compiled package | GPL-3.0, LGPL, CC-BY-SA |
 | `material` | Material Components for Android 1.14.0: baseline scheme, slider, button group, tab and card tokens | Apache-2.0 |
+| `sweet` | EliverLara's Sweet, commit c405a6a (2026-08-13), `gtk-4.0/gtk.css` and `gtk-dark.css` | GPL-3.0 |
 
 ## 7. Built-in themes and flagship skins
 
@@ -402,6 +409,7 @@ The registry contains the built-in themes below, in list order:
 | `adwaita` | Adwaita | Desktop | desktop | native | native skin, own style |
 | `breeze` | Breeze | Desktop | desktop | native | native skin |
 | `material` | Material 3 | Desktop | desktop | native | native skin, own style |
+| `sweet` | Sweet | Desktop | desktop | native | native skin, own style |
 | `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |

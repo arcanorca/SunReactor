@@ -47,6 +47,8 @@ Item {
     // --- colour roles ----------------------------------------------------------
     /*! Secondary text, as Plasma draws it: the text colour at 75 %. */
     property color secondaryText: theme.mix(theme.bg, theme.fg, 0.75)
+    /*! Text of a pressed or checked button, on the fill the style gives it. */
+    property color checkedText: theme.fg
     property color outline: theme.mix(theme.bg, theme.fg, 0.22)
     property color separator: theme.mix(theme.bg, theme.fg, 0.14)
     /*! The unfilled part of a slider. */
