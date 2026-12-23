@@ -47,19 +47,27 @@ pub(super) struct Absence {
     pub(super) lid_closed: bool,
     /// Monitors that stopped answering: what they show now is their own doing.
     silent: BTreeSet<String>,
+    /// What each monitor was left showing. A desktop that dims saves that and
+    /// puts it back, even over a dim of ours that came later.
+    found: BTreeMap<String, u8>,
     /// The daemon started into it: a desktop may still restore what it saved
     /// before, which looks like a person's change.
     from_start: bool,
 }
 
 impl Absence {
-    pub(super) fn starting(since: Instant, daemon_since: Instant) -> Self {
+    pub(super) fn starting(
+        since: Instant,
+        daemon_since: Instant,
+        found: BTreeMap<String, u8>,
+    ) -> Self {
         Self {
             since,
             taken: false,
             lid_closed: false,
             silent: BTreeSet::new(),
             from_start: since.saturating_duration_since(daemon_since) < START_UNSURE,
+            found,
         }
     }
 }
@@ -77,6 +85,8 @@ struct Unproven {
     shows: u8,
     /// What it was left at before.
     left: u8,
+    /// What it showed when the user went.
+    found: Option<u8>,
     /// The hold this one replaced.
     previous: Option<ExternalHold>,
 }
@@ -91,6 +101,7 @@ impl Unproven {
             now_shows < self.shows
         };
         !is_reset_shaped(now_shows)
+            && !restored(self.found, now_shows)
             && (further || now_shows.abs_diff(self.shows) <= EXTERNAL_CHANGE_THRESHOLD_PCT)
     }
 }
@@ -107,6 +118,28 @@ impl Settling {
 }
 
 impl DaemonRuntime {
+    /// What `logical_id` should be showing: the person's value while it is
+    /// held, else the last one written.
+    fn left_showing(&self, logical_id: &str, now_epoch_s: u64) -> Option<u8> {
+        self.external_holds
+            .get(logical_id)
+            .filter(|hold| hold.until_epoch_s > now_epoch_s)
+            .map(|hold| hold.observed_percent)
+            .or_else(|| self.state.monitor(logical_id)?.last_applied_percent)
+    }
+
+    /// [`Self::left_showing`] for every monitor, as the user leaves.
+    pub(super) fn all_left_showing(&self, now_epoch_s: u64) -> BTreeMap<String, u8> {
+        self.config
+            .monitors
+            .iter()
+            .filter_map(|monitor| {
+                let id = &monitor.logical_id;
+                Some((id.clone(), self.left_showing(id, now_epoch_s)?))
+            })
+            .collect()
+    }
+
     /// Monitors that did not answer while the user was away.
     pub(super) fn note_silent_while_away(&mut self, silent: &[String]) {
         if let Some(absence) = self.absence.as_mut() {
@@ -170,11 +203,7 @@ impl DaemonRuntime {
                 .get(id)
                 .copied()
                 .filter(|hold| hold.until_epoch_s > now_epoch_s);
-            let Some(left) = previous.map(|hold| hold.observed_percent).or_else(|| {
-                self.state
-                    .monitor(id)
-                    .and_then(|state| state.last_applied_percent)
-            }) else {
+            let Some(left) = self.left_showing(id, now_epoch_s) else {
                 // A write is still owed (a resync behind the lock screen).
                 changed = true;
                 continue;
@@ -198,6 +227,7 @@ impl DaemonRuntime {
                 Unproven {
                     shows,
                     left,
+                    found: absence.found.get(id).copied(),
                     previous,
                 },
             );
@@ -277,21 +307,28 @@ impl DaemonRuntime {
                         },
                     );
                 }
-                _ => match unproven
-                    .previous
-                    .filter(|previous| previous.until_epoch_s > now_epoch_s)
-                {
-                    Some(previous) => {
+                _ => {
+                    if let Some(previous) = unproven
+                        .previous
+                        .filter(|previous| previous.until_epoch_s > now_epoch_s)
+                    {
                         self.external_holds.insert(logical_id, previous);
-                    }
-                    None => {
+                    } else {
                         self.external_holds.remove(&logical_id);
+                        if let Some(shows) = shows {
+                            self.state.note_unchosen(&logical_id, shows);
+                        }
                     }
-                },
+                }
             }
         }
         let _ = self.persist_state_if_changed();
     }
+}
+
+/// Back at what the user left behind: something restored it, nobody set it.
+fn restored(found: Option<u8>, shows: u8) -> bool {
+    found.is_some_and(|found| shows.abs_diff(found) <= EXTERNAL_CHANGE_THRESHOLD_PCT)
 }
 
 /// Brighter was not a dim. Darker counts only where no desktop dims the
