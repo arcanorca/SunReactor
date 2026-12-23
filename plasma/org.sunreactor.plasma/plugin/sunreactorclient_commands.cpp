@@ -399,7 +399,8 @@ void SunReactorClient::openTerminal()
         }
     }
 
-    fail(QStringLiteral("No terminal emulator found to run sunreactorctl tui"), m_errorKind);
+    fail(QStringLiteral("No terminal emulator found to run sunreactorctl tui"), m_errorKind,
+         QStringLiteral("no_terminal"));
 }
 
 

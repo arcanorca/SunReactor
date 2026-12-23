@@ -68,6 +68,24 @@ QtObject {
             : note;
     }
 
+    /*! A failed command in the user's language, by the client's error code. */
+    function commandError(code: string, clientText: string): string {
+        switch (code) {
+        case "gave_up":
+            return i18ndc(domain, "Command error", "The daemon stayed busy; the change was not applied");
+        case "dropped":
+            return i18ndc(domain, "Command error", "The change was not sent: the background service is offline");
+        case "rejected":
+            return i18ndc(domain, "Command error; %1 is the daemon's reason",
+                          "SunReactor refused the change: %1", clientText);
+        case "no_terminal":
+            return i18ndc(domain, "Command error",
+                          "No terminal found. Run this yourself: %1", "sunreactorctl tui");
+        default:
+            return clientText;
+        }
+    }
+
     /*! Short label for a daemon problem code. */
     function problemTag(code: string): string {
         const c = "Short label for a display problem";
