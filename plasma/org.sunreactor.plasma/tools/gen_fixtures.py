@@ -44,7 +44,8 @@ def main() -> None:
         env = dict(os.environ, XDG_CONFIG_HOME=empty)
         summaries = json.loads(run(ctl, ["theme", "list", "--json"], env))
         themes: dict[str, dict] = {}
-        for summary in summaries:
+        # Keyed by id in id order, whatever order the daemon lists them in.
+        for summary in sorted(summaries, key=lambda s: s["id"]):
             tid = summary["id"]
             themes[tid] = json.loads(run(ctl, ["theme", "show", tid, "--json"], env))
 

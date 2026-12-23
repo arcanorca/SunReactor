@@ -25,7 +25,7 @@ pub use file::{ThemeError, ThemeFileError};
 pub use registry::{read_theme_file, validate_file, Registry, UnknownTheme, UserThemeSource};
 
 /// Theme id used when nothing else is configured.
-pub const DEFAULT_THEME_ID: &str = "amber";
+pub const DEFAULT_THEME_ID: &str = "breeze";
 
 /// An sRGB colour, written as `#rrggbb` (lowercase) in files and IPC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -176,7 +176,25 @@ macro_rules! string_enum {
 
 string_enum! {
     /// Visual family; decides widget defaults.
-    Family { Pixel => "pixel", Instrument => "instrument", Terminal => "terminal" }
+    Family { Pixel => "pixel", Instrument => "instrument", Terminal => "terminal", Desktop => "desktop" }
+}
+
+string_enum! {
+    /// Where theme pickers and lists put a theme. `ALL` is the display order.
+    Group { Desktop => "desktop", Editor => "editor", Hardware => "hardware", Retro => "retro" }
+}
+
+impl Group {
+    /// Heading shown above the group in the TUI and CLI lists.
+    #[must_use]
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Desktop => "Desktop",
+            Self::Editor => "Editor palettes",
+            Self::Hardware => "Hardware",
+            Self::Retro => "Retro",
+        }
+    }
 }
 
 string_enum! {
@@ -185,7 +203,7 @@ string_enum! {
 }
 
 string_enum! {
-    Renderer { Pixel => "pixel", Vector => "vector", Terminal => "terminal" }
+    Renderer { Pixel => "pixel", Vector => "vector", Terminal => "terminal", Native => "native" }
 }
 
 string_enum! {
@@ -301,6 +319,26 @@ impl Family {
                 glow: 0.0,
                 density: Density::Compact,
             },
+            Self::Desktop => FamilyDefaults {
+                renderer: Renderer::Native,
+                font: Font::Sans,
+                border: Border::Line,
+                radius: 5,
+                dither: Dither::None,
+                glow: 0.0,
+                density: Density::Comfortable,
+            },
+        }
+    }
+
+    /// The group a theme of this family is listed in unless its file says otherwise.
+    #[must_use]
+    pub fn group(self) -> Group {
+        match self {
+            Self::Desktop => Group::Desktop,
+            Self::Terminal => Group::Editor,
+            Self::Instrument => Group::Hardware,
+            Self::Pixel => Group::Retro,
         }
     }
 }
@@ -346,7 +384,11 @@ pub struct Theme {
     pub name: String,
     pub aliases: Vec<String>,
     pub family: Family,
+    pub group: Group,
+    /// The dark palette, or the only one. The terminal UI always uses it.
     pub palette: Palette,
+    /// Light variant for the widget's light mode, when the theme has one.
+    pub palette_light: Option<Palette>,
     pub tui: TuiStyle,
     pub widget: WidgetStyle,
     pub source: ThemeSource,

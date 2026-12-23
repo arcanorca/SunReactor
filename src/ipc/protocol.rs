@@ -362,6 +362,12 @@ pub struct ThemeStatus {
     pub palette: Option<ThemePaletteStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widget: Option<ThemeWidgetStatus>,
+    /// Picker group: `desktop`, `editor`, `hardware` or `retro`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    /// Light variant; `palette` is then the dark one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub palette_light: Option<ThemePaletteStatus>,
 }
 
 impl ThemeStatus {
@@ -379,18 +385,12 @@ impl ThemeStatus {
             id: Some(theme.id.clone()),
             family: Some(theme.family.as_str().to_owned()),
             glyph_style: Some(theme.tui.glyph_style.as_str().to_owned()),
-            palette: Some(ThemePaletteStatus {
-                bg: palette.bg.to_hex(),
-                fg: palette.fg.to_hex(),
-                accent: palette.accent.to_hex(),
-                secondary_accent: palette.secondary_accent.to_hex(),
-                border_active: palette.border_active.to_hex(),
-                border_inactive: palette.border_inactive.to_hex(),
-                text_muted: palette.text_muted.to_hex(),
-                success: palette.success.to_hex(),
-                warning: palette.warning.to_hex(),
-                error: palette.error.to_hex(),
-            }),
+            palette: Some(ThemePaletteStatus::from_palette(palette)),
+            group: Some(theme.group.as_str().to_owned()),
+            palette_light: theme
+                .palette_light
+                .as_ref()
+                .map(ThemePaletteStatus::from_palette),
             widget: Some(ThemeWidgetStatus {
                 renderer: widget.renderer.as_str().to_owned(),
                 font: widget.font.as_str().to_owned(),
@@ -427,6 +427,23 @@ pub struct ThemePaletteStatus {
     pub error: String,
 }
 
+impl ThemePaletteStatus {
+    fn from_palette(palette: &crate::theme::Palette) -> Self {
+        Self {
+            bg: palette.bg.to_hex(),
+            fg: palette.fg.to_hex(),
+            accent: palette.accent.to_hex(),
+            secondary_accent: palette.secondary_accent.to_hex(),
+            border_active: palette.border_active.to_hex(),
+            border_inactive: palette.border_inactive.to_hex(),
+            text_muted: palette.text_muted.to_hex(),
+            success: palette.success.to_hex(),
+            warning: palette.warning.to_hex(),
+            error: palette.error.to_hex(),
+        }
+    }
+}
+
 /// Widget tokens with family defaults applied. Enum-like values travel as
 /// strings so a newer daemon's values never break an older client's parse.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -454,6 +471,9 @@ pub struct ThemeSummary {
     pub fg: String,
     pub accent: String,
     pub secondary_accent: String,
+    /// Picker group; empty from a daemon that predates it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
 }
 
 impl ThemeSummary {
@@ -467,6 +487,7 @@ impl ThemeSummary {
             fg: theme.palette.fg.to_hex(),
             accent: theme.palette.accent.to_hex(),
             secondary_accent: theme.palette.secondary_accent.to_hex(),
+            group: theme.group.as_str().to_owned(),
         }
     }
 }
@@ -900,6 +921,7 @@ mod tests {
                 fg: String::from("#ffffff"),
                 accent: String::from("#111111"),
                 secondary_accent: String::from("#222222"),
+                group: String::from("editor"),
             }]),
             ResponseEnvelope::theme(ThemeStatus {
                 name: String::from("Amber"),
@@ -913,6 +935,8 @@ mod tests {
                 glyph_style: None,
                 palette: Some(ThemePaletteStatus::default()),
                 widget: Some(ThemeWidgetStatus::default()),
+                group: None,
+                palette_light: None,
             }),
             ResponseEnvelope::day_curve(DayCurveResponse {
                 date: String::from("2026-10-13"),
@@ -1014,7 +1038,7 @@ mod tests {
             r#"{"version":1,"response":"ack","message":"done"}"#,
             r#"{"version":1,"response":"status","status":{"daemon_alive":true,"config_path":"/c.toml","tick_seconds":60,"dry_run":false,"suspended":true,"desktop_idle_dimmed":false,"suspend_until_epoch_s":7,"manual_override_active":false,"per_monitor_override_until_epoch_s":null,"global_override_percent":30,"global_override_until_epoch_s":null,"configured_monitors":1,"stateful_monitors":1,"weather":{"enabled":false,"cloud_dimming_percent":0,"state":"disabled","active":false,"stale":false,"provider":null,"fetched_at_epoch_s":null,"valid_at_epoch_s":null,"source_kind":null,"last_refresh_attempt_epoch_s":null,"next_refresh_at_epoch_s":null,"consecutive_failures":0,"last_error":null,"cloud_cover_percent":null,"temperature":null,"condition":"unknown","condition_description":null,"day_phase":null,"forecast":[],"multiplier":null,"details":{"feels_like":null,"humidity_percent":null,"pressure_hpa":null,"wind_speed_mps":null,"wind_direction_deg":null,"visibility_m":null,"precipitation_percent":null,"air_quality":null}},"monitors":[{"logical_id":"desk","backend":"ddc","enabled":true,"override_percent":null,"last_applied_percent":50,"last_applied_at_epoch_s":3,"backoff_until_epoch_s":null,"topology":"ddc","min_pct":1,"max_pct":99,"external_hold":{"remaining_s":60,"observed_percent":22},"writes":{"writes_total":17,"window_used":3,"window_max":12,"window_seconds":600,"deferred":false}}],"solar_elevation":12.5,"now_epoch_s":100,"sunrise_epoch_s":1,"sunset_epoch_s":null,"lunar_phase":"full_moon","theme_warning":"fallback","temperature_unit":"fahrenheit","location_city":"Istanbul"}}"#,
             r#"{"version":1,"response":"run_once","run_once":{"tick_duration_ms":0,"monitors_evaluated":0,"writes_attempted":0,"writes_skipped":0,"writes_succeeded":0,"writes_failed":0,"queued":true},"message":"daemon tick queued"}"#,
-            r##"{"version":1,"response":"themes","themes":[{"id":"nord","name":"Nord","family":"terminal","bg":"#000000","fg":"#ffffff","accent":"#111111","secondary_accent":"#222222"}]}"##,
+            r##"{"version":1,"response":"themes","themes":[{"id":"nord","name":"Nord","family":"terminal","bg":"#000000","fg":"#ffffff","accent":"#111111","secondary_accent":"#222222","group":"editor"}]}"##,
             r##"{"version":1,"response":"theme","theme":{"name":"Amber","accent":"#ffb000","secondary_accent":"#dc8c00","bg":"#0f0a05","fg":"#ffd296","text_muted":"#b47832","id":"amber","palette":{"bg":"","fg":"","accent":"","secondary_accent":"","border_active":"","border_inactive":"","text_muted":"","success":"","warning":"","error":""},"widget":{"renderer":"","font":"","pixel_scale":0,"shades":[],"density":"","border":"","radius":0,"dither":"","glow":0.0,"modules":[]}}}"##,
             r#"{"version":1,"response":"day_curve","day_curve":{"date":"2026-10-13","step_minutes":10,"generated_at_epoch_s":5,"weather_multiplier":null,"sun":{"dawn":null,"sunrise":null,"solar_noon":null,"sunset":null,"dusk":null},"monitors":[],"milestones_error":"polar night"}}"#,
             r#"{"version":1,"response":"error","code":"invalid_request","message":"bad"}"#,

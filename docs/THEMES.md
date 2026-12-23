@@ -13,7 +13,7 @@ The reference implementation is `src/theme/` (parser and validation in
 
 | Source | Location | Notes |
 |---|---|---|
-| Built-in | embedded in the binaries from `src/theme/builtin/*.toml` | 41 themes, listed in section 6 |
+| Built-in | embedded in the binaries from `src/theme/builtin/*.toml` | 42 themes, listed in section 6 |
 | User | `~/.config/sunreactor/themes/<id>.toml` | the file name must equal `id` |
 
 A user file shadows a built-in with the same `id`. Remove the user file to get
@@ -27,13 +27,14 @@ ignores `_` altogether, so `vfdhifi` finds `vfd_hifi`. Legacy names such as
 ## 2. File format
 
 Every key below is shown with its default or allowed values. Only `id`, `name`,
-`family` and the ten palette colours are required (after `extends`, see 2.5).
+`family` and the ten palette colours are required (after `extends`, see 2.6).
 
 ```toml
 id      = "moss_console"        # required; [a-z0-9_]+, max 48 chars, == file stem
 name    = "Moss Console"        # required; 1..=64 printable characters
 aliases = ["moss"]              # optional; max 16, each [a-z0-9_]+, unique
-family  = "terminal"            # required; pixel | instrument | terminal
+family  = "terminal"            # required; pixel | instrument | terminal | desktop
+group   = "editor"              # optional; desktop | editor | hardware | retro
 extends = "gruvbox"             # optional; id or alias of another theme
 
 [palette]                       # every key required, "#rrggbb"
@@ -48,11 +49,13 @@ success          = "#b8bb26"
 warning          = "#fabd2f"
 error            = "#fb4934"
 
+[palette_light]                 # optional; a second, light palette with the same ten keys
+
 [tui]                           # optional
 glyph_style = "rounded"         # rounded | pixel (default rounded)
 
 [widget]                        # optional; every key optional
-renderer    = "terminal"        # pixel | vector | terminal
+renderer    = "terminal"        # pixel | vector | terminal | native
 font        = "mono"            # bitmap8 | bitmap_vga | mono | sans | display
 pixel_scale = 0                 # 0..=6; 0 = automatic from the device pixel ratio
 shades      = ["#1d2021", "#504945", "#a89984", "#ebdbb2"]   # 2..=16, dark to light
@@ -73,8 +76,12 @@ modules     = ["telemetry", "curve", "displays", "automation", "weather", "forec
 - **`aliases`** are alternative names. An alias may not equal the theme's own id
   and may not be used by any other theme's id or alias. Aliases are never
   inherited.
-- **`family`** selects the widget defaults (2.4). It may be inherited from the
+- **`family`** selects the widget defaults (2.5). It may be inherited from the
   base when omitted.
+- **`group`** is the heading the theme is listed under in the widget's picker and
+  settings, the terminal UI and `theme list`, in the order Desktop, Editor
+  palettes, Hardware, Retro. When omitted it follows the family: `desktop` →
+  `desktop`, `terminal` → `editor`, `instrument` → `hardware`, `pixel` → `retro`.
 
 ### 2.2 `[palette]`
 
@@ -91,13 +98,27 @@ Ten colours, all `#rrggbb` (either case is accepted, output is lowercase):
 | `text_muted` | labels, captions and units |
 | `success`, `warning`, `error` | the status dot: the daemon state (live, paused or manual, offline) |
 
-### 2.3 `[tui]`
+### 2.3 `[palette_light]`
+
+`[palette]` is the theme's only palette, or its dark one. A theme that also has
+a light look adds `[palette_light]` with all ten keys; the widget's **Light or
+dark** setting (`colorMode`) then chooses between the two:
+
+| `colorMode` | Palette |
+|---|---|
+| `auto` (default) | follows the Plasma colour scheme, live |
+| `light`, `dark` | that palette |
+| `sun` | light between local sunrise and sunset, dark otherwise |
+
+The terminal UI always uses `[palette]`. Older widgets ignore the light palette.
+
+### 2.4 `[tui]`
 
 - **`glyph_style`**: the digit face of the large brightness numbers on the
   terminal UI's Automation tab: `rounded` (default) or `pixel`. Only the terminal
   UI reads it.
 
-### 2.4 `[widget]` and the family defaults
+### 2.5 `[widget]` and the family defaults
 
 Keys the file leaves out are filled from the family:
 
@@ -106,6 +127,7 @@ Keys the file leaves out are filled from the family:
 | `pixel` | pixel | bitmap8 | line | 0 | bayer4 | 0.0 | compact |
 | `instrument` | vector | sans | line | 4 | none | 0.0 | comfortable |
 | `terminal` | terminal | mono | line (box drawing) | 0 | none | 0.0 | compact |
+| `desktop` | native | sans | line | 5 | none | 0.0 | comfortable |
 
 Defaults that do not depend on the family:
 
@@ -120,10 +142,11 @@ What each key controls:
 
 - **`renderer`**: how the widget draws the popup. `pixel` builds the art on a
   pixel grid (bitmap glyphs, dithering, `pixel_scale`), `vector` uses ordinary
-  shapes and text, `terminal` lays out a character grid like a TUI.
+  shapes and text, `terminal` lays out a character grid like a TUI, `native` is a
+  normal desktop widget: Plasma controls and the system font (see section 6).
 - **`font`**: the text face. `bitmap8` and `bitmap_vga` are pixel fonts and are only
   drawn at their native size; `mono`, `sans` and `display` are vector faces from
-  the bundled fonts.
+  the bundled fonts. The `native` renderer ignores it and uses the system font.
 - **`pixel_scale`**: art-pixel size in logical px when the renderer is `pixel`
   (1 to 6). `0` picks a size from the display scale.
 - **`shades`**: the dark-to-light tone ramp the widget draws with.
@@ -138,13 +161,13 @@ What each key controls:
   `forecast` and `suntimes` the weather tab. A theme that lists modules for both
   tabs gets the tab bar; otherwise everything shows on one page.
 
-### 2.5 `extends`
+### 2.6 `extends`
 
 `extends = "<id or alias>"` starts from another theme and overrides only what the
 file sets:
 
-- palette and `[widget]` merge key by key; `[tui]` merges the same way;
-- `name` and `family` are inherited when omitted;
+- the palettes, `[widget]` and `[tui]` merge key by key;
+- `name`, `family` and `group` are inherited when omitted;
 - `id` and `aliases` are never inherited;
 - chains are followed up to 8 levels. A cycle, an unknown base, or a chain that
   is too deep is an error that names the chain.
@@ -152,7 +175,7 @@ file sets:
 `sunreactorctl theme export <id>` writes a standalone file (no `extends`) that
 you can use as the starting point instead.
 
-### 2.6 Limits and errors
+### 2.7 Limits and errors
 
 | Limit | Value |
 |---|---|
@@ -237,7 +260,7 @@ Unknown ids fail with the nearest matches. For example,
   refreshes it with the daemon. A pinned theme is fetched again when the popup
   opens, on config reload, and every 10 minutes.
 
-A broken or unknown theme falls back to the built-in with the same id (or `amber`); it never stops brightness automation. `sunreactorctl theme validate` and `config validate` tell you what is wrong.
+A broken or unknown theme falls back to the built-in with the same id (or `breeze`); it never stops brightness automation. `sunreactorctl theme validate` and `config validate` tell you what is wrong.
 
 Scripts can read themes and the day curve over the control socket (`list_themes`, `get_theme`, `day_curve`); the request shapes are in `src/ipc/protocol.rs`.
 
@@ -269,7 +292,8 @@ These settings change the look without changing the theme file:
 | `accentOverride` | `#rrggbb` or empty | replaces the theme's accent |
 | `densityOverride` | `compact`, `comfortable` or empty | replaces `density` |
 | `pixelScale` | 0 to 6 (0 = theme / automatic) | art-pixel size for the pixel renderer |
-| `rendererOverride` | `pixel`, `vector`, `terminal` or empty | replaces `renderer` |
+| `rendererOverride` | `pixel`, `vector`, `terminal`, `native` or empty | replaces `renderer`; `native` shows any palette (Nord, Dracula, Gruvbox...) as a normal desktop widget |
+| `colorMode` | `auto`, `light`, `dark`, `sun` | picks the palette of a theme that has a light one (2.3) |
 | `moduleOrder` | module ids in display order (empty = theme order) | reorders the popup |
 | `hiddenModules` | module ids (default: `telemetry`) | hides modules whatever the order |
 
@@ -289,10 +313,53 @@ and the popup:
 | `solid` | filled icons |
 | `pixel` | 16 px pixel-art sprites |
 
-## 6. Built-in themes and flagship skins
+## 6. Native themes
 
-The widget picks its layout by theme id first, then by renderer. Three cases
-exist:
+The `native` renderer has one shared skin (`contents/ui/skins/native/`). The
+controls are always Plasma's, so keys, accessibility and metrics come with them.
+A desktop theme is its TOML palettes plus, only where its toolkit looks
+different, a small style file named in `modules/Modules.js`:
+
+```js
+var NATIVE_STYLES = { adwaita: "skins/adwaita/Style.qml" };
+```
+
+```qml
+// skins/adwaita/Style.qml
+import QtQuick
+import "../native"
+
+NativeStyle {
+    id: style
+    radius: 9
+    card: Rectangle { radius: 12; color: style.controlColor; border.color: style.outline }
+}
+```
+
+| Property | Replaces |
+|---|---|
+| `radius`, `buttonHeight`, `horizontalPadding`, `verticalPadding`, `grooveHeight`, `handleSize`, `cardPadding` | metrics (logical px) |
+| `secondaryText`, `outline`, `separator`, `controlColor` | colour roles derived from the palette |
+| `sliderGroove`, `sliderHandle` | the slider |
+| `modeBackground` | a segment of Automatic, Manual, Paused |
+| `tabHighlight` | the tab indicator |
+| `card` | the frame behind displays, weather, forecast and sun times (none by default) |
+| `buttonBackground` | every other button |
+| `scrollHandle` | the page scrollbar |
+| `symbolicWeather` | `true` for one-colour weather icons |
+
+A part that draws a control reads it as `parent.host` (`hovered`, `down`,
+`checked`, `visualFocus`, `position`, and for a mode segment `segment` of
+`segments`). Keep a visible focus mark on `visualFocus`.
+
+`breeze` draws nothing itself: in `colorMode = "auto"` it uses the live Plasma
+colours and controls (`SYSTEM_COLOURS` in `Modules.js`); in the other modes it
+uses the exact BreezeLight and BreezeDark values.
+
+## 7. Built-in themes and flagship skins
+
+The widget picks its layout by theme id first, then by renderer (the `native`
+renderer always uses its shared skin). Three other cases exist:
 
 - **Flagship skin**: the theme has its own folder under
   `plasma/org.sunreactor.plasma/package/contents/ui/skins/`, with its own
@@ -303,58 +370,60 @@ exist:
 - **Family default**: the theme uses the skin of its renderer (`skins/pixel`,
   `skins/terminal`, or the instrument skin for `vector`).
 
-The registry contains 41 built-in themes:
+The registry contains 42 built-in themes, in list order:
 
-| id | name | family | renderer | widget skin |
-|---|---|---|---|---|
-| `amber` | Amber | instrument | vector | family default |
-| `amiga` | Amiga | pixel | pixel | flagship skin |
-| `ayudark` | Ayu Dark | terminal | terminal | family default |
-| `ayumirage` | Ayu Mirage | terminal | terminal | family default |
-| `braun` | Braun | instrument | vector | instrument skin, own flavour |
-| `casiodigital` | Casio Digital | instrument | vector | flagship skin |
-| `catppuccinmocha` | Catppuccin Mocha | terminal | terminal | family default |
-| `classicmacintosh` | Classic Macintosh | pixel | pixel | family default |
-| `commodore64` | Commodore 64 | pixel | pixel | flagship skin |
-| `cyberpunk` | Cyberpunk | instrument | vector | flagship skin |
-| `dracula` | Dracula | terminal | terminal | family default |
-| `everforest` | Everforest | terminal | terminal | family default |
-| `grayscale` | Grayscale | instrument | vector | family default |
-| `gruvbox` | Gruvbox | terminal | terminal | family default |
-| `hackergreen` | Hacker Green | terminal | terminal | flagship skin |
-| `handheld` | Handheld | pixel | pixel | family default |
-| `kanagawa` | Kanagawa | terminal | terminal | family default |
-| `macos` | macOS | instrument | vector | flagship skin |
-| `materialocean` | Material Ocean | terminal | terminal | family default |
-| `monokai` | Monokai | terminal | terminal | family default |
-| `nds` | Nintendo DS | instrument | vector | flagship skin |
-| `nightowl` | Night Owl | terminal | terminal | family default |
-| `nixie` | Nixie | instrument | vector | instrument skin, own flavour |
-| `nord` | Nord | terminal | terminal | family default |
-| `nothing` | Nothing | instrument | vector | flagship skin |
-| `onedark` | One Dark | terminal | terminal | family default |
-| `oscilloscope` | Oscilloscope | instrument | vector | instrument skin, own flavour |
-| `phosphorblue` | Phosphor Blue | instrument | vector | family default |
-| `ps3` | PlayStation 3 | instrument | vector | flagship skin |
-| `rosepine` | Rosé Pine | terminal | terminal | family default |
-| `solarizeddark` | Solarized Dark | terminal | terminal | family default |
-| `synthwave84` | Synthwave '84 | instrument | vector | flagship skin |
-| `terminal` | Terminal | terminal | terminal | family default |
-| `thinkpad` | ThinkPad | instrument | vector | instrument skin, own flavour |
-| `tokyonight` | Tokyo Night | terminal | terminal | family default |
-| `unixworkstation` | UNIX Workstation | instrument | vector | family default |
-| `vfd_hifi` | VFD Hi-Fi | instrument | vector | instrument skin, own flavour |
-| `wii` | Nintendo Wii | instrument | vector | flagship skin |
-| `winxp` | Windows XP | instrument | vector | flagship skin |
-| `xbox360` | Xbox 360 | instrument | vector | flagship skin |
-| `zenburn` | Zenburn | terminal | terminal | family default |
+| id | name | group | family | renderer | widget skin |
+|---|---|---|---|---|---|
+| `breeze` | Breeze | Desktop | desktop | native | native skin |
+| `macos` | macOS | Desktop | instrument | vector | flagship skin |
+| `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
+| `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |
+| `catppuccinmocha` | Catppuccin Mocha | Editor palettes | terminal | terminal | family default |
+| `dracula` | Dracula | Editor palettes | terminal | terminal | family default |
+| `everforest` | Everforest | Editor palettes | terminal | terminal | family default |
+| `grayscale` | Grayscale | Editor palettes | instrument | vector | family default |
+| `gruvbox` | Gruvbox | Editor palettes | terminal | terminal | family default |
+| `kanagawa` | Kanagawa | Editor palettes | terminal | terminal | family default |
+| `materialocean` | Material Ocean | Editor palettes | terminal | terminal | family default |
+| `monokai` | Monokai | Editor palettes | terminal | terminal | family default |
+| `nightowl` | Night Owl | Editor palettes | terminal | terminal | family default |
+| `nord` | Nord | Editor palettes | terminal | terminal | family default |
+| `onedark` | One Dark | Editor palettes | terminal | terminal | family default |
+| `rosepine` | Rosé Pine | Editor palettes | terminal | terminal | family default |
+| `solarizeddark` | Solarized Dark | Editor palettes | terminal | terminal | family default |
+| `terminal` | Terminal | Editor palettes | terminal | terminal | family default |
+| `tokyonight` | Tokyo Night | Editor palettes | terminal | terminal | family default |
+| `zenburn` | Zenburn | Editor palettes | terminal | terminal | family default |
+| `braun` | Braun | Hardware | instrument | vector | instrument skin, own flavour |
+| `casiodigital` | Casio Digital | Hardware | instrument | vector | flagship skin |
+| `nds` | Nintendo DS | Hardware | instrument | vector | flagship skin |
+| `wii` | Nintendo Wii | Hardware | instrument | vector | flagship skin |
+| `nixie` | Nixie | Hardware | instrument | vector | instrument skin, own flavour |
+| `nothing` | Nothing | Hardware | instrument | vector | flagship skin |
+| `oscilloscope` | Oscilloscope | Hardware | instrument | vector | instrument skin, own flavour |
+| `ps3` | PlayStation 3 | Hardware | instrument | vector | flagship skin |
+| `thinkpad` | ThinkPad | Hardware | instrument | vector | instrument skin, own flavour |
+| `vfd_hifi` | VFD Hi-Fi | Hardware | instrument | vector | instrument skin, own flavour |
+| `xbox360` | Xbox 360 | Hardware | instrument | vector | flagship skin |
+| `amber` | Amber | Retro | instrument | vector | family default |
+| `amiga` | Amiga | Retro | pixel | pixel | flagship skin |
+| `classicmacintosh` | Classic Macintosh | Retro | pixel | pixel | family default |
+| `commodore64` | Commodore 64 | Retro | pixel | pixel | flagship skin |
+| `cyberpunk` | Cyberpunk | Retro | instrument | vector | flagship skin |
+| `hackergreen` | Hacker Green | Retro | terminal | terminal | flagship skin |
+| `handheld` | Handheld | Retro | pixel | pixel | family default |
+| `phosphorblue` | Phosphor Blue | Retro | instrument | vector | family default |
+| `synthwave84` | Synthwave '84 | Retro | instrument | vector | flagship skin |
+| `unixworkstation` | UNIX Workstation | Retro | instrument | vector | family default |
+| `winxp` | Windows XP | Retro | instrument | vector | flagship skin |
 
 Summary: 13 flagship skins (Amiga, Casio Digital, Commodore 64, Cyberpunk, Hacker
 Green, macOS, Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii,
-Windows XP, Xbox 360), 5 instrument flavours (Braun, Nixie, Oscilloscope, ThinkPad, VFD
-Hi-Fi), and 23 family defaults.
+Windows XP, Xbox 360), 5 instrument flavours (Braun, Nixie, Oscilloscope,
+ThinkPad, VFD Hi-Fi), 1 native theme and 23
+family defaults.
 
-## 7. Screenshots
+## 8. Screenshots
 
 Captured headless at 1.35x device pixel ratio with the fake daemon in the
 widget's QA harness (`plasma/org.sunreactor.plasma/tools/shot.sh`):
@@ -364,7 +433,7 @@ widget's QA harness (`plasma/org.sunreactor.plasma/tools/shot.sh`):
 | ![Eight flagship themes on the brightness page](images/widget-themes.png) | The popup's brightness page for Amiga, Casio Digital, Cyberpunk, Hacker Green, NDS, Nothing, Synthwave '84 and Windows XP |
 | ![The same themes on the weather page](images/widget-weather.png) | The weather page of the same eight themes, each with its own weather art |
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 - **`unknown theme` with a suggestion**: check the spelling against
   `sunreactorctl theme list`. Ids are lowercase with underscores.

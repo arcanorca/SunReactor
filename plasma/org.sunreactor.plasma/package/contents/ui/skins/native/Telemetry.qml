@@ -12,10 +12,11 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.sunreactor.plasma
 
-import "../engine"
-import "../Format.js" as Format
-import "DayCurve.js" as DayCurve
-import "../components"
+import "../../engine"
+import "../../modules"
+import "../../Format.js" as Format
+import "../../modules/DayCurve.js" as DayCurve
+import "../../components"
 
 Item {
     id: root

@@ -13,7 +13,12 @@ pub(crate) fn render_theme_list(
         "  {:<18} {:<11} {:<8} {}",
         "ID", "FAMILY", "SOURCE", "NAME"
     )];
-    for theme in registry.themes() {
+    let mut group = None;
+    for theme in registry.grouped() {
+        if group != Some(theme.group) {
+            group = Some(theme.group);
+            lines.push(format!("\n{}", theme.group.title()));
+        }
         let marker = if Some(theme.id.as_str()) == current {
             '*'
         } else {
@@ -51,6 +56,7 @@ pub(crate) fn render_theme(theme: &sunreactor::theme::Theme) -> String {
         format!("id: {}", theme.id),
         format!("name: {}", theme.name),
         format!("family: {}", theme.family),
+        format!("group: {}", theme.group),
         format!("source: {source}"),
         format!(
             "aliases: {}",
@@ -64,9 +70,12 @@ pub(crate) fn render_theme(theme: &sunreactor::theme::Theme) -> String {
     if let Some(extends) = &theme.extends {
         lines.push(format!("extends: {extends}"));
     }
-    lines.push(String::from("palette:"));
-    for (key, colour) in theme.palette.entries() {
-        lines.push(format!("  {key}: {colour}"));
+    let light = theme.palette_light.as_ref().map(|p| ("palette_light:", p));
+    for (heading, palette) in [("palette:", &theme.palette)].into_iter().chain(light) {
+        lines.push(String::from(heading));
+        for (key, colour) in palette.entries() {
+            lines.push(format!("  {key}: {colour}"));
+        }
     }
     lines.push(format!("tui.glyph_style: {}", theme.tui.glyph_style));
     lines.push(String::from("widget:"));

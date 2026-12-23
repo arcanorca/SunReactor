@@ -1,5 +1,5 @@
 /*
- * Automation, plain Plasma look (no daemon theme): the mode as three buttons,
+ * Automation, native renderer: the mode as three buttons,
  * Automatic | Manual | Paused, with an arrow beside Paused for other durations;
  * under them, what the daemon is doing and until when. The rules are in
  * ModeControl.qml, shared with every skin.
@@ -10,17 +10,18 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
-import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
-import "../engine"
-import "../components"
+import "../../engine"
+import "../../modules"
+import "../../components"
 
 ColumnLayout {
     id: root
 
     required property Theme theme
+    readonly property NativeStyle style: theme.nativeStyle
     required property SunReactorClient client
     required property ModuleSettings settings
 
@@ -40,9 +41,13 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: root.theme.spacing
 
-        PlasmaComponents3.Button {
+        NativeButton {
             id: automaticButton
 
+            readonly property int segment: 0
+            readonly property int segments: 3
+            style: root.style
+            frame: root.style.modeBackground
             Layout.fillWidth: true
             text: root.control.choices[0].label
             // Not checkable: the state comes from the daemon, not from the click.
@@ -57,9 +62,13 @@ ColumnLayout {
             Keys.onReturnPressed: root.control.pick("automatic", root)
         }
 
-        PlasmaComponents3.Button {
+        NativeButton {
             id: manualButton
 
+            readonly property int segment: 1
+            readonly property int segments: 3
+            style: root.style
+            frame: root.style.modeBackground
             Layout.fillWidth: true
             text: root.control.choices[1].label
             checked: root.control.choice === "manual"
@@ -73,9 +82,13 @@ ColumnLayout {
             Keys.onReturnPressed: root.control.pick("manual", root)
         }
 
-        PlasmaComponents3.Button {
+        NativeButton {
             id: pausedButton
 
+            readonly property int segment: 2
+            readonly property int segments: 3
+            style: root.style
+            frame: root.style.modeBackground
             Layout.fillWidth: true
             text: root.control.choices[2].label
             checked: root.control.choice === "paused"
@@ -90,9 +103,10 @@ ColumnLayout {
             Keys.onDownPressed: durations.open()
         }
 
-        PlasmaComponents3.ToolButton {
+        NativeToolButton {
             id: durationsButton
 
+            style: root.style
             icon.name: "arrow-down"
             text: i18ndc(root.control.domain, "Accessible name of the pause durations arrow", "Pause durations")
             display: PlasmaComponents3.AbstractButton.IconOnly
@@ -123,7 +137,7 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            color: root.control.hinting ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+            color: root.control.hinting ? root.theme.warning : root.theme.fg
         }
 
         PlasmaComponents3.Label {
@@ -135,11 +149,11 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            opacity: 0.78
-            color: Kirigami.Theme.textColor
+            color: root.style.secondaryText
         }
 
-        PlasmaExtras.DescriptiveLabel {
+        PlasmaComponents3.Label {
+            color: root.style.secondaryText
             Layout.fillWidth: true
             visible: text.length > 0
             text: root.control.note

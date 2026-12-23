@@ -15,5 +15,17 @@ success = "#248a3d"
 warning = "#d97706"
 error = "#dc2626"
 
+[palette_light]
+bg = "#eae7df"
+fg = "#1a1a18"
+accent = "#e84a00"
+secondary_accent = "#c28800"
+border_active = "#e84a00"
+border_inactive = "#c6c2b8"
+text_muted = "#5e5b54"
+success = "#1c7a33"
+warning = "#b86400"
+error = "#c42424"
+
 [tui]
 glyph_style = "rounded"

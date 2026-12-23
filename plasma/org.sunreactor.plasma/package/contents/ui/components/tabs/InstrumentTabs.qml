@@ -27,14 +27,13 @@ FocusScope {
     property string current: ""
 
     signal picked(string id)
-    signal lightModeToggled(bool light)
 
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     readonly property InstrumentStyle style: InstrumentStyle {
         theme: root.theme
     }
     readonly property bool isBraun: root.theme.themeId === "braun"
-    readonly property bool braunLight: root.theme.braunLightMode || root.theme.luminance(root.theme.bg) > 0.5
+    readonly property bool braunLight: root.theme.luminance(root.theme.bg) > 0.5
     readonly property real padY: style.snap(style.gap)
     readonly property real switchSize: style.snap(Math.max(18, style.unit * 1.15))
 
@@ -177,8 +176,7 @@ FocusScope {
 
         function toggleMode(): void {
             const next = !root.braunLight;
-            root.theme.braunLightModeLocal = next;
-            root.lightModeToggled(next);
+            root.theme.setColorMode(next ? "light" : "dark");
         }
 
         onClicked: toggleMode()

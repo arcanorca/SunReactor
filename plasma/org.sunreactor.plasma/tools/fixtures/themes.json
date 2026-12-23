@@ -1,5 +1,5 @@
 {
- "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 41 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
+ "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 42 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
  "amber": {
   "name": "Amber",
   "accent": "#ffb000",
@@ -46,7 +46,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "amiga": {
   "name": "Amiga",
@@ -94,7 +95,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "ayudark": {
   "name": "Ayu Dark",
@@ -142,7 +144,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "ayumirage": {
   "name": "Ayu Mirage",
@@ -190,7 +193,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "braun": {
   "name": "Braun",
@@ -238,6 +242,80 @@
     "forecast",
     "suntimes"
    ]
+  },
+  "group": "hardware",
+  "palette_light": {
+   "bg": "#eae7df",
+   "fg": "#1a1a18",
+   "accent": "#e84a00",
+   "secondary_accent": "#c28800",
+   "border_active": "#e84a00",
+   "border_inactive": "#c6c2b8",
+   "text_muted": "#5e5b54",
+   "success": "#1c7a33",
+   "warning": "#b86400",
+   "error": "#c42424"
+  }
+ },
+ "breeze": {
+  "name": "Breeze",
+  "accent": "#3daee9",
+  "secondary_accent": "#b47ccc",
+  "bg": "#202326",
+  "fg": "#fcfcfc",
+  "text_muted": "#a1a9b1",
+  "id": "breeze",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#202326",
+   "fg": "#fcfcfc",
+   "accent": "#3daee9",
+   "secondary_accent": "#b47ccc",
+   "border_active": "#3daee9",
+   "border_inactive": "#4d5155",
+   "text_muted": "#a1a9b1",
+   "success": "#27ae60",
+   "warning": "#f67400",
+   "error": "#da4453"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#202326",
+    "#4d5155",
+    "#a1a9b1",
+    "#fcfcfc"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 5,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#eff0f1",
+   "fg": "#232629",
+   "accent": "#3daee9",
+   "secondary_accent": "#9b59b6",
+   "border_active": "#3daee9",
+   "border_inactive": "#c1c3c5",
+   "text_muted": "#56595b",
+   "success": "#27ae60",
+   "warning": "#f67400",
+   "error": "#da4453"
   }
  },
  "casiodigital": {
@@ -286,7 +364,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "catppuccinmocha": {
   "name": "Catppuccin Mocha",
@@ -334,7 +413,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "classicmacintosh": {
   "name": "Classic Macintosh",
@@ -382,7 +462,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "commodore64": {
   "name": "Commodore 64",
@@ -430,7 +511,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "cyberpunk": {
   "name": "Cyberpunk",
@@ -478,7 +560,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "dracula": {
   "name": "Dracula",
@@ -526,7 +609,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "everforest": {
   "name": "Everforest",
@@ -574,7 +658,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "grayscale": {
   "name": "Grayscale",
@@ -622,7 +707,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "gruvbox": {
   "name": "Gruvbox",
@@ -670,7 +756,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "hackergreen": {
   "name": "Hacker Green",
@@ -718,7 +805,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "handheld": {
   "name": "Handheld",
@@ -766,7 +854,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "kanagawa": {
   "name": "Kanagawa",
@@ -814,7 +903,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "macos": {
   "name": "macOS",
@@ -862,6 +952,19 @@
     "forecast",
     "suntimes"
    ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#ececef",
+   "fg": "#1d1d1f",
+   "accent": "#007aff",
+   "secondary_accent": "#af52de",
+   "border_active": "#007aff",
+   "border_inactive": "#d1d1d6",
+   "text_muted": "#636366",
+   "success": "#28cd41",
+   "warning": "#e08600",
+   "error": "#ff3b30"
   }
  },
  "materialocean": {
@@ -910,7 +1013,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "monokai": {
   "name": "Monokai",
@@ -958,7 +1062,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "nds": {
   "name": "Nintendo DS",
@@ -1006,7 +1111,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "nightowl": {
   "name": "Night Owl",
@@ -1054,7 +1160,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "nixie": {
   "name": "Nixie",
@@ -1102,7 +1209,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "nord": {
   "name": "Nord",
@@ -1150,7 +1258,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "nothing": {
   "name": "Nothing",
@@ -1198,6 +1307,19 @@
     "forecast",
     "suntimes"
    ]
+  },
+  "group": "hardware",
+  "palette_light": {
+   "bg": "#f2f2f0",
+   "fg": "#111111",
+   "accent": "#d71921",
+   "secondary_accent": "#4d4d4d",
+   "border_active": "#111111",
+   "border_inactive": "#d2d2ce",
+   "text_muted": "#686868",
+   "success": "#1a7f37",
+   "warning": "#b8860b",
+   "error": "#d71921"
   }
  },
  "onedark": {
@@ -1246,7 +1368,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "oscilloscope": {
   "name": "Oscilloscope",
@@ -1294,7 +1417,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "phosphorblue": {
   "name": "Phosphor Blue",
@@ -1342,7 +1466,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "ps3": {
   "name": "PlayStation 3",
@@ -1390,7 +1515,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "rosepine": {
   "name": "Ros\u00e9 Pine",
@@ -1438,7 +1564,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "solarizeddark": {
   "name": "Solarized Dark",
@@ -1486,7 +1613,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "synthwave84": {
   "name": "Synthwave '84",
@@ -1534,7 +1662,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "terminal": {
   "name": "Terminal",
@@ -1582,7 +1711,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "thinkpad": {
   "name": "ThinkPad",
@@ -1630,7 +1760,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "tokyonight": {
   "name": "Tokyo Night",
@@ -1678,7 +1809,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "unixworkstation": {
   "name": "UNIX Workstation",
@@ -1726,7 +1858,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "vfd_hifi": {
   "name": "VFD Hi-Fi",
@@ -1774,7 +1907,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "wii": {
   "name": "Nintendo Wii",
@@ -1822,7 +1956,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "hardware"
  },
  "winxp": {
   "name": "Windows XP",
@@ -1870,39 +2005,40 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "retro"
  },
  "xbox360": {
   "name": "Xbox 360",
-  "accent": "#52b324",
-  "secondary_accent": "#378516",
-  "bg": "#dfe4ea",
-  "fg": "#161d24",
-  "text_muted": "#525e6a",
+  "accent": "#80c342",
+  "secondary_accent": "#a3d977",
+  "bg": "#14181c",
+  "fg": "#eef3f7",
+  "text_muted": "#94a2b0",
   "id": "xbox360",
   "family": "instrument",
   "glyph_style": "rounded",
   "palette": {
-   "bg": "#dfe4ea",
-   "fg": "#161d24",
-   "accent": "#52b324",
-   "secondary_accent": "#378516",
-   "border_active": "#52b324",
-   "border_inactive": "#929da8",
-   "text_muted": "#525e6a",
-   "success": "#45a622",
-   "warning": "#e07d16",
-   "error": "#cf302b"
+   "bg": "#14181c",
+   "fg": "#eef3f7",
+   "accent": "#80c342",
+   "secondary_accent": "#a3d977",
+   "border_active": "#80c342",
+   "border_inactive": "#46525e",
+   "text_muted": "#94a2b0",
+   "success": "#74d438",
+   "warning": "#f5a623",
+   "error": "#e5483b"
   },
   "widget": {
    "renderer": "vector",
    "font": "sans",
    "pixel_scale": 0,
    "shades": [
-    "#161d24",
-    "#525e6a",
-    "#929da8",
-    "#dfe4ea"
+    "#14181c",
+    "#46525e",
+    "#94a2b0",
+    "#eef3f7"
    ],
    "density": "comfortable",
    "border": "bevel",
@@ -1918,6 +2054,19 @@
     "forecast",
     "suntimes"
    ]
+  },
+  "group": "hardware",
+  "palette_light": {
+   "bg": "#dfe4ea",
+   "fg": "#161d24",
+   "accent": "#52b324",
+   "secondary_accent": "#378516",
+   "border_active": "#52b324",
+   "border_inactive": "#929da8",
+   "text_muted": "#525e6a",
+   "success": "#45a622",
+   "warning": "#e07d16",
+   "error": "#cf302b"
   }
  },
  "zenburn": {
@@ -1966,7 +2115,8 @@
     "forecast",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  },
  "edge_noshades": {
   "name": "Edge: no shades",
@@ -1999,7 +2149,8 @@
    "radius": 0,
    "dither": "bayer4",
    "glow": 0.0
-  }
+  },
+  "group": "retro"
  },
  "edge_partial": {
   "name": "Edge: partial widget",
@@ -2032,6 +2183,7 @@
     "automation",
     "suntimes"
    ]
-  }
+  },
+  "group": "editor"
  }
 }
