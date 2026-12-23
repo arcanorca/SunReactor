@@ -13,9 +13,10 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
-import "../engine"
-import "../components"
-import "../Format.js" as Format
+import "../../engine"
+import "../../modules"
+import "../../components"
+import "../../Format.js" as Format
 
 PlasmaComponents3.ItemDelegate {
     id: root
@@ -85,7 +86,7 @@ PlasmaComponents3.ItemDelegate {
                         textFormat: Text.PlainText
                         font.family: root.theme.bodyFont
                         font.pixelSize: root.theme.fontSizeSmall
-                        color: root.theme.textMuted
+                        color: root.theme.nativeStyle.secondaryText
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -117,7 +118,7 @@ PlasmaComponents3.ItemDelegate {
                 width: parent.width
                 height: root.theme.lineWidth * 2
                 radius: root.theme.isVector ? height / 2 : 0
-                color: root.theme.line
+                color: root.theme.nativeStyle.separator
             }
 
             Rectangle {
@@ -125,7 +126,7 @@ PlasmaComponents3.ItemDelegate {
                 width: parent.width * root.dayProgress
                 height: root.theme.lineWidth * 2
                 radius: root.theme.isVector ? height / 2 : 0
-                color: root.daylight ? root.theme.accent : root.theme.textMuted
+                color: root.daylight ? root.theme.accent : root.theme.nativeStyle.outline
             }
 
             WeatherIcon {
@@ -150,7 +151,7 @@ PlasmaComponents3.ItemDelegate {
             textFormat: Text.PlainText
             font.family: root.theme.bodyFont
             font.pixelSize: root.theme.fontSizeSmall
-            color: root.theme.textMuted
+            color: root.theme.nativeStyle.secondaryText
             text: root.client.solarElevation >= 0
                 ? i18ndc(root.domain, "Placeholder is an angle in degrees",
                          "Sun %1° above the horizon", root.client.solarElevation.toFixed(1))

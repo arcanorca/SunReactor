@@ -3,7 +3,8 @@
  * fonts, metrics and the pixel grid from here and from nowhere else.
  *
  * `spec` is a normalised theme map from the plugin (see plugin/themenormalize.h:
- * id, name, family, glyphStyle, legacy, palette{...}, widget{...}); `overrides`
+ * id, name, family, glyphStyle, legacy, palette{...}, paletteLight{...},
+ * widget{...}); `overrides`
  * holds the per-instance tweaks the ThemeEngine applies on top. With an empty
  * spec (offline, or a daemon that sends no theme) every token falls back to the
  * Plasma colour scheme and the vector renderer, so the widget still looks like
@@ -20,6 +21,7 @@ import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
 import "../modules/Modules.js" as Modules
+import "../skins/native"
 import "ScaleHelper.js" as ScaleHelper
 
 Item {
@@ -28,19 +30,25 @@ Item {
     /*! Normalised theme map (client.theme, client.pinnedTheme or a preview). */
     property var spec: ({})
     /*! { accent: "#rrggbb", density: "compact"|"comfortable", renderer: ...,
-          pixelScale: 0..6, modules: [ids], weatherIconStyle: ... } - empty values
-          mean "keep". */
+          pixelScale: 0..6, modules: [ids], weatherIconStyle: ...,
+          colorMode: "auto"|"light"|"dark"|"sun", sunUp: bool|undefined } -
+          empty values mean "keep". */
     property var overrides: ({})
     /*! "follow", "pinned" or "plasma" (no theme at all); set by the engine. */
     property string source: "plasma"
 
-    visible: false
+    // Zero-sized, but not hidden: Kirigami does not sync the colours of a hidden item.
     width: 0
     height: 0
 
+    // The Plasma window colours, whatever a popup paints over its own content:
+    // the fallback tokens and "auto" colour mode read these.
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+
     // --- identity ------------------------------------------------------------
 
-    readonly property var paletteMap: spec && spec.palette ? spec.palette : null
+    readonly property var paletteMap: !spec || !spec.palette ? null : (lightMode ? spec.paletteLight : spec.palette)
     readonly property var widget: spec && spec.widget ? spec.widget : ({})
     /*! False when there is no daemon theme and Plasma colours are in use. */
     readonly property bool available: paletteMap !== null
@@ -51,9 +59,10 @@ Item {
     readonly property string tuiGlyphStyle: available ? (spec.glyphStyle || "rounded") : "rounded"
     readonly property bool legacy: available && spec.legacy === true
 
+    readonly property var renderers: ["pixel", "vector", "terminal", "native"]
     readonly property string renderer: {
         const wanted = overrides && overrides.renderer ? overrides.renderer : "";
-        if (["pixel", "vector", "terminal"].indexOf(wanted) >= 0) {
+        if (root.renderers.indexOf(wanted) >= 0) {
             return wanted;
         }
         return available ? (widget.renderer || "vector") : "vector";
@@ -69,106 +78,69 @@ Item {
         }
         const w = s.widget || ({});
         const wanted = root.overrides && root.overrides.renderer ? root.overrides.renderer : "";
-        const r = ["pixel", "vector", "terminal"].indexOf(wanted) >= 0
-            ? wanted : (w.renderer || "vector");
-        return ({ available: true, id: s.id || "", renderer: r });
+        const r = root.renderers.indexOf(wanted) >= 0 ? wanted : (w.renderer || "vector");
+        // The native renderer has one skin for every theme: no id skins, backdrops or overlays.
+        return ({ available: true, id: r === "native" ? "" : (s.id || ""), renderer: r });
     }
     readonly property bool isPixel: renderer === "pixel"
     readonly property bool isTerminal: renderer === "terminal"
-    readonly property bool isVector: renderer === "vector"
+    /*! Smooth shapes and theme radius: the vector skins and the native one. */
+    readonly property bool isVector: renderer === "vector" || isNative
+    readonly property bool isNative: renderer === "native"
 
     // --- palette ---------------------------------------------------------------
 
-    property bool xboxDarkModeLocal: false
-    property bool nothingLightModeLocal: false
-    property bool macosLightModeLocal: false
-    property bool braunLightModeLocal: false
-    readonly property bool xboxDarkMode: themeId === "xbox360"
-        && ((overrides && overrides.xboxDarkMode === true) || xboxDarkModeLocal)
-    readonly property bool nothingLightMode: themeId === "nothing"
-        && ((overrides && overrides.nothingLightMode === true) || nothingLightModeLocal)
-    readonly property bool macosLightMode: themeId === "macos"
-        && ((overrides && overrides.macosLightMode === true) || macosLightModeLocal)
-    readonly property bool braunLightMode: themeId === "braun"
-        && ((overrides && overrides.braunLightMode === true) || braunLightModeLocal)
-    readonly property var xboxDarkPalette: ({
-        bg: "#14181c",
-        fg: "#eef3f7",
-        accent: "#80c342",
-        secondaryAccent: "#a3d977",
-        borderActive: "#80c342",
-        borderInactive: "#46525e",
-        textMuted: "#94a2b0",
-        success: "#74d438",
-        warning: "#f5a623",
-        error: "#e5483b",
-    })
-    readonly property var nothingLightPalette: ({
-        bg: "#f2f2f0",
-        fg: "#111111",
-        accent: "#d71921",
-        secondaryAccent: "#4d4d4d",
-        borderActive: "#111111",
-        borderInactive: "#d2d2ce",
-        textMuted: "#686868",
-        success: "#1a7f37",
-        warning: "#b8860b",
-        error: "#d71921",
-    })
-    readonly property var macosLightPalette: ({
-        bg: "#ececef",
-        fg: "#1d1d1f",
-        accent: "#007aff",
-        secondaryAccent: "#af52de",
-        borderActive: "#007aff",
-        borderInactive: "#d1d1d6",
-        textMuted: "#636366",
-        success: "#28cd41",
-        warning: "#e08600",
-        error: "#ff3b30",
-    })
-    readonly property var braunLightPalette: ({
-        bg: "#eae7df",
-        fg: "#1a1a18",
-        accent: "#e84a00",
-        secondaryAccent: "#c28800",
-        borderActive: "#e84a00",
-        borderInactive: "#c6c2b8",
-        textMuted: "#5e5b54",
-        success: "#1c7a33",
-        warning: "#b86400",
-        error: "#c42424",
-    })
+    /*! "auto" follows the Plasma colour scheme, "sun" the daemon's sunrise and
+        sunset (Plasma's while unknown). Applies to themes with a light palette. */
+    readonly property string configuredColorMode: overrides && overrides.colorMode ? overrides.colorMode : "auto"
+    /*! A skin's own light/dark button, ahead of the stored setting until that catches up. */
+    property string colorModeLocal: ""
+    readonly property string colorMode: colorModeLocal || configuredColorMode
+    onConfiguredColorModeChanged: colorModeLocal = ""
+    signal colorModeChosen(string mode)
+    function setColorMode(mode: string): void {
+        colorModeLocal = mode;
+        colorModeChosen(mode);
+    }
+
+    readonly property bool systemDark: luminance(Kirigami.Theme.backgroundColor) < luminance(Kirigami.Theme.textColor)
+    readonly property bool hasLightPalette: !!(spec && spec.paletteLight)
+    readonly property bool lightMode: {
+        if (!hasLightPalette) {
+            return false;
+        }
+        if (colorMode === "light" || colorMode === "dark") {
+            return colorMode === "light";
+        }
+        const sunUp = overrides ? overrides.sunUp : undefined;
+        return colorMode === "sun" && sunUp !== undefined ? sunUp : !systemDark;
+    }
+
+    /*! The live Plasma colours replace the palette (Breeze in "auto"), so a
+        customised desktop wins. */
+    readonly property bool usesSystemColours: isNative && colorMode === "auto"
+        && Modules.SYSTEM_COLOURS.indexOf(themeId) >= 0
 
     function pick(key, fallback) {
-        if (xboxDarkMode && xboxDarkPalette[key]) {
-            return xboxDarkPalette[key];
-        }
-        if (nothingLightMode && nothingLightPalette[key]) {
-            return nothingLightPalette[key];
-        }
-        if (macosLightMode && macosLightPalette[key]) {
-            return macosLightPalette[key];
-        }
-        if (braunLightMode && braunLightPalette[key]) {
-            return braunLightPalette[key];
-        }
-        return available && paletteMap[key] ? paletteMap[key] : fallback;
+        return available && !usesSystemColours && paletteMap[key] ? paletteMap[key] : fallback;
     }
 
     readonly property color bg: pick("bg", Kirigami.Theme.backgroundColor)
     readonly property color fg: pick("fg", Kirigami.Theme.textColor)
+    readonly property bool hasAccentOverride: /^#[0-9a-fA-F]{6}$/.test(accentWanted)
+    readonly property string accentWanted: overrides && overrides.accent ? String(overrides.accent) : ""
     readonly property color accent: {
-        const wanted = overrides && overrides.accent ? String(overrides.accent) : "";
-        if (/^#[0-9a-fA-F]{6}$/.test(wanted)) {
-            return wanted;
+        if (hasAccentOverride) {
+            return accentWanted;
         }
         return pick("accent", Kirigami.Theme.highlightColor);
     }
     readonly property color secondaryAccent: pick("secondaryAccent", accent)
     readonly property color borderActive: pick("borderActive", Kirigami.Theme.highlightColor)
     readonly property color borderInactive: pick("borderInactive", mix(bg, fg, 0.2))
-    readonly property color textMuted: pick("textMuted", Kirigami.Theme.disabledTextColor)
+    // Plasma draws secondary text as the text colour at 75 %.
+    readonly property color textMuted: pick("textMuted", usesSystemColours ? mix(bg, fg, 0.75)
+                                                                            : Kirigami.Theme.disabledTextColor)
     readonly property color success: pick("success", Kirigami.Theme.positiveTextColor)
     readonly property color warning: pick("warning", Kirigami.Theme.neutralTextColor)
     readonly property color error: pick("error", Kirigami.Theme.negativeTextColor)
@@ -178,7 +150,7 @@ Item {
         is a palette colour and the conformance check stays meaningful. */
     readonly property var shades: {
         const given = widget.shades;
-        if (available && given && given.length >= 2) {
+        if (available && !lightMode && given && given.length >= 2) {
             return given.map(c => Qt.color(c));
         }
         const pool = [bg, borderInactive, textMuted, fg];
@@ -397,6 +369,25 @@ Item {
     PixelGrid {
         id: pixelGrid
         preferredScale: root.pixelScale
+    }
+
+    // --- native skin ---------------------------------------------------------------
+
+    /*! The style object of the native renderer (Modules.nativeStyle). Loaded for
+        every theme, so it is never null to a native module. */
+    readonly property NativeStyle nativeStyle: styleLoader.item as NativeStyle
+
+    Loader {
+        id: styleLoader
+
+        readonly property url file: Qt.resolvedUrl("../" + Modules.nativeStyle(root.themeId))
+
+        function load(): void {
+            setSource(file, { theme: root });
+        }
+
+        onFileChanged: load()
+        Component.onCompleted: load()
     }
 
     // --- helpers -------------------------------------------------------------------

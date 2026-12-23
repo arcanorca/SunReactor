@@ -24,8 +24,7 @@ ThemeEngine {
     modulesOverride: cfg ? cfg.moduleOrder : []
     hiddenModules: cfg ? cfg.hiddenModules : []
     uiScaleOverride: cfg ? cfg.uiScale : 0
-    xboxDarkModeOverride: cfg ? cfg.xboxDarkMode : false
-    nothingLightModeOverride: cfg ? cfg.nothingLightMode : false
-    macosLightModeOverride: cfg ? cfg.macosLightMode : false
-    braunLightModeOverride: cfg ? cfg.braunLightMode : false
+    colorModeOverride: cfg ? cfg.colorMode : "auto"
+
+    Component.onCompleted: migrateColorMode(cfg)
 }

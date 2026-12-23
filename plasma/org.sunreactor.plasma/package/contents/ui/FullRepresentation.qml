@@ -46,27 +46,17 @@ PlasmaExtras.Representation {
         id: engine
 
         client: root.client
-        xboxDarkModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.xboxDarkMode : false) || root.harnessXboxDark
-        nothingLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.nothingLightMode : false) || root.harnessNothingLight
-        macosLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.macosLightMode : false) || root.harnessMacosLight
-        braunLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.braunLightMode : false) || root.harnessBraunLight
     }
 
-    readonly property bool harnessXboxDark: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.xboxDark === true || cfg.xboxDark === "true"));
-    }
-    readonly property bool harnessNothingLight: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.nothingLight === true || cfg.nothingLight === "true"));
-    }
-    readonly property bool harnessMacosLight: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.macosLight === true || cfg.macosLight === "true"));
-    }
-    readonly property bool harnessBraunLight: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.braunLight === true || cfg.braunLight === "true"));
+    // A skin's own light/dark button sets the common colour mode.
+    Connections {
+        target: root.theme
+
+        function onColorModeChosen(mode: string): void {
+            if (root.plasmoidCfg) {
+                root.plasmoidCfg.colorMode = mode;
+            }
+        }
     }
 
     ModuleSettings {
@@ -530,23 +520,6 @@ PlasmaExtras.Representation {
 
                         function onPicked(id: string): void {
                             root.showPage(id);
-                        }
-                        function onDarkModeToggled(dark: bool): void {
-                            if (root.plasmoidCfg) {
-                                root.plasmoidCfg.xboxDarkMode = dark;
-                            }
-                        }
-                        function onLightModeToggled(light: bool): void {
-                            if (!root.plasmoidCfg) {
-                                return;
-                            }
-                            if (root.theme.themeId === "nothing") {
-                                root.plasmoidCfg.nothingLightMode = light;
-                            } else if (root.theme.themeId === "macos") {
-                                root.plasmoidCfg.macosLightMode = light;
-                            } else if (root.theme.themeId === "braun") {
-                                root.plasmoidCfg.braunLightMode = light;
-                            }
                         }
                     }
                 }

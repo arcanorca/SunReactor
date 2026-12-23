@@ -11,8 +11,8 @@
  *
  * Tabs choose the display when there are two or more, plus "All" (every
  * curve, no shading). Hidden when the daemon has no day_curve (older daemon)
- * or there is no curve for today. Vector rendering; pixel/terminal skins
- * replace this file.
+ * or there is no curve for today. The native renderer's curve; skins replace
+ * this file.
  */
 
 pragma ComponentBehavior: Bound
@@ -24,14 +24,16 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
-import "../engine"
-import "../Format.js" as Format
-import "DayCurve.js" as DayCurve
+import "../../engine"
+import "../../modules"
+import "../../Format.js" as Format
+import "../../modules/DayCurve.js" as DayCurve
 
 ColumnLayout {
     id: root
 
     required property Theme theme
+    readonly property NativeStyle style: theme.nativeStyle
     required property SunReactorClient client
     required property ModuleSettings settings
 
@@ -73,9 +75,10 @@ ColumnLayout {
         Repeater {
             model: root.curves.length > 1 ? root.curves.length + 1 : 0
 
-            delegate: PlasmaComponents3.ToolButton {
+            delegate: NativeToolButton {
                 id: tab
 
+                style: root.style
                 required property int index
                 readonly property bool isAll: index === root.curves.length
                 readonly property int value: isAll ? -1 : index
@@ -129,7 +132,7 @@ ColumnLayout {
             font.family: root.theme.digitsFont
             font.pixelSize: root.theme.fontSizeBody
             font.features: ({ "tnum": 1 })
-            color: root.theme.textMuted
+            color: root.style.secondaryText
             text: i18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
                          Math.round(root.costNow))
         }
@@ -155,11 +158,11 @@ ColumnLayout {
         // Plot frame: baseline and the 100 % line.
         Rectangle {
             x: 0; y: plot.yAt(0); width: plot.width; height: root.theme.hairline
-            color: root.theme.line
+            color: root.theme.nativeStyle.separator
         }
         Rectangle {
             x: 0; y: plot.yAt(100); width: plot.width; height: root.theme.hairline
-            color: root.theme.alpha(root.theme.line, 0.5)
+            color: root.theme.alpha(root.theme.nativeStyle.separator, 0.5)
         }
 
         // Limits band of the selected display.
@@ -220,7 +223,7 @@ ColumnLayout {
 
                 ShapePath {
                     strokeColor: !root.showAll || curveShape.index === 0 ? root.theme.accent
-                        : (curveShape.index === 1 ? root.theme.secondaryAccent : root.theme.textMuted)
+                        : (curveShape.index === 1 ? root.theme.secondaryAccent : root.style.secondaryText)
                     strokeWidth: Math.max(1.5, root.theme.lineWidth * 2)
                     fillColor: "transparent"
                     joinStyle: ShapePath.RoundJoin
@@ -310,7 +313,7 @@ ColumnLayout {
                 text: String(modelData).padStart(2, "0")
                 font.family: Kirigami.Theme.smallFont.family
                 font.pixelSize: root.theme.fontSizeSmall
-                color: root.theme.textMuted
+                color: root.style.secondaryText
             }
         }
     }

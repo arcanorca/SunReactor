@@ -21,7 +21,6 @@ FocusScope {
     property string current: ""
 
     signal picked(string id)
-    signal darkModeToggled(bool dark)
 
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     readonly property XboxStyle style: XboxStyle {
@@ -155,8 +154,7 @@ FocusScope {
 
             function toggleMode(): void {
                 const next = !root.style.isDark;
-                root.theme.xboxDarkModeLocal = next;
-                root.darkModeToggled(next);
+                root.theme.setColorMode(next ? "dark" : "light");
             }
 
             onClicked: toggleMode()

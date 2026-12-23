@@ -14,6 +14,8 @@ import org.sunreactor.plasma
 
 import "../package/contents/ui/engine"
 import "../package/contents/ui/components"
+import "../package/contents/ui/skins/native"
+import "../package/contents/ui/modules/Modules.js" as Modules
 import "../package/contents/ui/engine/ScaleHelper.js" as ScaleHelper
 
 Item {
@@ -328,6 +330,60 @@ Item {
 
             overridden.overrides = {};
             verify(overridden.scaleFactor > 0);
+        }
+
+        function test_colorModeSwitchesBetweenTheTwoPalettes() {
+            const paper = Object.assign({}, top.braun.palette, { bg: "#eae7df", fg: "#1a1a18" });
+            overridden.spec = Object.assign({ paletteLight: paper }, top.braun);
+            overridden.overrides = { colorMode: "light" };
+            verify(Qt.colorEqual(overridden.bg, "#eae7df"));
+            overridden.overrides = { colorMode: "dark" };
+            verify(Qt.colorEqual(overridden.bg, "#161616"));
+            overridden.overrides = { colorMode: "sun", sunUp: true };
+            verify(Qt.colorEqual(overridden.bg, "#eae7df"), "light while the sun is up");
+            overridden.overrides = { colorMode: "sun", sunUp: false };
+            verify(Qt.colorEqual(overridden.bg, "#161616"));
+            overridden.overrides = { colorMode: "sun" };
+            compare(overridden.lightMode, !overridden.systemDark, "sun unknown follows Plasma");
+            overridden.overrides = { colorMode: "auto" };
+            compare(overridden.lightMode, !overridden.systemDark);
+            overridden.setColorMode("light");
+            verify(overridden.lightMode, "a skin's button applies at once");
+            overridden.spec = top.braun;
+            verify(!overridden.lightMode, "no light palette, no light mode");
+            overridden.colorModeLocal = "";
+            overridden.overrides = {};
+        }
+
+        function test_nativeRendererUsesOneSkinForEveryTheme() {
+            overridden.spec = top.braun;
+            overridden.overrides = { renderer: "native" };
+            compare(overridden.skinIdentity.renderer, "native");
+            compare(overridden.skinIdentity.id, "", "no flagship skin over the native one");
+            compare(Modules.source("displays", overridden.skinIdentity.id, "native"), "skins/native/Displays.qml");
+            compare(Modules.source("displays", "braun", "vector"), "skins/instrument/Displays.qml");
+            verify(overridden.nativeStyle !== null);
+            verify(overridden.nativeStyle.drawn, "a palette theme draws its own parts");
+            overridden.overrides = {};
+        }
+
+        function test_oldLightSwitchesBecomeColorMode() {
+            const cfg = { colorMode: "auto", themeMode: "follow", pinnedTheme: "",
+                          xboxDarkMode: false, nothingLightMode: true, macosLightMode: false,
+                          braunLightMode: false };
+            engine.migrateColorMode(cfg);
+            compare(cfg.colorMode, "light");
+            verify(!cfg.nothingLightMode, "the old switch is cleared");
+
+            cfg.colorMode = "auto";
+            engine.migrateColorMode(cfg);
+            compare(cfg.colorMode, "auto", "nothing left to migrate");
+
+            const pinned = { colorMode: "auto", themeMode: "pinned", pinnedTheme: "xbox360",
+                             xboxDarkMode: true, nothingLightMode: true, macosLightMode: false,
+                             braunLightMode: false };
+            engine.migrateColorMode(pinned);
+            compare(pinned.colorMode, "dark", "the pinned theme's own switch wins");
         }
 
         function test_skinIdentityUpdatesAtomicallyAcrossRenderers() {

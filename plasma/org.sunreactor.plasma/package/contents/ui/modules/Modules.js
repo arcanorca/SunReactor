@@ -32,6 +32,8 @@ var FILES = {
  * "id:<theme id>" (flagship, wins) or the renderer name ("pixel", "terminal",
  * "vector"); values map a module id to a path relative to ui/ (normally
  * skins/<name>/<Module>.qml). A skin file follows the same module contract.
+ * Anything without an entry, and every theme drawn by the native renderer,
+ * uses skins/native/.
  * Each skin author edits only the entries for their own key.
  */
 // Instrument family (skins/instrument): one set of files for every vector
@@ -192,6 +194,31 @@ var SKINS = {
     }
 };
 
+var NATIVE_DIR = "skins/native/";
+
+/*!
+ * The native renderer's look is NativeStyle.qml (Plasma's own controls in the
+ * palette's colours). A theme that redraws parts of it, or wants other metrics,
+ * names its own style file here (docs/THEMES.md, "Native themes").
+ */
+var NATIVE_STYLES = {};
+
+/*!
+ * Native themes that in the "auto" colour mode use the live Plasma colours and
+ * leave Plasma's controls as the user's Plasma style draws them.
+ */
+var SYSTEM_COLOURS = ["breeze"];
+
+/*! Path (relative to ui/) of a theme's native style. */
+function nativeStyle(themeId) {
+    return NATIVE_STYLES[themeId] || NATIVE_DIR + "NativeStyle.qml";
+}
+
+/*! Lookup order in a skin table; the native renderer has no skins to look up. */
+function skinKeys(themeId, renderer) {
+    return renderer === "native" ? [] : ["id:" + themeId, renderer];
+}
+
 function file(id) {
     return FILES[id] || "";
 }
@@ -202,14 +229,14 @@ function source(id, themeId, renderer) {
     if (!base) {
         return "";
     }
-    const keys = ["id:" + themeId, renderer];
+    const keys = skinKeys(themeId, renderer);
     for (let i = 0; i < keys.length; ++i) {
         const skin = SKINS[keys[i]];
         if (skin && skin[id]) {
             return skin[id];
         }
     }
-    return "modules/" + base;
+    return NATIVE_DIR + base;
 }
 
 /*
@@ -250,10 +277,10 @@ function step(current, delta) {
 
 /*
  * Tab bar skins (components/tabs/), looked up like footer/Parts.js: a theme id
- * key wins, then the renderer. Without one (no daemon theme, or a renderer with
- * no skin) the plain Plasma tab bar is used.
+ * key wins, then the renderer. Without one (no daemon theme, the native
+ * renderer, or a renderer with no skin) Plasma's tab bar is used.
  */
-var TABBAR_PLAIN = "components/tabs/PlainTabs.qml";
+var TABBAR_PLAIN = NATIVE_DIR + "Tabs.qml";
 
 var TABBAR = {
     "pixel": "components/tabs/PixelTabs.qml",
@@ -307,7 +334,7 @@ function overlaySource(themeId) {
 
 /*! Path (relative to ui/) of the tab bar. Pass themeId "" and renderer "" for no theme. */
 function tabBarSource(themeId, renderer) {
-    const keys = ["id:" + themeId, renderer];
+    const keys = skinKeys(themeId, renderer);
     for (let i = 0; i < keys.length; ++i) {
         const skin = TABBAR[keys[i]];
         if (skin) {
@@ -350,14 +377,15 @@ var WEATHERICON = {
     "id:xbox360": WEATHERICON_DIR + "Xbox360Icon.qml",
     "pixel": WEATHERICON_DIR + "PixelIcon.qml",
     "terminal": WEATHERICON_DIR + "TerminalIcon.qml",
-    "vector": WEATHERICON_DIR + "InstrumentIcon.qml"
+    "vector": WEATHERICON_DIR + "InstrumentIcon.qml",
+    "native": WEATHERICON_DIR + "NativeIcon.qml"
 };
 
 var WEATHERICON_GENERIC = WEATHERICON_DIR + "GlyphIcon.qml";
 
 /*! Path (relative to ui/) of the weather icon for a theme id and renderer. */
 function weatherIcon(themeId, renderer) {
-    const keys = ["id:" + themeId, renderer];
+    const keys = renderer === "native" ? [renderer] : skinKeys(themeId, renderer);
     for (let i = 0; i < keys.length; ++i) {
         const icon = WEATHERICON[keys[i]];
         if (icon) {

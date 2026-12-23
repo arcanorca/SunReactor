@@ -10,9 +10,9 @@ import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
 
-import "../engine"
-import "../components"
-import "Monitors.js" as Monitors
+import "../../engine"
+import "../../modules"
+import "../../modules/Monitors.js" as Monitors
 
 ColumnLayout {
     id: root
@@ -46,7 +46,7 @@ ColumnLayout {
         Layout.leftMargin: root.theme.spacing
         Layout.rightMargin: root.theme.spacing
         implicitHeight: root.theme.hairline
-        color: root.theme.line
+        color: root.theme.nativeStyle.separator
         visible: root.showAllDisplays
     }
 

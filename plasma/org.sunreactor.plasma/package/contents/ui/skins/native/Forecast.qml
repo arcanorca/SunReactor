@@ -11,10 +11,11 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
-import "../engine"
-import "../components"
-import "../Format.js" as Format
-import "ForecastRules.js" as ForecastRules
+import "../../engine"
+import "../../modules"
+import "../../components"
+import "../../Format.js" as Format
+import "../../modules/ForecastRules.js" as ForecastRules
 
 PlasmaComponents3.ItemDelegate {
     id: root
@@ -59,7 +60,7 @@ PlasmaComponents3.ItemDelegate {
                     font.features: ({ "tnum": 1 })
                     font.family: root.theme.digitsFont
                     font.pixelSize: root.theme.fontSizeSmall
-                    color: root.theme.textMuted
+                    color: root.theme.nativeStyle.secondaryText
                     elide: Text.ElideRight
                 }
 
