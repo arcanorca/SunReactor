@@ -390,15 +390,6 @@ ddcutil_udev_rules_present() {
         compgen -G '/etc/udev/rules.d/*ddcutil-i2c*' >/dev/null 2>&1
 }
 
-backlight_needs_brightnessctl() {
-    local device
-    command -v brightnessctl >/dev/null 2>&1 && return 1
-    for device in /sys/class/backlight/*; do
-        [[ -e "$device/brightness" && ! -w "$device/brightness" ]] && return 0
-    done
-    return 1
-}
-
 # Prints what is missing for display access and the commands that fix it
 # without a reboot. Prints nothing when nothing is missing. Never runs them.
 print_dependency_hints() {
@@ -411,10 +402,6 @@ print_dependency_hints() {
     if [[ "$manager" == zypper ]] && ! ddcutil_udev_rules_present; then
         missing+=(udev-rules)
         packages+=(ddcutil-i2c-udev-rules)
-    fi
-    if backlight_needs_brightnessctl; then
-        missing+=(brightnessctl)
-        packages+=(brightnessctl)
     fi
     if [[ ${EUID:-1} -ne 0 ]]; then
         if helper=$(privilege_helper 2>/dev/null); then
