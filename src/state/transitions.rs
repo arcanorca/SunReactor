@@ -33,11 +33,6 @@ impl RuntimeState {
     }
 
     #[must_use]
-    pub fn manual_override_active(&self, now_epoch_s: u64) -> bool {
-        self.effective_control(now_epoch_s).manual_override_active
-    }
-
-    #[must_use]
     pub fn effective_control(&self, now_epoch_s: u64) -> EffectiveControlState {
         let manual_override = self.manual_override.as_ref();
         let global_override_percent =
@@ -1029,5 +1024,19 @@ mod tests {
                 .and_then(|manual_override| manual_override.target_percent("internal", 150)),
             Some(40)
         );
+    }
+
+    #[test]
+    fn a_suspend_is_over_at_its_end() {
+        let state = RuntimeState {
+            suspend_until_epoch_s: Some(100),
+            ..RuntimeState::default()
+        };
+        let running = state.effective_control(99);
+        assert!(running.suspended);
+        assert_eq!(running.suspend_until_epoch_s, Some(100));
+        let over = state.effective_control(100);
+        assert!(!over.suspended);
+        assert_eq!(over.suspend_until_epoch_s, None);
     }
 }
