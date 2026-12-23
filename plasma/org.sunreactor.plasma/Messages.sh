@@ -1,0 +1,15 @@
+#!/bin/sh
+# Regenerates po/<domain>.pot and merges it into every po/<lang>/<domain>.po.
+set -e
+cd "$(dirname "$0")"
+domain=plasma_applet_org.sunreactor.plasma
+# The i18nd* calls name the domain first; tr() is the local wrapper around i18nd().
+find package/contents -name '*.qml' -o -name '*.js' | LC_ALL=C sort |
+    xgettext --files-from=- --from-code=UTF-8 --language=JavaScript \
+        --kde --add-comments=i18n --sort-by-file --no-wrap \
+        --package-name="$domain" --msgid-bugs-address=https://github.com/arcanorca/SunReactor/issues \
+        -ki18nd:2 -ki18ndc:2c,3 -ki18ndp:2,3 -ki18ndcp:2c,3,4 -ktr:1 \
+        -o "po/$domain.pot"
+for po in po/*/"$domain".po; do
+    [ -f "$po" ] && msgmerge --quiet --update --backup=none --no-wrap "$po" "po/$domain.pot"
+done
