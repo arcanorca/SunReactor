@@ -42,6 +42,8 @@ private Q_SLOTS:
     void testConnectAndParseStatus();
     void testUnknownBrightnessStaysUnknown();
     void testDisplayProblemReachesQml();
+    void testDaemonVerdictAndOlderDaemonFallback();
+    void testHostileStatusFieldsAreBounded();
     void testModePrecedence();
     void testStaleWeatherRemainsVisible();
     void testWeatherDayPhaseOverridesSolarElevation();
@@ -555,6 +557,85 @@ void TestSunReactorClient::testDisplayProblemReachesQml()
              QStringLiteral("KDE is not kept in step: why."));
     QCOMPARE(client.displayProblem().value(QStringLiteral("code")).toString(),
              QStringLiteral("i2c_permission_denied"));
+}
+
+void TestSunReactorClient::testDaemonVerdictAndOlderDaemonFallback()
+{
+    const QJsonObject decided{
+        {QStringLiteral("logical_id"), QStringLiteral("new")},
+        {QStringLiteral("state"), QStringLiteral("waiting")},
+        {QStringLiteral("drivable"), true},
+        {QStringLiteral("topology"), QStringLiteral("temporarily_unavailable")},
+        {QStringLiteral("target_percent"), 37},
+    };
+    // What a 0.14 daemon sends: no verdict.
+    const QJsonObject busy{
+        {QStringLiteral("logical_id"), QStringLiteral("old")},
+        {QStringLiteral("writes"), QJsonObject{{QStringLiteral("deferred"), true}}},
+    };
+    const QJsonObject gone{
+        {QStringLiteral("logical_id"), QStringLiteral("gone")},
+        {QStringLiteral("topology"), QStringLiteral("temporarily_unavailable")},
+    };
+    const QJsonObject problem{{QStringLiteral("code"), QStringLiteral("i2c_dev_missing")},
+                              {QStringLiteral("message"), QStringLiteral("No bus.")}};
+    serveStatus({{QStringLiteral("monitors"), QJsonArray{decided, busy, gone}},
+                 {QStringLiteral("blocking_problem"), problem}});
+
+    SunReactorClient client(m_socketPath);
+    QSignalSpy monitorsSpy(&client, &SunReactorClient::monitorsChanged);
+    QVERIFY(monitorsSpy.wait(2000));
+
+    const auto monitor = [&client](int i) { return client.monitors().at(i).toMap(); };
+    QCOMPARE(monitor(0).value(QStringLiteral("state")).toString(), QStringLiteral("waiting"));
+    QCOMPARE(monitor(0).value(QStringLiteral("drivable")).toBool(), true);
+    QCOMPARE(monitor(0).value(QStringLiteral("targetPercent")).toInt(), 37);
+    QCOMPARE(monitor(1).value(QStringLiteral("state")).toString(), QStringLiteral("deferred"));
+    QCOMPARE(monitor(1).value(QStringLiteral("drivable")).toBool(), true);
+    QCOMPARE(monitor(1).value(QStringLiteral("targetPercent")).toInt(), -1);
+    QCOMPARE(monitor(2).value(QStringLiteral("state")).toString(), QString());
+    QCOMPARE(monitor(2).value(QStringLiteral("drivable")).toBool(), false);
+    QCOMPARE(client.blockingProblem().value(QStringLiteral("code")).toString(),
+             QStringLiteral("i2c_dev_missing"));
+    QVERIFY(client.startDaemonCommand().contains(QStringLiteral("sunreactord")));
+}
+
+// Wrong types, absurd sizes and unknown codes in every field the widget reads.
+void TestSunReactorClient::testHostileStatusFieldsAreBounded()
+{
+    const QString huge(700, QLatin1Char('x'));
+    const QJsonArray values{QJsonValue(), true, -1, 1e300, huge, QJsonArray{huge},
+                            QJsonObject{{QStringLiteral("code"), huge}, {QStringLiteral("message"), huge},
+                                        {QStringLiteral("fix"), huge}}};
+    const QStringList fields{
+        QStringLiteral("state"), QStringLiteral("drivable"), QStringLiteral("target_percent"),
+        QStringLiteral("problem"), QStringLiteral("topology"), QStringLiteral("writes"),
+        QStringLiteral("external_hold"), QStringLiteral("override_percent"), QStringLiteral("unknown")};
+    QJsonArray monitors;
+    for (int i = 0; i < values.size(); ++i) {
+        QJsonObject monitor{{QStringLiteral("logical_id"), QStringLiteral("m%1").arg(i)}};
+        for (const QString &field : fields) {
+            monitor[field] = values.at(i);
+        }
+        monitors.append(monitor);
+    }
+    serveStatus({{QStringLiteral("monitors"), monitors},
+                 {QStringLiteral("blocking_problem"), values.last()}});
+
+    SunReactorClient client(m_socketPath);
+    QSignalSpy monitorsSpy(&client, &SunReactorClient::monitorsChanged);
+    QVERIFY(monitorsSpy.wait(2000));
+
+    QCOMPARE(client.monitors().size(), values.size());
+    for (const QVariant &entry : client.monitors()) {
+        const QVariantMap monitor = entry.toMap();
+        QVERIFY(monitor.value(QStringLiteral("state")).toString().size() <= 100);
+        const int target = monitor.value(QStringLiteral("targetPercent")).toInt();
+        QVERIFY(target >= -1 && target <= 100);
+        QVERIFY(monitor.value(QStringLiteral("problemText")).toString().size() <= 200);
+        QVERIFY(monitor.value(QStringLiteral("problemFix")).toString().size() <= 300);
+    }
+    QVERIFY(client.blockingProblem().value(QStringLiteral("code")).toString().size() <= 100);
 }
 
 void TestSunReactorClient::testModePrecedence()

@@ -122,6 +122,10 @@ private:
     Q_PROPERTY(QString locationCity READ locationCity NOTIFY statusChanged)
     /*! Why displays cannot be discovered at all: { code, message, fix }, or empty. */
     Q_PROPERTY(QVariantMap displayProblem READ displayProblem NOTIFY statusChanged)
+    /*! What blocks every enabled display until the user acts, or empty; the daemon decides. */
+    Q_PROPERTY(QVariantMap blockingProblem READ blockingProblem NOTIFY statusChanged)
+    /*! The command that starts a daemon that is not answering. */
+    Q_PROPERTY(QString startDaemonCommand READ startDaemonCommand CONSTANT)
 
     /*! Theme information and colors from the active daemon config. */
     Q_PROPERTY(QString themeName READ themeName NOTIFY statusChanged)
@@ -206,6 +210,8 @@ public:
     [[nodiscard]] QVariantMap weatherDetails() const { return m_weatherDetails; }
     [[nodiscard]] QString locationCity() const { return m_locationCity; }
     [[nodiscard]] QVariantMap displayProblem() const { return m_displayProblem; }
+    [[nodiscard]] QVariantMap blockingProblem() const { return m_blockingProblem; }
+    [[nodiscard]] static QString startDaemonCommand();
 
     [[nodiscard]] QString themeName() const { return m_themeName; }
     [[nodiscard]] QString themeAccent() const { return m_themeAccent; }
@@ -442,6 +448,7 @@ private:
     QVariantMap m_weatherDetails;
     QString m_locationCity;
     QVariantMap m_displayProblem;
+    QVariantMap m_blockingProblem;
 
     QString m_themeName;
     QString m_themeAccent;
