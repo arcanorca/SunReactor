@@ -297,8 +297,7 @@ Measured on Qt 6.12, RHI/OpenGL (Mesa llvmpipe under Xvfb), QT_SCALE_FACTOR
    on the CPU (`PixelText`: QPainter on a QImage at the font's native size,
    `QFont::NoAntialias`, full hinting, no kerning) and draws the image with
    nearest filtering - `artScale` 1 inside a surface, `unit` standalone.
-   Native grids: Press Start 2P 8/16/24 px, unscii 16/32 px; VT323 and Sysfont
-   are not grid fonts and are never used as bitmap fonts. Vector text in pixel
+   Native grids: Press Start 2P 8/16/24 px, unscii 16/32 px. Vector text in pixel
    themes uses mono (never a bitmap font at a non-native size).
    Not allowed inside a surface: QML Text, Canvas, antialiased Shapes,
    gradients, opacity < 1, radius, MultiEffect.
