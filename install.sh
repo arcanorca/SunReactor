@@ -375,6 +375,18 @@ i2c_nodes() {
     compgen -G '/dev/i2c-*' || true
 }
 
+# Stops a daemon started from BIN_DIR by hand or by XDG autostart; without a
+# systemd user manager nothing else would.
+stop_running_daemon() {
+    local exe
+    for exe in /proc/[0-9]*/exe; do
+        if [[ "$exe" -ef "$BIN_DIR/sunreactord" ]]; then
+            exe=${exe%/exe}
+            kill "${exe#/proc/}" 2>/dev/null || true
+        fi
+    done
+}
+
 # Tests real access, so a logind "uaccess" ACL counts as much as the i2c group.
 i2c_access_ok() {
     local node
@@ -426,16 +438,22 @@ print_dependency_hints() {
     fi
     if ! i2c_access_ok; then
         commands+=("${helper}modprobe i2c-dev")
+        # Alpine starts with mdev, which has no udevadm and reads no udev rules.
+        if [[ "$manager" == apk ]] && ! command -v udevadm >/dev/null 2>&1; then
+            commands+=("${helper}setup-devd udev")
+        fi
         commands+=("${helper}udevadm control --reload")
-        commands+=("${helper}udevadm trigger --subsystem-match=i2c-dev --settle")
+        # No --settle: eudev's udevadm (Devuan, Void, Gentoo) rejects it.
+        commands+=("${helper}udevadm trigger --subsystem-match=i2c-dev")
     fi
 
     local IFS=,
     log_warning "Display access is incomplete: ${missing[*]}. Run$root_note:"
     printf '    %s\n' "${commands[@]}" >&2
     if ! i2c_access_ok; then
-        printf '    If /dev/i2c-* is still not writable: %susermod -aG i2c %s, then log in again.\n' \
-            "$helper" "${USER:-\$USER}" >&2
+        # doctor knows each distribution's group tools; one place to keep right.
+        printf '    If /dev/i2c-* is still not writable: %s/sunreactorctl doctor prints the fix.\n' \
+            "$BIN_DIR" >&2
     fi
 }
 
@@ -1571,6 +1589,7 @@ uninstall_sunreactor() {
     fi
     erase_line
 
+    stop_running_daemon
     rm -f "$BIN_DIR/sunreactord" "$BIN_DIR/sunreactorctl"
     erase_line
 
