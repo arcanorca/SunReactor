@@ -400,6 +400,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `cosmic` | libcosmic, commit ea55b48 (2026-12-23): COSMIC Dark and Light palettes, their derivation rules, slider, tab, segmented control and list styles | MPL-2.0 |
 | `fluent` | WinUI 3 (microsoft-ui-xaml commit b9cfd10, 2026-12-23): Windows 11 common theme resources, Slider and CornerRadius; system accent `#005fb8` / `#60cdff` | MIT |
 | `oxygen` | KDE's plasma/oxygen, commit d7d3b6a (2026-12-17): `Oxygen` and `OxygenDark` colour schemes; measures from the Oxygen 6.8.4 widget style | GPL-2.0-or-later, LGPL |
+| `elementary` | elementary/stylesheet, commit d46c5c6 (2026-12-11), and its 8.2.2 build: `gtk-4.0/gtk.css` and `gtk-dark.css`, Blueberry accent | GPL-3.0 |
 
 ## 7. Built-in themes and flagship skins
 
@@ -428,6 +429,7 @@ The registry contains the built-in themes below, in list order:
 | `cosmic` | COSMIC | Desktop | desktop | native | native skin, own style |
 | `fluent` | Fluent | Desktop | desktop | native | native skin, own style |
 | `oxygen` | Oxygen | Desktop | desktop | native | native skin, own style |
+| `elementary` | elementary | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |

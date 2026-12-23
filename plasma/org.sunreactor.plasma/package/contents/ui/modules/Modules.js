@@ -205,6 +205,7 @@ var NATIVE_STYLES = {
     "adwaita": NATIVE_DIR + "AdwaitaStyle.qml",
     "arc": NATIVE_DIR + "ArcStyle.qml",
     "cosmic": NATIVE_DIR + "CosmicStyle.qml",
+    "elementary": NATIVE_DIR + "ElementaryStyle.qml",
     "fluent": NATIVE_DIR + "FluentStyle.qml",
     "material": NATIVE_DIR + "MaterialStyle.qml",
     "oxygen": NATIVE_DIR + "OxygenStyle.qml",
