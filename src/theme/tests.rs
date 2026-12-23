@@ -1040,6 +1040,69 @@ fn extends_chains_through_user_themes_and_detects_cycles() {
 }
 
 #[test]
+fn a_chain_of_eight_user_themes_loads_and_a_ninth_is_refused() {
+    // t0 extends t1 and so on; the last one extends a built-in.
+    let chain = |length: usize| {
+        let sources = (0..length)
+            .map(|index| {
+                let base = if index + 1 == length {
+                    String::from("nord")
+                } else {
+                    format!("t{}", index + 1)
+                };
+                let id = format!("t{index}");
+                user(
+                    &id,
+                    &format!("id=\"{id}\"\nname=\"{id}\"\nextends=\"{base}\"\n"),
+                )
+            })
+            .collect();
+        Registry::with_user_sources(sources)
+    };
+    assert!(chain(8).get("t0").is_some());
+    assert!(matches!(
+        errors_for(&chain(9), "t0"),
+        [ThemeError::ExtendsCycle { .. }]
+    ));
+}
+
+#[test]
+fn a_mistyped_base_is_matched_against_the_other_user_themes() {
+    let registry = Registry::with_user_sources(vec![
+        user("harbour", "id=\"harbour\"\nname=\"H\"\nextends=\"nord\"\n"),
+        user("harbor", "id=\"harbor\"\nname=\"T\"\nextends=\"harbuor\"\n"),
+    ]);
+    match errors_for(&registry, "harbor") {
+        [ThemeError::UnknownExtends { suggestions, .. }] => {
+            assert_eq!(suggestions, &["harbour"]);
+        }
+        other => panic!("unexpected {other:?}"),
+    }
+}
+
+/// `theme validate` judges the one file, among the others as they are.
+#[test]
+fn validating_a_file_sees_its_neighbours_but_reports_only_itself() {
+    let scratch = Scratch::new("validate");
+    let write = |name: &str, text: &str| {
+        let path = scratch.0.join(name);
+        std::fs::write(&path, text).expect("write");
+        path
+    };
+    write(
+        "base.toml",
+        "id=\"base\"\nname=\"Base\"\nextends=\"nord\"\n",
+    );
+    let broken = write("broken.toml", "id=\"broken\"\n");
+    let child = write("child.toml", "id=\"child\"\nname=\"C\"\nextends=\"base\"\n");
+
+    let theme = validate_file(&child, Some(&scratch.0)).expect("its base is a neighbour");
+    assert_eq!(theme.id, "child");
+    let error = validate_file(&broken, Some(&scratch.0)).expect_err("broken");
+    assert_eq!(error.stem, "broken");
+}
+
+#[test]
 fn unknown_extends_reports_suggestions() {
     let registry = Registry::with_user_sources(vec![user(
         "t",
