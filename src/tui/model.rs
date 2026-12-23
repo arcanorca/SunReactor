@@ -350,6 +350,9 @@ pub struct Model {
     pub(crate) monitor_discovery: MonitorDiscoveryState,
     pub config: Config,
     pub config_error: Option<String>,
+    /// The configuration as last read from or written to disk. A save writes
+    /// only what differs from it.
+    pub(crate) saved_config: Config,
     pub active_tab: Tab,
 
     pub show_help: bool,

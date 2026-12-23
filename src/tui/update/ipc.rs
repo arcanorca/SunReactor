@@ -166,6 +166,12 @@ pub(super) fn handle_ipc(event: IpcEvent, model: &mut Model) {
             };
             if action == ActionKind::SetCloudDimming {
                 model.pending_cloud_dimming_previous = None;
+                // The daemon wrote it, so it is no longer an unsaved edit.
+                let percent = model.config.weather.cloud_dimming_percent();
+                let _ = model
+                    .saved_config
+                    .weather
+                    .set_cloud_dimming_percent(percent);
             }
             model.action_state = ActionState::Success {
                 action,

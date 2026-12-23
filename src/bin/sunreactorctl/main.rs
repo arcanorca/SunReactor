@@ -366,8 +366,8 @@ fn set_theme(registry: &sunreactor::theme::Registry, name: &str) -> anyhow::Resu
     })
 }
 
-/// Same write path as the TUI theme modal: load, edit, validate, save the
-/// whole config, then ask a running daemon to reload.
+/// Same write path as the TUI theme modal: load, edit, validate, write the
+/// changed key, then ask a running daemon to reload.
 fn set_theme_at(
     registry: &sunreactor::theme::Registry,
     name: &str,
@@ -375,14 +375,15 @@ fn set_theme_at(
     reload: impl FnOnce() -> Result<ipc::ResponseEnvelope, ipc::IpcError>,
 ) -> anyhow::Result<String> {
     let theme = registry.resolve(name)?;
-    let mut config = if path.exists() {
+    let before = if path.exists() {
         config::parse_text(&std::fs::read_to_string(path)?, path)?
     } else {
         config::Config::default()
     };
-    let previous = config.tui.theme.clone();
-    config.tui.theme = config::ThemeId::new(theme.id.clone());
-    let path = config::save_to_path(&config, path)?;
+    let mut after = before.clone();
+    after.tui.theme = config::ThemeId::new(theme.id.clone());
+    config::save_changes_to_path(&before, &after, path)?;
+    let previous = before.tui.theme;
 
     let mut lines = vec![
         format!("theme: {previous} -> {} ({})", theme.id, theme.name),
@@ -446,7 +447,7 @@ mod tests {
     fn theme_set_writes_canonical_id_and_tolerates_offline_daemon() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
-        std::fs::write(&path, "[tui]\nfps = 4\ntheme = \"nord\"\n").unwrap();
+        std::fs::write(&path, "# mine\n[tui]\nfps = 4 # calm\ntheme = \"nord\"\n").unwrap();
         let registry = sunreactor::theme::Registry::builtin();
         let out = set_theme_at(&registry, "workbench", &path, || {
             Err(sunreactor::ipc::IpcError::Unavailable {
@@ -459,7 +460,8 @@ mod tests {
         assert!(out.contains("daemon: not running"), "{out}");
         let saved = std::fs::read_to_string(&path).unwrap();
         assert!(saved.contains("theme = \"amiga\""), "{saved}");
-        assert!(saved.contains("fps = 4"), "{saved}");
+        assert!(saved.starts_with("# mine\n"), "{saved}");
+        assert!(saved.contains("fps = 4 # calm"), "{saved}");
 
         let out = set_theme_at(&registry, "dracula", &path, || {
             Ok(sunreactor::ipc::ResponseEnvelope::ack("reloaded"))

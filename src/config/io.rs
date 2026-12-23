@@ -24,11 +24,6 @@ pub fn render(config: &Config) -> Result<String, ConfigError> {
     toml::to_string_pretty(config).map_err(|source| ConfigError::Serialize { source })
 }
 
-pub fn save(config: &Config) -> Result<PathBuf, ConfigError> {
-    let path = paths::config_file()?;
-    save_to_path(config, &path)
-}
-
 pub fn save_to_path(config: &Config, path: &Path) -> Result<PathBuf, ConfigError> {
     config.validate()?;
     let rendered = render(config)?;

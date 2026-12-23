@@ -226,7 +226,7 @@ impl Model {
             return;
         }
 
-        if self.commit_config(candidate, format!("Adding {count} compatible monitor(s)…")) {
+        if self.commit_config(&candidate, format!("Adding {count} compatible monitor(s)…")) {
             self.selected_monitor = 0;
             self.selected_monitor_id = selected_monitor_id;
             self.clamp_monitor_selection();

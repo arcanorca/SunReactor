@@ -268,7 +268,7 @@ systemctl --user enable --now sunreactord.service
 
 ## // CONFIGURATION SPECIFICATION
 
-The daemon configuration is stored in standard TOML format at `~/.config/sunreactor/config.toml`:
+The daemon configuration is stored in standard TOML format at `~/.config/sunreactor/config.toml`. When the widget, the TUI or the CLI change a setting they rewrite only that key, so your comments and ordering stay; a file that does not load is never overwritten.
 
 ```toml
 [daemon]

@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::config::{self as app_config, Config};
+use crate::config::{self as app_config, Config, ConfigError};
 use crate::ipc::Request;
 use crate::tui::globe::{rotation_duration, GlobeCenter};
 use crate::tui::model::{ActionKind, ActionState, DaemonConnection, ErrorCategory, Model};
@@ -109,48 +109,27 @@ impl Model {
         let mut candidate = self.config.clone();
         self.form.apply_to_config(&mut candidate);
 
-        self.commit_config(candidate, String::from("Saving configuration…"))
+        self.commit_config(&candidate, String::from("Saving configuration…"))
     }
 
-    pub(crate) fn commit_config(&mut self, candidate: Config, description: String) -> bool {
-        let previous_center = GlobeCenter::new(
-            self.config.location.longitude,
-            self.config.location.latitude,
-        );
-        let next_center =
-            GlobeCenter::new(candidate.location.longitude, candidate.location.latitude);
-        let location_changed = (previous_center.lon_deg - next_center.lon_deg).abs() > 1e-9
-            || (previous_center.lat_deg - next_center.lat_deg).abs() > 1e-9;
+    pub(crate) fn commit_config(&mut self, candidate: &Config, description: String) -> bool {
         tracing::info!("config_write_started");
-        let saved = match &self.config_save_path {
-            Some(path) => app_config::save_to_path(&candidate, path),
-            None => app_config::save(&candidate),
+        let path = match &self.config_save_path {
+            Some(path) => Ok(path.clone()),
+            None => crate::paths::config_file().map_err(ConfigError::from),
         };
+        // Only the edited keys are written, onto the file as it is now.
+        let saved = path.as_ref().map_or_else(
+            |error| Err(error.to_string()),
+            |path| {
+                app_config::save_changes_to_path(&self.saved_config, candidate, path)
+                    .map_err(|error| error.to_string())
+            },
+        );
         match saved {
-            Ok(_) => {
+            Ok(on_disk) => {
                 tracing::info!("config_write_succeeded");
-                self.config = candidate;
-                if location_changed {
-                    self.motion.trigger(
-                        crate::tui::motion::TransientKind::GlobeRotation {
-                            from_lon: previous_center.lon_deg,
-                            from_lat: previous_center.lat_deg,
-                            to_lon: next_center.lon_deg,
-                            to_lat: next_center.lat_deg,
-                        },
-                        Instant::now(),
-                        rotation_duration(previous_center, next_center),
-                    );
-                }
-                self.timezone_cache =
-                    crate::timezone::resolve_timezone(&self.config.location.timezone);
-                self.config_error = None;
-                self.config_dirty = false;
-                self.last_config_mutation = None;
-
-                self.form.refresh_from_config(&self.config);
-                self.request_preview_refresh();
-                self.clamp_monitor_selection();
+                self.adopt_saved_config(on_disk);
                 let command_id = self.send_command(ActionKind::SaveConfig, Request::ReloadConfig);
                 tracing::info!(command_id, "daemon_reload_requested");
                 self.action_state = ActionState::Pending {
@@ -163,18 +142,61 @@ impl Model {
             }
             Err(error) => {
                 tracing::error!(error = %error, "config_write_failed");
-                self.config_error = Some(error.to_string());
+                // A file that does not load cannot be fixed from here, so it
+                // must not block leaving the view or quitting.
+                let unreadable = path.is_ok_and(|path| app_config::load_from_path(&path).is_err());
+                let (shown, message) = if unreadable {
+                    (
+                        format!("Not saved, fix config.toml first: {error}"),
+                        String::from("Not saved: config.toml cannot be read, fix it first"),
+                    )
+                } else {
+                    (error.clone(), format!("Save failed: {error}"))
+                };
+                self.config_error = Some(shown);
                 self.last_config_mutation = None;
-                self.config_dirty = true;
+                self.config_dirty = !unreadable;
                 self.action_state = ActionState::Error {
                     action: ActionKind::SaveConfig,
                     category: ErrorCategory::ConfigWrite,
-                    message: format!("Save failed: {error}"),
+                    message,
                     completed_at: Instant::now(),
                 };
                 false
             }
         }
+    }
+
+    fn adopt_saved_config(&mut self, on_disk: Config) {
+        let previous_center = GlobeCenter::new(
+            self.config.location.longitude,
+            self.config.location.latitude,
+        );
+        let next_center = GlobeCenter::new(on_disk.location.longitude, on_disk.location.latitude);
+        if (previous_center.lon_deg - next_center.lon_deg).abs() > 1e-9
+            || (previous_center.lat_deg - next_center.lat_deg).abs() > 1e-9
+        {
+            self.motion.trigger(
+                crate::tui::motion::TransientKind::GlobeRotation {
+                    from_lon: previous_center.lon_deg,
+                    from_lat: previous_center.lat_deg,
+                    to_lon: next_center.lon_deg,
+                    to_lat: next_center.lat_deg,
+                },
+                Instant::now(),
+                rotation_duration(previous_center, next_center),
+            );
+        }
+        self.saved_config = on_disk.clone();
+        self.config = on_disk;
+        self.timezone_cache = crate::timezone::resolve_timezone(&self.config.location.timezone);
+        self.config_error = None;
+        self.config_dirty = false;
+        self.last_config_mutation = None;
+
+        self.form.refresh_from_config(&self.config);
+        self.request_preview_refresh();
+        self.clamp_monitor_selection();
     }
 
     pub fn suspend_writes(&mut self) {
@@ -498,5 +520,67 @@ mod tests {
             }
             _ => panic!("expected Warning state for save_config timeout"),
         }
+    }
+
+    /// A model loaded from, and saving to, a file holding `raw`.
+    fn model_on_file(raw: &str) -> (Model, std::path::PathBuf, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(&path, raw).unwrap();
+        let mut environment = crate::tui::app::environment::ModelEnvironment::isolated();
+        environment.config_source = Some(path.clone());
+        environment.config_save_path = Some(path.clone());
+        (Model::with_environment(environment), path, dir)
+    }
+
+    #[test]
+    fn test_save_keeps_comments_and_changes_made_outside_the_tui() {
+        let raw = "# mine\n[tui]\nfps = 8 # calm\n\n[weather]\nmin_multiplier = 0.75\n";
+        let (mut model, path, _dir) = model_on_file(raw);
+        // The widget changes cloud dimming while the TUI is open.
+        std::fs::write(&path, raw.replace("0.75", "0.6")).unwrap();
+
+        model.form.fps_input = tui_input::Input::new(String::from("30"));
+        assert!(model.save_config());
+
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            text,
+            raw.replace("0.75", "0.6").replace("fps = 8", "fps = 30")
+        );
+        assert_eq!(model.config.weather.cloud_dimming_percent(), 40);
+        assert_eq!(model.form.cloud_dimming_input.value(), "40");
+    }
+
+    #[test]
+    fn test_save_refuses_a_file_it_could_not_read_without_trapping_the_user() {
+        let typo = "[tui]\nfps = \"eight\n";
+        let (mut model, path, _dir) = model_on_file(typo);
+        assert!(model.config_error.is_some());
+        model.form.fps_input = tui_input::Input::new(String::from("30"));
+        model.config_dirty = true;
+
+        assert!(!model.save_config());
+
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), typo);
+        assert!(!model.config_dirty, "leaving the view must stay possible");
+        let error = model.config_error.clone().unwrap();
+        assert!(
+            error.starts_with("Not saved, fix config.toml first"),
+            "{error}"
+        );
+        assert!(matches!(
+            model.action_state,
+            ActionState::Error {
+                action: ActionKind::SaveConfig,
+                category: ErrorCategory::ConfigWrite,
+                ..
+            }
+        ));
+
+        // Once the file is fixed the pending edit saves.
+        std::fs::write(&path, "[tui]\nfps = 8\n").unwrap();
+        assert!(model.save_config());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "[tui]\nfps = 30\n");
     }
 }

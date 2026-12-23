@@ -500,7 +500,8 @@ impl DaemonRuntime {
     }
 
     /// Read the on-disk config, apply one targeted edit, validate, and
-    /// atomically persist it. Other keys keep their on-disk values. The
+    /// atomically persist the changed keys. The rest of the file, comments
+    /// included, stays as it is. The
     /// caller mirrors the same edit onto the live config; it must not adopt
     /// the disk snapshot, which would bypass `apply_reloaded_runtime_config`.
     fn persist_config_edit<F>(&self, update: F) -> Result<String, RuntimeError>
@@ -508,9 +509,10 @@ impl DaemonRuntime {
         F: FnOnce(&mut crate::config::Config) -> Result<String, RuntimeError>,
     {
         let mut report = config::load_from_path(&self.config.path)?;
+        let before = report.config.clone();
         let message = update(&mut report.config)?;
         RuntimeConfig::from_report(report.clone())?;
-        config::save_to_path(&report.config, &self.config.path)?;
+        config::save_changes_to_path(&before, &report.config, &self.config.path)?;
         Ok(message)
     }
 
