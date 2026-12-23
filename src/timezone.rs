@@ -103,7 +103,6 @@ mod tests {
     #[cfg(unix)]
     use super::{system_timezone_name, zone_coordinates};
 
-    #[cfg(unix)]
     #[test]
     fn names_that_read_other_files_or_break_the_calendar_are_refused() {
         for name in [
@@ -127,6 +126,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn coordinates_come_from_the_linked_zone() {
         let dir = tempfile::tempdir().expect("tempdir");
