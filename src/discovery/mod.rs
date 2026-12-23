@@ -17,6 +17,7 @@ pub use model::{
     TargetKind,
 };
 
+#[cfg(any(unix, test))]
 pub(crate) use probe::is_internal_panel_connector;
 #[cfg(target_os = "linux")]
 use runner::RealProcessRunner;
