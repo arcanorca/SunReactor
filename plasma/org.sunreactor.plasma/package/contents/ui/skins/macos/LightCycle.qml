@@ -33,7 +33,6 @@ ColumnLayout {
     readonly property MacStyle style: MacStyle {
         theme: root.theme
     }
-    readonly property var curve: day.curve
     readonly property bool available: day.available
 
     CurveModel {
@@ -42,16 +41,13 @@ ColumnLayout {
         scrubTime: chart.scrubbing ? chart.hoverTime : -1
     }
     property alias selected: day.selected
-    readonly property real now: day.now
-    readonly property var sun: day.sun
 
     // While the pointer is over the chart, the figures read the day at that time.
-    readonly property bool scrubbing: day.scrubbing
 
     /*! The marks under the chart: sunrise and sunset, when known. */
     readonly property var marks: [
-        { t: sun.sunrise, label: Format.timeText(sun.sunrise) },
-        { t: sun.sunset, label: Format.timeText(sun.sunset) }
+        { t: day.sun.sunrise, label: Format.timeText(day.sun.sunrise) },
+        { t: day.sun.sunset, label: Format.timeText(day.sun.sunset) }
     ].filter(mark => mark.t > 0)
 
     function pctText(v) {
@@ -124,7 +120,7 @@ ColumnLayout {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: root.scrubbing
+                    text: day.scrubbing
                         ? Format.timeText(day.readTime)
                         : i18nd(root.domain, "Target now")
                     textFormat: Text.PlainText
@@ -156,7 +152,7 @@ ColumnLayout {
                 Layout.preferredHeight: root.style.snap(92)
                 style: root.style
                 samples: day.samples
-                now: root.now
+                now: day.now
                 marks: root.marks
             }
         }

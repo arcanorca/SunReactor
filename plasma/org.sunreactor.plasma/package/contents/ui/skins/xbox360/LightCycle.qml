@@ -28,7 +28,6 @@ ColumnLayout {
         theme: root.theme
     }
 
-    readonly property var curve: day.curve
     readonly property bool available: day.available
 
     CurveModel {
@@ -36,10 +35,6 @@ ColumnLayout {
         client: root.client
     }
     property alias selected: day.selected
-    readonly property var current: day.current
-    readonly property real now: day.now
-
-    readonly property real readTarget: day.readTarget
 
     readonly property string rolAsset: {
         switch (client.mode) {
@@ -58,9 +53,9 @@ ColumnLayout {
 
     Accessible.role: Accessible.Chart
     Accessible.name: i18nd(domain, "Today's brightness curve")
-    Accessible.description: current && readTarget >= 0
+    Accessible.description: day.current && day.readTarget >= 0
         ? i18ndc(domain, "Display name, then the brightness the curve targets now",
-                 "%1: %2% now", current.monitorId, Math.round(readTarget))
+                 "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
     XboxCard {
@@ -104,7 +99,7 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignBaseline
-                    text: root.pctText(root.readTarget)
+                    text: root.pctText(day.readTarget)
                     textFormat: Text.PlainText
                     font: root.style.heroFont
                     color: root.style.greenBright
@@ -278,7 +273,7 @@ ColumnLayout {
                     visible: day.nowInDay && !day.scrubbing && day.targetNow >= 0
                     width: root.style.snap(root.style.unit * 0.9)
                     height: width
-                    x: Math.max(0, Math.min(plot.width - width, plot.xAt(root.now) - width / 2))
+                    x: Math.max(0, Math.min(plot.width - width, plot.xAt(day.now) - width / 2))
                     y: Math.max(0, Math.min(plot.height - height, plot.yAt(day.targetNow) - height / 2))
                     source: Qt.resolvedUrl(root.style.asset("xbox_slider_thumb.png"))
                     smooth: true
@@ -286,12 +281,12 @@ ColumnLayout {
                 }
 
                 Rectangle {
-                    visible: day.scrubbing && root.readTarget >= 0
+                    visible: day.scrubbing && day.readTarget >= 0
                     width: root.style.snap(root.style.unit * 0.45)
                     height: width
                     radius: width / 2
                     x: plot.xAt(day.readTime) - width / 2
-                    y: plot.yAt(root.readTarget) - height / 2
+                    y: plot.yAt(day.readTarget) - height / 2
                     color: root.style.curveStroke
                     border.width: 1
                     border.color: root.style.hoverMarkerEdge

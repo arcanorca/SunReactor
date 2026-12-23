@@ -30,8 +30,6 @@ WinWindow {
     width: parent ? parent.width : 0
 
     readonly property string domain: settings.domain
-    readonly property var curve: day.curve
-    readonly property var curves: day.curves
     readonly property bool available: day.available
     title: i18ndc(domain, "Window title of the light cycle chart", "Light cycle")
 
@@ -40,10 +38,7 @@ WinWindow {
         client: root.client
     }
     property alias selected: day.selected
-    readonly property real t0: day.t0
-    readonly property real gridStart: Math.ceil(t0 / 7200) * 7200
-    readonly property real now: day.now
-    readonly property var sun: day.sun
+    readonly property real gridStart: Math.ceil(day.t0 / 7200) * 7200
     readonly property var curveColors: [ui.accent, ui.green, ui.orange, ui.danger]
 
     // The caption row: the display picker (when there are several), then the target now.
@@ -52,19 +47,19 @@ WinWindow {
         spacing: root.ui.gap
 
         Repeater {
-            model: root.curves.length > 1 ? root.curves.length + 1 : 0
+            model: day.curves.length > 1 ? day.curves.length + 1 : 0
 
             delegate: WinButton {
                 id: pick
 
                 required property int index
 
-                readonly property bool isAll: index === root.curves.length
+                readonly property bool isAll: index === day.curves.length
                 readonly property int slot: isAll ? -1 : index
 
                 style: root.ui
                 text: isAll ? i18ndc(root.domain, "Light cycle selector: every display", "All")
-                    : DayCurve.shortName(root.curves[index].monitorId)
+                    : DayCurve.shortName(day.curves[index].monitorId)
                 current: root.selected === slot
                 onClicked: root.selected = slot
             }
@@ -110,7 +105,7 @@ WinWindow {
             clip: true
 
             function xAt(t) {
-                return (t - root.t0) / Math.max(1, day.t1 - root.t0) * width;
+                return (t - day.t0) / Math.max(1, day.t1 - day.t0) * width;
             }
             function yAt(pct) {
                 return (1 - Math.max(0, Math.min(100, pct)) / 100) * height;
@@ -146,7 +141,7 @@ WinWindow {
 
             // Sunrise, solar noon and sunset.
             Repeater {
-                model: root.available ? [root.sun.sunrise, root.sun.solarNoon, root.sun.sunset].filter(t => t > 0) : []
+                model: root.available ? [day.sun.sunrise, day.sun.solarNoon, day.sun.sunset].filter(t => t > 0) : []
 
                 delegate: Rectangle {
                     required property real modelData
@@ -161,7 +156,7 @@ WinWindow {
 
             // The curves: one for the picked display, or one per display under All.
             Repeater {
-                model: !root.available ? [] : (day.showAll ? root.curves : (day.current ? [day.current] : []))
+                model: !root.available ? [] : (day.showAll ? day.curves : (day.current ? [day.current] : []))
 
                 delegate: Shape {
                     id: trace
@@ -187,8 +182,8 @@ WinWindow {
 
             // Now: a red needle, and the dot where the picked curve is now.
             Rectangle {
-                visible: root.available && root.now >= root.t0 && root.now <= day.t1
-                x: root.ui.snap(area.xAt(root.now))
+                visible: root.available && day.now >= day.t0 && day.now <= day.t1
+                x: root.ui.snap(area.xAt(day.now))
                 y: 0
                 width: root.ui.line
                 height: area.height
@@ -197,8 +192,8 @@ WinWindow {
             Rectangle {
                 readonly property real dot: root.ui.snap(root.ui.sizeBody * 0.5)
 
-                visible: day.targetNow >= 0 && root.now >= root.t0 && root.now <= day.t1
-                x: area.xAt(root.now) - dot / 2
+                visible: day.targetNow >= 0 && day.now >= day.t0 && day.now <= day.t1
+                x: area.xAt(day.now) - dot / 2
                 y: area.yAt(day.targetNow) - dot / 2
                 width: dot
                 height: dot

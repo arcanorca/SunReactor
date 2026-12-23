@@ -40,8 +40,6 @@ ColumnLayout {
         theme: root.theme
     }
 
-    readonly property var curve: day.curve
-    readonly property var curves: day.curves
     readonly property bool available: day.available
 
     CurveModel {
@@ -50,34 +48,27 @@ ColumnLayout {
         scrubTime: hover.active ? hover.time : -1
     }
     property alias selected: day.selected
-    readonly property var current: day.current
 
-    readonly property real hours: day.hours
-    readonly property real now: day.now
-    readonly property var sun: day.sun
-    readonly property bool sunKnown: available && sun.sunrise > 0 && sun.sunset > 0
+    readonly property bool sunKnown: available && day.sun.sunrise > 0 && day.sun.sunset > 0
 
     function pctText(v) {
         return v >= 0 ? String(Math.round(v)) : "--";
     }
 
-    readonly property bool scrubbing: day.scrubbing
-    readonly property real readTarget: day.readTarget
-
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
     Accessible.name: i18nd(domain, "Today's brightness curve")
-    Accessible.description: current && readTarget >= 0
+    Accessible.description: day.current && day.readTarget >= 0
         ? i18ndc(domain, "Display name, then the brightness the curve targets now",
-                 "%1: %2% now", current.monitorId, Math.round(readTarget))
+                 "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
     CyberFrame {
         Layout.fillWidth: true
         style: root.style
         title: i18ndc(root.domain, "Panel title: today's brightness curve", "Light cycle")
-        tag: root.available ? i18ndc(root.domain, "Plot window in hours", "%1 H WINDOW", root.hours) : ""
+        tag: root.available ? i18ndc(root.domain, "Plot window in hours", "%1 H WINDOW", day.hours) : ""
 
         // The caption (what the readouts describe) and the channel chips on one clean row;
         // chips wrap only when many displays leave no room on the line.
@@ -97,13 +88,13 @@ ColumnLayout {
                 Layout.preferredWidth: day.showAll ? implicitWidth : Math.ceil(Math.max(implicitWidth, captionMetrics.width))
                 text: day.showAll
                     ? i18ndc(root.domain, "Readout caption: every display is plotted", "TODAY · ALL DISPLAYS")
-                    : (root.scrubbing
+                    : (day.scrubbing
                         ? i18ndc(root.domain, "Readout caption, then the time under the pointer", "CURSOR · %1",
                                  Format.timeText(day.readTime))
                         : i18ndc(root.domain, "Readout caption: what the curve targets right now", "TARGET · NOW"))
                 textFormat: Text.PlainText
                 font: root.style.labelFont
-                color: root.scrubbing ? root.style.ink : root.style.muted
+                color: day.scrubbing ? root.style.ink : root.style.muted
             }
 
             Flow {
@@ -113,17 +104,17 @@ ColumnLayout {
                 spacing: root.style.gap
 
                 Repeater {
-                    model: root.curves.length > 1 ? root.curves.length + 1 : 0
+                    model: day.curves.length > 1 ? day.curves.length + 1 : 0
 
                     delegate: ChamferButton {
                         id: chip
 
                         required property int index
-                        readonly property bool isAll: index === root.curves.length
+                        readonly property bool isAll: index === day.curves.length
                         readonly property int value: isAll ? -1 : index
                         // The model outlives the curves for a tick when they shrink.
-                        readonly property string monitorId: !isAll && index < root.curves.length
-                            && root.curves[index] ? root.curves[index].monitorId : ""
+                        readonly property string monitorId: !isAll && index < day.curves.length
+                            && day.curves[index] ? day.curves[index].monitorId : ""
 
                         style: root.style
                         height: root.style.tabHeight
@@ -161,7 +152,7 @@ ColumnLayout {
                     id: hero
 
                     style: root.style
-                    text: day.showAll || root.readTarget < 0 ? "--" : String(Math.round(root.readTarget))
+                    text: day.showAll || day.readTarget < 0 ? "--" : String(Math.round(day.readTarget))
                 }
                 Text {
                     // Sits on the figure's baseline: its bottom is the figure's bottom
@@ -188,7 +179,7 @@ ColumnLayout {
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !day.showAll && root.current !== null
+                visible: !day.showAll && day.current !== null
                 columns: 2
                 columnSpacing: root.style.gap
                 rowSpacing: root.style.snap(root.style.unit * 0.2)
@@ -207,7 +198,7 @@ ColumnLayout {
                     Bracket {
                         anchors.verticalCenter: parent.verticalCenter
                         style: root.style
-                        value: root.pctText(root.readTarget)
+                        value: root.pctText(day.readTarget)
                         font: root.style.techFont
                         color: root.style.ink
                     }
@@ -220,7 +211,7 @@ ColumnLayout {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.ceil(Math.max(implicitWidth, clearSkyMetrics.width))
                         horizontalAlignment: Text.AlignRight
-                        text: root.scrubbing
+                        text: day.scrubbing
                             ? i18ndc(root.domain, "Readout: target with a clear sky", "CLEAR SKY")
                             : i18ndc(root.domain, "Readout: brightness the daemon last applied", "APPLIED")
                         textFormat: Text.PlainText
@@ -230,7 +221,7 @@ ColumnLayout {
                     Bracket {
                         anchors.verticalCenter: parent.verticalCenter
                         style: root.style
-                        value: root.scrubbing ? root.pctText(day.readClear) : root.pctText(day.appliedNow)
+                        value: day.scrubbing ? root.pctText(day.readClear) : root.pctText(day.appliedNow)
                         font: root.style.techFont
                         color: root.style.ink
                     }
@@ -268,7 +259,7 @@ ColumnLayout {
                     Bracket {
                         anchors.verticalCenter: parent.verticalCenter
                         style: root.style
-                        value: root.current ? root.current.minPct + "–" + root.current.maxPct : "--"
+                        value: day.current ? day.current.minPct + "–" + day.current.maxPct : "--"
                         font: root.style.techFont
                         color: root.style.ink
                     }
@@ -322,7 +313,7 @@ ColumnLayout {
                     return samples.map(s => Qt.point(xAt(s.t), yAt(s[field])));
                 }
                 function rebuildPaths() {
-                    if (width <= 0 || height <= 0 || !root.current || day.showAll) {
+                    if (width <= 0 || height <= 0 || !day.current || day.showAll) {
                         if (cachedClearSky.length > 0 || cachedBand.length > 0) {
                             cachedClearSky = [];
                             cachedBand = [];
@@ -332,7 +323,7 @@ ColumnLayout {
                         cachedSamples = null;
                         return;
                     }
-                    const samples = root.current.samples;
+                    const samples = day.current.samples;
                     if (width === cachedWidth && height === cachedHeight && samples === cachedSamples) {
                         return;
                     }
@@ -378,7 +369,7 @@ ColumnLayout {
                     }
                 }
                 Repeater {
-                    model: Math.floor(root.hours / 3) + 1
+                    model: Math.floor(day.hours / 3) + 1
 
                     delegate: Rectangle {
                         required property int index
@@ -394,7 +385,7 @@ ColumnLayout {
                 // Night: the hours before sunrise and after sunset are shaded.
                 Repeater {
                     model: root.sunKnown
-                        ? [{ from: day.t0, to: root.sun.sunrise }, { from: root.sun.sunset, to: day.t1 }]
+                        ? [{ from: day.t0, to: day.sun.sunrise }, { from: day.sun.sunset, to: day.t1 }]
                         : []
 
                     delegate: Rectangle {
@@ -410,7 +401,7 @@ ColumnLayout {
 
                 // Automatic limits of the selected display.
                 Repeater {
-                    model: !day.showAll && root.current ? [root.current.maxPct, root.current.minPct] : []
+                    model: !day.showAll && day.current ? [day.current.maxPct, day.current.minPct] : []
 
                     delegate: Rectangle {
                         required property real modelData
@@ -427,7 +418,7 @@ ColumnLayout {
                 // and the clear-sky curve as a dashed line.
                 Shape {
                     anchors.fill: parent
-                    visible: !day.showAll && root.current !== null
+                    visible: !day.showAll && day.current !== null
                     preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
@@ -462,7 +453,7 @@ ColumnLayout {
                     anchors.fill: parent
 
                     Repeater {
-                        model: day.showAll ? root.curves : (root.current ? [root.current] : [])
+                        model: day.showAll ? day.curves : (day.current ? [day.current] : [])
 
                         delegate: Shape {
                             id: trace
@@ -526,7 +517,7 @@ ColumnLayout {
                 // The applied-now marker on the curve.
                 Rectangle {
                     visible: day.targetNow >= 0
-                    x: plot.sx(root.now) - width / 2
+                    x: plot.sx(day.now) - width / 2
                     y: plot.sy(day.targetNow) - height / 2
                     width: root.style.snap(7)
                     height: width
@@ -539,7 +530,7 @@ ColumnLayout {
                 // The NOW cursor, red, with its tag at the top.
                 Rectangle {
                     visible: day.nowInDay
-                    x: plot.sx(root.now) - width / 2
+                    x: plot.sx(day.now) - width / 2
                     y: 0
                     width: root.style.trace
                     height: plot.height
@@ -547,7 +538,7 @@ ColumnLayout {
                 }
                 Rectangle {
                     visible: day.nowInDay
-                    x: Math.max(0, Math.min(plot.width - width, plot.sx(root.now) - width / 2))
+                    x: Math.max(0, Math.min(plot.width - width, plot.sx(day.now) - width / 2))
                     y: 0
                     width: nowText.implicitWidth + root.style.gap * 2
                     height: nowText.implicitHeight + root.style.hairline * 4
@@ -557,7 +548,7 @@ ColumnLayout {
                         id: nowText
 
                         anchors.centerIn: parent
-                        text: i18ndc(root.domain, "Cursor tag: the current time", "NOW %1", Format.timeText(root.now))
+                        text: i18ndc(root.domain, "Cursor tag: the current time", "NOW %1", Format.timeText(day.now))
                         textFormat: Text.PlainText
                         font: root.style.tinyFont
                         color: root.style.onRed
@@ -566,7 +557,7 @@ ColumnLayout {
 
                 // The hover cursor: never inside a glow source.
                 Rectangle {
-                    visible: root.scrubbing
+                    visible: day.scrubbing
                     x: root.style.snap(hover.mouseX)
                     y: 0
                     width: root.style.hairline
@@ -574,9 +565,9 @@ ColumnLayout {
                     color: root.style.ink
                 }
                 Rectangle {
-                    visible: root.scrubbing && root.readTarget >= 0
+                    visible: day.scrubbing && day.readTarget >= 0
                     x: root.style.snap(hover.mouseX) - width / 2
-                    y: plot.sy(root.readTarget) - height / 2
+                    y: plot.sy(day.readTarget) - height / 2
                     width: root.style.snap(5)
                     height: width
                     rotation: 45
@@ -638,11 +629,11 @@ ColumnLayout {
                     strokeColor: root.style.rule
                     strokeWidth: root.style.hairline
                     fillColor: "transparent"
-                    PathSvg { path: G.ticks(plot.width, root.hours, 6, 2, 4) }
+                    PathSvg { path: G.ticks(plot.width, day.hours, 6, 2, 4) }
                 }
             }
             Repeater {
-                model: Math.floor(root.hours / 6) + 1
+                model: Math.floor(day.hours / 6) + 1
 
                 delegate: Text {
                     required property int index
