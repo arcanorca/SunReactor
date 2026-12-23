@@ -53,7 +53,7 @@ Status bar: the [Waybar module](../contrib/waybar/README.md) was run in Waybar
 | Plasma widget | Result |
 |---|---|
 | Plasma 6.8.4, Qt 6.12.1 | released widget on the desktop and the panel popup open, Breeze light and dark, no QML errors |
-| Plasma 6.3.6, Qt 6.8.2 (Debian 13) | **fails to load** (QML the older Qt rejects); not fixed yet |
+| Plasma 6.3.6, Qt 6.8.2 (Debian 13) | the same passes; Plasma's own TabButton prints binding loop warnings |
 
 ## What SunReactor does
 

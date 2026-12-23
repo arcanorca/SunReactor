@@ -18,6 +18,15 @@ USER_PATHS = ["/org/freedesktop/login1/user/self", "/org/freedesktop/login1/user
 state = {"LockedHint": False, "IdleHint": False, "PreparingForSleep": False}
 
 
+sessions = []
+
+
+def announce(name):
+    """What logind does when a session property changes: the daemon listens."""
+    for session in sessions:
+        session.PropertiesChanged(LOGIN + ".Session", {name: state[name]}, [])
+
+
 def note(*words):
     with open(os.environ["FAKE_LOGIND_LOG"], "a") as log:
         print(*words, file=log)
@@ -48,6 +57,10 @@ class Object(dbus.service.Object):
     def GetAll(self, interface, path=None):
         return properties(path, interface)
 
+    @dbus.service.signal(PROPS, signature="sa{sv}as")
+    def PropertiesChanged(self, interface, changed, invalidated):
+        pass
+
 
 class Session(Object):
     @dbus.service.method(LOGIN + ".Session", in_signature="ssu")
@@ -60,11 +73,13 @@ class Session(Object):
     def SetLockedHint(self, locked):
         note("SetLockedHint", bool(locked))
         state["LockedHint"] = bool(locked)
+        announce("LockedHint")
 
     @dbus.service.method(LOGIN + ".Session", in_signature="b")
     def SetIdleHint(self, idle):
         note("SetIdleHint", bool(idle))
         state["IdleHint"] = bool(idle)
+        announce("IdleHint")
 
     @dbus.service.method(LOGIN + ".Session", in_signature="b")
     def TakeControl(self, force):
@@ -102,6 +117,8 @@ class Manager(Object):
         state[str(name)] = bool(value)
         if name == "PreparingForSleep":
             self.PrepareForSleep(value)
+        else:
+            announce(str(name))
 
 
 def main():
@@ -111,6 +128,7 @@ def main():
             Object(bus, "/org/freedesktop/login1/seat/seat0"), Object(bus, "/org/freedesktop/login1/seat/self")]
     for cls, paths in ((Session, SESSION_PATHS), (Object, USER_PATHS)):
         keep += [cls(bus, path) for path in paths]
+    sessions.extend(o for o in keep if isinstance(o, Session))
     GLib.MainLoop().run()
 
 
