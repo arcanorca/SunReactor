@@ -39,7 +39,7 @@ pub(super) enum LoopAction {
 }
 
 #[cfg(target_os = "linux")]
-fn wait_for_ipc_or_sleep(listener: &BoundControlSocket, duration: Duration) {
+pub(super) fn wait_for_ipc_or_sleep(listener: &BoundControlSocket, duration: Duration) {
     let mut pollfd = libc::pollfd {
         fd: listener.as_raw_fd(),
         events: libc::POLLIN,
@@ -53,7 +53,7 @@ fn wait_for_ipc_or_sleep(listener: &BoundControlSocket, duration: Duration) {
 }
 
 #[cfg(target_os = "windows")]
-fn wait_for_ipc_or_sleep(listener: &BoundControlSocket, duration: Duration) {
+pub(super) fn wait_for_ipc_or_sleep(listener: &BoundControlSocket, duration: Duration) {
     listener.wait_for_ipc_or_sleep(duration);
 }
 
@@ -498,7 +498,7 @@ impl DaemonRuntime {
         let mut apply_after_drain = false;
         let mut result = Ok(());
         while !shutdown_requested() {
-            front_desk.came_round(|| self.status_response(crate::state::current_epoch_s()));
+            self.come_round(&front_desk, &RealProcessRunner);
             match self.run_loop_iteration(
                 &listener,
                 &mut cadence,
@@ -527,6 +527,19 @@ impl DaemonRuntime {
             }
         }
         result
+    }
+
+    /// The loop is here again. An idle signal that arrived while it was away
+    /// is handled first: whatever waits on the socket is newer.
+    pub(super) fn come_round<R: ProcessRunner + Sync>(
+        &mut self,
+        front_desk: &FrontDesk,
+        runner: &R,
+    ) {
+        let kept = front_desk.came_round(|| self.status_response(crate::state::current_epoch_s()));
+        if let Some(signal) = kept {
+            let _ = self.handle_ipc_request_with_runner(signal, runner, Utc::now());
+        }
     }
 
     fn log_startup(&self, desktop_idle_sync: bool) {
