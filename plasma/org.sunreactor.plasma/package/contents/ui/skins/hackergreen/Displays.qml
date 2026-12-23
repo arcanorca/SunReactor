@@ -20,7 +20,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 import "../terminal"
 import "../terminal/Term.js" as Term
 import "Hg.js" as Hg
@@ -33,9 +32,14 @@ FocusScope {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    readonly property var monitors: list.monitors
     readonly property bool showAll: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
+    readonly property bool available: list.available
 
     TermMetrics {
         id: term
@@ -105,6 +109,7 @@ FocusScope {
                     onClicked: ctl.select(-1, "value")
                 }
                 HgGauge {
+                    accessibleName: root.settings.allDisplaysLabel
                     tm: term
                     theme: root.theme
                     x: term.cx(15)
@@ -131,23 +136,26 @@ FocusScope {
 
             // --- one block per display (no blank row between them: the Brightness page budget) ---
             Repeater {
-                model: root.monitors
+                model: list.count
 
                 delegate: Column {
                     id: block
 
-                    required property var modelData
                     required property int index
+                    readonly property DisplayRowModel entry: DisplayRowModel {
+                        displays: list
+                        index: block.index
+                    }
 
-                    readonly property var m: modelData
-                    readonly property bool canWrite: root.client.isConnected && Monitors.controllable(m)
-                    readonly property bool hasLimits: Monitors.hasValidLimits(m)
+                    readonly property var m: entry.monitor || ({ logicalId: "" })
+                    readonly property bool canWrite: entry.controllable
+                    readonly property bool hasLimits: entry.hasLimits
                     readonly property bool open: hasLimits && ctl.expanded[m.logicalId] === true
                     readonly property int shown: ctl.shownPct(m.logicalId, m.percent)
                     readonly property var limits: hasLimits ? ctl.shownLimits(m) : [0, 100]
                     readonly property int target: ctl.targetNow(m.logicalId)
-                    readonly property bool manual: m.hasOverride === true
-                    readonly property bool unavailable: Monitors.unavailable(m)
+                    readonly property bool manual: entry.manual
+                    readonly property bool unavailable: entry.unavailable
                     readonly property bool current: ctl.isCursor(block.index, "value")
 
                     width: column.width
@@ -167,6 +175,7 @@ FocusScope {
                             onClicked: ctl.select(block.index, "value")
                         }
                         HgGauge {
+                            accessibleName: block.m.logicalId
                             tm: term
                             theme: root.theme
                             x: term.cx(15)
@@ -210,8 +219,7 @@ FocusScope {
                                 const t = root.theme;
                                 const out = [{ t: term.detailGlyph + " ", c: t.textMuted }];
                                 const m = block.m;
-                                const notice = Monitors.monitorNotice(
-                                    m, root.settings.contestedNotice, root.settings.deferredNotice);
+                                const notice = block.entry.notice;
                                 if (!m.enabled) {
                                     out.push({ t: i18ndc(root.domain, "This display is excluded from automation", "[ OFF ]"), c: t.textMuted, b: true });
                                 } else if (m.unreachable) {
@@ -287,6 +295,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
+                            accessibleName: i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
                             tm: term
                             theme: root.theme
                             x: term.cx(4)

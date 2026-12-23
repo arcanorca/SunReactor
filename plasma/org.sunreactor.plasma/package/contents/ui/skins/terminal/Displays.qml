@@ -29,7 +29,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 import "../../Format.js" as Format
 import "Term.js" as Term
 
@@ -41,10 +40,15 @@ FocusScope {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    readonly property var monitors: list.monitors
     /*! The master control only from three displays: with two it repeats the two rows. */
     readonly property bool showAll: monitors.length > 2
-    readonly property bool available: Monitors.hasDisplayData(client)
+    readonly property bool available: list.available
     /*! Rows per control: name and value, the bar (two rows), the state line. */
     readonly property int controlRows: 4
     /*! An open range editor: its track and the two boundary fields. */
@@ -134,18 +138,22 @@ FocusScope {
 
                     readonly property int mon: modelData.mon
                     readonly property bool isAll: mon < 0
-                    readonly property var m: isAll ? null : root.monitors[mon]
+                    readonly property DisplayRowModel entry: DisplayRowModel {
+                        displays: list
+                        index: block.mon
+                    }
+                    readonly property var m: entry.monitor
                     readonly property string key: isAll ? "*" : m.logicalId
                     readonly property bool canWrite: isAll ? (root.client.isConnected && root.client.globalPercent >= 0)
-                                                             : (root.client.isConnected && Monitors.controllable(m))
+                                                             : entry.controllable
                     readonly property int shown: isAll ? ctl.shownPct("*", root.client.globalPercent)
                                                        : ctl.shownPct(m.logicalId, m.percent)
-                    readonly property bool hasLimits: !isAll && Monitors.hasValidLimits(m)
+                    readonly property bool hasLimits: entry.hasLimits
                     readonly property var limits: isAll || !hasLimits ? [0, 100] : ctl.shownLimits(m)
                     readonly property int target: isAll ? -1 : ctl.targetNow(m.logicalId)
-                    readonly property bool manual: isAll ? root.client.isOverrideActive : m.hasOverride === true
+                    readonly property bool manual: entry.manual
                     readonly property bool open: hasLimits && ctl.expanded[m.logicalId] === true
-                    readonly property bool unavailable: !isAll && Monitors.unavailable(m)
+                    readonly property bool unavailable: entry.unavailable
                     readonly property bool focusedHere: root.activeFocus && ctl.isCursor(mon, "value")
                     readonly property color fillColor: !canWrite ? root.theme.textMuted
                         : (manual ? root.theme.warning : root.theme.accent)
@@ -206,6 +214,7 @@ FocusScope {
 
                     // Lines 2 and 3: the bar, the whole block is its hit area.
                     TermSlider {
+                        accessibleName: block.isAll ? root.settings.allDisplaysLabel : block.m.logicalId
                         tm: term
                         theme: root.theme
                         cells: frame.innerCols
@@ -253,8 +262,7 @@ FocusScope {
                                     return Term.shedRuns(out, frame.innerCols);
                                 }
                                 const m = block.m;
-                                const notice = Monitors.monitorNotice(
-                                    m, root.settings.contestedNotice, root.settings.deferredNotice);
+                                const notice = block.entry.notice;
                                 if (!m.enabled) {
                                     out.push({ t: "○ " + i18ndc(root.domain, "This display is excluded from automation", "Off"), c: t.textMuted });
                                 } else if (m.unreachable) {
@@ -335,6 +343,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
+                            accessibleName: i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.key)
                             tm: term
                             theme: root.theme
                             x: term.cx(2)

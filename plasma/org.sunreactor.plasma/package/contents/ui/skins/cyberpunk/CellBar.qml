@@ -57,9 +57,8 @@ Item {
 
     readonly property bool known: value >= 0
     readonly property bool live: interactive && known && enabled
-    property bool editing: false
-    property int localValue: 0
-    readonly property int shown: editing ? localValue : Math.max(0, value)
+    readonly property bool editing: held.editing
+    readonly property int shown: Math.max(0, held.shown)
     readonly property int lit: shown <= 0 ? 0 : Math.max(1, Math.round(shown * cells / 100))
     /*! The lit colour while the value is known; a disabled or unknown bar goes muted. */
     readonly property color activeColor: known && enabled ? litColor : style.muted
@@ -87,34 +86,10 @@ Item {
     Accessible.onIncreaseAction: root.step(1)
     Accessible.onDecreaseAction: root.step(-1)
 
-    function setLocal(v, fromKey) {
-        const clamped = Math.max(from, Math.min(to, Math.round(v)));
-        if (!editing) {
-            editing = true;
-            localValue = Math.max(0, value);
-        }
-        if (clamped === localValue) {
-            return;
-        }
-        localValue = clamped;
-        if (fromKey) {
-            throttle.nudge(clamped);
-        } else {
-            throttle.schedule(clamped);
-        }
-    }
-
     function step(delta) {
-        if (!live) {
-            return;
+        if (live) {
+            held.step(delta);
         }
-        setLocal((editing ? localValue : value) + delta, true);
-        settle.restart();
-    }
-
-    function finish() {
-        throttle.release(localValue);
-        settle.restart();
     }
 
     function valueAt(x) {
@@ -125,26 +100,14 @@ Item {
         return Math.max(from, Math.min(to, Math.round((cell + 1) * 100 / cells)));
     }
 
-    // While the daemon catches up, keep showing what the user picked.
-    CommitThrottle {
-        id: throttle
+    SliderValue {
+        id: held
 
-        reportedValue: root.value
+        value: root.value
+        from: root.from
+        to: root.to
+        pressed: mouse.pressed
         onCommitted: val => root.committed(val)
-    }
-
-    Timer {
-        id: settle
-
-        interval: 1500
-        onTriggered: {
-            if (!mouse.pressed) {
-                if (throttle.pending) {
-                    throttle.release(root.localValue);
-                }
-                root.editing = false;
-            }
-        }
     }
 
     Keys.onPressed: event => {
@@ -240,14 +203,14 @@ Item {
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressed: event => {
             root.forceActiveFocus(Qt.MouseFocusReason);
-            root.setLocal(root.valueAt(event.x), false);
+            held.drag(root.valueAt(event.x));
         }
         onPositionChanged: event => {
             if (pressed) {
-                root.setLocal(root.valueAt(event.x), false);
+                held.drag(root.valueAt(event.x));
             }
         }
-        onReleased: root.finish()
-        onCanceled: root.finish()
+        onReleased: held.finish()
+        onCanceled: held.finish()
     }
 }

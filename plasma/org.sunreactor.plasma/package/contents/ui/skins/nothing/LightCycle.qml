@@ -39,35 +39,32 @@ Rectangle {
         theme: root.theme
     }
 
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property var curve: day.curve
+    readonly property var curves: day.curves
+    readonly property bool available: day.available
 
-    /*! Index into `curves`, or -1 for "All". */
-    property int selected: 0
-    readonly property bool showAll: selected < 0 && curves.length > 1
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
+    CurveModel {
+        id: day
+        client: root.client
+        scrubTime: hover.containsMouse ? hover.time : -1
+    }
+    property alias selected: day.selected
+    readonly property bool showAll: day.showAll
+    readonly property var current: day.current
     /*! The curves drawn: one, or every display for ALL. */
     readonly property var plotted: available ? (showAll ? curves : [current]) : []
 
-    readonly property real t0: current && current.samples.length > 0 ? current.samples[0].t : 0
-    readonly property real t1: current && current.samples.length > 0
-        ? current.samples[current.samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
-    readonly property bool nowInDay: available && now >= t0 && now <= t1
+    readonly property real t0: day.t0
+    readonly property real t1: day.t1
+    readonly property real now: day.now
 
     /*! Dot rows of the day plot. */
     readonly property int plotRows: 12
     readonly property int ringDiameter: 19
 
-    readonly property bool scrubbing: hover.containsMouse && available && !showAll
-    readonly property real readTime: scrubbing ? hover.time : now
-    readonly property real readTarget: current ? DayCurve.valueAt(current.samples, readTime, "pct") : -1
-    readonly property real readClear: current ? DayCurve.valueAt(current.samples, readTime, "pctNoWeather") : -1
-    readonly property real readCost: readTarget >= 0 && readClear >= 0 ? readClear - readTarget : 0
-    readonly property int appliedNow: current ? DayCurve.appliedFor(root.client.monitors, current.monitorId) : -1
+    readonly property bool scrubbing: day.scrubbing
+    readonly property real readTime: day.readTime
+    readonly property real readTarget: day.readTarget
 
     readonly property string caption: showAll
         ? i18ndc(root.domain, "Caption over the plot when every display is plotted", "Today")
@@ -212,13 +209,13 @@ Rectangle {
                         ? i18ndc(root.domain, "Readout: target with a clear sky, under the pointer", "CLEAR SKY")
                         : i18ndc(root.domain, "Readout: brightness the daemon last applied", "APPLIED")
                     value: root.scrubbing
-                        ? (root.readClear >= 0 ? String(Math.round(root.readClear)) : "—")
-                        : (root.appliedNow >= 0 ? String(root.appliedNow) : "—")
+                        ? (day.readClear >= 0 ? String(Math.round(day.readClear)) : "—")
+                        : (day.appliedNow >= 0 ? String(day.appliedNow) : "—")
                 }
 
                 Reading {
                     caption: i18ndc(root.domain, "Readout: brightness the weather takes away", "WEATHER")
-                    value: Math.round(root.readCost) >= 1 ? "−" + Math.round(root.readCost) : "0"
+                    value: Math.round(day.readCost) >= 1 ? "−" + Math.round(day.readCost) : "0"
                 }
 
                 Reading {
@@ -242,7 +239,7 @@ Rectangle {
                 curves: root.plotted
                 t0: root.t0
                 t1: root.t1
-                nowT: root.nowInDay ? root.now : -1
+                nowT: day.nowInDay ? root.now : -1
                 rows: root.plotRows
             }
 

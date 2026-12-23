@@ -19,7 +19,7 @@ Rules
   before editing, change only your own key line(s).
 - Mode control: reuse modules/ModeControl.qml like skins/instrument/Automation.qml does.
 - All colours from theme tokens (theme palette); fonts: bundled only (see fonts/FONTS-LICENSES.txt;
-  Orbitron-Variable, IBM Plex, Geist, JetBrains Mono, PressStart2P, unscii, VT323 exist). Add
+  Orbitron-Variable, IBM Plex, Geist, JetBrains Mono, PressStart2P, unscii exist). Add
   an OFL font only with a licence note. No new C++ unless essential.
 - No animation by default (idle CPU stays zero). Crisp at DPR 1.0/1.35/2.0 (snap to device pixels).
 - Text must not be giant: the hero percentage is at most ~2.6x the body size, never more than a

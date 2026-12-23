@@ -206,16 +206,6 @@ Item {
             limitMax: row.hasLimits ? row.maxPct : -1
             value: row.hasValue ? row.percent : 0
 
-            // While dragging, ignore status updates: the daemon reports the value
-            // it has written, which lags behind the thumb.
-            onPressedChanged: {
-                if (pressed) {
-                    return;
-                }
-                throttle.release(Math.round(value));
-                value = Qt.binding(() => row.hasValue ? row.percent : 0);
-            }
-            onMoved: pressed ? throttle.schedule(Math.round(value)) : throttle.nudge(Math.round(value))
         }
 
         // The state and the way back, in the legend size.
@@ -258,13 +248,6 @@ Item {
                 from: 0
                 to: Math.min(100, Math.round(maxSlider.value))
                 value: row.minPct >= 0 ? row.minPct : 0
-                onMoved: pressed ? minThrottle.schedule(Math.round(value)) : minThrottle.nudge(Math.round(value))
-                onPressedChanged: {
-                    if (!pressed) {
-                        minThrottle.release(Math.round(value));
-                        value = Qt.binding(() => row.minPct >= 0 ? row.minPct : 0);
-                    }
-                }
             }
 
             XmbSlider {
@@ -276,52 +259,28 @@ Item {
                 from: Math.max(0, Math.round(minSlider.value))
                 to: 100
                 value: row.maxPct >= 0 ? row.maxPct : 100
-                onMoved: pressed ? maxThrottle.schedule(Math.round(value)) : maxThrottle.nudge(Math.round(value))
-                onPressedChanged: {
-                    if (!pressed) {
-                        maxThrottle.release(Math.round(value));
-                        value = Qt.binding(() => row.maxPct >= 0 ? row.maxPct : 100);
-                    }
-                }
             }
         }
     }
 
     // DDC/CI writes travel over an I2C bus that does not like packet storms,
     // so a drag sends one request every quarter second, not one per pixel.
-    CommitThrottle {
-        id: throttle
-
+    SliderCommit {
+        target: slider
         reportedValue: row.hasValue ? row.percent : -1
-        onCommitted: val => {
-            row.requested(val);
-            if (!slider.pressed) {
-                slider.value = Qt.binding(() => row.hasValue ? row.percent : 0);
-            }
-        }
+        onCommitted: val => row.requested(val)
     }
 
-    CommitThrottle {
-        id: minThrottle
-
+    SliderCommit {
+        target: minSlider
         reportedValue: row.minPct
-        onCommitted: val => {
-            row.limitsRequested(val, Math.round(maxSlider.value));
-            if (!minSlider.pressed) {
-                minSlider.value = Qt.binding(() => row.minPct >= 0 ? row.minPct : 0);
-            }
-        }
+        onCommitted: val => row.limitsRequested(val, Math.round(maxSlider.value))
     }
 
-    CommitThrottle {
-        id: maxThrottle
-
+    SliderCommit {
+        target: maxSlider
         reportedValue: row.maxPct
-        onCommitted: val => {
-            row.limitsRequested(Math.round(minSlider.value), val);
-            if (!maxSlider.pressed) {
-                maxSlider.value = Qt.binding(() => row.maxPct >= 0 ? row.maxPct : 100);
-            }
-        }
+        unknownValue: 100
+        onCommitted: val => row.limitsRequested(Math.round(minSlider.value), val)
     }
 }
