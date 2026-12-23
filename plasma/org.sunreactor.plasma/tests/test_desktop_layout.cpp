@@ -11,6 +11,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -56,6 +57,12 @@ public:
 
     void setM1Percent(int pct) { m_m1Percent = pct; }
     void setCompactBrightness(bool compact) { m_compactBrightness = compact; }
+    void setTheme(const QString &id, const QString &family, const QString &renderer)
+    {
+        m_themeId = id;
+        m_family = family;
+        m_renderer = renderer;
+    }
 
 private:
     QJsonObject statusPayload() const
@@ -73,7 +80,7 @@ private:
         palette[QStringLiteral("error")] = QStringLiteral("#dc2626");
 
         QJsonObject widget;
-        widget[QStringLiteral("renderer")] = QStringLiteral("vector");
+        widget[QStringLiteral("renderer")] = m_renderer;
         widget[QStringLiteral("font")] = QStringLiteral("sans");
         widget[QStringLiteral("density")] = QStringLiteral("comfortable");
         widget[QStringLiteral("border")] = QStringLiteral("line");
@@ -86,9 +93,9 @@ private:
                          QStringLiteral("suntimes")};
 
         QJsonObject theme;
-        theme[QStringLiteral("id")] = QStringLiteral("braun");
-        theme[QStringLiteral("name")] = QStringLiteral("Braun");
-        theme[QStringLiteral("family")] = QStringLiteral("instrument");
+        theme[QStringLiteral("id")] = m_themeId;
+        theme[QStringLiteral("name")] = m_themeId;
+        theme[QStringLiteral("family")] = m_family;
         theme[QStringLiteral("palette")] = palette;
         theme[QStringLiteral("widget")] = widget;
 
@@ -179,6 +186,9 @@ private:
     bool m_listening = false;
     int m_m1Percent = 55;
     bool m_compactBrightness = false;
+    QString m_themeId = QStringLiteral("braun");
+    QString m_family = QStringLiteral("instrument");
+    QString m_renderer = QStringLiteral("vector");
 };
 
 class DesktopI18nStub : public QObject
@@ -222,12 +232,28 @@ private:
     }
 };
 
+// Repeater delegates are reachable through the item tree only.
+static QQuickItem *findItem(QQuickItem *item, const QString &name)
+{
+    if (item->objectName() == name) {
+        return item;
+    }
+    for (QQuickItem *child : item->childItems()) {
+        if (QQuickItem *found = findItem(child, name)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
 class TestDesktopLayout : public QObject
 {
     Q_OBJECT
 
 private Q_SLOTS:
     void tabSwitchAutoFitsContainerAndManualAndTinyModesBehave();
+    void pageGutterFollowsWhetherThePageFits_data();
+    void pageGutterFollowsWhetherThePageFits();
 };
 
 void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
@@ -409,6 +435,128 @@ void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
     QVERIFY(!fullChild->isVisible());
     QCOMPARE(container->width(), 80.0);
     QCOMPARE(container->height(), 80.0);
+}
+
+void TestDesktopLayout::pageGutterFollowsWhetherThePageFits_data()
+{
+    QTest::addColumn<QString>("themeId");
+    QTest::addColumn<QString>("family");
+    QTest::addColumn<QString>("renderer");
+    QTest::addColumn<QString>("page");
+    QTest::newRow("instrument, brightness") << "braun" << "instrument" << "vector" << "brightness";
+    QTest::newRow("instrument, weather") << "braun" << "instrument" << "vector" << "weather";
+    QTest::newRow("native, brightness") << "adwaita" << "desktop" << "native" << "brightness";
+    QTest::newRow("pixel, brightness") << "handheld" << "pixel" << "pixel" << "brightness";
+}
+
+// A page that fits has no gutter and equal side margins, a page that scrolls has
+// the gutter, a popup that was short only while growing keeps none, and no
+// height makes the two alternate.
+void TestDesktopLayout::pageGutterFollowsWhetherThePageFits()
+{
+    QFETCH(QString, themeId);
+    QFETCH(QString, family);
+    QFETCH(QString, renderer);
+    QFETCH(QString, page);
+
+    QGuiApplication::setFont(QFont(QStringLiteral("Inter"), 10));
+    QTemporaryDir tmpDir;
+    QVERIFY(tmpDir.isValid());
+    const QString sockPath = tmpDir.filePath(QStringLiteral("control.sock"));
+    DesktopMockDaemon daemon(sockPath);
+    QVERIFY(daemon.isListening());
+    daemon.setTheme(themeId, family, renderer);
+
+    DesktopI18nStub i18nStub;
+    QQuickView view;
+    view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
+    view.rootContext()->setContextObject(&i18nStub);
+    view.rootContext()->setContextProperty(QStringLiteral("testSocketPath"), sockPath);
+    view.resize(500, 1400);
+
+    const QByteArray qml = R"(
+        import QtQuick
+        import org.sunreactor.plasma
+
+        Item {
+            width: 500
+            height: 1400
+            property alias client: client
+            property alias popup: popup
+
+            SunReactorClient {
+                id: client
+                socketPath: testSocketPath
+                popupOpen: true
+            }
+
+            FullRepresentation {
+                id: popup
+                client: client
+                desktopEmbedded: true
+                width: popupWidth
+                height: 1300
+            }
+        }
+    )";
+
+    QQmlComponent comp(view.engine());
+    comp.setData(qml, QUrl::fromLocalFile(QStringLiteral(PLASMA_UI_DIR) + QStringLiteral("/_test_gutter_host.qml")));
+    QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+    QObject *rootObj = comp.create();
+    QVERIFY(rootObj != nullptr);
+    view.setContent(QUrl(), &comp, rootObj);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    QObject *client = rootObj->property("client").value<QObject *>();
+    QQuickItem *popup = rootObj->property("popup").value<QQuickItem *>();
+    QVERIFY(client && popup);
+    QTRY_VERIFY_WITH_TIMEOUT(client->property("isConnected").toBool(), 3000);
+    popup->setProperty("currentPage", page);
+    QTest::qWait(700);
+
+    QQuickItem *column = findItem(popup, QStringLiteral("pageColumn-") + page);
+    QVERIFY(column != nullptr);
+    const auto gutter = [popup]() { return popup->property("gutter").toReal(); };
+    const auto left = [popup, column]() { return column->mapToItem(popup, QPointF(0, 0)).x(); };
+    const auto right = [popup, column, left]() { return popup->width() - left() - column->width(); };
+    const auto needed = [popup]() {
+        return popup->property("headerHeight").toReal() + popup->property("pageHeight").toReal()
+            + popup->property("chromeHeight").toReal();
+    };
+
+    const qreal fits = std::ceil(needed()) + 40;
+
+    // 1. The page fits.
+    popup->setHeight(fits);
+    QTest::qWait(500);
+    QCOMPARE(gutter(), 0.0);
+    QCOMPARE(right(), left());
+
+    // 2. The page scrolls.
+    popup->setHeight(fits - 190);
+    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(right(), left() + gutter(), 1000);
+
+    // 3. The popup was short long enough to ask for the gutter, then grew.
+    for (qreal h = fits - 150; h < fits; h += 40) {
+        popup->setHeight(h);
+        QTest::qWait(30);
+    }
+    popup->setHeight(fits);
+    QTRY_COMPARE_WITH_TIMEOUT(gutter(), 0.0, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(right(), left(), 1000);
+
+    // 4. Around the height that just fits, the answer settles and stays.
+    const QMetaProperty property = popup->metaObject()->property(popup->metaObject()->indexOfProperty("gutter"));
+    for (const qreal offset : {-56.0, -41.0, -40.0, -39.0, -30.0}) {
+        popup->setHeight(fits + offset);
+        QTest::qWait(700);
+        QSignalSpy changes(popup, property.notifySignal());
+        QTest::qWait(700);
+        QVERIFY2(changes.isEmpty(), qPrintable(QStringLiteral("the gutter alternates at offset %1").arg(offset)));
+    }
 }
 
 QTEST_MAIN(TestDesktopLayout)
