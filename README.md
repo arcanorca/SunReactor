@@ -177,10 +177,13 @@ SunReactor computes target brightness deterministically without requiring consta
    Where $W_{\text{mult}} \in [0.75, 1.0]$ is the bounded cloud-cover multiplier derived from OpenWeather forecast intervals.
 
 ### The day schedule
-- $\theta_{\text{day}}$ is the sun's elevation at that day's solar noon (`use_adaptive_zenith = true`, the default), or `solar_policy.day_elevation_full` when it is `false`.
-- After sunset the level falls linearly to the minimum, reached 90 minutes after sunset or 30 minutes after civil dusk, whichever is later, and stays there until sunrise.
-- On a day without a sunrise, a sunset or a civil dusk (high latitudes), the elevation curve above applies unchanged.
-- Moving a milestone re-times this curve between its neighbours; it never changes its shape.
+The brightness curve is one continuous line through the whole year; it never jumps.
+
+- **Morning:** brightness starts to rise at dawn, when the sun climbs past `solar_policy.twilight_elevation_start` (default -6°, civil dawn). This is the *Rise Start* milestone.
+- **Full daylight:** $\theta_{\text{day}}$ is the sun's elevation at solar noon (`use_adaptive_zenith = true`, the default; it glides from one day's noon to the next), or `solar_policy.day_elevation_full` when it is `false`.
+- **Evening:** after sunset the level falls linearly to the minimum, reached 90 minutes after sunset or 30 minutes after civil dusk, whichever is later (and no later than the next dawn). This is the *Night Floor* milestone.
+- **Nights that do not get dark** (white nights, polar day: the sun stays above `twilight_elevation_start`, or there is no civil dusk) have no ramp; brightness follows the sun's elevation all night.
+- Moving a milestone re-times the curve between its neighbours; it never changes its shape.
 
 ---
 
