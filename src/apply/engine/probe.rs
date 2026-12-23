@@ -9,7 +9,6 @@ use super::ApplySinks;
 use crate::apply::decision::{
     admit_write, record_attempted_hardware_write, AdmissionFacts, SkipReason, WritePath,
 };
-use crate::apply::health;
 use crate::apply::types::{
     ExternalHold, Presence, DIM_DIFFERENCE_PCT, EXTERNAL_CHANGE_THRESHOLD_PCT,
 };
@@ -57,8 +56,6 @@ pub(crate) struct ProbeSummary {
     pub(crate) unreachable: usize,
     /// Monitors that answered again after having been unreachable.
     pub(crate) reconnected: usize,
-    /// Monitors changed while the user is away, with what they show.
-    pub(crate) left_alone: Vec<(String, u8)>,
     /// Monitors that did not answer.
     pub(crate) silent: Vec<String>,
 }
@@ -154,7 +151,11 @@ pub(crate) fn probe_and_correct_with_external_state(
                 summary.silent.push(monitor.logical_id.clone());
                 // One failed read is noise. Only a powered-off connector or a
                 // run of failures over time arms "reconnected" detection.
-                if health::record_read_failure(monitor, inputs.now_epoch_s) {
+                if sinks.state.health.record_read_failure(
+                    &monitor.logical_id,
+                    crate::apply::connector_off(monitor),
+                    inputs.now_epoch_s,
+                ) {
                     if let Some(down) = probe_sinks.unreachable_monitors.as_deref_mut() {
                         down.insert(monitor.logical_id.clone());
                     }
@@ -169,10 +170,11 @@ pub(crate) fn probe_and_correct_with_external_state(
         };
         summary.answered += 1;
         // Silence followed by a factory value is a power button, not a choice.
-        if health::interrupted(&monitor.logical_id) && is_reset_shaped(observed) {
-            health::mark_power_event(&monitor.logical_id, inputs.now_epoch_s);
+        let health = &mut sinks.state.health;
+        if health.interrupted(&monitor.logical_id) && is_reset_shaped(observed) {
+            health.mark_power_event(&monitor.logical_id, inputs.now_epoch_s);
         }
-        health::record_read_success(&monitor.logical_id, observed);
+        health.record_read_success(&monitor.logical_id, observed);
         if probe_sinks
             .unreachable_monitors
             .as_deref_mut()
@@ -208,9 +210,6 @@ pub(crate) fn probe_and_correct_with_external_state(
             Correction::None => {}
             Correction::Corrected => summary.corrected += 1,
             Correction::Failed => summary.failed += 1,
-            Correction::LeftAlone(shows) => {
-                summary.left_alone.push((monitor.logical_id.clone(), shows));
-            }
         }
     }
     summary
@@ -231,7 +230,7 @@ fn treat_as_reconnected(
     now_epoch_s: u64,
     sinks: &mut ApplySinks<'_>,
 ) {
-    health::mark_power_event(logical_id, now_epoch_s);
+    sinks.state.health.mark_power_event(logical_id, now_epoch_s);
     let kept_hold = sinks
         .external_holds
         .as_deref()
@@ -270,8 +269,6 @@ enum Correction {
     None,
     Corrected,
     Failed,
-    /// Changed while the user is away (to this); neither held nor written.
-    LeftAlone(u8),
 }
 
 /// Decides what to do with one readback: respect or extend holds, start a
@@ -296,8 +293,9 @@ fn reconcile_observation(
         env.presence,
         env.now_epoch_s,
     )
-    .with_hardware(health::observe_hardware(
-        monitor,
+    .with_hardware(sinks.state.health.observe_hardware(
+        &monitor.logical_id,
+        crate::apply::connector_off(monitor),
         env.recovery_until_epoch_s,
         env.now_epoch_s,
     ));
@@ -309,7 +307,10 @@ fn reconcile_observation(
         || sinks
             .state
             .quantization_accepted(&monitor.logical_id, requested, observed);
-    health::note_readback(&monitor.logical_id, right, env.now_epoch_s);
+    sinks
+        .state
+        .health
+        .note_readback(&monitor.logical_id, right, env.now_epoch_s);
     let correction = judge_observation(
         monitor,
         target,
@@ -321,13 +322,12 @@ fn reconcile_observation(
         read,
         write,
     );
-    health::acknowledge_readback(&monitor.logical_id);
+    sinks.state.health.acknowledge_readback(&monitor.logical_id);
     correction
 }
 
 /// The decision ladder of [`reconcile_observation`], run with the hardware
 /// evidence already folded into `ownership`.
-#[allow(clippy::too_many_lines)] // one linear decision ladder
 fn judge_observation(
     monitor: &MonitorConfig,
     target: &PerMonitorTarget,
@@ -360,14 +360,13 @@ fn judge_observation(
             .state
             .quantization_accepted(&monitor.logical_id, requested, observed);
     if ownership.unattended(left_here || shows(requested)) {
-        // Neither held nor written; remembered for the user's return.
+        // Neither held nor written; judged again when the user returns.
         if !left_here && monitor_state.last_applied_percent.is_some() {
             tracing::debug!(
                 logical_id = %monitor.logical_id,
                 observed_percent = observed,
                 "changed_while_user_away; left_as_is"
             );
-            return Correction::LeftAlone(observed);
         }
         return Correction::None;
     }
@@ -408,6 +407,33 @@ fn judge_observation(
         Deviation::Drift(observed) => observed,
     };
 
+    correct_drift(
+        monitor,
+        target,
+        observed,
+        ownership,
+        monitor_state,
+        env,
+        sinks,
+        read,
+        write,
+    )
+}
+
+/// Nothing explains the value but drift: write the target back, if the write
+/// limits allow, fading a small difference while the user watches.
+fn correct_drift(
+    monitor: &MonitorConfig,
+    target: &PerMonitorTarget,
+    observed: u8,
+    ownership: Ownership,
+    monitor_state: &crate::state::MonitorRuntimeState,
+    env: &ProbeEnv,
+    sinks: &mut ApplySinks<'_>,
+    read: &impl Fn(&MonitorConfig) -> Result<Option<BackendObservation>, BackendError>,
+    write: &impl Fn(&MonitorConfig, &PerMonitorTarget, u8) -> Result<BackendWrite, BackendError>,
+) -> Correction {
+    let requested = target.percent.min(100);
     tracing::info!(
         logical_id = %monitor.logical_id,
         requested_percent = requested,
@@ -420,7 +446,6 @@ fn judge_observation(
     let write_facts = AdmissionFacts {
         last_applied_percent: monitor_state.last_applied_percent,
         last_applied_at_epoch_s: monitor_state.last_applied_at_epoch_s,
-        backoff: monitor_state.backoff.as_ref(),
         in_recovery: ownership.in_recovery,
         check_rate_limits: true,
         ..AdmissionFacts::of(monitor)
@@ -461,44 +486,40 @@ fn write_correction(
     write: &impl Fn(&MonitorConfig, &PerMonitorTarget, u8) -> Result<BackendWrite, BackendError>,
 ) -> Correction {
     let outcome = write(monitor, target, requested);
-    record_attempted_hardware_write(
-        sinks.state,
-        &monitor.logical_id,
-        env.now_epoch_s,
-        &outcome,
-        "hardware_write",
-    );
-    match outcome {
-        Ok(result) => {
-            if write_was_ignored(monitor, result.applied_percent, read) {
-                health::note_ignored_write(&monitor.logical_id);
-                // The monitor accepted the command but did not change (still
-                // waking). Do not claim success: the baseline stays as it was
-                // and the next probe retries.
-                tracing::info!(
-                    logical_id = %monitor.logical_id,
-                    requested_percent = requested,
-                    "wake_probe_write_not_applied; will_retry_next_probe"
-                );
-                return Correction::Failed;
-            }
-            sinks.state.record_write_success(
+    if let Ok(done) = &outcome {
+        if write_was_ignored(monitor, done.applied_percent, read) {
+            // The monitor accepted the command but did not change (still
+            // waking). The write counts, but the baseline stays as it was and
+            // the next probe retries.
+            record_attempted_hardware_write(
+                sinks.state,
                 &monitor.logical_id,
-                requested,
-                result.applied_percent,
                 env.now_epoch_s,
+                &outcome,
+                "hardware_write",
             );
+            sinks.state.health.note_ignored_write(&monitor.logical_id);
             tracing::info!(
                 logical_id = %monitor.logical_id,
-                applied_percent = result.applied_percent,
+                requested_percent = requested,
+                "wake_probe_write_not_applied; will_retry_next_probe"
+            );
+            return Correction::Failed;
+        }
+    }
+    match super::write::book(sinks.state, monitor, requested, outcome, env.now_epoch_s) {
+        Ok(done) => {
+            tracing::info!(
+                logical_id = %monitor.logical_id,
+                applied_percent = done.applied_percent,
                 "wake_probe_corrected"
             );
             Correction::Corrected
         }
-        Err(error) => {
+        Err(failed) => {
             tracing::debug!(
                 logical_id = %monitor.logical_id,
-                error = %error,
+                error = %failed.error,
                 "wake_probe_write_failed"
             );
             Correction::Failed
@@ -617,6 +638,9 @@ fn probe_hold_gate(
     if hold.until_epoch_s > env.now_epoch_s {
         if observed.abs_diff(hold.observed_percent) > EXTERNAL_CHANGE_THRESHOLD_PCT
             && !ownership.own_write_recent
+            // Right after a wake or a daemon start the desktop is still
+            // writing, and nothing says yet whether anybody is there.
+            && !ownership.in_recovery
         {
             // A single deviating readback never moves or extends a hold: it
             // must survive the same confirmation read that starts one. An

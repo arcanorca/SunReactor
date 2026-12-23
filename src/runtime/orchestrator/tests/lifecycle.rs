@@ -37,7 +37,7 @@ fn io_error(code: i32) -> ipc::IpcError {
 #[cfg(target_os = "linux")]
 #[test]
 fn accept_errors_drop_the_connection_and_only_a_dead_listener_is_fatal() {
-    use crate::runtime::orchestrator::{classify_ipc_accept_error, AcceptErrorAction};
+    use crate::runtime::logging::{classify_ipc_accept_error, AcceptErrorAction};
     let protocol = ipc::IpcError::Protocol {
         message: String::from("Rejecting connection from unauthorized UID: 4242"),
     };
@@ -282,7 +282,6 @@ fn clearing_a_hold_is_persisted_so_a_restart_does_not_resurrect_it() {
 
 #[test]
 fn clock_stepped_back_three_hours_does_not_freeze_windows() {
-    crate::apply::health::reset_for_test();
     let temp = TempDir::new();
     let now = now_s();
     let mut runtime = bootstrap_with_state(&temp, &RuntimeState::default());
@@ -305,7 +304,7 @@ fn clock_stepped_back_three_hours_does_not_freeze_windows() {
     );
     runtime.recovery_until_epoch_s = Some(future + 120);
     for offset in [0_u64, 100, 200] {
-        crate::apply::health::note_contest_event(
+        runtime.state.health.note_contest_event(
             "internal",
             future + offset + 10,
             Some(55),
@@ -313,7 +312,11 @@ fn clock_stepped_back_three_hours_does_not_freeze_windows() {
             80,
         );
     }
-    assert!(crate::apply::is_contested("internal", future + 220));
+    assert!(runtime
+        .state
+        .health
+        .contested_until("internal", future + 220)
+        .is_some());
 
     runtime.clamp_future_windows(now);
 
@@ -339,7 +342,11 @@ fn clock_stepped_back_three_hours_does_not_freeze_windows() {
         runtime.recovery_until_epoch_s.expect("recovery") <= now + apply::RECOVERY_WINDOW_SECONDS
     );
     assert!(
-        crate::apply::contested_until("internal", now).expect("contested")
+        runtime
+            .state
+            .health
+            .contested_until("internal", now)
+            .expect("contested")
             <= now + crate::apply::CONTESTED_BACKOFF_SECONDS
     );
     assert!(runtime.clock_warned, "logged once");
@@ -347,7 +354,6 @@ fn clock_stepped_back_three_hours_does_not_freeze_windows() {
     // A second pass finds nothing to clamp and re-arms the warning.
     runtime.clamp_future_windows(now);
     assert!(!runtime.clock_warned);
-    crate::apply::health::reset_for_test();
 }
 
 #[test]

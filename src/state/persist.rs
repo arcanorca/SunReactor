@@ -9,17 +9,11 @@ use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::paths;
 use crate::state::types::{RuntimeState, StateError};
 
 pub(crate) const RUNTIME_STATE_FILE_NAME: &str = "runtime-state.json";
 
 impl RuntimeState {
-    pub fn load() -> Result<Self, StateError> {
-        let path = paths::state_file()?;
-        Self::load_from_path(&path)
-    }
-
     pub fn load_from_path(path: &Path) -> Result<Self, StateError> {
         let raw = match fs::read(path) {
             Ok(raw) => raw,
@@ -67,11 +61,6 @@ impl RuntimeState {
             return Ok(Self::default());
         };
         Ok(state.normalized())
-    }
-
-    pub fn save(&self) -> Result<PathBuf, StateError> {
-        let path = paths::state_file()?;
-        self.save_to_path(&path)
     }
 
     pub fn save_to_path(&self, path: &Path) -> Result<PathBuf, StateError> {
@@ -158,15 +147,8 @@ pub(crate) fn repair_corrupt_state_file(path: &Path, default_state: &RuntimeStat
         return;
     }
 
-    let mut backup_path = corrupt_backup_path(path);
-    loop {
-        match fs::rename(path, &backup_path) {
-            Ok(()) => break,
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                backup_path = corrupt_backup_path(path);
-            }
-            Err(_) => return,
-        }
+    if fs::rename(path, corrupt_backup_path(path)).is_err() {
+        return;
     }
 
     let _ = atomic_write_json(path, default_state);
@@ -246,6 +228,14 @@ mod tests {
         let state = RuntimeState::load_from_path(&path).expect("missing state file should load");
 
         assert_eq!(state, RuntimeState::default());
+    }
+
+    #[test]
+    fn a_state_file_that_cannot_be_read_is_an_error_not_a_fresh_start() {
+        let temp = TempDir::new();
+        // A directory in the file's place: reading it fails, and not with
+        // "not found".
+        assert!(RuntimeState::load_from_path(temp.path()).is_err());
     }
 
     #[test]

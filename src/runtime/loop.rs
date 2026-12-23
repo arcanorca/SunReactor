@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use std::os::fd::AsRawFd;
 #[cfg(not(target_os = "linux"))]
 use std::path::Path;
-use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::backends::{ProcessRunner, RealProcessRunner};
@@ -12,11 +12,13 @@ use crate::ipc::BoundControlSocket;
 use crate::ipc::{self, ControlSocket};
 use crate::platform::DisplayEventSources;
 
+use super::front_desk::{FrontDesk, BUSY_AFTER};
 use super::idle::DesktopIdleSync;
-use super::orchestrator::{
-    classify_ipc_accept_error, log_accept_error_rate_limited, log_tick, log_tick_error,
-    AcceptErrorAction, DaemonRuntime, RuntimeError, ACCEPT_BACKOFF,
+use super::logging::{
+    classify_ipc_accept_error, log_tick, log_tick_error, AcceptErrorAction, AcceptLog,
+    ACCEPT_BACKOFF,
 };
+use super::orchestrator::{DaemonRuntime, RuntimeError};
 
 const IPC_DRAIN_MAX_REQUESTS: usize = 16;
 const IPC_DRAIN_MAX_DURATION: Duration = Duration::from_millis(8);
@@ -111,6 +113,7 @@ impl LoopCadence {
 
 fn drain_ready_connections<F>(
     listener: &BoundControlSocket,
+    log: &mut AcceptLog,
     handle: F,
 ) -> Result<IpcDrainOutcome, RuntimeError>
 where
@@ -118,6 +121,7 @@ where
 {
     drain_ready_connections_within(
         listener,
+        log,
         IPC_DRAIN_MAX_REQUESTS,
         IPC_DRAIN_MAX_DURATION,
         handle,
@@ -129,6 +133,7 @@ where
 /// request count is under test, independent of CPU load.
 fn drain_ready_connections_within<F>(
     listener: &BoundControlSocket,
+    log: &mut AcceptLog,
     max_requests: usize,
     max_duration: Duration,
     mut handle: F,
@@ -153,11 +158,11 @@ where
             Ok(None) => return Ok(outcome),
             Err(error) => match classify_ipc_accept_error(&error) {
                 AcceptErrorAction::DropConnection => {
-                    log_accept_error_rate_limited(&error, AcceptErrorAction::DropConnection);
+                    log.note(&error, AcceptErrorAction::DropConnection);
                     dropped += 1;
                 }
                 AcceptErrorAction::BackOff => {
-                    log_accept_error_rate_limited(&error, AcceptErrorAction::BackOff);
+                    log.note(&error, AcceptErrorAction::BackOff);
                     std::thread::sleep(ACCEPT_BACKOFF);
                     return Ok(outcome);
                 }
@@ -175,7 +180,9 @@ impl DaemonRuntime {
         cadence: &mut LoopCadence,
         desktop_idle: &mut DesktopIdleSync,
     ) -> Result<IpcDrainOutcome, RuntimeError> {
-        let outcome = drain_ready_connections(listener, |stream| {
+        // Lent out while the handler borrows the runtime.
+        let mut log = std::mem::take(&mut self.accept_log);
+        let outcome = drain_ready_connections(listener, &mut log, |stream| {
             let request_outcome = self.handle_ipc_stream(stream);
             if request_outcome.tick_attempted {
                 let now_utc = Utc::now();
@@ -188,8 +195,9 @@ impl DaemonRuntime {
                     self.config.daemon.desktop_idle_timeout_minutes,
                 );
             }
-        })?;
-        Ok(outcome)
+        });
+        self.accept_log = log;
+        outcome
     }
 
     pub(super) fn perform_loop_action<R: ProcessRunner + Sync>(
@@ -265,89 +273,6 @@ impl DaemonRuntime {
         true
     }
 
-    fn handle_fade_admission_skip(
-        &mut self,
-        reason: crate::apply::decision::SkipReason,
-        step: &crate::runtime::fade::FadeStep,
-        action: crate::runtime::topology::ReconcileAction,
-        last_applied_percent: Option<u8>,
-    ) {
-        use crate::apply::decision::SkipReason;
-        let monitor_id = &step.monitor_id;
-        let percent = step.percent;
-        match reason {
-            SkipReason::Topology => {
-                tracing::debug!(
-                    monitor = %monitor_id,
-                    action = action.name(),
-                    "fade_step_skipped_topology"
-                );
-                self.fade_engine.active_fades.remove(monitor_id);
-            }
-            SkipReason::Contested { until_epoch_s } => {
-                tracing::info!(
-                    logical_id = %monitor_id,
-                    until_epoch_s,
-                    "fade_step_stopped; monitor_contested"
-                );
-                self.fade_engine.active_fades.remove(monitor_id);
-            }
-            SkipReason::Disabled | SkipReason::Hold { .. } | SkipReason::DisplayOff => {
-                self.fade_engine.active_fades.remove(monitor_id);
-            }
-            SkipReason::Budget {
-                resume_at_epoch_s: Some(resume_at),
-                ..
-            } => {
-                let last_applied = last_applied_percent.unwrap_or(percent);
-                let final_target = if step.is_final {
-                    percent
-                } else {
-                    self.fade_engine
-                        .active_fades
-                        .get(monitor_id)
-                        .map_or(percent, |fade| fade.target_percent)
-                };
-                tracing::info!(
-                    logical_id = %monitor_id,
-                    final_target,
-                    resume_at_epoch_s = resume_at,
-                    "fade_collapsed; write_budget"
-                );
-                self.fade_engine
-                    .park_final(monitor_id, last_applied, final_target, resume_at);
-            }
-            SkipReason::AlreadyMatches
-            | SkipReason::Budget { .. }
-            | SkipReason::Backoff { .. }
-            | SkipReason::MinInterval { .. }
-            | SkipReason::CorrectionInterval
-            | SkipReason::ManualCap { .. } => {}
-        }
-    }
-
-    fn shows_what_we_left<R: ProcessRunner>(
-        &self,
-        monitor: &crate::config::MonitorConfig,
-        runner: &R,
-    ) -> bool {
-        let settings = self.force_apply_settings();
-        let left = self
-            .state
-            .monitor(&monitor.logical_id)
-            .and_then(|state| state.last_applied_percent);
-        match crate::apply::dispatch::probe_monitor_percent(runner, monitor, &settings) {
-            Ok(Some(observation)) => {
-                left.is_some_and(|left| observation.percent.abs_diff(left) <= 1)
-            }
-            Ok(None) => true,
-            // A monitor that just stopped answering is not written blind.
-            Err(_) => !crate::apply::stopped_answering(&monitor.logical_id),
-        }
-    }
-
-    /// Applies one fade step to one monitor, dropping its fade when the
-    /// monitor is held, contested, gone, topology-unsafe, or failing.
     pub(super) fn apply_fade_step<R: ProcessRunner + Sync>(
         &mut self,
         step: &crate::runtime::fade::FadeStep,
@@ -355,109 +280,23 @@ impl DaemonRuntime {
         runner: &R,
         reconcile_actions: &[crate::runtime::topology::ReconcileAction],
     ) {
-        use crate::apply::decision::{
-            admit_write, record_attempted_hardware_write, AdmissionFacts, WritePath,
+        let inputs = crate::apply::FadeInputs {
+            monitors: &self.config.monitors,
+            reconcile_actions,
+            settings: self.config.apply,
+            presence: self.presence(),
+            now_epoch_s: now_utc.timestamp().max(0) as u64,
         };
-
-        let monitor_id = step.monitor_id.clone();
-        let percent = step.percent;
-        let now_epoch_s = now_utc.timestamp().max(0) as u64;
-        if let Some(hold) = self.external_holds.get(&monitor_id).copied() {
-            if hold.until_epoch_s <= now_epoch_s {
-                self.external_holds.remove(&monitor_id);
-                self.fade_engine.active_fades.remove(&monitor_id);
-                return;
-            }
-        }
-        let Some(monitor_index) = self
-            .config
-            .monitors
-            .iter()
-            .position(|monitor| monitor.logical_id == monitor_id)
-        else {
-            self.fade_engine.active_fades.remove(&monitor_id);
-            return;
-        };
-        let action = reconcile_actions
-            .get(monitor_index)
-            .copied()
-            .unwrap_or(crate::runtime::topology::ReconcileAction::AmbiguousOrUnsafe);
-        let Some(monitor) = self.config.monitors.get(monitor_index) else {
-            return;
-        };
-        // Without input, a step needs the monitor to still show the last one.
-        if self.presence().away && !step.budget_exempt && !self.shows_what_we_left(monitor, runner)
-        {
-            self.fade_engine.active_fades.remove(&monitor_id);
-            return;
-        }
-        let monitor_state = self.state.monitor(&monitor_id);
-        let last_applied_percent = monitor_state.and_then(|state| state.last_applied_percent);
-        let facts = AdmissionFacts {
-            topology_allowed: action.allowed_to_apply(),
-            display_off: self.presence().display_off(monitor),
-            active_hold_until_epoch_s: self
-                .external_holds
-                .get(&monitor_id)
-                .map(|hold| hold.until_epoch_s),
-            last_applied_percent,
-            last_applied_at_epoch_s: monitor_state.and_then(|state| state.last_applied_at_epoch_s),
-            backoff: monitor_state.and_then(|state| state.backoff.as_ref()),
-            budget_exempt: step.budget_exempt,
-            fade_target_percent: Some(percent),
-            check_rate_limits: true,
-            ..AdmissionFacts::of(monitor)
-        };
-        if let Err(reason) = admit_write(WritePath::FadeStep, &facts, &self.state, now_epoch_s) {
-            self.handle_fade_admission_skip(reason, step, action, last_applied_percent);
-            return;
-        }
-        let target = crate::policy::PerMonitorTarget {
-            logical_id: monitor_id,
-            percent,
-            solar_daylight_factor: 0.0,
-            effective_daylight_factor: 0.0,
-        };
-        let settings = self.config.apply;
-        let result =
-            crate::apply::apply_monitor_target(runner, monitor, &target, percent, &settings);
-        record_attempted_hardware_write(
-            &mut self.state,
-            &target.logical_id,
-            now_epoch_s,
-            &result,
-            "hardware_write_fade_step",
+        crate::apply::apply_fade_step(
+            step,
+            &inputs,
+            runner,
+            crate::apply::ApplySinks {
+                state: &mut self.state,
+                fade_engine: Some(&mut self.fade_engine),
+                external_holds: Some(&mut self.external_holds),
+            },
         );
-        match result {
-            Ok(done) => {
-                self.state.record_write_success(
-                    &target.logical_id,
-                    percent,
-                    done.applied_percent,
-                    now_epoch_s,
-                );
-            }
-            Err(error) => {
-                tracing::warn!(
-                    monitor = %target.logical_id,
-                    percent = %percent,
-                    error = %error,
-                    "fade_step_failed"
-                );
-                self.state.note_write_problem(
-                    &target.logical_id,
-                    crate::diagnosis::classify_write_error(monitor.backend, &error),
-                );
-                self.state.record_apply_failure(
-                    &target.logical_id,
-                    monitor.backend,
-                    error.failure_kind(),
-                    now_epoch_s,
-                );
-                // Stop fading this monitor if it's failing
-                self.fade_engine.active_fades.remove(&target.logical_id);
-            }
-        }
     }
 
     pub(super) fn execute_scheduled_tick<R: ProcessRunner + Sync>(
@@ -485,7 +324,7 @@ impl DaemonRuntime {
     ) {
         cadence.note_tick_attempt();
         desktop_idle.note_tick_attempt(now_utc);
-        match self.run_resync_at_with_runner(now_utc, runner, clear_backoff) {
+        match self.run_unasked_resync_at_with_runner(now_utc, runner, clear_backoff) {
             Ok(report) => log_tick(&report),
             Err(error) => log_tick_error(&error),
         }
@@ -528,7 +367,6 @@ impl DaemonRuntime {
         let desktop_idle_sync = self.config.daemon.desktop_idle_sync;
         let desktop_idle = DesktopIdleSync::new(
             desktop_idle_sync,
-            PathBuf::from(self.socket.display_target()),
             self.config.daemon.tick_seconds,
             self.config.daemon.desktop_idle_timeout_minutes,
         );
@@ -574,10 +412,10 @@ impl DaemonRuntime {
         self.handle_pending_display_event();
         #[cfg(target_os = "linux")]
         self.follow_desktop();
-        #[cfg(target_os = "linux")]
-        desktop_idle.maintain_watcher(&self.socket.path);
-        #[cfg(not(target_os = "linux"))]
-        desktop_idle.maintain_watcher(Path::new(""));
+        desktop_idle.maintain_watcher();
+        if desktop_idle.take_watcher_lost() {
+            self.end_idle_dim();
+        }
         if desktop_idle.perform_due_action(self, now_utc, &RealProcessRunner, cadence) {
             return Ok(true);
         }
@@ -587,10 +425,10 @@ impl DaemonRuntime {
             .as_ref()
             .map(DisplayEventSources::session)
             .unwrap_or_default();
-        session.screens_off = DesktopIdleSync::screens_off();
+        session.screens_off = desktop_idle.screens_off();
         self.observe_presence(
             session,
-            DesktopIdleSync::user_idle(),
+            desktop_idle.user_idle(),
             now_utc,
             &RealProcessRunner,
         );
@@ -653,10 +491,14 @@ impl DaemonRuntime {
         F: FnMut() -> bool,
     {
         let (listener, mut desktop_idle, mut cadence) = self.initialize_loop()?;
+        let listener = Arc::new(listener);
+        // Answers clients while a hung hardware call holds this loop.
+        let front_desk = FrontDesk::open(Arc::clone(&listener), BUSY_AFTER);
 
         let mut apply_after_drain = false;
         let mut result = Ok(());
         while !shutdown_requested() {
+            front_desk.came_round(|| self.status_response(crate::state::current_epoch_s()));
             match self.run_loop_iteration(
                 &listener,
                 &mut cadence,
@@ -675,6 +517,7 @@ impl DaemonRuntime {
 
         // Persist on every exit path, including a fatal loop error.
         let _ = self.persist_state_if_changed();
+        drop(front_desk);
         drop(listener);
 
         match &result {
@@ -729,7 +572,7 @@ impl DaemonRuntime {
     /// [`DEFERRED_KICK_MIN_GAP`] so a stale marker cannot spin the loop.
     fn queue_deferred_manual_apply(&mut self) {
         let now_epoch_s = crate::state::current_epoch_s();
-        let Some(at) = crate::apply::next_deferred_manual_at(now_epoch_s) else {
+        let Some(at) = self.state.health.next_deferred_manual_at(now_epoch_s) else {
             return;
         };
         if at > now_epoch_s || self.has_pending_apply() {
@@ -746,19 +589,22 @@ impl DaemonRuntime {
         self.mark_pending_apply(true, false);
     }
 
-    fn deferred_manual_deadline() -> Option<Instant> {
+    fn deferred_manual_deadline(&self) -> Option<Instant> {
         let now_epoch_s = crate::state::current_epoch_s();
-        crate::apply::next_deferred_manual_at(now_epoch_s).map(|at| {
-            Instant::now()
-                + Duration::from_secs(at.saturating_sub(now_epoch_s)).max(DEFERRED_KICK_MIN_GAP)
-        })
+        self.state
+            .health
+            .next_deferred_manual_at(now_epoch_s)
+            .map(|at| {
+                Instant::now()
+                    + Duration::from_secs(at.saturating_sub(now_epoch_s)).max(DEFERRED_KICK_MIN_GAP)
+            })
     }
 
     fn next_wake_deadline(&self, desktop_idle: &DesktopIdleSync) -> Option<Instant> {
         [
             desktop_idle.next_deadline(),
             self.probe_schedule.next_deadline(),
-            Self::deferred_manual_deadline(),
+            self.deferred_manual_deadline(),
         ]
         .into_iter()
         .flatten()
@@ -849,6 +695,7 @@ mod loop_timing_tests {
         let handled = std::sync::atomic::AtomicUsize::new(0);
         let first = drain_ready_connections_within(
             &listener,
+            &mut AcceptLog::default(),
             IPC_DRAIN_MAX_REQUESTS,
             TEST_DRAIN_DEADLINE,
             |stream| {
@@ -864,6 +711,7 @@ mod loop_timing_tests {
         while second_processed < 2 && Instant::now() < deadline {
             let second = drain_ready_connections_within(
                 &listener,
+                &mut AcceptLog::default(),
                 IPC_DRAIN_MAX_REQUESTS,
                 TEST_DRAIN_DEADLINE,
                 |stream| {
@@ -907,6 +755,7 @@ mod loop_timing_tests {
         let handled = std::sync::atomic::AtomicUsize::new(0);
         let result = drain_ready_connections_within(
             &listener,
+            &mut AcceptLog::default(),
             IPC_DRAIN_MAX_REQUESTS,
             TEST_DRAIN_DEADLINE,
             |stream| {
@@ -942,7 +791,7 @@ mod loop_timing_tests {
         )
         .expect("request should write");
         let started = Instant::now();
-        let result = drain_ready_connections(&listener, |_stream| {
+        let result = drain_ready_connections(&listener, &mut AcceptLog::default(), |_stream| {
             std::thread::sleep(IPC_DRAIN_MAX_DURATION + Duration::from_millis(4));
         })
         .expect("drain should succeed");

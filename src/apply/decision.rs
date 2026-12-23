@@ -21,7 +21,6 @@
 //! | Manual cap (`60 / 600s`, `1s` gap) | no | no | no (admitted when queued) | yes | Prevents slider floods from wearing EEPROM while never dropping the latest user value. |
 //! | Already matches `last_applied` | via hysteresis | via readback | yes | via baseline read | `FadeStep` skips duplicate rounded steps without consuming write budget. |
 
-use super::health;
 use super::types::{
     MAX_WRITES_PER_WINDOW, MIN_CORRECTION_INTERVAL_SECONDS, WRITE_BUDGET_WINDOW_SECONDS,
 };
@@ -124,8 +123,24 @@ impl<'a> AdmissionFacts<'a> {
 
 /// Evaluates whether `path` is permitted to write to `facts.logical_id` at
 /// `now_epoch_s`. See the module-level table for per-path rules.
-#[allow(clippy::too_many_lines)] // one ordered table of rules
 pub(crate) fn admit_write(
+    path: WritePath,
+    facts: &AdmissionFacts<'_>,
+    state: &RuntimeState,
+    now_epoch_s: u64,
+) -> Result<(), SkipReason> {
+    forbidden(path, facts, state, now_epoch_s)?;
+    if !facts.check_rate_limits {
+        return Ok(());
+    }
+    if path == WritePath::Tick {
+        tick_throttle(facts, now_epoch_s)?;
+    }
+    write_rate(path, facts, state, now_epoch_s)
+}
+
+/// Whether this write must not happen at all right now.
+fn forbidden(
     path: WritePath,
     facts: &AdmissionFacts<'_>,
     state: &RuntimeState,
@@ -150,7 +165,7 @@ pub(crate) fn admit_write(
     let bypass_contested = matches!(path, WritePath::Forced)
         || (matches!(path, WritePath::FadeStep) && facts.budget_exempt);
     if !bypass_contested {
-        if let Some(until_epoch_s) = health::contested_until(facts.logical_id, now_epoch_s) {
+        if let Some(until_epoch_s) = state.health.contested_until(facts.logical_id, now_epoch_s) {
             return Err(SkipReason::Contested { until_epoch_s });
         }
     }
@@ -170,41 +185,51 @@ pub(crate) fn admit_write(
         return Err(SkipReason::AlreadyMatches);
     }
 
-    if !facts.check_rate_limits {
-        return Ok(());
+    Ok(())
+}
+
+/// The scheduled tick also waits out a failure backoff and the minimum write
+/// interval.
+fn tick_throttle(facts: &AdmissionFacts<'_>, now_epoch_s: u64) -> Result<(), SkipReason> {
+    if let Some(backoff) = facts.backoff.filter(|backoff| {
+        backoff.backend == facts.backend
+            && backoff
+                .suppress_until_epoch_s
+                .is_some_and(|until| until > now_epoch_s)
+    }) {
+        let suppress_until_epoch_s = backoff.suppress_until_epoch_s.unwrap_or(now_epoch_s);
+        let remaining_s = suppress_until_epoch_s.saturating_sub(now_epoch_s);
+        return Err(SkipReason::Backoff {
+            remaining_s,
+            suppress_until_epoch_s,
+            failure_kind: backoff.failure_kind,
+            consecutive_failures: backoff.consecutive_failures,
+        });
     }
 
-    if matches!(path, WritePath::Tick) {
-        if let Some(backoff) = facts.backoff.filter(|backoff| {
-            backoff.backend == facts.backend
-                && backoff
-                    .suppress_until_epoch_s
-                    .is_some_and(|until| until > now_epoch_s)
-        }) {
-            let suppress_until_epoch_s = backoff.suppress_until_epoch_s.unwrap_or(now_epoch_s);
-            let remaining_s = suppress_until_epoch_s.saturating_sub(now_epoch_s);
-            return Err(SkipReason::Backoff {
-                remaining_s,
-                suppress_until_epoch_s,
-                failure_kind: backoff.failure_kind,
-                consecutive_failures: backoff.consecutive_failures,
-            });
-        }
-
-        if state::write_interval_active(
-            facts.last_applied_at_epoch_s,
-            now_epoch_s,
-            facts.min_apply_interval,
-        ) {
-            let elapsed_s =
-                now_epoch_s.saturating_sub(facts.last_applied_at_epoch_s.unwrap_or(now_epoch_s));
-            return Err(SkipReason::MinInterval {
-                elapsed_s,
-                min_interval_s: facts.min_apply_interval.as_secs(),
-            });
-        }
+    if state::write_interval_active(
+        facts.last_applied_at_epoch_s,
+        now_epoch_s,
+        facts.min_apply_interval,
+    ) {
+        let elapsed_s =
+            now_epoch_s.saturating_sub(facts.last_applied_at_epoch_s.unwrap_or(now_epoch_s));
+        return Err(SkipReason::MinInterval {
+            elapsed_s,
+            min_interval_s: facts.min_apply_interval.as_secs(),
+        });
     }
+    Ok(())
+}
 
+/// How often the monitor may be written: the probe's correction interval, the
+/// user's rate cap, or the write budget.
+fn write_rate(
+    path: WritePath,
+    facts: &AdmissionFacts<'_>,
+    state: &RuntimeState,
+    now_epoch_s: u64,
+) -> Result<(), SkipReason> {
     let fresh_baseline = facts.last_applied_percent.is_none();
 
     if matches!(path, WritePath::Probe)
@@ -218,9 +243,12 @@ pub(crate) fn admit_write(
     }
 
     if matches!(path, WritePath::Forced) {
-        return match health::manual_slot(facts.logical_id, now_epoch_s) {
-            Ok(()) => Ok(()),
-            Err(retry_at_epoch_s) => Err(SkipReason::ManualCap { retry_at_epoch_s }),
+        return match state
+            .health
+            .manual_capped_until(facts.logical_id, now_epoch_s)
+        {
+            None => Ok(()),
+            Some(retry_at_epoch_s) => Err(SkipReason::ManualCap { retry_at_epoch_s }),
         };
     }
 
@@ -301,11 +329,12 @@ mod tests {
 
     #[test]
     fn fade_step_stops_when_automatic_and_contested_but_user_fade_passes() {
-        health::reset_for_test();
+        let mut state = RuntimeState::default();
         for at in [1_000, 1_100, 1_200] {
-            health::note_contest_event("panel", at + 10, Some(39), Some(at), 80);
+            state
+                .health
+                .note_contest_event("panel", at + 10, Some(39), Some(at), 80);
         }
-        let state = RuntimeState::default();
         let mut facts = base_facts();
         facts.fade_target_percent = Some(70);
 
@@ -319,7 +348,6 @@ mod tests {
             admit_write(WritePath::FadeStep, &facts, &state, 1_250),
             Ok(())
         );
-        health::reset_for_test();
     }
 
     #[test]
@@ -339,5 +367,63 @@ mod tests {
                 .map_or(0, |monitor| monitor.ledger.writes_total),
             0
         );
+    }
+
+    #[test]
+    fn a_hold_blocks_until_its_end_and_not_at_it() {
+        let state = RuntimeState::default();
+        let mut facts = base_facts();
+        for (until, held) in [(999, false), (1_000, false), (1_001, true)] {
+            facts.active_hold_until_epoch_s = Some(until);
+            assert_eq!(
+                matches!(
+                    admit_write(WritePath::Forced, &facts, &state, 1_000),
+                    Err(SkipReason::Hold { .. })
+                ),
+                held,
+                "hold until {until}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_tick_waits_out_only_this_backends_running_backoff() {
+        let state = RuntimeState::default();
+        for (backend, until, waits) in [
+            (BackendKind::Ddc, 1_001, true),
+            (BackendKind::Ddc, 1_000, false),
+            (BackendKind::Backlight, 1_001, false),
+        ] {
+            let backoff = FailureBackoffState {
+                backend,
+                failure_kind: FailureKind::Transient,
+                consecutive_failures: 1,
+                suppress_until_epoch_s: Some(until),
+            };
+            let mut facts = base_facts();
+            facts.last_applied_at_epoch_s = None;
+            facts.backoff = Some(&backoff);
+            assert_eq!(
+                matches!(
+                    admit_write(WritePath::Tick, &facts, &state, 1_000),
+                    Err(SkipReason::Backoff { .. })
+                ),
+                waits,
+                "{backend:?} until {until}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_probe_may_correct_again_once_the_interval_is_over() {
+        let state = RuntimeState::default();
+        let mut facts = base_facts();
+        facts.last_applied_at_epoch_s = Some(1_000);
+        let at = |now| admit_write(WritePath::Probe, &facts, &state, now);
+        assert_eq!(
+            at(999 + MIN_CORRECTION_INTERVAL_SECONDS),
+            Err(SkipReason::CorrectionInterval)
+        );
+        assert_eq!(at(1_000 + MIN_CORRECTION_INTERVAL_SECONDS), Ok(()));
     }
 }
