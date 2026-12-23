@@ -992,12 +992,16 @@ fn zero_exit_access_failure_keeps_found_displays_and_reports_the_denied_bus() {
     let denied = detect(DENIED);
     assert_eq!(denied.backends.ddcutil.status, BackendStatusKind::Error);
     assert!(!denied.ddc_observation_complete);
+    // The fix is worded for the machine the test runs on (container, root).
+    let fix = crate::diagnosis::System::detect()
+        .fix_command(crate::ipc::ProblemCode::I2cPermissionDenied)
+        .expect("a fix for a denied bus");
     assert!(denied
         .backends
         .ddcutil
         .guidance
         .as_deref()
-        .is_some_and(|guidance| guidance.contains("udevadm trigger")));
+        .is_some_and(|guidance| guidance.contains(&fix)));
 
     let mixed = detect(&format!(
         "{}Display 1\n   I2C bus:  /dev/i2c-6\n   Monitor:  DEL:U2720Q:SN1\n",
