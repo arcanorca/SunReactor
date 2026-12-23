@@ -35,6 +35,8 @@ struct Shared {
 struct Seen {
     /// When the loop last came round, and what it then had to say.
     at: Instant,
+    /// Asleep on purpose since: not late, however long it is.
+    resting: bool,
     snapshot_at: Option<Instant>,
     status: Option<ipc::StatusResponse>,
     /// The last idle signal that arrived while the loop was away.
@@ -52,6 +54,7 @@ impl FrontDesk {
         let shared = Arc::new(Shared {
             seen: Mutex::new(Seen {
                 at: Instant::now(),
+                resting: false,
                 snapshot_at: None,
                 status: None,
                 signal: None,
@@ -79,6 +82,7 @@ impl FrontDesk {
         let (stale, signal) = {
             let mut seen = lock(&self.shared);
             seen.at = now;
+            seen.resting = false;
             let stale = seen
                 .snapshot_at
                 .is_none_or(|at| now.saturating_duration_since(at) >= SNAPSHOT_AGE);
@@ -91,6 +95,13 @@ impl FrontDesk {
             seen.snapshot_at = Some(now);
         }
         signal
+    }
+}
+
+impl FrontDesk {
+    /// The loop goes to sleep until something happens.
+    pub(super) fn resting(&self) {
+        lock(&self.shared).resting = true;
     }
 }
 
@@ -108,17 +119,28 @@ fn lock(shared: &Shared) -> MutexGuard<'_, Seen> {
     shared.seen.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+impl Seen {
+    /// How long until the loop is late; zero when it is.
+    fn until_late(&self, busy_after: Duration) -> Duration {
+        if self.resting {
+            busy_after
+        } else {
+            busy_after.saturating_sub(self.at.elapsed())
+        }
+    }
+}
+
 /// Sleeps until the loop could be late, then serves the socket until it is
-/// back. A healthy daemon wakes this thread once per `busy_after`.
+/// back. While the loop is healthy this thread wakes once per `busy_after`.
 fn watch(shared: &Shared, listener: &BoundControlSocket, busy_after: Duration) {
     let target = listener.display_target();
     let mut seen = lock(shared);
     while !seen.stop {
-        let away = seen.at.elapsed();
-        if away < busy_after {
+        let wait = seen.until_late(busy_after);
+        if !wait.is_zero() {
             seen = shared
                 .stopped
-                .wait_timeout(seen, busy_after.saturating_sub(away))
+                .wait_timeout(seen, wait)
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
             continue;
@@ -126,7 +148,7 @@ fn watch(shared: &Shared, listener: &BoundControlSocket, busy_after: Duration) {
         drop(seen);
         wait_for_ipc_or_sleep(listener, LATE_POLL);
         seen = lock(shared);
-        if seen.stop || seen.at.elapsed() < busy_after {
+        if seen.stop || !seen.until_late(busy_after).is_zero() {
             continue;
         }
         // Served under the lock: when the loop comes round, nothing is kept for
@@ -310,6 +332,25 @@ mod tests {
             &[Request::IdleWake, Request::IdleDim, Request::IdleWake],
         );
         assert!(!dimmed);
+    }
+
+    #[test]
+    fn a_resting_loop_is_not_a_hung_one() {
+        let Desk { dir, socket, front } = open_desk("rest", Duration::from_millis(100));
+        front.resting();
+        std::thread::sleep(Duration::from_millis(300));
+        let mut client = std::os::unix::net::UnixStream::connect(&socket.path).expect("connect");
+        client
+            .set_read_timeout(Some(Duration::from_millis(300)))
+            .expect("timeout");
+        let answered = std::io::Read::read(&mut client, &mut [0_u8; 1]);
+        // Left for the loop, which the client wakes.
+        assert_eq!(
+            answered.expect_err("no answer").kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        drop(front);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

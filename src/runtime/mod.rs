@@ -19,6 +19,7 @@ pub(super) mod status;
 pub(super) mod tick;
 pub(crate) mod topology;
 pub mod wake;
+pub mod waker;
 pub(super) mod weather_refresh;
 
 pub use orchestrator::{DaemonRuntime, IpcOutcome, RuntimeError, TickReport};

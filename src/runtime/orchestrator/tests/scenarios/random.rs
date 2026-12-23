@@ -560,14 +560,17 @@ fn random_runs() {
 
 /// Sequences longer runs failed on, so that the normal suite keeps them.
 #[test]
+#[allow(clippy::too_many_lines)] // a table of sequences
 fn found_by_longer_runs() {
-    use Event::{Blank, Button, Hang, Idle, Lock, Return, Silence, Sleep, Slider, Unplug, Wait};
+    use Event::{
+        Blank, Button, Hang, Idle, Lock, Restart, Return, Silence, Sleep, Slider, Unplug, Wait,
+    };
     use Meanwhile::{Leaves, Returns};
     let dimmed_twice = Idle {
         desktop_dims: true,
         own_dim: true,
     };
-    let runs: [&[Event]; 5] = [
+    let runs: [&[Event]; 6] = [
         // A correction put off by the write budget was later held as a choice.
         &[
             dimmed_twice,
@@ -645,6 +648,28 @@ fn found_by_longer_runs() {
             Hang {
                 seconds: 126,
                 user: Returns,
+            },
+        ],
+        // The write budget ran out in a fade, and the parked fade blinded the
+        // probes while the desktop restored its value.
+        &[
+            dimmed_twice,
+            Restart,
+            Button {
+                monitor: 0,
+                percent: 86,
+            },
+            Button {
+                monitor: 1,
+                percent: 12,
+            },
+            Idle {
+                desktop_dims: false,
+                own_dim: false,
+            },
+            Button {
+                monitor: 1,
+                percent: 59,
             },
         ],
     ];

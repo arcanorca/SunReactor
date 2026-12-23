@@ -351,6 +351,12 @@ impl RuntimeState {
         seen_before
     }
 
+    /// The correction just noted was never written: seeing the same value
+    /// again teaches nothing about the monitor.
+    pub fn forget_correction(&mut self, logical_id: &str) {
+        self.monitor_mut(logical_id).ledger.correction_streak = None;
+    }
+
     /// True when `observed` is a learned rounding of `requested`.
     pub fn quantization_accepted(&self, logical_id: &str, requested: u8, observed: u8) -> bool {
         self.monitor(logical_id)

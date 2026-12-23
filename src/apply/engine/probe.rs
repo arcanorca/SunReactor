@@ -451,6 +451,7 @@ fn correct_drift(
         ..AdmissionFacts::of(monitor)
     };
     if let Err(reason) = admit_write(WritePath::Probe, &write_facts, sinks.state, env.now_epoch_s) {
+        sinks.state.forget_correction(&monitor.logical_id);
         let used = match reason {
             SkipReason::Budget { used, .. } => used,
             _ => 0,

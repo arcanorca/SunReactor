@@ -207,7 +207,7 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 | Evidence | Source |
 |---|---|
-| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind), polled every second |
+| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind): `PrepareForSleep` and `PropertiesChanged` signals, read once a minute anyway; `LidClosed` every 5 seconds on a machine with a lid |
 | Lock, idle, seat | logind session `LockedHint`, `IdleHint` (graphical sessions), `Active` |
 | No input | Wayland `ext-idle-notify-v1`, 30 seconds, honouring idle inhibitors |
 | Screens off | KDE `org_kde_kwin_dpms`, all outputs off |
@@ -215,6 +215,12 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 No privileges are needed. GNOME has no `ext-idle-notify`: a dim there is first seen as a change by
 the user, and rule 4's restore release undoes that hold when GNOME restores the value.
+
+The daemon loop sleeps until a client, one of these sources, a shutdown signal, a jump of the
+wall clock (set, or moved on over a suspend: a `CLOCK_REALTIME` timerfd with
+`TFD_TIMER_CANCEL_ON_SET`, so a resume is seen without logind) or its next deadline (tick, probe,
+hold, parked fade) wakes it. On a desktop at rest that is about 80 thread
+wake-ups a minute, probes included; a lid adds about 170 for the `LidClosed` reads.
 
 ### Probe Schedule
 
@@ -241,8 +247,6 @@ is still reported as such.
 ### Known Limits
 
 - A laptop panel darkened while there is no input is taken for the desktop's dim and restored.
-- When the write budget runs out in the middle of a fade and a desktop restores its value over it,
-  that value can be held as a change for the hold's time (random seed 1470).
 - An idle script that dims a DDC monitor and takes more than 10 seconds after input returns to
   restore it leaves a hold at the dimmed value until the restore is seen (a restore of exactly the
   previous value releases it).
@@ -262,7 +266,7 @@ without a person, no write to a dark or disconnected display, at most 90 writes 
 hour (a fade counts as one), and nothing stays dimmed after a wake. The events include a hardware
 call that hangs while the user leaves or returns, and SunReactor's own idle dim. A failure is shrunk
 to the shortest event list; `SUNREACTOR_SIM_SEEDS=3000 cargo test --lib random_runs` runs longer
-(`1000..2000` splits it over processes). Seed 1470 is the one known failure of the first 3000.
+(`1000..2000` splits it over processes).
 "Before" is the behaviour ahead of these rules.
 
 | Scenario | Before | Now |

@@ -154,6 +154,22 @@ impl CapabilityRefreshState {
             || since >= self.retry.unwrap_or(CAPABILITY_SAFETY_REFRESH_INTERVAL)
     }
 
+    /// When [`Self::due`] next turns true by time alone or by a request made
+    /// inside the minimum gap. `None` while an observation is in flight.
+    pub(super) fn next_due(&self, has_snapshot: bool) -> Option<Instant> {
+        if self.pending || self.active.load(Ordering::Acquire) {
+            return None;
+        }
+        let wait = if !has_snapshot || self.requested {
+            CAPABILITY_REFRESH_MIN_GAP
+        } else {
+            self.retry
+                .unwrap_or(CAPABILITY_SAFETY_REFRESH_INTERVAL)
+                .max(CAPABILITY_REFRESH_MIN_GAP)
+        };
+        self.last_started.map(|started| started + wait)
+    }
+
     pub(super) fn set_retry(&mut self, retry: Option<Duration>) {
         self.retry = retry;
     }
@@ -222,6 +238,16 @@ mod tests {
             t0 + Duration::from_secs(11) + CAPABILITY_SAFETY_REFRESH_INTERVAL,
             true
         ));
+        // The loop sleeps exactly until then.
+        for has_snapshot in [true, false] {
+            let at = state.next_due(has_snapshot).expect("scheduled");
+            assert!(state.due(at, has_snapshot));
+            assert!(!state.due(
+                at.checked_sub(Duration::from_millis(1))
+                    .expect("after start"),
+                has_snapshot
+            ));
+        }
     }
 
     #[test]
