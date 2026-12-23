@@ -388,8 +388,6 @@ fn append_ddc_candidates(
             logical_id,
             backend: crate::backends::BackendKind::Ddc,
             enabled,
-            allow_topology_retargeting: false,
-            gain: 1.0,
             // Reuse the exact selector considered during ambiguity analysis.
             // Adding a bus alongside model/serial changes `ddcutil` selector
             // precedence and can turn an otherwise disjoint pair into an
@@ -411,9 +409,6 @@ fn append_backlight_candidates(
     }) {
         configs.push(MonitorConfig {
             logical_id: allocate_logical_id(backlight_logical_id_base(device), used_ids),
-            backend: crate::backends::BackendKind::Backlight,
-            enabled: true,
-            gain: 1.0,
             selector: MonitorSelector {
                 sysfs_path: Some(device.sysfs_path.clone()),
                 ..MonitorSelector::default()
@@ -814,4 +809,68 @@ mod tests {
     const EXPECTED_EMPTY: &str = "Discovery summary\nviable targets: 0\nexternal monitors: 0\nbacklight devices: 0\n\nBackend status\nbackend        status       detail       \n-------------  -----------  -------------\nddcutil        ok           ddcutil 2.1.4\nbrightnessctl  missing                   \nsysfs          unavailable  no devices   \n\nDDC monitors\nNo external monitors reported.\n\nBacklight devices\nNo internal backlight devices reported.\n\nCandidate config snippet\n# No viable brightness-capable devices were discovered.";
     const EXPECTED_POPULATED: &str = "Discovery summary\nviable targets: 2\nexternal monitors: 2\nbacklight devices: 1\n\nBackend status\nbackend        status       detail       \n-------------  -----------  -------------\nddcutil        ok           ddcutil 2.1.4\nbrightnessctl  missing                   \nsysfs          unavailable  no devices   \n\nDDC monitors\ndisplay  bus  manufacturer  model        serial  connector   vcp_0x10  viable  note                        \n-------  ---  ------------  -----------  ------  ----------  --------  ------  ----------------------------\n1        5    DEL           DELL U2720Q  ABC123  card1-DP-1  yes       yes     -                           \n2        -    -             -            -       -           unknown   no      capabilities probe timed out\n\nBacklight devices\ndevice           class      type  max    source  viable  sysfs_path                            note\n---------------  ---------  ----  -----  ------  ------  ------------------------------------  ----\nintel_backlight  backlight  -     96000  sysfs   yes     /sys/class/backlight/intel_backlight  -   \n\nNotes\nfirst note\nsecond note\n\nCandidate config snippet\n# No viable brightness-capable devices were discovered.";
     const EXPECTED_WINDOWS: &str = "Discovery summary\nviable targets: 0\nexternal monitors: 0\nbacklight devices: 0\n\nBackend status\nbackend        status       detail       \n-------------  -----------  -------------\nddcutil        ok           ddcutil 2.1.4\nbrightnessctl  missing                   \nsysfs          unavailable  no devices   \n\nDDC monitors\nNo external monitors reported.\n\nBacklight devices\nNo internal backlight devices reported.\n\nWindows display topology\n  [1] Dell U2720Q (Primary)\n      Kind:              external_monitor (DisplayPort)\n      Status:            Active / Connected\n      GDI Device:        \\\\.\\DISPLAY1 (0,0 2560x1440)\n      CCD Path:          Adapter 0x1 / Target 4 (Connector #2)\n      Physical Monitors: 1 (Handles transient & destroyed via RAII)\n      Container ID:      {container}\n      Device Instance:   DISPLAY\\DEL\\1\n      Identity Quality:  strong\n      W3 Mutation Tier:  eligible\n      Canonical ID:      canon-1\n      Display Label:     Desk left\n      Brightness Backend: Capable (DXVA2 High-Level, Native: 0..100, Current: 30 [30%])\n      Note:              primary note\n\n  [2] Display\n      Kind:              external_monitor (DisplayPort)\n      Status:            Active / Temporarily Unavailable\n      GDI Device:        \\\\.\\DISPLAY2 (coordinates unknown)\n      CCD Path:          Adapter 0x1 / Target 4 (Connector #2)\n      Physical Monitors: 1 (Handles transient & destroyed via RAII)\n      Identity Quality:  strong\n      W3 Mutation Tier:  eligible\n      Brightness Backend: DXVA2 unsupported\n\n  [3] Display\n      Kind:              external_monitor (DisplayPort)\n      Status:            Inactive\n      CCD Path:          Adapter 0x1 / Target 4 (Connector #2)\n      Physical Monitors: 1 (Handles transient & destroyed via RAII)\n      Identity Quality:  strong\n      W3 Mutation Tier:  eligible\n      Brightness Backend: no handle\n\nCandidate config snippet\n# No viable brightness-capable devices were discovered.";
+
+    #[test]
+    fn generated_ids_are_readable_and_unique() {
+        let mut used = HashSet::new();
+        for expected in ["m", "m-2", "m-3"] {
+            assert_eq!(allocate_logical_id(String::from("m"), &mut used), expected);
+        }
+        let base = |detect: &str| {
+            let monitor = crate::ddcutil::parser::parse_ddc_detect(detect)
+                .into_iter()
+                .map(crate::discovery::model::RawDdcMonitor::into_discovery)
+                .next()
+                .expect("monitor");
+            ddc_logical_id_base(&monitor)
+        };
+        let named = |model: &str, serial: &str| {
+            base(&format!("Display 3\n   Monitor:  A:{model}:{serial}\n"))
+        };
+        assert_eq!(named("LG Ultra", "S1"), "lg-ultra-s1");
+        assert_eq!(named("!!!", "S1"), "monitor-s1");
+        assert_eq!(named("LG", "???"), "lg");
+        assert_eq!(named("LG", ""), "lg");
+        assert_eq!(named("!!!", ""), "display-3");
+    }
+
+    #[test]
+    fn a_missing_brightnessctl_is_noted_only_beside_a_panel() {
+        let status = |status| BackendStatus {
+            backend: String::from("brightnessctl"),
+            status,
+            available: true,
+            message: String::new(),
+            guidance: None,
+        };
+        let device = BacklightDeviceDiscovery {
+            stable_id: String::new(),
+            device_name: String::from("panel"),
+            class: String::from("backlight"),
+            max_brightness: Some(1),
+            backlight_type: None,
+            probe_source: String::from("sysfs"),
+            sysfs_path: String::new(),
+            ddcci_connector: None,
+            backend_viable: true,
+            note: None,
+        };
+        let noted = |kind, devices: &[BacklightDeviceDiscovery]| {
+            let backends = super::super::DiscoveryBackends {
+                ddcutil: status(BackendStatusKind::Ok),
+                brightnessctl: status(kind),
+                sysfs: status(BackendStatusKind::Ok),
+            };
+            let summary = DiscoverySummary {
+                ddc_monitors: 0,
+                backlight_devices: devices.len(),
+                viable_targets: 1,
+            };
+            !build_notes(&backends, &summary, devices).is_empty()
+        };
+        let devices = std::slice::from_ref(&device);
+        assert!(noted(BackendStatusKind::Missing, devices));
+        assert!(!noted(BackendStatusKind::Ok, devices));
+        assert!(!noted(BackendStatusKind::Missing, &[]));
+    }
 }
