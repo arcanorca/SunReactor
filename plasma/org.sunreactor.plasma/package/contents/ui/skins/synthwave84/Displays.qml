@@ -61,6 +61,8 @@ ColumnLayout {
         required property string name
         required property int percent
         property string stateText: ""
+        /*! For a header too narrow for the word beside the name, range and value. */
+        property string stateShort: stateText
         property color stateTone: root.style.pink
         property string notice: ""
         property string rangeText: ""
@@ -70,6 +72,13 @@ ColumnLayout {
 
         Layout.fillWidth: true
         spacing: root.style.gap2
+
+        TextMetrics {
+            id: stateWidth
+
+            font: root.style.labelFont
+            text: head.stateText.toLocaleUpperCase()
+        }
 
         Text {
             Layout.alignment: Qt.AlignVCenter
@@ -92,7 +101,8 @@ ColumnLayout {
             visible: head.stateText.length > 0
             Layout.alignment: Qt.AlignVCenter
             style: root.style
-            text: head.stateText
+            // Channel, range and value take about twelve grid units, padding included.
+            text: stateWidth.width < head.width - root.style.unit * 14 ? head.stateText : head.stateShort
             tone: head.stateTone
 
             HoverHandler {
@@ -172,6 +182,7 @@ ColumnLayout {
             readonly property int maxPct: card.entry.maxPct
             readonly property bool hasLimits: card.entry.hasLimits
             readonly property string stateText: card.entry.stateText
+            readonly property string stateShort: card.entry.stateShort
             readonly property color stateTone: card.entry.off ? root.style.muted
                 : (card.entry.unavailable ? root.style.red : root.style.yellow)
             readonly property bool limitsOpen: card.entry.limitsOpen
@@ -200,6 +211,7 @@ ColumnLayout {
                 name: card.entry.logicalId
                 percent: card.hasValue ? card.entry.percent : -1
                 stateText: card.stateText
+                stateShort: card.stateShort
                 stateTone: card.stateTone
                 notice: card.entry.notice
                 rangeText: card.hasLimits ? i18ndc(root.domain, "Range limits", "%1–%2%", card.minPct, card.maxPct) : ""

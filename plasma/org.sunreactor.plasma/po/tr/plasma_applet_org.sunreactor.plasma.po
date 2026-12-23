@@ -931,7 +931,7 @@ msgstr "Elle"
 
 msgctxt "Display state, short: changed outside SunReactor"
 msgid "Held"
-msgstr "Bekle"
+msgstr "Bekl."
 
 msgctxt "@action:button Mode: follow the sun again"
 msgid "Automatic"
@@ -1204,7 +1204,7 @@ msgstr "Ekranlar"
 
 msgctxt "Number of display channels"
 msgid "%1 CH"
-msgstr "%1 KN"
+msgstr "%1 KNL"
 
 msgid "Forecast"
 msgstr "Tahmin"
@@ -1269,7 +1269,7 @@ msgstr "ELLE"
 
 msgctxt "Watch indicator, very short"
 msgid "PAUSE"
-msgstr "DURAK"
+msgstr "DUR"
 
 msgctxt "Tag: the weather reading is out of date"
 msgid "STALE"
@@ -1416,7 +1416,7 @@ msgstr "ELLE"
 
 msgctxt "Short mode button: stop adjusting for a while"
 msgid "PAUSE"
-msgstr "DURAK"
+msgstr "DUR"
 
 msgctxt "Daemon state in the status line"
 msgid "OK"
@@ -1517,7 +1517,7 @@ msgstr "SABAH"
 
 msgctxt "Phase of the day"
 msgid "DUSK"
-msgstr "ALACA"
+msgstr "AKŞAM"
 
 msgctxt "Show the curves of every display"
 msgid "All"
@@ -1535,7 +1535,7 @@ msgid "Sunrise"
 msgstr "Gün doğumu"
 
 msgid "Solar noon"
-msgstr "Güneş öğlesi"
+msgstr "Öğle vakti"
 
 msgid "Sunset"
 msgstr "Gün batımı"
@@ -1656,7 +1656,7 @@ msgstr "Ekranlar"
 
 msgctxt "Number of display channels"
 msgid "%1 ch"
-msgstr "%1 kn"
+msgstr "%1 knl"
 
 msgctxt "Forecast row legend: cloud cover"
 msgid "Cloud"
@@ -1728,11 +1728,11 @@ msgstr "Min"
 
 msgctxt "Scope readout: every channel"
 msgid "ALL CH"
-msgstr "TÜM KN"
+msgstr "TÜM KNL"
 
 msgctxt "Scope readout: channel number and display"
 msgid "CH%1 %2"
-msgstr "KN%1 %2"
+msgstr "KNL%1 %2"
 
 msgctxt "Scope readout: vertical scale"
 msgid "12.5%/DIV"
@@ -2009,7 +2009,7 @@ msgstr "Şimdi"
 
 msgctxt "Brightness the display has right now"
 msgid "Set %1%"
-msgstr "Ayarla %%1"
+msgstr "Ayarlı %%1"
 
 msgctxt "Mode segment, compact: follow the sun again"
 msgid "Auto"
