@@ -1,0 +1,14 @@
+Display 1
+   I2C bus:          /dev/i2c-4
+   DRM connector:    card0-DP-1
+   Monitor:          DEL:DELL U2415:EXAMPLE0001
+
+Invalid display
+   I2C bus:          /dev/i2c-6
+   DRM connector:    card0-eDP-1
+   Monitor:          BOE::
+
+Display 2
+   I2C bus:          /dev/i2c-5
+   Monitor:          ACR:XB271HU:
+

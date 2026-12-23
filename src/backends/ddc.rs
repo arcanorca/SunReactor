@@ -718,14 +718,6 @@ pub(crate) fn use_drm_root_for_test(root: Option<&Path>) {
     TEST_DRM_ROOT.set(root.map(|root| &*Box::leak(root.to_path_buf().into_boxed_path())));
 }
 
-/// Addresses a monitor by its I2C bus once the connector's current EDID proves
-/// it is the configured display.
-///
-/// Selecting by serial, model, or EDID makes ddcutil probe every bus first,
-/// which takes several seconds on some systems. The connector's own EDID gives
-/// the same identity evidence locally, and its I2C bus is then addressed
-/// directly. Every configured identity field must match; otherwise the normal
-/// ddcutil selection is used.
 /// Whether the kernel reports this monitor's connector as disconnected.
 ///
 /// The sysfs `dpms` and `enabled` attributes are deliberately ignored: they
@@ -742,13 +734,8 @@ fn connector_is_powered_off(selector: &MonitorSelector, root: &Path) -> bool {
     if connector.contains('/') || connector.starts_with('.') {
         return false;
     }
-    let directory = root.join(&connector);
-    let off = |file: &str, on: &str| {
-        std::fs::read_to_string(directory.join(file))
-            .ok()
-            .is_some_and(|value| !value.trim().eq_ignore_ascii_case(on))
-    };
-    off("status", "connected")
+    std::fs::read_to_string(root.join(&connector).join("status"))
+        .is_ok_and(|status| !status.trim().eq_ignore_ascii_case("connected"))
 }
 
 /// Connector power probe for callers outside this module (sysfs only, no DDC).
@@ -757,6 +744,14 @@ pub(crate) fn connector_powered_off(selector: &MonitorSelector) -> bool {
     connector_is_powered_off(selector, drm_root())
 }
 
+/// Addresses a monitor by its I2C bus once the connector's current EDID proves
+/// it is the configured display.
+///
+/// Selecting by serial, model, or EDID makes ddcutil probe every bus first,
+/// which takes several seconds on some systems. The connector's own EDID gives
+/// the same identity evidence locally, and its I2C bus is then addressed
+/// directly. Every configured identity field must match; otherwise the normal
+/// ddcutil selection is used.
 fn verified_bus_selection(
     identity: &DdcSelectorPlan,
     selector: &MonitorSelector,
@@ -825,13 +820,15 @@ impl EdidIdentity {
             if descriptor[..3] != [0, 0, 0] {
                 continue;
             }
-            let text: String = descriptor[5..]
+            // Decoded like ddcutil's output (the same raw bytes, read as
+            // UTF-8), so a name outside ASCII still matches the selector
+            // that discovery wrote from that output.
+            let raw = &descriptor[5..];
+            let end = raw
                 .iter()
-                .take_while(|byte| **byte != 0x0a && **byte != 0)
-                .map(|byte| char::from(*byte))
-                .collect::<String>()
-                .trim()
-                .to_owned();
+                .position(|byte| *byte == 0x0a || *byte == 0)
+                .unwrap_or(raw.len());
+            let text = String::from_utf8_lossy(&raw[..end]).trim().to_owned();
             match descriptor[3] {
                 0xfc if !text.is_empty() => model = Some(text),
                 0xff if !text.is_empty() => serial = Some(text),
@@ -1527,6 +1524,18 @@ mod tests {
         assert_eq!(identity.hex.len(), 256);
         assert!(EdidIdentity::parse(&[0_u8; 128]).is_none());
         assert!(EdidIdentity::parse(&edid("A", "B")[..100]).is_none());
+    }
+
+    #[test]
+    fn a_name_outside_ascii_still_matches_what_discovery_wrote() {
+        let mut bytes = edid("Buro", "S1");
+        // 0xFC is not valid UTF-8 on its own, as monitors send it.
+        bytes[54 + 5 + 1] = 0xfc;
+        let identity = EdidIdentity::parse(&bytes).unwrap();
+        // ddcutil prints the raw bytes; the daemon reads its output lossily.
+        let printed = String::from_utf8_lossy(b"B\xfcro").into_owned();
+        assert_eq!(identity.model.as_deref(), Some(printed.as_str()));
+        assert!(identity.matches(&identified("card1-DP-1", &printed, Some("S1"))));
     }
 
     #[cfg(target_os = "linux")]

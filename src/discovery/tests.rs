@@ -647,7 +647,7 @@ impl FakeRunner {
 
     fn with_missing_ddcutil(self) -> Self {
         self.with_missing("ddcutil", &["--help"])
-            .with_missing("ddcutil", &["detect"])
+            .with_missing("ddcutil", &["--noconfig", "--terse", "detect"])
     }
 
     fn with_success(mut self, program: &str, args: &[&str], stdout: &str) -> Self {

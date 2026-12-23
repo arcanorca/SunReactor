@@ -1,7 +1,6 @@
 pub mod client;
 pub mod command;
 pub mod parser;
-pub mod version;
 
 pub(crate) use client::{DdcutilClient, DdcutilTimeouts};
 

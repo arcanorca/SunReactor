@@ -201,7 +201,7 @@ fn probe_detected_monitors<R: ProcessRunner>(
         .into_iter()
         .map(super::model::RawDdcMonitor::into_discovery)
         .collect::<Vec<_>>();
-    let observation_complete = !has_invalid_display_record(&output.stdout);
+    let observation_complete = !has_unanswered_display(&output.stdout);
     super::assign_ddc_occurrence_ids(&mut monitors);
     let mut capability_failures = 0usize;
 
@@ -321,54 +321,37 @@ fn probe_monitor_getvcp<R: ProcessRunner>(
     }
 }
 
-/// Returns `true` when `ddcutil detect` reported at least one `Invalid display`
-/// record whose connector is not an internal laptop panel (`eDP`/`LVDS`/`DSI`).
-///
-/// # Complexity
-/// O(N) time and O(1) auxiliary space over the bytes of `output`.
-///
-/// # Safety
-/// Safe Rust only; no `unsafe` blocks.
-///
-/// # Allocations
-/// 0 heap allocations.
-fn has_invalid_display_record(output: &str) -> bool {
-    let mut in_invalid_block = false;
-    let mut is_internal_panel = false;
+/// Whether `ddcutil detect` saw a display it could not talk to: one reported
+/// as `Invalid` (other than an internal panel, which never speaks DDC/CI) or
+/// `Busy`. `Phantom`, `Removed` and `DDC_disabled` records are not waited for.
+fn has_unanswered_display(output: &str) -> bool {
+    let mut unanswered = false;
+    // `Some(true)` inside a record of an internal panel.
+    let mut record: Option<bool> = None;
 
-    for raw_line in output.lines() {
-        let trimmed = raw_line.trim();
-        let is_indented = raw_line.starts_with(char::is_whitespace);
-
-        if in_invalid_block {
-            if trimmed.is_empty() || !is_indented {
-                if !is_internal_panel {
-                    return true;
-                }
-                in_invalid_block = false;
-                is_internal_panel = false;
-            } else {
-                if let Some((key, value)) = trimmed.split_once(':') {
-                    if key.trim().eq_ignore_ascii_case("DRM connector")
-                        && is_internal_panel_connector(value.trim())
-                    {
-                        is_internal_panel = true;
-                    }
-                }
-                if contains_ascii_case_insensitive(trimmed, "laptop display") {
-                    is_internal_panel = true;
-                }
-                continue;
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || !line.starts_with(char::is_whitespace) {
+            unanswered |= record.take() == Some(false);
+            if trimmed.eq_ignore_ascii_case("Invalid display")
+                || trimmed.eq_ignore_ascii_case("Busy display")
+            {
+                record = Some(false);
             }
-        }
-
-        if !is_indented && trimmed.eq_ignore_ascii_case("Invalid display") {
-            in_invalid_block = true;
-            is_internal_panel = false;
+        } else if let Some(internal) = record.as_mut() {
+            let internal_connector = trimmed.split_once(':').is_some_and(|(key, value)| {
+                // `DRM_connector` in the normal format, `DRM connector` in terse.
+                key.trim()
+                    .replace('_', " ")
+                    .eq_ignore_ascii_case("DRM connector")
+                    && is_internal_panel_connector(value.trim())
+            });
+            *internal |=
+                internal_connector || trimmed.to_ascii_lowercase().contains("laptop display");
         }
     }
 
-    in_invalid_block && !is_internal_panel
+    unanswered || record == Some(false)
 }
 
 /// Returns `true` for internal panel DRM connectors (`eDP`, `LVDS`, `DSI`),
@@ -412,16 +395,6 @@ fn starts_with_connector_type(connector: &str, kind: &str) -> bool {
     };
     prefix.eq_ignore_ascii_case(kind)
         && (connector.len() == len || connector.as_bytes().get(len) == Some(&b'-'))
-}
-
-fn contains_ascii_case_insensitive(haystack: &str, needle: &str) -> bool {
-    if needle.is_empty() {
-        return true;
-    }
-    haystack
-        .as_bytes()
-        .windows(needle.len())
-        .any(|window| window.eq_ignore_ascii_case(needle.as_bytes()))
 }
 
 fn discover_brightnessctl_backlights<R: ProcessRunner>(
@@ -724,4 +697,45 @@ fn read_optional_text(path: &Path) -> Option<String> {
     let raw = fs::read_to_string(path).ok()?;
     let value = raw.trim();
     (!value.is_empty()).then(|| value.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_unanswered_display;
+
+    #[test]
+    fn only_a_display_that_could_answer_leaves_the_observation_incomplete() {
+        let fixture = |name: &str| {
+            std::fs::read_to_string(format!(
+                "{}/tests/fixtures/ddcutil/{name}",
+                env!("CARGO_MANIFEST_DIR")
+            ))
+            .expect("fixture")
+        };
+        // A busy bus is a monitor still to be heard from.
+        assert!(has_unanswered_display(&fixture(
+            "source_3_0_2_detect_terse_busy.txt"
+        )));
+        for quiet in [
+            "source_1_4_1_detect_terse.txt",
+            "source_2_2_0_detect_terse.txt",
+            "real_3_0_2_detect_terse.txt",
+        ] {
+            assert!(!has_unanswered_display(&fixture(quiet)), "{quiet}");
+        }
+
+        let external = "Invalid display\n   I2C bus:          /dev/i2c-3\n";
+        assert!(has_unanswered_display(external));
+        assert!(has_unanswered_display(&format!("{external}Display 1\n")));
+        assert!(has_unanswered_display(&format!("{external}\n{external}")));
+        for panel in [
+            "Invalid display\n   DRM connector:    card1-LVDS-1\n",
+            "Invalid display\n   DRM_connector:           DSI-1\n",
+            "Invalid display\n   This is a laptop display.\n",
+        ] {
+            assert!(!has_unanswered_display(panel), "{panel}");
+            assert!(has_unanswered_display(&format!("{panel}{external}")));
+        }
+        assert!(!has_unanswered_display(""));
+    }
 }

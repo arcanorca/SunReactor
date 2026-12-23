@@ -65,14 +65,21 @@ fn percent_of(value: i32, max: i32) -> u8 {
 /// `1..=max`, because raw 0 switches many panels off.
 fn panel_value(raw: u64, max: u64, kde_max: i32) -> i32 {
     let span = max.saturating_sub(1).max(1);
-    let value = (raw.saturating_sub(1) * u64::from(kde_max.unsigned_abs()) + span / 2) / span;
+    let value = raw
+        .saturating_sub(1)
+        .saturating_mul(u64::from(kde_max.unsigned_abs()))
+        .saturating_add(span / 2)
+        / span;
     i32::try_from(value).unwrap_or(kde_max).min(kde_max)
 }
 
 fn panel_step(value: i32, max: u64, kde_max: i32) -> u64 {
     let kde_max = u64::from(kde_max.max(1).unsigned_abs());
     let value = u64::from(value.max(0).unsigned_abs()).min(kde_max);
-    1 + (value * max.saturating_sub(1) + kde_max / 2) / kde_max
+    let scaled = value
+        .saturating_mul(max.saturating_sub(1))
+        .saturating_add(kde_max / 2);
+    (scaled / kde_max).saturating_add(1)
 }
 
 /// True for a change the user made: not ours, not a power-profile switch, and

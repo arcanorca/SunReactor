@@ -319,4 +319,68 @@ mod tests {
             Err(ParseError::OutOfRange { .. })
         ));
     }
+
+    /// `(display, bus, connector, "manufacturer|model|serial")` per monitor.
+    fn summary(output: &str) -> Vec<(u32, u32, String, String)> {
+        parse_ddc_detect(output)
+            .into_iter()
+            .map(|monitor| {
+                let identity = [monitor.manufacturer, monitor.model, monitor.serial]
+                    .map(Option::unwrap_or_default)
+                    .join("|");
+                (
+                    monitor.display_number,
+                    monitor.bus_number.unwrap_or_default(),
+                    monitor.connector.unwrap_or_default(),
+                    identity,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn detect_formats_of_every_supported_release_are_read() {
+        let row = |display, bus, connector: &str, identity: &str| {
+            (display, bus, connector.to_owned(), identity.to_owned())
+        };
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/source_1_4_1_detect_terse.txt"
+            )),
+            vec![
+                row(1, 4, "card0-DP-1", "DEL|DELL U2415|EXAMPLE0001"),
+                row(2, 5, "", "ACR|XB271HU|"),
+            ]
+        );
+        // A phantom MST record is not a second monitor.
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/source_2_2_0_detect_terse.txt"
+            )),
+            vec![row(1, 11, "card1-DP-2", "GSM|LG ULTRAGEAR|EXAMPLE0002")]
+        );
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/source_3_0_2_detect_terse_busy.txt"
+            )),
+            vec![row(1, 8, "card1-DP-2", "SAM|B\u{fc}ro|EXAMPLE0005")]
+        );
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/real_3_0_2_detect_terse.txt"
+            )),
+            vec![
+                row(1, 7, "card1-DP-1", "XMI|Mi Monitor|"),
+                row(2, 9, "card1-DP-3", "LEN|LEN P24h-20|REDACTED1"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_real_capabilities_reply_lists_brightness() {
+        let real = include_str!("../../tests/fixtures/ddcutil/real_3_0_2_capabilities.txt");
+        assert!(super::parse_brightness_vcp_support(real));
+        let without = real.replace("Feature: 10 (", "Feature: 11 (");
+        assert!(!super::parse_brightness_vcp_support(&without));
+    }
 }

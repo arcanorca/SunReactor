@@ -2,27 +2,23 @@ use super::DdcutilCapabilities;
 use crate::backends::{CommandOutput, ProcessRunner};
 use std::time::Duration;
 
+/// Which options this ddcutil takes, from its `--help`. When `--help` itself
+/// does not answer (a loaded machine), a current ddcutil is assumed: without
+/// `--terse`, `detect` prints another format and every monitor loses its name.
 pub(crate) fn probe_capabilities<R: ProcessRunner>(runner: &R) -> DdcutilCapabilities {
-    let mut caps = DdcutilCapabilities {
-        supports_noconfig: false,
-        supports_noverify: false,
-        supports_terse: false,
-        supports_brief: false,
-    };
+    let help = runner
+        .run("ddcutil", &[String::from("--help")], Duration::from_secs(5))
+        .ok()
+        .filter(CommandOutput::success)
+        .map(|output| format!("{}\n{}", output.stdout, output.stderr));
+    let takes = |option: &str| help.as_ref().is_none_or(|help| help.contains(option));
 
-    if let Ok(help_output) =
-        runner.run("ddcutil", &[String::from("--help")], Duration::from_secs(2))
-    {
-        if help_output.success() {
-            let help_text = format!("{}\n{}", help_output.stdout, help_output.stderr);
-            caps.supports_noconfig = help_text.contains("--noconfig");
-            caps.supports_noverify = help_text.contains("--noverify");
-            caps.supports_terse = help_text.contains("--terse");
-            caps.supports_brief = help_text.contains("--brief");
-        }
+    DdcutilCapabilities {
+        supports_noconfig: takes("--noconfig"),
+        supports_noverify: takes("--noverify"),
+        supports_terse: takes("--terse"),
+        supports_brief: takes("--brief"),
     }
-
-    caps
 }
 
 pub(crate) fn build_base_args(caps: &DdcutilCapabilities) -> Vec<String> {
