@@ -8,7 +8,7 @@ use super::testkit::{
     external, hardware, listening, logind, output, panel, systemd, Kde, Machine, PanelWrites,
     PrivateBus, Runner, NOWHERE, SHORT,
 };
-use super::{listen, lock, Mirror};
+use super::{listen, lock, CallError, Mirror};
 use crate::backends::route::{apply, explain};
 use crate::backends::{BackendError, BackendWrite};
 use crate::config::{ControlPath, MonitorConfig};
@@ -394,4 +394,64 @@ fn kde_restoring_its_value_finds_ours() {
     let panel = lock(&monitor_hardware);
     assert_eq!(panel.percent, 40);
     assert_eq!(panel.desktop_writes, 0, "PowerDevil skips an equal value");
+}
+
+#[test]
+fn a_failed_write_names_the_path_it_was_tried_on() {
+    let machine = Machine::new();
+    let mut runner = Runner::new(machine.link(NOWHERE, NOWHERE), "");
+    runner.broken = "brightnessctl";
+    let used = || runner.link.path_of("panel").expect("a path").path;
+
+    let mut monitor = panel("intel_backlight");
+    apply(&runner, &monitor, 50, SHORT, SHORT).expect_err("nothing to write to");
+    assert_eq!(used(), "sysfs");
+    assert_eq!(explain(&runner, &monitor).0, "sysfs");
+
+    monitor.control_path = Some(ControlPath::Brightnessctl);
+    apply(&runner, &monitor, 50, SHORT, SHORT).expect_err("brightnessctl fails");
+    assert_eq!(used(), "brightnessctl");
+    assert_eq!(explain(&runner, &monitor).0, "brightnessctl");
+}
+
+#[test]
+fn a_kde_announcement_never_reads_the_panel_as_a_gnome_change() {
+    let Some(bus) = PrivateBus::start() else {
+        return;
+    };
+    let machine = Machine::new();
+    machine.panel("intel_backlight", 1000);
+    let _session = logind(&bus, false, &PanelWrites::default());
+    let runner = Runner::new(machine.link(&bus.address, &bus.address), "");
+    let monitors = [panel("intel_backlight")];
+    write(&runner, &monitors[0], 40);
+
+    lock(&runner.link.announced)
+        .kde
+        .insert(String::from("display1"), 7000);
+    assert_eq!(runner.link.take_user_changes(&runner, &monitors), []);
+}
+
+#[test]
+fn a_service_that_says_no_is_not_a_broken_bus() {
+    let Some(bus) = PrivateBus::start() else {
+        return;
+    };
+    let _session = logind(&bus, false, &PanelWrites::default());
+    let link = Machine::new().link(&bus.address, &bus.address);
+    let asked = |member: &str| {
+        link.session.call::<_, ()>(
+            "org.freedesktop.login1",
+            "/org/freedesktop/login1/session/auto",
+            "org.freedesktop.login1.Session",
+            member,
+            &(),
+        )
+    };
+    let refused = asked("NoSuchMethod").expect_err("refused");
+    assert!(matches!(refused, CallError::Refused(_)), "{refused:?}");
+    assert!(refused.to_string().contains("NoSuchMethod"), "{refused}");
+    assert_eq!(CallError::Timeout.to_string(), "no answer in time");
+    let failed = CallError::Failed(String::from("gone"));
+    assert_eq!(failed.to_string(), "gone");
 }

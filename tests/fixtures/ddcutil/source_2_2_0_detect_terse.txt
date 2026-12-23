@@ -1,0 +1,13 @@
+Display 1
+   I2C bus:          /dev/i2c-11
+   DRM connector:    card1-DP-2
+   drm_connector_id: 90
+   Monitor:          GSM:LG ULTRAGEAR:EXAMPLE0002
+
+Phantom display
+   Associated non-phantom display: bus /dev/i2c-11
+   I2C bus:          /dev/i2c-12
+   DRM connector:    card1-DP-3
+   drm_connector_id: 96
+   Monitor:          GSM:LG ULTRAGEAR:EXAMPLE0002
+

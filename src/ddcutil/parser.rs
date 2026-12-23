@@ -262,6 +262,8 @@ mod tests {
     fn getvcp_terse_and_verbose_valid_forms() {
         assert_eq!(getvcp("VCP 10 C 35 100\n").unwrap().current, 35);
         assert_eq!(getvcp("VCP 10 C 128 255").unwrap().maximum, 255);
+        // Full brightness is a reading, not an impossible one.
+        assert_eq!(getvcp("VCP 10 C 100 100").unwrap().current, 100);
         let verbose =
             "VCP code 0x10 (Brightness                    ): current value =    35, max value =   100\n";
         let value = getvcp(verbose).unwrap();
@@ -318,5 +320,125 @@ mod tests {
             getvcp(verbose),
             Err(ParseError::OutOfRange { .. })
         ));
+    }
+
+    /// `(display, bus, connector, "manufacturer|model|serial")` per monitor.
+    fn summary(output: &str) -> Vec<(u32, u32, String, String)> {
+        parse_ddc_detect(output)
+            .into_iter()
+            .map(|monitor| {
+                let identity = [monitor.manufacturer, monitor.model, monitor.serial]
+                    .map(Option::unwrap_or_default)
+                    .join("|");
+                (
+                    monitor.display_number,
+                    monitor.bus_number.unwrap_or_default(),
+                    monitor.connector.unwrap_or_default(),
+                    identity,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn detect_formats_of_every_supported_release_are_read() {
+        let row = |display, bus, connector: &str, identity: &str| {
+            (display, bus, connector.to_owned(), identity.to_owned())
+        };
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/source_1_4_1_detect_terse.txt"
+            )),
+            vec![
+                row(1, 4, "card0-DP-1", "DEL|DELL U2415|EXAMPLE0001"),
+                row(2, 5, "", "ACR|XB271HU|"),
+            ]
+        );
+        // A phantom MST record is not a second monitor.
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/source_2_2_0_detect_terse.txt"
+            )),
+            vec![row(1, 11, "card1-DP-2", "GSM|LG ULTRAGEAR|EXAMPLE0002")]
+        );
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/source_3_0_2_detect_terse_busy.txt"
+            )),
+            vec![row(1, 8, "card1-DP-2", "SAM|B\u{fc}ro|EXAMPLE0005")]
+        );
+        assert_eq!(
+            summary(include_str!(
+                "../../tests/fixtures/ddcutil/real_3_0_2_detect_terse.txt"
+            )),
+            vec![
+                row(1, 7, "card1-DP-1", "XMI|Mi Monitor|"),
+                row(2, 9, "card1-DP-3", "LEN|LEN P24h-20|REDACTED1"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_real_capabilities_reply_lists_brightness() {
+        let real = include_str!("../../tests/fixtures/ddcutil/real_3_0_2_capabilities.txt");
+        assert!(super::parse_brightness_vcp_support(real));
+        let without = real.replace("Feature: 10 (", "Feature: 11 (");
+        assert!(!super::parse_brightness_vcp_support(&without));
+    }
+
+    #[test]
+    fn hostile_detect_and_capabilities_text_yields_no_nonsense() {
+        crate::fuzz::hostile_texts(
+            &[
+                include_str!("../../tests/fixtures/ddcutil/real_3_0_2_detect_terse.txt"),
+                include_str!("../../tests/fixtures/ddcutil/source_3_0_2_detect_terse_busy.txt"),
+                include_str!("../../tests/fixtures/ddcutil/two_valid_then_invalid.txt"),
+                include_str!("../../tests/fixtures/ddcutil/v3_0_2_denied.txt"),
+                "Display 1\n   Monitor: a:b:c:d\n   I2C bus: /dev/i2c-4294967296\n",
+                "Feature: 10 (Brightness)\n",
+            ],
+            4000,
+            |text| {
+                let headers = text
+                    .lines()
+                    .filter(|line| line.trim().starts_with("Display "));
+                let monitors = parse_ddc_detect(text);
+                assert!(monitors.len() <= headers.count(), "{text:?}");
+                for monitor in monitors {
+                    for field in [monitor.model, monitor.serial, monitor.connector]
+                        .into_iter()
+                        .flatten()
+                    {
+                        assert_eq!(field.trim(), field, "{text:?}");
+                        assert!(!field.is_empty() && !field.contains('\n'), "{text:?}");
+                    }
+                }
+                if super::parse_brightness_vcp_support(text) {
+                    assert!(text.to_ascii_lowercase().contains("feature:"), "{text:?}");
+                }
+            },
+        );
+    }
+
+    #[test]
+    fn hostile_getvcp_text_never_yields_an_impossible_reading() {
+        crate::fuzz::hostile_texts(
+            &[
+                "VCP 10 C 56 100\n",
+                "VCP 10 C 255 255\n",
+                "VCP 10 ERR\n",
+                "VCP code 0x10 (Brightness): current value =    35, max value =   100\n",
+                include_str!("../../tests/fixtures/ddcutil/v3_0_2_getvcp_denied.txt"),
+            ],
+            6000,
+            |text| {
+                if let Ok(value) = getvcp(text) {
+                    assert!(
+                        value.maximum > 0 && value.current <= value.maximum,
+                        "{text:?}"
+                    );
+                }
+            },
+        );
     }
 }
