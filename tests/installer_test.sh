@@ -149,6 +149,23 @@ SHIM
     rm -rf "$home" "$fakebin"
 }
 
+test_upgrade_restarts_a_replaced_daemon() {
+    local home pid
+    home=$(mktemp -d)
+    mkdir -p "$home/.local/bin"
+    cp "$(command -v sleep)" "$home/.local/bin/sunreactord"
+    "$home/.local/bin/sunreactord" 30 &
+    pid=$!
+    printf '#!/bin/sh\necho new >%q\n' "$home/started" >"$home/new"
+    chmod 755 "$home/new"
+    mv "$home/new" "$home/.local/bin/sunreactord"
+    HOME="$home" SUNREACTOR_INSTALLER_LIBRARY=1 bash -c \
+        'source "$1"; restart_replaced_daemon; wait' _ "$ROOT_DIR/install.sh" >/dev/null
+    if wait "$pid" 2>/dev/null; then exit 1; fi
+    [[ $(<"$home/started") == new ]]
+    rm -rf "$home"
+}
+
 test_no_systemd_installs_autostart_entry() {
     local home fakebin autostart
     home=$(mktemp -d)
@@ -832,6 +849,7 @@ test_real_user_manager_qualification() {
 test_default_paths_and_unit
 test_custom_paths_and_uninstall_paths
 test_uninstall_stops_a_hand_started_daemon
+test_upgrade_restarts_a_replaced_daemon
 test_invalid_xdg_path_is_rejected
 test_no_service_and_unavailable_manager
 test_no_systemd_installs_autostart_entry

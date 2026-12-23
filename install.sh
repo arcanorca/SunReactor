@@ -387,6 +387,31 @@ stop_running_daemon() {
     done
 }
 
+# After an upgrade without systemd the replaced daemon would run until the next
+# login. Restarts the one that was running; the unit does this elsewhere.
+restart_replaced_daemon() {
+    local dir exe link pid old=() tries
+    dir=$(cd -- "$BIN_DIR" && pwd -P) || return 0
+    for exe in /proc/[0-9]*/exe; do
+        link=$(readlink "$exe" 2>/dev/null) || continue
+        if [[ "$link" == "$dir/sunreactord (deleted)" ]]; then
+            pid=${exe%/exe}
+            pid=${pid#/proc/}
+            kill "$pid" 2>/dev/null && old+=("$pid")
+        fi
+    done
+    [[ ${#old[@]} -gt 0 ]] || return 0
+    # The new one refuses to start while the old one holds the instance lock.
+    for pid in "${old[@]}"; do
+        for ((tries = 0; tries < 50; tries++)); do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.1
+        done
+    done
+    nohup "$BIN_DIR/sunreactord" >/dev/null 2>&1 </dev/null &
+    log_success "Restarted the running daemon on the new version."
+}
+
 # Tests real access, so a logind "uaccess" ACL counts as much as the i2c group.
 i2c_access_ok() {
     local node
@@ -1687,6 +1712,7 @@ main() {
             exit 1
         fi
         log_info "No usable systemd user manager found; XDG autostart will start the daemon in the next graphical session."
+        restart_replaced_daemon
     fi
     INSTALL_COMMITTED=1
     run_plasma_widget_step "$version"
