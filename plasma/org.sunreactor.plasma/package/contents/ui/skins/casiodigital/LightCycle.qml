@@ -118,14 +118,14 @@ Item {
                     }
                     Text {
                         Layout.alignment: Qt.AlignBottom
-                        text: "%"
+                        text: ("%").toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.cap(root.style.sizeBody)
                         color: root.style.inkMuted
                     }
                 }
                 Text {
-                    text: i18nd(root.settings.domain, "Target now")
+                    text: i18nd(root.settings.domain, "Target now").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -151,7 +151,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignBottom
                         visible: root.clock.suffix.length > 0
-                        text: root.clock.suffix
+                        text: root.clock.suffix.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.cap(root.style.sizeCap)
                         color: root.style.inkMuted
@@ -159,9 +159,9 @@ Item {
                 }
                 Text {
                     Layout.alignment: Qt.AlignRight
-                    text: day.appliedNow >= 0
+                    text: (day.appliedNow >= 0
                         ? i18nd(root.settings.domain, "Applied %1%", Math.round(day.appliedNow))
-                        : i18nd(root.settings.domain, "Applied: unknown")
+                        : i18nd(root.settings.domain, "Applied: unknown")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -227,7 +227,7 @@ Item {
                 id: axisSize
 
                 visible: false
-                text: "00"
+                text: ("00").toLocaleUpperCase()
                 font: root.style.cap(root.style.sizeCap)
             }
 
@@ -246,7 +246,7 @@ Item {
 
                     x: Math.max(0, Math.min(parent.width - width, fraction * parent.width
                         - (modelData === 0 ? 0 : (modelData === 24 ? width : width / 2))))
-                    text: String(modelData).padStart(2, "0")
+                    text: (String(modelData).padStart(2, "0")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted

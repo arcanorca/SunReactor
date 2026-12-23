@@ -111,7 +111,7 @@ Item {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.stateText
+                            text: root.stateText.toLocaleUpperCase()
                             textFormat: Text.PlainText
                             font: root.style.legendFont
                             color: root.style.stateTone(root.client.mode)
@@ -142,7 +142,7 @@ Item {
 
                                 Text {
                                     anchors.baseline: value.baseline
-                                    text: root.shortName(channel.modelData.logicalId)
+                                    text: (root.shortName(channel.modelData.logicalId)).toLocaleUpperCase()
                                     textFormat: Text.PlainText
                                     font: root.style.legendFont
                                     color: root.style.inkMuted

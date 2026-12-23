@@ -118,7 +118,7 @@ Rectangle {
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: column.modelData.label
+                            text: column.modelData.label.toLocaleUpperCase()
                             textFormat: Text.PlainText
                             font: root.style.label
                             color: root.style.muted

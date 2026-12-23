@@ -520,7 +520,30 @@ void audit(QQuickItem *item, QQuickItem *root, QStringList &out)
     }
 }
 
+/*! Translated text in an all-capitals face that was not capitalised with the
+    user's locale: Qt's own capitals turn a Turkish i into I, not İ. */
+void capsAudit(QQuickItem *item, QStringList &out)
+{
+    if (!item->isVisible()) {
+        return;
+    }
+    const QString text = item->property("text").toString();
+    // Only what draws: a button also carries the text it hands to its Text.
+    if (QByteArray(item->metaObject()->className()).startsWith("QQuickText")
+        && item->property("font").value<QFont>().capitalization() == QFont::AllUppercase
+        && text.contains(QStringLiteral("§i"))) {
+        out.append(text.section(QStringLiteral("§i"), 0, 0));
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        capsAudit(child, out);
+    }
+}
+
 } // namespace
+
+const char *const moduleFiles[] = {"Displays.qml", "LightCycle.qml", "Automation.qml", "Weather.qml",
+                                   "Forecast.qml", "SunTimes.qml", "Telemetry.qml"};
 
 class TestSkins : public QObject
 {
@@ -596,8 +619,7 @@ private Q_SLOTS:
         QFETCH(QString, themeId);
         QFETCH(QString, renderer);
         QStringList wrong;
-        for (const char *file : {"Displays.qml", "LightCycle.qml", "Automation.qml", "Weather.qml", "Forecast.qml",
-                                 "SunTimes.qml", "Telemetry.qml"}) {
+        for (const char *file : moduleFiles) {
             const QString skin = QString::fromLatin1(QTest::currentDataTag());
             if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
                 continue;
@@ -610,6 +632,34 @@ private Q_SLOTS:
             QTest::qWait(200);
             QStringList found;
             audit(stage.module, stage.module, found);
+            for (const QString &one : std::as_const(found)) {
+                wrong.append(QString::fromLatin1(file) + QStringLiteral(": ") + one);
+            }
+        }
+        wrong.removeDuplicates();
+        QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("\n") + wrong.join(u'\n')));
+    }
+
+    void capitalsFollowTheLocale_data() { skinRows(); }
+    void capitalsFollowTheLocale()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        QStringList wrong;
+        for (const char *file : moduleFiles) {
+            const QString skin = QString::fromLatin1(QTest::currentDataTag());
+            if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                continue;
+            }
+            Stage stage;
+            stage.i18n.mark = QStringLiteral("§i");
+            QVERIFY2(stage.load(skin, QString::fromLatin1(file), themeId, renderer), file);
+            if (QLatin1String(file) == QLatin1String("Displays.qml")) {
+                openLimits(stage.module);
+            }
+            QTest::qWait(200);
+            QStringList found;
+            capsAudit(stage.module, found);
             for (const QString &one : std::as_const(found)) {
                 wrong.append(QString::fromLatin1(file) + QStringLiteral(": ") + one);
             }

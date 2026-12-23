@@ -148,7 +148,7 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     visible: root.client.locationCity.length > 0
-                    text: root.client.locationCity.toUpperCase()
+                    text: (root.client.locationCity.toLocaleUpperCase()).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted
@@ -206,7 +206,7 @@ Rectangle {
 
                     Text {
                         Layout.alignment: Qt.AlignBaseline
-                        text: cell.modelData.k
+                        text: cell.modelData.k.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.label
                         color: root.style.muted

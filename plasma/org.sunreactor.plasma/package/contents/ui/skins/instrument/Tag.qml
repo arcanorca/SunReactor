@@ -47,7 +47,7 @@ T.AbstractButton {
     contentItem: Text {
         id: label
 
-        text: root.text
+        text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.style.legendFont
         color: root.lit ? root.style.theme.onColor(root.tone) : (root.hovered ? root.style.ink : root.tone)

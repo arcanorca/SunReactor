@@ -83,7 +83,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     visible: root.client.locationCity.length > 0
-                    text: root.client.locationCity.toUpperCase()
+                    text: (root.client.locationCity.toLocaleUpperCase()).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -100,7 +100,7 @@ Item {
                     }
                     Text {
                         Layout.alignment: Qt.AlignBottom
-                        text: Format.tempUnit(root.client.isFahrenheit)
+                        text: (Format.tempUnit(root.client.isFahrenheit)).toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.cap(root.style.sizeBody)
                         color: root.style.inkMuted
@@ -108,8 +108,8 @@ Item {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: weatherText.conditionLabel(root.client.weatherCondition)
-                        || i18nd(root.domain, "No weather reading")
+                    text: (weatherText.conditionLabel(root.client.weatherCondition)
+                        || i18nd(root.domain, "No weather reading")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap * 1.2)
                     color: root.style.ink
@@ -140,7 +140,7 @@ Item {
                     }
                     Text {
                         Layout.alignment: Qt.AlignBottom
-                        text: "%"
+                        text: ("%").toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.cap(root.style.sizeBody)
                         color: root.style.inkMuted
@@ -168,7 +168,7 @@ Item {
 
                     Text {
                         anchors.baseline: extraValue.baseline
-                        text: extra.modelData.k
+                        text: extra.modelData.k.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.cap(root.style.sizeCap)
                         color: root.style.inkMuted

@@ -64,7 +64,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.preferredWidth: 0
-            text: root.entry.name
+            text: root.entry.name.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.headFont
             color: root.style.ink
@@ -72,7 +72,7 @@ ColumnLayout {
         }
         Text {
             visible: root.stateText.length > 0
-            text: root.stateText
+            text: root.stateText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.stateTone

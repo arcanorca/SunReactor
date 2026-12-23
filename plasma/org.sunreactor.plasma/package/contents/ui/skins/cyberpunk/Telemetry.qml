@@ -104,7 +104,7 @@ ColumnLayout {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.stateText
+                    text: root.stateText.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.stateColor
@@ -120,7 +120,7 @@ ColumnLayout {
                     spacing: root.style.gap
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: readout.modelData.label
+                        text: readout.modelData.label.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan

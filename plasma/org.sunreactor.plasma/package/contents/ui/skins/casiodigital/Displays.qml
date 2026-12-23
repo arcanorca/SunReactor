@@ -66,7 +66,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.entry.name
+                text: channel.entry.name.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap * 1.15)
                 color: root.style.ink
@@ -136,7 +136,7 @@ Item {
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
-                text: "%"
+                text: ("%").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeBody)
                 color: root.style.inkMuted
@@ -166,7 +166,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.4)
-                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN")
+                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -186,7 +186,7 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
                     horizontalAlignment: Text.AlignRight
-                    text: minBar.shown + "%"
+                    text: (minBar.shown + "%").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.ink
@@ -199,7 +199,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.4)
-                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX")
+                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -219,7 +219,7 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
                     horizontalAlignment: Text.AlignRight
-                    text: maxBar.shown + "%"
+                    text: (maxBar.shown + "%").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.ink

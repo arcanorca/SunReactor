@@ -113,7 +113,7 @@ Rectangle {
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline
-                    text: "%"
+                    text: ("%").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted
@@ -141,8 +141,8 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.entry.notice.length > 0 && channel.entry.reason.length === 0 ? channel.entry.notice
-                    : (channel.hasOverride ? channel.overrideBadge : channel.detail)
+                text: (channel.entry.notice.length > 0 && channel.entry.reason.length === 0 ? channel.entry.notice
+                    : (channel.hasOverride ? channel.overrideBadge : channel.detail)).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.label
                 color: channel.entry.notice.length > 0 ? root.style.accent
@@ -181,7 +181,7 @@ Rectangle {
 
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.2
-                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN")
+                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted
@@ -201,7 +201,7 @@ Rectangle {
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0
                     horizontalAlignment: Text.AlignRight
-                    text: minDotSlider.shown + "%"
+                    text: (minDotSlider.shown + "%").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.ink
@@ -214,7 +214,7 @@ Rectangle {
 
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.2
-                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX")
+                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted
@@ -234,7 +234,7 @@ Rectangle {
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0
                     horizontalAlignment: Text.AlignRight
-                    text: maxDotSlider.shown + "%"
+                    text: (maxDotSlider.shown + "%").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.ink
@@ -264,7 +264,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
-            text: i18nd(root.domain, "Displays")
+            text: i18nd(root.domain, "Displays").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.heading
             color: root.style.ink

@@ -81,7 +81,7 @@ Item {
             Text {
                 Layout.alignment: Qt.AlignBottom
                 visible: root.clock.suffix.length > 0
-                text: root.clock.suffix
+                text: root.clock.suffix.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap)
                 color: root.style.inkMuted
@@ -98,7 +98,7 @@ Item {
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
-                text: Format.tempUnit(root.client.isFahrenheit)
+                text: (Format.tempUnit(root.client.isFahrenheit)).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap)
                 color: root.style.inkMuted

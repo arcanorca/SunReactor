@@ -82,7 +82,7 @@ ColumnLayout {
         // Row: time
         Text {
             Layout.preferredWidth: root.labelWidth
-            text: i18ndc(root.domain, "Forecast row legend", "Time")
+            text: i18ndc(root.domain, "Forecast row legend", "Time").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -105,7 +105,7 @@ ColumnLayout {
         // Row: temperature (with a trace behind the numbers)
         Text {
             Layout.preferredWidth: root.labelWidth
-            text: i18ndc(root.domain, "Forecast row legend", "Temp")
+            text: i18ndc(root.domain, "Forecast row legend", "Temp").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -175,7 +175,7 @@ ColumnLayout {
         // Row: sky
         Text {
             Layout.preferredWidth: root.labelWidth
-            text: i18ndc(root.domain, "Forecast row legend", "Sky")
+            text: i18ndc(root.domain, "Forecast row legend", "Sky").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -198,7 +198,7 @@ ColumnLayout {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     horizontalAlignment: Text.AlignHCenter
-                    text: weatherText.shortConditionLabel(skySlot.modelData.condition) || "—"
+                    text: (weatherText.shortConditionLabel(skySlot.modelData.condition) || "—").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.ink
@@ -218,7 +218,7 @@ ColumnLayout {
         // Row: cloud cover micro-bars (the input the policy uses)
         Text {
             Layout.preferredWidth: root.labelWidth
-            text: i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud")
+            text: i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted

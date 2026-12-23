@@ -74,7 +74,7 @@ Item {
 
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: root.labelOffset
-        text: root.text
+        text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.font
         color: root.active ? root.style.onYellow

@@ -122,12 +122,12 @@ ColumnLayout {
                 spacing: root.style.snap(root.style.gap * 0.75)
 
                 Text {
-                    text: day.showAll
+                    text: (day.showAll
                         ? i18ndc(root.domain, "Readout caption: every display is plotted", "Today · all displays")
                         : (day.scrubbing
                             ? i18ndc(root.domain, "Readout caption, then the time under the pointer", "Cursor · %1",
                                      Format.timeText(day.readTime))
-                            : i18ndc(root.domain, "Readout caption: what the curve targets right now", "Target · now"))
+                            : i18ndc(root.domain, "Readout caption: what the curve targets right now", "Target · now"))).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: day.scrubbing ? root.style.ink : root.style.inkMuted
@@ -146,7 +146,7 @@ ColumnLayout {
 
                     Text {
                         anchors.baseline: bigValue.baseline
-                        text: "%"
+                        text: ("%").toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.legendFont
                         color: root.style.inkMuted
@@ -168,9 +168,9 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
-                    text: day.scrubbing
+                    text: (day.scrubbing
                         ? i18ndc(root.domain, "Readout: target with a clear sky", "Clear sky")
-                        : i18ndc(root.domain, "Readout: brightness the daemon last applied", "Applied")
+                        : i18ndc(root.domain, "Readout: brightness the daemon last applied", "Applied")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
@@ -187,7 +187,7 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
-                    text: i18ndc(root.domain, "Readout: brightness the weather takes away", "Weather")
+                    text: i18ndc(root.domain, "Readout: brightness the weather takes away", "Weather").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
@@ -206,7 +206,7 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
-                    text: i18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "Range")
+                    text: i18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "Range").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
@@ -495,7 +495,7 @@ ColumnLayout {
                         x: lp.scope ? root.style.snap(plot.width * 0.28) : root.style.gap * 0.75
                         y: limit.roomAbove ? plot.sy(limit.modelData.pct) - implicitHeight
                                            : plot.sy(limit.modelData.pct) + root.style.hairline * 2
-                        text: limit.modelData.label + " " + limit.modelData.pct
+                        text: (limit.modelData.label + " " + limit.modelData.pct).toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.legendFont
                         color: root.style.theme.alpha(root.style.accent2, 0.85)

@@ -104,7 +104,7 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignBaseline
             visible: root.hasOverride && root.overrideUntil > 0
-            text: i18ndc(root.domain, "Placeholder is a time of day", "Until %1", Format.timeText(root.overrideUntil))
+            text: i18ndc(root.domain, "Placeholder is a time of day", "Until %1", Format.timeText(root.overrideUntil)).toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -136,7 +136,7 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: valueDigits.baseline
-                text: "%"
+                text: ("%").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -173,7 +173,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             visible: root.entry.notice.length > 0 && root.entry.reason.length === 0
-            text: root.entry.notice
+            text: root.entry.notice.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.warning
@@ -187,7 +187,7 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: targetValue.baseline
-                text: i18ndc(root.domain, "Strip legend: where the automatic curve is now", "Target")
+                text: i18ndc(root.domain, "Strip legend: where the automatic curve is now", "Target").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -208,7 +208,7 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: appliedValue.baseline
-                text: i18ndc(root.domain, "Strip legend: what the daemon last wrote", "Applied")
+                text: i18ndc(root.domain, "Strip legend: what the daemon last wrote", "Applied").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -225,7 +225,7 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignVCenter
             visible: root.entry.notice.length === 0 && !root.hasValue
-            text: i18ndc(root.domain, "Strip legend: the display has not reported a value", "No reading")
+            text: i18ndc(root.domain, "Strip legend: the display has not reported a value", "No reading").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -263,7 +263,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: i18ndc(root.domain, "Day maximum boundary", "Day max")
+            text: i18ndc(root.domain, "Day maximum boundary", "Day max").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -292,7 +292,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: i18ndc(root.domain, "Night minimum boundary", "Night min")
+            text: i18ndc(root.domain, "Night minimum boundary", "Night min").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted

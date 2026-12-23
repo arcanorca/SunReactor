@@ -73,7 +73,7 @@ QQC2.AbstractButton {
             id: bitmapLabel
             visible: !root.iconOnly && root.text.length > 0 && root.theme.isPixel && root.theme.bitmapFont.length > 0
             theme: root.theme
-            text: root.text.toUpperCase()
+            text: root.text.toLocaleUpperCase()
             color: root.ink
         }
     }

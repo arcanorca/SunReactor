@@ -66,7 +66,7 @@ FocusScope {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: tab.modelData.text
+                        text: tab.modelData.text.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.headingFont
                         color: tab.selected ? root.style.pink

@@ -82,7 +82,7 @@ Item {
         Text {
             Layout.alignment: Qt.AlignVCenter
             Layout.minimumWidth: implicitWidth
-            text: root.stateText
+            text: root.stateText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.label
             color: root.offline ? root.style.muted : root.style.ink
@@ -103,7 +103,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.leftMargin: root.style.gap * 0.5
                     Layout.minimumWidth: implicitWidth
-                    text: DayCurve.shortName(channel.modelData.logicalId)
+                    text: (DayCurve.shortName(channel.modelData.logicalId)).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted
@@ -137,7 +137,7 @@ Item {
         Text {
             Layout.alignment: Qt.AlignVCenter
             Layout.minimumWidth: implicitWidth
-            text: root.clockText
+            text: root.clockText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.label
             color: root.style.muted

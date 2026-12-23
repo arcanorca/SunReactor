@@ -116,7 +116,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
-            text: i18ndc(root.control.domain, "Section label of the automation card", "Automation")
+            text: i18ndc(root.control.domain, "Section label of the automation card", "Automation").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.heading
             color: root.style.ink

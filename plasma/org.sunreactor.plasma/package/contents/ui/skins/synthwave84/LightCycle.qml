@@ -157,7 +157,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: i18ndc(root.domain, "Synthwave heading of the brightness curve", "Daylight")
+            text: i18ndc(root.domain, "Synthwave heading of the brightness curve", "Daylight").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.headingFont
             color: root.style.pink
@@ -458,10 +458,10 @@ ColumnLayout {
                     spacing: root.style.gap
 
                     Text {
-                        text: scrub.active
+                        text: (scrub.active
                             ? i18ndc(root.domain, "Time of day, then the brightness the curve targets then",
                                      "%1 · %2%", Format.timeText(scrub.time), Math.round(scrub.pct))
-                            : i18ndc(root.domain, "Label above the hero percentage: the brightness right now", "Now")
+                            : i18ndc(root.domain, "Label above the hero percentage: the brightness right now", "Now")).toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan

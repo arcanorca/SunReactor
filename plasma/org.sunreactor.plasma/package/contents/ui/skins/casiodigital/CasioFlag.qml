@@ -73,7 +73,7 @@ Item {
             id: label
 
             anchors.verticalCenter: parent.verticalCenter
-            text: root.text
+            text: root.text.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.cap(root.style.sizeCap)
             color: root.lit ? (root.onCase ? root.style.caseTop : root.style.glass)

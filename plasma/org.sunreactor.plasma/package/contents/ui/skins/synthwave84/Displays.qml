@@ -73,7 +73,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: head.channel
+            text: head.channel.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.style.cyan
@@ -260,7 +260,7 @@ ColumnLayout {
 
                     Text {
                         Layout.preferredWidth: root.style.unit * 3
-                        text: i18ndc(root.domain, "Night minimum boundary", "Night min")
+                        text: i18ndc(root.domain, "Night minimum boundary", "Night min").toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan
@@ -292,7 +292,7 @@ ColumnLayout {
 
                     Text {
                         Layout.preferredWidth: root.style.unit * 3
-                        text: i18ndc(root.domain, "Day maximum boundary", "Day max")
+                        text: i18ndc(root.domain, "Day maximum boundary", "Day max").toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan
