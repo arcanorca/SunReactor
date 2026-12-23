@@ -9,6 +9,9 @@ version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["KPlu
 out_file="$DIST_DIR/org.sunreactor.plasma-v${version}.plasmoid"
 desc_file="$DIST_DIR/KDE_STORE_DESCRIPTION.md"
 
+# The translations are compiled by the widget build (cmake --build).
+"$ROOT/scripts/check-widget-locales.sh" "$PKG_DIR/contents"
+
 mkdir -p "$DIST_DIR"
 
 if command -v kpackagetool6 >/dev/null 2>&1; then

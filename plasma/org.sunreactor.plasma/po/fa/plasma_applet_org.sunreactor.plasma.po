@@ -1,0 +1,3565 @@
+# Machine-made first version; awaits a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
+"Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
+"POT-Creation-Date: 2026-12-24 02:12+0300\n"
+"PO-Revision-Date: 2026-12-24 00:00+0000\n"
+"Last-Translator: machine translation\n"
+"Language-Team: none\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: package/contents/config/config.qml:5
+msgid "General"
+msgstr "عمومی"
+
+#: package/contents/ui/Format.js:10
+#: package/contents/ui/components/WeatherText.qml:197
+#: package/contents/ui/skins/macos/LightCycle.qml:54
+#: package/contents/ui/skins/macos/Weather.qml:77
+#: package/contents/ui/skins/native/DisplayItem.qml:372
+#: package/contents/ui/skins/native/DisplayItem.qml:407
+#: package/contents/ui/skins/nothing/Weather.qml:88
+#: package/contents/ui/skins/synthwave84/Weather.qml:48
+#: package/contents/ui/skins/wii/Weather.qml:65
+#: package/contents/ui/skins/winxp/ForecastTable.qml:56
+#: package/contents/ui/skins/xbox360/Weather.qml:54
+#, kde-format
+msgctxt "Percentage"
+msgid "%1%"
+msgstr "⁦%1%⁩"
+
+#: package/contents/ui/FullRepresentation.qml:342
+msgctxt "Tab title: the weather page"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/FullRepresentation.qml:343
+msgctxt "Tab title: the brightness page"
+msgid "Brightness"
+msgstr "روشنایی"
+
+#: package/contents/ui/FullRepresentation.qml:420
+msgid "Permission denied"
+msgstr "اجازه داده نشد"
+
+#: package/contents/ui/FullRepresentation.qml:422
+msgid "Version mismatch"
+msgstr "نسخه‌ها همخوان نیستند"
+
+#: package/contents/ui/FullRepresentation.qml:424
+msgid "Connection timed out"
+msgstr "مهلت اتصال تمام شد"
+
+#: package/contents/ui/FullRepresentation.qml:426
+msgid "Protocol error"
+msgstr "خطای قرارداد"
+
+#: package/contents/ui/FullRepresentation.qml:428
+#: package/contents/ui/components/StatusLamp.qml:50
+#: package/contents/ui/main.qml:183
+msgid "Not connected"
+msgstr "متصل نیست"
+
+#: package/contents/ui/FullRepresentation.qml:435
+msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
+msgstr "دسترسی به سوکت کنترل sunreactord ممکن نیست. مجوزهای سوکت و نشست کاربر را بررسی کنید."
+
+#: package/contents/ui/FullRepresentation.qml:438
+msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
+msgstr "ویجت و sunreactord نسخه‌های ناسازگار قرارداد دارند. هر دو را به‌روز کنید."
+
+#: package/contents/ui/FullRepresentation.qml:441
+msgid "sunreactord did not answer in time. Check its status or restart it with:"
+msgstr "‏sunreactord به‌موقع پاسخ نداد. وضعیتش را بررسی یا با این دستور دوباره راه‌اندازی کنید:"
+
+#: package/contents/ui/FullRepresentation.qml:444
+msgid "Received an unexpected or malformed response from sunreactord."
+msgstr "پاسخ نامنتظره یا خرابی از sunreactord رسید."
+
+#: package/contents/ui/FullRepresentation.qml:448
+msgid "The background service is not answering. Start it with:"
+msgstr "سرویس پس‌زمینه پاسخ نمی‌دهد. با این دستور اجرایش کنید:"
+
+#: package/contents/ui/components/CopyCommand.qml:73
+#: package/contents/ui/components/ProblemNote.qml:84
+#: package/contents/ui/skins/pixel/Displays.qml:208
+msgid "Copy command"
+msgstr "رونوشت دستور"
+
+#: package/contents/ui/components/CopyCommand.qml:76
+#: package/contents/ui/components/ProblemNote.qml:83
+#: package/contents/ui/skins/pixel/Displays.qml:208
+msgid "Copied"
+msgstr "رونوشت شد"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+msgid "Displays cannot be controlled"
+msgstr "نمایشگرها قابل کنترل نیستند"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+msgid "Your displays can't be reached yet"
+msgstr "هنوز به نمایشگرهای شما دسترسی نیست"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:118
+msgid "No displays configured yet"
+msgstr "هنوز نمایشگری پیکربندی نشده"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:128
+msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
+msgstr "‏SunReactor نمایشگرهای قابل کنترل را خودش اضافه می‌کند. برای دیدن آنچه می‌یابد، انتخاب شهر و تنظیم حدود روشنایی، راه‌اندازی را باز کنید:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:144
+msgid "Run this; SunReactor retries by itself:"
+msgstr "این را اجرا کنید؛ SunReactor خودش دوباره تلاش می‌کند:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:169
+msgid "Interactive setup (displays, city & schedule):"
+msgstr "راه‌اندازی تعاملی (نمایشگرها، شهر و زمان‌بندی):"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:195
+msgid "Or auto-detect displays directly:"
+msgstr "یا نمایشگرها را مستقیم شناسایی کنید:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:222
+msgid "Reporting a problem? Copy a diagnosis to paste into it."
+msgstr "مشکلی را گزارش می‌دهید؟ عیب‌یابی را رونوشت و در گزارش بچسبانید."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+msgid "Copy report"
+msgstr "رونوشت گزارش"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:236
+msgid "Collecting the report…"
+msgstr "در حال گردآوری گزارش…"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+msgid "Report copied."
+msgstr "گزارش رونوشت شد."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:249
+msgid "Could not run it here; the command was copied."
+msgstr "اینجا اجرا نشد؛ دستور رونوشت شد."
+
+#: package/contents/ui/components/ModeDurationMenu.qml:46
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 30 Minutes"
+msgstr "به مدت ۳۰ دقیقه"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:50
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 1 Hour"
+msgstr "به مدت ۱ ساعت"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:54
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 2 Hours"
+msgstr "به مدت ۲ ساعت"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:59
+msgctxt "@action:inmenu"
+msgid "Until I Resume"
+msgstr "تا وقتی ادامه دهم"
+
+#: package/contents/ui/components/SetupGuide.qml:81
+msgid "Install SunReactor Service"
+msgstr "نصب سرویس SunReactor"
+
+#: package/contents/ui/components/SetupGuide.qml:91
+msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
+msgstr "این بستهٔ KDE Store به سرویس SunReactor و افزونهٔ C++ پلاسما نیاز دارد. یک دستور همه را نصب می‌کند:"
+
+#: package/contents/ui/components/SetupGuide.qml:107
+msgid "Start background service:"
+msgstr "اجرای سرویس پس‌زمینه:"
+
+#: package/contents/ui/components/SetupGuide.qml:129
+msgid "1. Install daemon and native plugin:"
+msgstr "۱. نصب سرویس و افزونهٔ بومی:"
+
+#: package/contents/ui/components/SetupGuide.qml:130
+msgid "Not installed yet? Single-shot setup:"
+msgstr "هنوز نصب نشده؟ راه‌اندازی یک‌مرحله‌ای:"
+
+#: package/contents/ui/components/SetupGuide.qml:151
+msgid "2. Reload Plasma:"
+msgstr "۲. بارگذاری دوبارهٔ Plasma:"
+
+#: package/contents/ui/components/SetupGuide.qml:172
+msgid "Still stuck? This report helps with a bug report:"
+msgstr "هنوز مشکل دارد؟ این گزارش به گزارش خطا کمک می‌کند:"
+
+#: package/contents/ui/components/SetupGuide.qml:193
+msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
+msgstr "هر زمان با uninstall.sh حذف کنید (‏--purge پیکربندی را هم پاک می‌کند)."
+
+#: package/contents/ui/components/StateText.qml:19
+#: package/contents/ui/skins/hackergreen/Automation.qml:118
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:44
+msgctxt "Daemon state in the status line"
+msgid "OFFLINE"
+msgstr "برون‌خط"
+
+#: package/contents/ui/components/StateText.qml:21
+#: package/contents/ui/skins/hackergreen/Automation.qml:120
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:48
+msgctxt "Daemon state in the status line"
+msgid "PAUSED"
+msgstr "مکث‌شده"
+
+#: package/contents/ui/components/StateText.qml:23
+#: package/contents/ui/skins/hackergreen/Automation.qml:122
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:50
+msgctxt "Daemon state in the status line"
+msgid "MANUAL"
+msgstr "دستی"
+
+#: package/contents/ui/components/StateText.qml:25
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:52
+msgctxt "Daemon state in the status line"
+msgid "IDLE"
+msgstr "بیکار"
+
+#: package/contents/ui/components/StateText.qml:27
+msgctxt "Daemon state in the status line"
+msgid "LIVE"
+msgstr "فعال"
+
+#: package/contents/ui/components/StatusLamp.qml:52
+#: package/contents/ui/main.qml:217
+msgid "Paused"
+msgstr "مکث‌شده"
+
+#: package/contents/ui/components/StatusLamp.qml:54
+#: package/contents/ui/main.qml:220
+msgid "Set by hand"
+msgstr "دستی تنظیم شده"
+
+#: package/contents/ui/components/StatusLamp.qml:56
+#: package/contents/ui/main.qml:223
+#: package/contents/ui/modules/ModeControl.qml:80
+msgid "Dimmed while idle"
+msgstr "کم‌نور در بیکاری"
+
+#: package/contents/ui/components/StatusLamp.qml:58
+#: package/contents/ui/main.qml:226
+#: package/contents/ui/modules/ModeControl.qml:149
+msgid "Following the sun"
+msgstr "همراه خورشید"
+
+#: package/contents/ui/components/ThemeButton.qml:48
+msgid "Plasma colours"
+msgstr "رنگ‌های Plasma"
+
+#: package/contents/ui/components/ThemeButton.qml:50
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · pinned"
+msgstr "پوسته: %1 · سنجاق‌شده"
+
+#: package/contents/ui/components/ThemeButton.qml:51
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · follows the terminal"
+msgstr "پوسته: %1 · مانند پایانه"
+
+#: package/contents/ui/components/ThemeButton.qml:95
+msgctxt "Accessible name; placeholder is a theme name"
+msgid "Theme: %1"
+msgstr "پوسته: %1"
+
+#: package/contents/ui/components/ThemeButton.qml:97
+msgid "Pinned for this widget. Activate to choose another theme."
+msgstr "برای این ویجت سنجاق شده. برای انتخاب پوستهٔ دیگر فعال کنید."
+
+#: package/contents/ui/components/ThemeButton.qml:98
+msgid "Follows the terminal app. Activate to choose a theme."
+msgstr "از برنامهٔ پایانه پیروی می‌کند. برای انتخاب پوسته فعال کنید."
+
+#: package/contents/ui/components/ThemePicker.qml:62
+msgid "Themes unavailable"
+msgstr "پوسته‌ها در دسترس نیستند"
+
+#: package/contents/ui/components/ThemePicker.qml:64
+msgid "Loading themes…"
+msgstr "بارگیری پوسته‌ها…"
+
+#: package/contents/ui/components/ThemePicker.qml:119
+#: package/contents/ui/config/ConfigGeneral.qml:141
+msgctxt "Theme group"
+msgid "Desktop"
+msgstr "میزکار"
+
+#: package/contents/ui/components/ThemePicker.qml:121
+#: package/contents/ui/config/ConfigGeneral.qml:142
+msgctxt "Theme group"
+msgid "Editor palettes"
+msgstr "جعبه‌رنگ ویرایشگرها"
+
+#: package/contents/ui/components/ThemePicker.qml:123
+#: package/contents/ui/config/ConfigGeneral.qml:144
+msgctxt "Theme group"
+msgid "Retro"
+msgstr "قدیمی"
+
+#: package/contents/ui/components/ThemePicker.qml:125
+#: package/contents/ui/config/ConfigGeneral.qml:143
+msgctxt "Theme group"
+msgid "Hardware"
+msgstr "سخت‌افزار"
+
+#: package/contents/ui/components/ThemePicker.qml:338
+msgctxt "Placeholder is the theme name"
+msgid "Follow SunReactor (%1)"
+msgstr "پیروی از SunReactor (‏%1)"
+
+#: package/contents/ui/components/ThemePicker.qml:372
+#: package/contents/ui/config/ConfigGeneral.qml:546
+msgid "Follow SunReactor"
+msgstr "پیروی از SunReactor"
+
+#: package/contents/ui/components/ThemePicker.qml:383
+msgctxt "Placeholder is a theme name"
+msgid "Terminal theme: %1"
+msgstr "پوستهٔ پایانه: %1"
+
+#: package/contents/ui/components/ThemePicker.qml:506
+msgctxt "Theme name, then its group"
+msgid "Pin %1 (%2)"
+msgstr "سنجاق %1 (‏%2)"
+
+#: package/contents/ui/components/WeatherText.qml:20
+msgctxt "Weather condition"
+msgid "Clear"
+msgstr "صاف"
+
+#: package/contents/ui/components/WeatherText.qml:22
+msgctxt "Weather condition"
+msgid "Partly cloudy"
+msgstr "نیمه‌ابری"
+
+#: package/contents/ui/components/WeatherText.qml:24
+msgctxt "Weather condition"
+msgid "Cloudy"
+msgstr "ابری"
+
+#: package/contents/ui/components/WeatherText.qml:26
+msgctxt "Weather condition"
+msgid "Drizzle"
+msgstr "نم‌نم باران"
+
+#: package/contents/ui/components/WeatherText.qml:28
+msgctxt "Weather condition"
+msgid "Rain"
+msgstr "باران"
+
+#: package/contents/ui/components/WeatherText.qml:30
+msgctxt "Weather condition"
+msgid "Heavy rain"
+msgstr "باران شدید"
+
+#: package/contents/ui/components/WeatherText.qml:32
+msgctxt "Weather condition"
+msgid "Thunderstorm"
+msgstr "رعدوبرق"
+
+#: package/contents/ui/components/WeatherText.qml:34
+msgctxt "Weather condition"
+msgid "Snow"
+msgstr "برف"
+
+#: package/contents/ui/components/WeatherText.qml:36
+msgctxt "Weather condition"
+msgid "Mist"
+msgstr "مه رقیق"
+
+#: package/contents/ui/components/WeatherText.qml:38
+msgctxt "Weather condition"
+msgid "Fog"
+msgstr "مه"
+
+#: package/contents/ui/components/WeatherText.qml:40
+msgctxt "Weather condition"
+msgid "Hazy"
+msgstr "غبارآلود"
+
+#: package/contents/ui/components/WeatherText.qml:51
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLEAR"
+msgstr "صاف"
+
+#: package/contents/ui/components/WeatherText.qml:52
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Clear"
+msgstr "صاف"
+
+#: package/contents/ui/components/WeatherText.qml:56
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.CLDY"
+msgstr "کمی ابر"
+
+#: package/contents/ui/components/WeatherText.qml:57
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.cloudy"
+msgstr "کمی ابر"
+
+#: package/contents/ui/components/WeatherText.qml:61
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLOUDY"
+msgstr "ابری"
+
+#: package/contents/ui/components/WeatherText.qml:62
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Cloudy"
+msgstr "ابری"
+
+#: package/contents/ui/components/WeatherText.qml:66
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "DRIZZLE"
+msgstr "نم‌نم باران"
+
+#: package/contents/ui/components/WeatherText.qml:67
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Drizzle"
+msgstr "نم‌نم باران"
+
+#: package/contents/ui/components/WeatherText.qml:71
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "RAIN"
+msgstr "باران"
+
+#: package/contents/ui/components/WeatherText.qml:72
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Rain"
+msgstr "باران"
+
+#: package/contents/ui/components/WeatherText.qml:76
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.RAIN"
+msgstr "رگبار"
+
+#: package/contents/ui/components/WeatherText.qml:77
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.rain"
+msgstr "رگبار"
+
+#: package/contents/ui/components/WeatherText.qml:81
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "STORM"
+msgstr "توفان"
+
+#: package/contents/ui/components/WeatherText.qml:82
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Storm"
+msgstr "توفان"
+
+#: package/contents/ui/components/WeatherText.qml:86
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "SNOW"
+msgstr "برف"
+
+#: package/contents/ui/components/WeatherText.qml:87
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Snow"
+msgstr "برف"
+
+#: package/contents/ui/components/WeatherText.qml:91
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "MIST"
+msgstr "مه رقیق"
+
+#: package/contents/ui/components/WeatherText.qml:92
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Mist"
+msgstr "مه رقیق"
+
+#: package/contents/ui/components/WeatherText.qml:96
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "FOG"
+msgstr "مه"
+
+#: package/contents/ui/components/WeatherText.qml:97
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Fog"
+msgstr "مه"
+
+#: package/contents/ui/components/WeatherText.qml:101
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "HAZE"
+msgstr "غبار"
+
+#: package/contents/ui/components/WeatherText.qml:102
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Haze"
+msgstr "غبار"
+
+#: package/contents/ui/components/WeatherText.qml:115
+#: package/contents/ui/components/WeatherText.qml:135
+msgid "No API key is configured"
+msgstr "کلید API تنظیم نشده"
+
+#: package/contents/ui/components/WeatherText.qml:117
+#: package/contents/ui/components/WeatherText.qml:137
+msgid "Looking up the current conditions…"
+msgstr "در حال دریافت وضعیت کنونی…"
+
+#: package/contents/ui/components/WeatherText.qml:119
+#: package/contents/ui/components/WeatherText.qml:141
+msgid "The weather provider rejected the API key"
+msgstr "سرویس آب‌وهوا کلید API را نپذیرفت"
+
+#: package/contents/ui/components/WeatherText.qml:121
+#: package/contents/ui/components/WeatherText.qml:144
+msgid "The weather provider is rate limiting requests"
+msgstr "سرویس آب‌وهوا درخواست‌ها را محدود کرده"
+
+#: package/contents/ui/components/WeatherText.qml:123
+#: package/contents/ui/components/WeatherText.qml:147
+msgid "The weather provider could not be reached"
+msgstr "ارتباط با سرویس آب‌وهوا ممکن نشد"
+
+#: package/contents/ui/components/WeatherText.qml:125
+#: package/contents/ui/components/WeatherText.qml:150
+#: package/contents/ui/skins/macos/Weather.qml:133
+msgid "No reading yet"
+msgstr "هنوز داده‌ای نیست"
+
+#: package/contents/ui/components/WeatherText.qml:135
+msgid "No API key"
+msgstr "بدون کلید API"
+
+#: package/contents/ui/components/WeatherText.qml:138
+msgid "Looking up conditions…"
+msgstr "دریافت آب‌وهوا…"
+
+#: package/contents/ui/components/WeatherText.qml:139
+msgid "Looking up…"
+msgstr "در حال دریافت…"
+
+#: package/contents/ui/components/WeatherText.qml:142
+msgid "API key rejected"
+msgstr "کلید API رد شد"
+
+#: package/contents/ui/components/WeatherText.qml:145
+msgid "Rate limited"
+msgstr "محدودیت درخواست"
+
+#: package/contents/ui/components/WeatherText.qml:148
+msgid "Provider unreachable"
+msgstr "سرویس در دسترس نیست"
+
+#: package/contents/ui/components/WeatherText.qml:154
+msgid "Last reading is out of date"
+msgstr "آخرین داده قدیمی است"
+
+#: package/contents/ui/components/WeatherText.qml:155
+msgid "Reading out of date"
+msgstr "دادهٔ قدیمی"
+
+#: package/contents/ui/components/WeatherText.qml:159
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming displays by %1%"
+msgstr "کم‌کردن نور نمایشگرها به اندازهٔ ⁦%1%⁩"
+
+#: package/contents/ui/components/WeatherText.qml:160
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming by %1%"
+msgstr "کاهش ⁦%1%⁩"
+
+#: package/contents/ui/components/WeatherText.qml:161
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dim %1%"
+msgstr "تیره‌تر ⁦%1%⁩"
+
+#: package/contents/ui/components/WeatherText.qml:164
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening displays by %1%"
+msgstr "زیادکردن نور نمایشگرها به اندازهٔ ⁦%1%⁩"
+
+#: package/contents/ui/components/WeatherText.qml:165
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening by %1%"
+msgstr "افزایش ⁦%1%⁩"
+
+#: package/contents/ui/components/WeatherText.qml:166
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brighter %1%"
+msgstr "روشن‌تر ⁦%1%⁩"
+
+#: package/contents/ui/components/WeatherText.qml:168
+msgid "No change"
+msgstr "بدون تغییر"
+
+#: package/contents/ui/components/WeatherText.qml:168
+msgid "Not changing brightness right now"
+msgstr "اکنون روشنایی تغییر نمی‌کند"
+
+#: package/contents/ui/components/WeatherText.qml:188
+#: package/contents/ui/skins/nothing/Weather.qml:83
+msgctxt "Short legend: apparent temperature"
+msgid "FEELS"
+msgstr "حسی"
+
+#: package/contents/ui/components/WeatherText.qml:189
+#: package/contents/ui/skins/synthwave84/Weather.qml:43
+#: package/contents/ui/skins/wii/Weather.qml:60
+#: package/contents/ui/skins/xbox360/Weather.qml:49
+msgctxt "Short legend: apparent temperature"
+msgid "Feels"
+msgstr "حسی"
+
+#: package/contents/ui/components/WeatherText.qml:190
+#: package/contents/ui/skins/native/Weather.qml:43
+msgctxt "Weather details: apparent temperature"
+msgid "Feels like"
+msgstr "دمای حسی"
+
+#: package/contents/ui/components/WeatherText.qml:191
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
+#: package/contents/ui/skins/hackergreen/Forecast.qml:124
+#: package/contents/ui/skins/instrument/Forecast.qml:126
+#: package/contents/ui/skins/macos/Forecast.qml:101
+#: package/contents/ui/skins/macos/Weather.qml:72
+#: package/contents/ui/skins/macos/Weather.qml:122
+#: package/contents/ui/skins/native/Forecast.qml:80
+#: package/contents/ui/skins/nds/Forecast.qml:209
+#: package/contents/ui/skins/nothing/Forecast.qml:119
+#: package/contents/ui/skins/nothing/Telemetry.qml:45
+#: package/contents/ui/skins/nothing/Weather.qml:85
+#: package/contents/ui/skins/nothing/Weather.qml:160
+#: package/contents/ui/skins/pixel/Forecast.qml:65
+#: package/contents/ui/skins/ps3/Forecast.qml:109
+#: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
+#: package/contents/ui/skins/synthwave84/Weather.qml:44
+#: package/contents/ui/skins/terminal/Forecast.qml:168
+#: package/contents/ui/skins/wii/Forecast.qml:98
+#: package/contents/ui/skins/wii/Weather.qml:61
+#: package/contents/ui/skins/winxp/ForecastTable.qml:54
+#: package/contents/ui/skins/xbox360/Forecast.qml:52
+#: package/contents/ui/skins/xbox360/Forecast.qml:85
+#: package/contents/ui/skins/xbox360/Weather.qml:50
+msgctxt "Temperature in degrees, compact"
+msgid "%1°"
+msgstr "⁦%1°⁩"
+
+#: package/contents/ui/components/WeatherText.qml:194
+#: package/contents/ui/components/WeatherText.qml:195
+#: package/contents/ui/skins/nothing/Weather.qml:86
+msgctxt "Short legend: relative humidity"
+msgid "RH"
+msgstr "رطوبت"
+
+#: package/contents/ui/components/WeatherText.qml:196
+msgctxt "Weather details: relative humidity"
+msgid "Humidity"
+msgstr "رطوبت"
+
+#: package/contents/ui/components/WeatherText.qml:200
+#: package/contents/ui/skins/nothing/Weather.qml:89
+msgctxt "Short legend: wind speed"
+msgid "WIND"
+msgstr "باد"
+
+#: package/contents/ui/components/WeatherText.qml:201
+#: package/contents/ui/skins/synthwave84/Weather.qml:51
+#: package/contents/ui/skins/wii/Weather.qml:68
+#: package/contents/ui/skins/xbox360/Weather.qml:57
+msgctxt "Short legend: wind speed"
+msgid "Wind"
+msgstr "باد"
+
+#: package/contents/ui/components/WeatherText.qml:202
+#: package/contents/ui/skins/native/Weather.qml:44
+#: package/contents/ui/skins/native/Weather.qml:127
+msgctxt "Weather details: wind speed"
+msgid "Wind"
+msgstr "باد"
+
+#: package/contents/ui/components/WeatherText.qml:203
+#: package/contents/ui/skins/macos/Weather.qml:82
+#: package/contents/ui/skins/native/Weather.qml:125
+#: package/contents/ui/skins/nothing/Weather.qml:91
+#: package/contents/ui/skins/synthwave84/Weather.qml:52
+#: package/contents/ui/skins/wii/Weather.qml:69
+#: package/contents/ui/skins/xbox360/Weather.qml:58
+msgctxt "Wind speed in metres per second"
+msgid "%1 m/s"
+msgstr "⁦%1 m/s⁩"
+
+#: package/contents/ui/components/WeatherText.qml:206
+#: package/contents/ui/components/WeatherText.qml:207
+#: package/contents/ui/skins/nothing/Weather.qml:92
+#: package/contents/ui/skins/synthwave84/Weather.qml:55
+msgctxt "Short legend: US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/components/WeatherText.qml:208
+msgctxt "Weather details: US EPA air quality index"
+msgid "Air quality"
+msgstr "کیفیت هوا"
+
+#: package/contents/ui/components/WeatherText.qml:217
+msgctxt "Temperature in degrees Fahrenheit"
+msgid "%1 °F"
+msgstr "⁦%1 °F⁩"
+
+#: package/contents/ui/components/WeatherText.qml:218
+msgctxt "Temperature in degrees Celsius"
+msgid "%1 °C"
+msgstr "⁦%1 °C⁩"
+
+#: package/contents/ui/components/WeatherText.qml:229
+msgctxt "Temperature, then sky condition"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:15
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:29
+#: package/contents/ui/skins/nothing/RefreshControl.qml:26
+#: package/contents/ui/skins/ps3/RefreshControl.qml:22
+#: package/contents/ui/skins/wii/RefreshControl.qml:21
+#: package/contents/ui/skins/xbox360/RefreshControl.qml:21
+msgctxt "@action:button"
+msgid "Update Now"
+msgstr "اکنون به‌روز شود"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:16
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:27
+#: package/contents/ui/skins/nothing/RefreshControl.qml:24
+#: package/contents/ui/skins/ps3/RefreshControl.qml:40
+#: package/contents/ui/skins/wii/RefreshControl.qml:39
+#: package/contents/ui/skins/xbox360/RefreshControl.qml:39
+msgid "Re-read the sun position and weather, then apply the result"
+msgstr "موقعیت خورشید و هوا دوباره خوانده و اعمال شود"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:165
+msgid "Switch Braun skin to Dark mode"
+msgstr "پوستهٔ Braun تیره شود"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
+msgid "Switch Braun skin to Light mode"
+msgstr "پوستهٔ Braun روشن شود"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:173
+msgid "Switch to Matte Black Panel"
+msgstr "رفتن به تابلوی سیاه مات"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
+msgid "Switch to Warm Cream Panel"
+msgstr "رفتن به تابلوی کرم گرم"
+
+#: package/contents/ui/components/tabs/PixelTabs.qml:35
+msgid "Pages"
+msgstr "صفحه‌ها"
+
+#: package/contents/ui/config/ConfigGeneral.qml:79
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 دقیقه"
+msgstr[1] "%1 دقیقه"
+
+#: package/contents/ui/config/ConfigGeneral.qml:80
+#: package/contents/ui/config/ConfigGeneral.qml:81
+#: package/contents/ui/config/ConfigGeneral.qml:82
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] "%1 ساعت"
+msgstr[1] "%1 ساعت"
+
+#: package/contents/ui/config/ConfigGeneral.qml:83
+msgid "Until I undo it"
+msgstr "تا وقتی خودم لغو کنم"
+
+#: package/contents/ui/config/ConfigGeneral.qml:160
+msgctxt "Popup section"
+msgid "Light cycle"
+msgstr "چرخهٔ نور"
+
+#: package/contents/ui/config/ConfigGeneral.qml:161
+msgctxt "Popup section"
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/config/ConfigGeneral.qml:162
+msgctxt "Popup section"
+msgid "Automation"
+msgstr "خودکارسازی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:163
+msgctxt "Popup section"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/config/ConfigGeneral.qml:164
+msgctxt "Popup section"
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:165
+msgctxt "Popup section"
+msgid "Sun times"
+msgstr "زمان‌های خورشید"
+
+#: package/contents/ui/config/ConfigGeneral.qml:310
+#: package/contents/ui/panel/PanelLabels.qml:36
+msgctxt "Temperature in degrees, panel-sized"
+msgid "%1°"
+msgstr "⁦%1°⁩"
+
+#: package/contents/ui/config/ConfigGeneral.qml:312
+#: package/contents/ui/config/ConfigGeneral.qml:325
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:163
+#: package/contents/ui/skins/instrument/LightCycle.qml:182
+#: package/contents/ui/skins/instrument/Telemetry.qml:156
+#: package/contents/ui/skins/macos/DisplayRow.qml:122
+#: package/contents/ui/skins/native/DisplayItem.qml:66
+#: package/contents/ui/skins/nothing/Displays.qml:279
+#: package/contents/ui/skins/nothing/Displays.qml:310
+#: package/contents/ui/skins/nothing/Telemetry.qml:117
+#: package/contents/ui/skins/synthwave84/Displays.qml:242
+#: package/contents/ui/skins/wii/Displays.qml:135
+#: package/contents/ui/skins/wii/Displays.qml:273
+msgctxt "No value is known yet"
+msgid "—"
+msgstr "—"
+
+#: package/contents/ui/config/ConfigGeneral.qml:324
+#: package/contents/ui/panel/PanelLabels.qml:38
+msgctxt "Sun height above the horizon, panel-sized"
+msgid "%1°"
+msgstr "⁦%1°⁩"
+
+#: package/contents/ui/config/ConfigGeneral.qml:337
+msgid "How the widget looks in the panel right now"
+msgstr "ظاهر کنونی ویجت در تابلو"
+
+#: package/contents/ui/config/ConfigGeneral.qml:338
+msgid "Preview — the background service is not answering"
+msgstr "پیش‌نمایش — سرویس پس‌زمینه پاسخ نمی‌دهد"
+
+#: package/contents/ui/config/ConfigGeneral.qml:351
+msgid "In the panel"
+msgstr "در تابلو"
+
+#: package/contents/ui/config/ConfigGeneral.qml:355
+msgid "Show:"
+msgstr "نمایش:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:358
+msgctxt "Panel item"
+msgid "Weather picture"
+msgstr "تصویر هوا"
+
+#: package/contents/ui/config/ConfigGeneral.qml:359
+msgctxt "Panel item"
+msgid "Brightness number"
+msgstr "عدد روشنایی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:360
+msgctxt "Panel item"
+msgid "Today's brightness curve"
+msgstr "منحنی روشنایی امروز"
+
+#: package/contents/ui/config/ConfigGeneral.qml:361
+msgctxt "Panel item"
+msgid "Brightness ring"
+msgstr "حلقهٔ روشنایی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:367
+msgid "Display:"
+msgstr "نمایشگر:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:370
+msgid "All displays together"
+msgstr "همهٔ نمایشگرها با هم"
+
+#: package/contents/ui/config/ConfigGeneral.qml:377
+msgid "Also show:"
+msgstr "این هم نشان داده شود:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:378
+msgid "The outside temperature"
+msgstr "دمای بیرون"
+
+#: package/contents/ui/config/ConfigGeneral.qml:383
+msgid "How high the sun stands"
+msgstr "ارتفاع خورشید"
+
+#: package/contents/ui/config/ConfigGeneral.qml:388
+msgid "How long your changes last"
+msgstr "مدت ماندن تغییرهای شما"
+
+#: package/contents/ui/config/ConfigGeneral.qml:393
+msgid "Brightness you set by hand:"
+msgstr "روشنایی تنظیم‌شدهٔ دستی:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:403
+msgid "When the time is up, brightness follows the sun again."
+msgstr "پس از پایان مدت، روشنایی دوباره همراه خورشید می‌شود."
+
+#: package/contents/ui/config/ConfigGeneral.qml:411
+msgid "Pausing:"
+msgstr "مکث:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:421
+msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
+msgstr "برای دکمهٔ مکث و کلیک میانی روی نماد. در پنجرهٔ بازشو می‌توان تا طلوع یا غروب هم مکث کرد."
+
+#: package/contents/ui/config/ConfigGeneral.qml:429
+#: package/contents/ui/skins/casiodigital/Weather.qml:51
+#: package/contents/ui/skins/nothing/Weather.qml:109
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/config/ConfigGeneral.qml:433
+msgid "Maximum cloud dimming:"
+msgstr "بیشترین کاهش نور با ابر:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:469
+#: package/contents/ui/config/ConfigGeneral.qml:478
+msgid "Daemon offline"
+msgstr "سرویس برون‌خط"
+
+#: package/contents/ui/config/ConfigGeneral.qml:477
+msgid "Applied to the daemon immediately"
+msgstr "بی‌درنگ روی سرویس اعمال شد"
+
+#: package/contents/ui/config/ConfigGeneral.qml:486
+msgid "Location and weather:"
+msgstr "مکان و آب‌وهوا:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:487
+msgctxt "@action:button"
+msgid "Open in terminal"
+msgstr "باز کردن در پایانه"
+
+#: package/contents/ui/config/ConfigGeneral.qml:497
+msgid "Set them on the Location and Weather tabs."
+msgstr "در زبانه‌های مکان و آب‌وهوا تنظیمشان کنید."
+
+#: package/contents/ui/config/ConfigGeneral.qml:529
+msgid "Look"
+msgstr "ظاهر"
+
+#: package/contents/ui/config/ConfigGeneral.qml:544
+msgid "Theme:"
+msgstr "پوسته:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:559
+msgid "Pick one for this widget"
+msgstr "برای این ویجت انتخاب کنید"
+
+#: package/contents/ui/config/ConfigGeneral.qml:616
+msgid "Selected"
+msgstr "انتخاب‌شده"
+
+#: package/contents/ui/config/ConfigGeneral.qml:639
+msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
+msgstr "سرویس پس‌زمینه برای پوسته‌های دیگر قدیمی است؛ ویجت پوستهٔ پایانه را دنبال می‌کند."
+
+#: package/contents/ui/config/ConfigGeneral.qml:640
+msgid "The theme list appears once the background service answers."
+msgstr "فهرست پوسته‌ها پس از پاسخ سرویس پدیدار می‌شود."
+
+#: package/contents/ui/config/ConfigGeneral.qml:647
+msgid "Accent colour:"
+msgstr "رنگ تأکیدی:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:663
+msgid "Theme default, or #rrggbb"
+msgstr "رنگ پوسته، یا ‎#rrggbb"
+
+#: package/contents/ui/config/ConfigGeneral.qml:670
+msgid "Use the theme's accent"
+msgstr "رنگ تأکیدی پوسته"
+
+#: package/contents/ui/config/ConfigGeneral.qml:680
+msgid "Density:"
+msgstr "فشردگی:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:683
+#: package/contents/ui/config/ConfigGeneral.qml:753
+msgid "Theme default"
+msgstr "مطابق پوسته"
+
+#: package/contents/ui/config/ConfigGeneral.qml:684
+msgid "Compact"
+msgstr "فشرده"
+
+#: package/contents/ui/config/ConfigGeneral.qml:685
+msgid "Comfortable"
+msgstr "راحت"
+
+#: package/contents/ui/config/ConfigGeneral.qml:692
+msgid "Interface scale:"
+msgstr "مقیاس واسط:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:695
+msgctxt "Scale option"
+msgid "Automatic (screen-based)"
+msgstr "خودکار (بر پایهٔ صفحه)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:697
+#, kde-format
+msgctxt "Scale option"
+msgid "%1% (Standard)"
+msgstr "⁦%1%⁩ (استاندارد)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:709
+msgid "Fine scale adjustment:"
+msgstr "تنظیم دقیق مقیاس:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:724
+#, kde-format
+msgctxt "Scale status"
+msgid "Auto (%1%)"
+msgstr "خودکار (⁦%1%⁩)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:725
+#, kde-format
+msgctxt "Percentage scale"
+msgid "%1%"
+msgstr "⁦%1%⁩"
+
+#: package/contents/ui/config/ConfigGeneral.qml:732
+msgid "Reset to automatic scale"
+msgstr "بازگشت به مقیاس خودکار"
+
+#: package/contents/ui/config/ConfigGeneral.qml:743
+msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
+msgstr "متن، نمادها و چیدمان همهٔ پوسته‌ها را مقیاس می‌کند. حالت خودکار اندازهٔ مناسب صفحهٔ شما را برمی‌گزیند."
+
+#: package/contents/ui/config/ConfigGeneral.qml:750
+msgid "Drawing style:"
+msgstr "سبک ترسیم:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:754
+msgctxt "Drawing style"
+msgid "Pixel art"
+msgstr "هنر پیکسلی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:755
+msgctxt "Drawing style"
+msgid "Instrument panel"
+msgstr "صفحهٔ ابزارها"
+
+#: package/contents/ui/config/ConfigGeneral.qml:756
+msgctxt "Drawing style"
+msgid "Terminal text"
+msgstr "متن پایانه"
+
+#: package/contents/ui/config/ConfigGeneral.qml:757
+msgctxt "Drawing style"
+msgid "Normal desktop widget"
+msgstr "ویجت معمولی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:764
+msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
+msgstr "«ویجت معمولی» رنگ‌های هر پوسته‌ای مانند Nord یا Dracula را با کنترل‌های معمولی و قلم سیستم نشان می‌دهد."
+
+#: package/contents/ui/config/ConfigGeneral.qml:771
+msgid "Light or dark:"
+msgstr "روشن یا تیره:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:775
+msgctxt "Colour mode"
+msgid "Follow the system colours"
+msgstr "پیروی از رنگ‌های سیستم"
+
+#: package/contents/ui/config/ConfigGeneral.qml:776
+msgctxt "Colour mode"
+msgid "Always light"
+msgstr "همیشه روشن"
+
+#: package/contents/ui/config/ConfigGeneral.qml:777
+msgctxt "Colour mode"
+msgid "Always dark"
+msgstr "همیشه تیره"
+
+#: package/contents/ui/config/ConfigGeneral.qml:778
+msgctxt "Colour mode"
+msgid "Light by day, dark at night"
+msgstr "روزها روشن، شب‌ها تیره"
+
+#: package/contents/ui/config/ConfigGeneral.qml:786
+msgid "This theme has a single palette."
+msgstr "این پوسته فقط یک جعبه‌رنگ دارد."
+
+#: package/contents/ui/config/ConfigGeneral.qml:793
+msgid "Pixel size:"
+msgstr "اندازهٔ پیکسل:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:797
+msgctxt "Pixel size chosen from the screen scale"
+msgid "Automatic"
+msgstr "خودکار"
+
+#: package/contents/ui/config/ConfigGeneral.qml:798
+msgid "%1 pixel"
+msgid_plural "%1 pixels"
+msgstr[0] "%1 پیکسل"
+msgstr[1] "%1 پیکسل"
+
+#: package/contents/ui/config/ConfigGeneral.qml:805
+msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
+msgstr "پوسته‌های پیکسلی هر نقطه را بلوک کاملی از پیکسل‌های صفحه می‌کشند و در هر مقیاسی تیز می‌مانند."
+
+#: package/contents/ui/config/ConfigGeneral.qml:812
+msgid "Weather icons:"
+msgstr "نمادهای آب‌وهوا:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:815
+msgctxt "Weather icon style"
+msgid "Match the theme"
+msgstr "هماهنگ با پوسته"
+
+#: package/contents/ui/config/ConfigGeneral.qml:816
+msgctxt "Weather icon style"
+msgid "Modern (colour)"
+msgstr "نو (رنگی)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:817
+msgctxt "Weather icon style"
+msgid "Outline"
+msgstr "خطی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:818
+msgctxt "Weather icon style"
+msgid "Filled"
+msgstr "توپر"
+
+#: package/contents/ui/config/ConfigGeneral.qml:819
+msgctxt "Weather icon style"
+msgid "Pixel art"
+msgstr "هنر پیکسلی"
+
+#: package/contents/ui/config/ConfigGeneral.qml:826
+msgid "Popup sections"
+msgstr "بخش‌های پنجرهٔ بازشو"
+
+#: package/contents/ui/config/ConfigGeneral.qml:830
+msgid "Status line:"
+msgstr "خط وضعیت:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:831
+msgid "Show the status line at the top of the popup"
+msgstr "خط وضعیت بالای پنجره نشان داده شود"
+
+#: package/contents/ui/config/ConfigGeneral.qml:837
+msgid "Show and arrange:"
+msgstr "نمایش و ترتیب:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:865
+msgid "Move up"
+msgstr "بالا بردن"
+
+#: package/contents/ui/config/ConfigGeneral.qml:870
+msgid "Move %1 up"
+msgstr "بالا بردن %1"
+
+#: package/contents/ui/config/ConfigGeneral.qml:877
+msgid "Move down"
+msgstr "پایین بردن"
+
+#: package/contents/ui/config/ConfigGeneral.qml:882
+msgid "Move %1 down"
+msgstr "پایین بردن %1"
+
+#: package/contents/ui/config/ConfigGeneral.qml:891
+msgid "Use the theme's sections"
+msgstr "بخش‌های پوسته"
+
+#: package/contents/ui/config/ConfigGeneral.qml:897
+msgid "Your own themes"
+msgstr "پوسته‌های خودتان"
+
+#: package/contents/ui/config/ConfigGeneral.qml:902
+msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
+msgstr "پوسته‌های شما پرونده‌های متنی در پوشه‌ای در خانه‌اند، هر پوسته یکی. پوسته‌ای آماده را آنجا رونوشت کنید و رنگ‌هایش را تغییر دهید؛ پس از بارگذاری دوبارهٔ تنظیمات سرویس در فهرست می‌آید."
+
+#: package/contents/ui/config/ConfigGeneral.qml:908
+msgid "Open themes folder"
+msgstr "باز کردن پوشهٔ پوسته‌ها"
+
+#: package/contents/ui/config/ConfigGeneral.qml:910
+msgid "The themes folder could not be opened."
+msgstr "پوشهٔ پوسته‌ها باز نشد."
+
+#: package/contents/ui/config/ConfigGeneral.qml:921
+msgid "Advanced"
+msgstr "پیشرفته"
+
+#: package/contents/ui/config/ConfigGeneral.qml:926
+msgid "Service socket:"
+msgstr "سوکت سرویس:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:927
+msgid "Leave empty to use the default location"
+msgstr "برای مکان پیش‌فرض خالی بگذارید"
+
+#: package/contents/ui/main.qml:180
+msgid "SunReactor setup needed"
+msgstr "‏SunReactor باید راه‌اندازی شود"
+
+#: package/contents/ui/main.qml:191
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Screen brightness at %1%"
+msgstr "روشنایی صفحه ⁦%1%⁩"
+
+#: package/contents/ui/main.qml:192
+msgid "Screen brightness is not known yet"
+msgstr "روشنایی صفحه هنوز معلوم نیست"
+
+#: package/contents/ui/main.qml:199
+msgctxt "Display name, then its brightness percentage"
+msgid "%1 at %2%"
+msgstr "%1 در ⁦%2%⁩"
+
+#: package/contents/ui/main.qml:201
+msgctxt "Placeholder is a display name"
+msgid "%1 is not known yet"
+msgstr "%1 هنوز معلوم نیست"
+
+#: package/contents/ui/main.qml:203
+msgid "No displays are configured"
+msgstr "نمایشگری پیکربندی نشده"
+
+#: package/contents/ui/main.qml:208
+msgid "Open the widget to copy the one-command installer"
+msgstr "برای رونوشت دستور نصب، ویجت را باز کنید"
+
+#: package/contents/ui/main.qml:211
+msgid "The background service is not answering"
+msgstr "سرویس پس‌زمینه پاسخ نمی‌دهد"
+
+#: package/contents/ui/main.qml:235
+msgid "Middle-click to resume"
+msgstr "کلیک میانی برای ادامه"
+
+#: package/contents/ui/main.qml:236
+msgid "Middle-click to pause"
+msgstr "کلیک میانی برای مکث"
+
+#: package/contents/ui/main.qml:244
+msgctxt "@action:inmenu"
+msgid "Resume Automatic Brightness"
+msgstr "ادامهٔ روشنایی خودکار"
+
+#: package/contents/ui/main.qml:245
+msgctxt "@action:inmenu"
+msgid "Pause Automatic Brightness"
+msgstr "مکث روشنایی خودکار"
+
+#: package/contents/ui/main.qml:262
+msgctxt "@action:inmenu"
+msgid "Switch Back to Automatic"
+msgstr "بازگشت به خودکار"
+
+#: package/contents/ui/main.qml:268
+msgctxt "@action:inmenu"
+msgid "Update Now"
+msgstr "اکنون به‌روز شود"
+
+#: package/contents/ui/main.qml:274
+msgctxt "@action:inmenu"
+msgid "Fetch Weather Again"
+msgstr "دریافت دوبارهٔ آب‌وهوا"
+
+#: package/contents/ui/main.qml:280
+msgctxt "@action:inmenu"
+msgid "Reload Service Configuration"
+msgstr "بارگذاری دوبارهٔ پیکربندی سرویس"
+
+#: package/contents/ui/main.qml:287
+msgctxt "@action:inmenu"
+msgid "Open in Terminal…"
+msgstr "باز کردن در پایانه…"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:147
+msgctxt "Display state: excluded from automation"
+msgid "Off"
+msgstr "خاموش"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:150
+msgctxt "Display state: not answering"
+msgid "Unavailable"
+msgstr "در دسترس نیست"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:156
+#: package/contents/ui/skins/winxp/Displays.qml:110
+msgctxt "Display state: set by hand"
+msgid "Manual"
+msgstr "دستی"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:158
+msgctxt "Display state: changed outside SunReactor"
+msgid "Held · %1"
+msgstr "نگه‌داشته · %1"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:163
+msgctxt "Display state, short: excluded from automation"
+msgid "Off"
+msgstr "خاموش"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:166
+msgctxt "Display state, short: not answering"
+msgid "N/A"
+msgstr "N/A"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:172
+msgctxt "Display state, short: set by hand"
+msgid "Man"
+msgstr "دستی"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:174
+msgctxt "Display state, short: changed outside SunReactor"
+msgid "Held"
+msgstr "نگه‌داشته"
+
+#: package/contents/ui/modules/ModeControl.qml:64
+msgctxt "@action:button Mode: follow the sun again"
+msgid "Automatic"
+msgstr "خودکار"
+
+#: package/contents/ui/modules/ModeControl.qml:65
+msgid "Back to automatic brightness: resumes and drops every setting made by hand"
+msgstr "بازگشت به روشنایی خودکار: ادامه می‌دهد و همهٔ تنظیم‌های دستی را حذف می‌کند"
+
+#: package/contents/ui/modules/ModeControl.qml:69
+msgctxt "@action:button Mode: set brightness by hand"
+msgid "Manual"
+msgstr "دستی"
+
+#: package/contents/ui/modules/ModeControl.qml:70
+msgid "Set brightness by hand: drag a display's slider"
+msgstr "دستی تنظیم کنید: لغزندهٔ یک نمایشگر را بکشید"
+
+#: package/contents/ui/modules/ModeControl.qml:74
+msgctxt "@action:button Mode: stop adjusting for a while"
+msgid "Paused"
+msgstr "مکث‌شده"
+
+#: package/contents/ui/modules/ModeControl.qml:75
+msgid "Stop adjusting brightness for a while. The arrow offers other durations"
+msgstr "مدتی روشنایی تنظیم نشود. پیکان مدت‌های دیگر را می‌دهد"
+
+#: package/contents/ui/modules/ModeControl.qml:104
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:73
+msgctxt "Milestone name, then the brightness it targets"
+msgid "%1 → %2%"
+msgstr "%1 ← ⁦%2%⁩"
+
+#: package/contents/ui/modules/ModeControl.qml:106
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:75
+msgctxt "Time of the next step, then what happens then"
+msgid "Next %1 · %2"
+msgstr "بعدی %1 · %2"
+
+#: package/contents/ui/modules/ModeControl.qml:125
+msgctxt "Time left, whole hours"
+msgid "%1 h left"
+msgstr "%1 ساعت مانده"
+
+#: package/contents/ui/modules/ModeControl.qml:126
+msgctxt "Time left, hours and minutes"
+msgid "%1 h %2 min left"
+msgstr "%1 ساعت و %2 دقیقه مانده"
+
+#: package/contents/ui/modules/ModeControl.qml:128
+msgctxt "Time left, minutes"
+msgid "%1 min left"
+msgstr "%1 دقیقه مانده"
+
+#: package/contents/ui/modules/ModeControl.qml:135
+msgctxt "Placeholder is a time of day"
+msgid "Paused · resumes %1"
+msgstr "مکث · ادامه در %1"
+
+#: package/contents/ui/modules/ModeControl.qml:137
+msgid "Paused · until you resume it"
+msgstr "مکث · تا وقتی ادامه دهید"
+
+#: package/contents/ui/modules/ModeControl.qml:141
+msgctxt "Placeholder is a time of day"
+msgid "Set by hand · until %1"
+msgstr "دستی · تا %1"
+
+#: package/contents/ui/modules/ModeControl.qml:143
+msgid "Set by hand · until you switch back"
+msgstr "دستی · تا وقتی برگردانید"
+
+#: package/contents/ui/modules/ModeControl.qml:148
+msgid "Following the sun and the weather"
+msgstr "همراه خورشید و هوا"
+
+#: package/contents/ui/modules/ModeControl.qml:162
+msgid "Nothing more today"
+msgstr "امروز چیز دیگری نیست"
+
+#: package/contents/ui/modules/ModeControl.qml:172
+msgid "Drag a slider to take over"
+msgstr "برای در دست گرفتن، لغزنده را بکشید"
+
+#: package/contents/ui/modules/ModeControl.qml:173
+msgid "Change a display to take over"
+msgstr "برای در دست گرفتن، نمایشگری را تغییر دهید"
+
+#: package/contents/ui/modules/ModuleSettings.qml:18
+msgid "All displays"
+msgstr "همهٔ نمایشگرها"
+
+#: package/contents/ui/modules/ModuleSettings.qml:20
+msgctxt "Display notice when another app owns DDC"
+msgid "Paused: another app is changing this display"
+msgstr "مکث: برنامهٔ دیگری این نمایشگر را تغییر می‌دهد"
+
+#: package/contents/ui/modules/ModuleSettings.qml:22
+msgctxt "Display notice when a write is queued"
+msgid "Queued, applying shortly"
+msgstr "در صف، به‌زودی اعمال می‌شود"
+
+#: package/contents/ui/modules/ModuleSettings.qml:23
+msgctxt "Compact tag when another app is changing this display"
+msgid "Paused"
+msgstr "مکث‌شده"
+
+#: package/contents/ui/modules/ModuleSettings.qml:24
+msgctxt "Compact tag when a write is queued"
+msgid "Queued"
+msgstr "در صف"
+
+#: package/contents/ui/modules/ModuleSettings.qml:25
+msgctxt "Compact tag: the KDE slider does not follow"
+msgid "Not synced"
+msgstr "ناهمگام"
+
+#: package/contents/ui/modules/ModuleSettings.qml:27
+msgctxt "Display notice without a reason from the daemon"
+msgid "Not answering. SunReactor retries by itself."
+msgstr "پاسخ نمی‌دهد. SunReactor خودش دوباره تلاش می‌کند."
+
+#: package/contents/ui/modules/ModuleSettings.qml:32
+msgctxt "Compact duration: under a minute"
+msgid "<1m"
+msgstr "<1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:33
+msgctxt "Compact duration in minutes"
+msgid "%1m"
+msgstr "%1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:42
+msgctxt "Compact duration: hours and two-digit minutes"
+msgid "%1h %2m"
+msgstr "%1h %2m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:49
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise Start"
+msgstr "آغاز افزایش"
+
+#: package/contents/ui/modules/ModuleSettings.qml:50
+#: package/contents/ui/modules/ModuleSettings.qml:51
+#: package/contents/ui/modules/ModuleSettings.qml:52
+#, kde-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise %1%"
+msgstr "افزایش ⁦%1%⁩"
+
+#: package/contents/ui/modules/ModuleSettings.qml:53
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Peak"
+msgstr "اوج"
+
+#: package/contents/ui/modules/ModuleSettings.qml:54
+#: package/contents/ui/modules/ModuleSettings.qml:55
+#: package/contents/ui/modules/ModuleSettings.qml:56
+#, kde-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall %1%"
+msgstr "کاهش ⁦%1%⁩"
+
+#: package/contents/ui/modules/ModuleSettings.qml:57
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Night Floor"
+msgstr "کف شبانه"
+
+#: package/contents/ui/modules/ModuleSettings.qml:66
+msgctxt "Display notice; %1 is the daemon's reason"
+msgid "KDE slider not synced: %1"
+msgstr "لغزندهٔ KDE همگام نیست: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:74
+msgctxt "Command error"
+msgid "The daemon stayed busy; the change was not applied"
+msgstr "سرویس مشغول ماند؛ تغییر اعمال نشد"
+
+#: package/contents/ui/modules/ModuleSettings.qml:76
+msgctxt "Command error"
+msgid "The change was not sent: the background service is offline"
+msgstr "تغییر فرستاده نشد: سرویس پس‌زمینه برون‌خط است"
+
+#: package/contents/ui/modules/ModuleSettings.qml:79
+msgctxt "Command error; %1 is the daemon's reason"
+msgid "SunReactor refused the change: %1"
+msgstr "‏SunReactor تغییر را نپذیرفت: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:82
+msgctxt "Command error"
+msgid "No terminal found. Run this yourself: %1"
+msgstr "پایانه‌ای پیدا نشد. خودتان اجرا کنید: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:91
+msgctxt "Short label for a display problem"
+msgid "No ddcutil"
+msgstr "بدون ddcutil"
+
+#: package/contents/ui/modules/ModuleSettings.qml:92
+msgctxt "Short label for a display problem"
+msgid "No i2c-dev"
+msgstr "بدون i2c-dev"
+
+#: package/contents/ui/modules/ModuleSettings.qml:93
+msgctxt "Short label for a display problem"
+msgid "No access"
+msgstr "بدون دسترسی"
+
+#: package/contents/ui/modules/ModuleSettings.qml:94
+msgctxt "Short label for a display problem"
+msgid "Not found"
+msgstr "پیدا نشد"
+
+#: package/contents/ui/modules/ModuleSettings.qml:95
+msgctxt "Short label for a display problem"
+msgid "No DDC/CI"
+msgstr "بدون DDC/CI"
+
+#: package/contents/ui/modules/ModuleSettings.qml:96
+msgctxt "Short label for a display problem"
+msgid "Timeout"
+msgstr "پایان مهلت"
+
+#: package/contents/ui/modules/ModuleSettings.qml:97
+msgctxt "Short label for a display problem"
+msgid "Read-only"
+msgstr "فقط‌خواندنی"
+
+#: package/contents/ui/modules/ModuleSettings.qml:98
+msgctxt "Short label for a display problem"
+msgid "Failed"
+msgstr "ناموفق"
+
+#: package/contents/ui/modules/ModuleSettings.qml:99
+msgctxt "Short label for a display problem"
+msgid "Display off"
+msgstr "صفحه خاموش"
+
+#: package/contents/ui/modules/ModuleSettings.qml:100
+msgctxt "Short label for a display problem"
+msgid "Waiting"
+msgstr "در انتظار"
+
+#: package/contents/ui/modules/ModuleSettings.qml:101
+msgctxt "Short label for a display problem"
+msgid "Waking"
+msgstr "بیدار شدن"
+
+#: package/contents/ui/modules/ModuleSettings.qml:102
+msgctxt "Short label for a display problem"
+msgid "Error"
+msgstr "خطا"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
+msgid "ddcutil is not installed."
+msgstr "‏ddcutil نصب نیست."
+
+#: package/contents/ui/modules/ModuleSettings.qml:112
+msgid "i2c-dev module not loaded."
+msgstr "پیمانهٔ i2c-dev بار نشده."
+
+#: package/contents/ui/modules/ModuleSettings.qml:113
+msgid "Permission denied: /dev/i2c bus."
+msgstr "اجازه داده نشد: گذرگاه ‎/dev/i2c."
+
+#: package/contents/ui/modules/ModuleSettings.qml:114
+msgid "Display not found."
+msgstr "نمایشگر پیدا نشد."
+
+#: package/contents/ui/modules/ModuleSettings.qml:116
+msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
+msgstr "پاسخ DDC/CI نیست. DDC/CI را در فهرست نمایشگر فعال کنید."
+
+#: package/contents/ui/modules/ModuleSettings.qml:118
+msgid "Monitor timed out."
+msgstr "نمایشگر دیر پاسخ داد."
+
+#: package/contents/ui/modules/ModuleSettings.qml:119
+msgid "Permission denied: backlight."
+msgstr "اجازه داده نشد: نور پس‌زمینه."
+
+#: package/contents/ui/modules/ModuleSettings.qml:120
+msgid "Brightness write failed."
+msgstr "تنظیم روشنایی ناموفق بود."
+
+#: package/contents/ui/modules/ModuleSettings.qml:121
+msgid "The display is off."
+msgstr "نمایشگر خاموش است."
+
+#: package/contents/ui/modules/ModuleSettings.qml:122
+msgid "Waiting for the display."
+msgstr "در انتظار نمایشگر."
+
+#: package/contents/ui/modules/ModuleSettings.qml:123
+msgid "The display is waking."
+msgstr "نمایشگر در حال بیدار شدن است."
+
+#: package/contents/ui/modules/ModuleSettings.qml:127
+#, kde-format
+msgid "Last known brightness: %1%."
+msgstr "آخرین روشنایی معلوم: ⁦%1%⁩."
+
+#: package/contents/ui/panel/Readout.qml:198
+msgctxt "Percent sign after a brightness value in the panel"
+msgid "%"
+msgstr "%"
+
+#: package/contents/ui/skins/casiodigital/Automation.qml:61
+msgctxt "Automation mode, printed on the case"
+msgid "Mode"
+msgstr "حالت"
+
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:34
+msgctxt "Screen reader: an indicator that is not lit"
+msgid "%1 (off)"
+msgstr "%1 (خاموش)"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:93
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
+#: package/contents/ui/skins/hackergreen/Displays.qml:296
+#: package/contents/ui/skins/pixel/Displays.qml:164
+#: package/contents/ui/skins/terminal/Displays.qml:335
+msgctxt "@action:button"
+msgid "Automatic brightness for %1"
+msgstr "روشنایی خودکار برای %1"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:125
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
+#: package/contents/ui/skins/hackergreen/Displays.qml:278
+#: package/contents/ui/skins/nds/Displays.qml:184
+#: package/contents/ui/skins/pixel/Displays.qml:173
+#: package/contents/ui/skins/terminal/Displays.qml:317
+#: package/contents/ui/skins/winxp/Displays.qml:83
+msgctxt "@action:button"
+msgid "Limits for %1: %2%–%3%"
+msgstr "حدود %1: ‏⁦%2%‎–%3%⁩"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:170
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:196
+#: package/contents/ui/skins/nothing/Displays.qml:184
+msgctxt "Night minimum boundary, compact"
+msgid "MIN"
+msgstr "کمینه"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:184
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:212
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:310
+#: package/contents/ui/skins/macos/DisplayRow.qml:199
+#: package/contents/ui/skins/native/DisplayItem.qml:351
+#: package/contents/ui/skins/native/DisplayItem.qml:366
+#: package/contents/ui/skins/nds/Displays.qml:273
+#: package/contents/ui/skins/nothing/Displays.qml:198
+#: package/contents/ui/skins/pixel/Displays.qml:283
+#: package/contents/ui/skins/synthwave84/Displays.qml:291
+#: package/contents/ui/skins/wii/Displays.qml:373
+#: package/contents/ui/skins/xbox360/Displays.qml:348
+msgctxt "Night minimum boundary"
+msgid "Night minimum"
+msgstr "کمینهٔ شب"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:203
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:231
+#: package/contents/ui/skins/nothing/Displays.qml:217
+msgctxt "Day maximum boundary, compact"
+msgid "MAX"
+msgstr "بیشینه"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:217
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:247
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:281
+#: package/contents/ui/skins/macos/DisplayRow.qml:165
+#: package/contents/ui/skins/native/DisplayItem.qml:386
+#: package/contents/ui/skins/native/DisplayItem.qml:401
+#: package/contents/ui/skins/nds/Displays.qml:274
+#: package/contents/ui/skins/nothing/Displays.qml:231
+#: package/contents/ui/skins/pixel/Displays.qml:284
+#: package/contents/ui/skins/synthwave84/Displays.qml:323
+#: package/contents/ui/skins/wii/Displays.qml:341
+#: package/contents/ui/skins/xbox360/Displays.qml:316
+msgctxt "Day maximum boundary"
+msgid "Day maximum"
+msgstr "بیشینهٔ روز"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:248
+#: package/contents/ui/skins/nds/Displays.qml:57
+#: package/contents/ui/skins/nothing/Displays.qml:64
+#: package/contents/ui/skins/nothing/Displays.qml:267
+#: package/contents/ui/skins/terminal/Displays.qml:109
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:250
+#: package/contents/ui/skins/cyberpunk/Displays.qml:52
+msgctxt "Number of display channels"
+msgid "%1 CH"
+msgstr "%1 کانال"
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:72
+#: package/contents/ui/skins/nothing/Forecast.qml:51
+#: package/contents/ui/skins/terminal/Forecast.qml:96
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:73
+msgctxt "Forecast horizon in hours"
+msgid "%1 H"
+msgstr "%1 H"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:68
+msgid "Light cycle"
+msgstr "چرخهٔ نور"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
+#: package/contents/ui/skins/native/LightCycle.qml:122
+msgid "Today"
+msgstr "امروز"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:94
+msgctxt "@action:button"
+msgid "Show the curve of %1"
+msgstr "نمایش منحنی %1"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:117
+msgid "Brightness the curve targets now"
+msgstr "روشنایی هدف منحنی در این لحظه"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:128
+#: package/contents/ui/skins/macos/LightCycle.qml:125
+msgid "Target now"
+msgstr "هدف کنونی"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:163
+#, kde-format
+msgid "Applied %1%"
+msgstr "اعمال‌شده ⁦%1%⁩"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:164
+msgid "Applied: unknown"
+msgstr "اعمال‌شده: نامعلوم"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:179
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:57
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:247
+#: package/contents/ui/skins/instrument/LightCycle.qml:63
+#: package/contents/ui/skins/native/LightCycle.qml:62
+#: package/contents/ui/skins/nds/LightCycle.qml:112
+#: package/contents/ui/skins/nothing/LightCycle.qml:87
+#: package/contents/ui/skins/pixel/LightCycle.qml:83
+#: package/contents/ui/skins/ps3/LightCycle.qml:57
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:82
+#: package/contents/ui/skins/terminal/LightCycle.qml:116
+#: package/contents/ui/skins/wii/LightCycle.qml:51
+#: package/contents/ui/skins/xbox360/LightCycle.qml:51
+msgid "Today's brightness curve"
+msgstr "منحنی روشنایی امروز"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:160
+msgid "Sun"
+msgstr "خورشید"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+msgid "Day"
+msgstr "روز"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+msgid "Night"
+msgstr "شب"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:179
+msgid "Rise"
+msgstr "طلوع"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:189
+#: package/contents/ui/skins/terminal/SunTimes.qml:128
+msgid "Noon"
+msgstr "ظهر"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:198
+msgid "Set"
+msgstr "غروب"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:229
+msgid "Where the sun is between sunrise and sunset"
+msgstr "جای خورشید میان طلوع و غروب"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:56
+msgctxt "Watch indicator, very short"
+msgid "AUTO"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:61
+msgctxt "Watch indicator, very short"
+msgid "MAN"
+msgstr "دستی"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:66
+msgctxt "Watch indicator, very short"
+msgid "PAUSE"
+msgstr "مکث"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:53
+#: package/contents/ui/skins/cyberpunk/Weather.qml:144
+msgctxt "Tag: the weather reading is out of date"
+msgid "STALE"
+msgstr "قدیمی"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:112
+#: package/contents/ui/skins/cyberpunk/Weather.qml:122
+#: package/contents/ui/skins/hackergreen/Weather.qml:164
+#: package/contents/ui/skins/instrument/Weather.qml:135
+#: package/contents/ui/skins/native/Weather.qml:36
+#: package/contents/ui/skins/nds/Weather.qml:35
+#: package/contents/ui/skins/nothing/Weather.qml:56
+#: package/contents/ui/skins/pixel/Weather.qml:29
+#: package/contents/ui/skins/ps3/Weather.qml:129
+#: package/contents/ui/skins/synthwave84/Weather.qml:134
+#: package/contents/ui/skins/terminal/Weather.qml:174
+#: package/contents/ui/skins/wii/Weather.qml:159
+#: package/contents/ui/skins/winxp/Weather.qml:122
+#: package/contents/ui/skins/xbox360/Weather.qml:147
+msgid "No weather reading"
+msgstr "دادهٔ هوا نیست"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:131
+#: package/contents/ui/skins/cyberpunk/Weather.qml:151
+msgctxt "Legend: weather is dimming the displays"
+msgid "DIM"
+msgstr "کم‌نور"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:132
+#: package/contents/ui/skins/cyberpunk/Weather.qml:152
+msgctxt "Legend: weather is brightening the displays"
+msgid "BOOST"
+msgstr "پرنور"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:133
+#: package/contents/ui/skins/cyberpunk/Weather.qml:153
+msgctxt "Legend: weather has no effect now"
+msgid "NO EFFECT"
+msgstr "بی‌اثر"
+
+#: package/contents/ui/skins/cyberpunk/Automation.qml:37
+msgctxt "Panel title: automation mode"
+msgid "Automation"
+msgstr "خودکارسازی"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:134
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:189
+msgctxt "Label before the automatic target value"
+msgid "TARGET"
+msgstr "هدف"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:152
+msgctxt "Label before the automatic minimum and maximum"
+msgid "RANGE"
+msgstr "بازه"
+
+#: package/contents/ui/skins/cyberpunk/Displays.qml:51
+msgctxt "Panel title: the display channels"
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:38
+msgctxt "Panel title: the weather forecast"
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:39
+msgctxt "Number of forecast columns"
+msgid "%1 SLOTS"
+msgstr "%1 بازه"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:60
+#: package/contents/ui/skins/instrument/LightCycle.qml:66
+#: package/contents/ui/skins/native/LightCycle.qml:65
+#: package/contents/ui/skins/nds/LightCycle.qml:114
+#: package/contents/ui/skins/nothing/LightCycle.qml:90
+#: package/contents/ui/skins/pixel/LightCycle.qml:85
+#: package/contents/ui/skins/ps3/LightCycle.qml:60
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:85
+#: package/contents/ui/skins/wii/LightCycle.qml:54
+#: package/contents/ui/skins/xbox360/LightCycle.qml:54
+msgctxt "Display name, then the brightness the curve targets now"
+msgid "%1: %2% now"
+msgstr "%1: اکنون ⁦%2%⁩"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
+msgctxt "Panel title: today's brightness curve"
+msgid "Light cycle"
+msgstr "چرخهٔ نور"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
+msgctxt "Plot window in hours"
+msgid "%1 H WINDOW"
+msgstr "پنجرهٔ %1 ساعته"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:79
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+msgctxt "Readout caption, then the time under the pointer"
+msgid "CURSOR · %1"
+msgstr "نشانگر · %1"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:86
+msgctxt "Readout caption: every display is plotted"
+msgid "TODAY · ALL DISPLAYS"
+msgstr "امروز · همهٔ نمایشگرها"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+msgctxt "Readout caption: what the curve targets right now"
+msgid "TARGET · NOW"
+msgstr "هدف · اکنون"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:119
+msgctxt "Channel chip: every display"
+msgid "ALL"
+msgstr "همه"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:170
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:211
+msgctxt "Readout: target with a clear sky"
+msgid "CLEAR SKY"
+msgstr "آسمان صاف"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
+#: package/contents/ui/skins/nothing/LightCycle.qml:198
+msgctxt "Readout: brightness the daemon last applied"
+msgid "APPLIED"
+msgstr "اعمال‌شده"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:231
+#: package/contents/ui/skins/nothing/LightCycle.qml:205
+msgctxt "Readout: brightness the weather takes away"
+msgid "WEATHER"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:250
+#: package/contents/ui/skins/nothing/LightCycle.qml:210
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "RANGE"
+msgstr "بازه"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+msgctxt "Cursor tag: the current time"
+msgid "NOW %1"
+msgstr "اکنون %1"
+
+#: package/contents/ui/skins/cyberpunk/ModeRows.qml:47
+#: package/contents/ui/skins/hackergreen/Automation.qml:67
+#: package/contents/ui/skins/instrument/Automation.qml:47
+#: package/contents/ui/skins/macos/Automation.qml:39
+#: package/contents/ui/skins/nds/ModeRows.qml:52
+#: package/contents/ui/skins/nothing/Automation.qml:99
+#: package/contents/ui/skins/pixel/Automation.qml:57
+#: package/contents/ui/skins/synthwave84/ModeRows.qml:43
+#: package/contents/ui/skins/terminal/Automation.qml:102
+#: package/contents/ui/skins/wii/Automation.qml:41
+#: package/contents/ui/skins/xbox360/Automation.qml:34
+msgctxt "Accessible name of the automation mode switch"
+msgid "Automation mode"
+msgstr "حالت خودکارسازی"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:34
+#: package/contents/ui/skins/nothing/SunTimes.qml:38
+msgctxt "Short legend: sunrise"
+msgid "RISE"
+msgstr "طلوع"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:35
+#: package/contents/ui/skins/nothing/SunTimes.qml:39
+msgctxt "Short legend: solar noon"
+msgid "NOON"
+msgstr "ظهر"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:36
+#: package/contents/ui/skins/nothing/SunTimes.qml:40
+msgctxt "Short legend: sunset"
+msgid "SET"
+msgstr "غروب"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:90
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "ELEV"
+msgstr "ارتفاع"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:39
+msgctxt "Panel title: sunrise and sunset"
+msgid "Sun times"
+msgstr "زمان‌های خورشید"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:41
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "DAY %1H %2M"
+msgstr "روز %1س %2د"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:56
+msgctxt "HUD readout label: system luminance, very short"
+msgid "SYS.LUM"
+msgstr "SYS.LUM"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:59
+msgctxt "HUD readout label: luminance of display %1, very short"
+msgid "%1.LUM"
+msgstr "%1.LUM"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:60
+msgctxt "Panel title: the weather reading"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:66
+msgctxt "HUD caption: location"
+msgid "LOC // %1"
+msgstr "LOC // %1"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:47
+msgctxt "Short mode button: follow the sun again"
+msgid "AUTO"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:48
+msgctxt "Short mode button: set brightness by hand"
+msgid "MAN"
+msgstr "دستی"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:49
+msgctxt "Short mode button: stop adjusting for a while"
+msgid "PAUSE"
+msgstr "مکث"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:116
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:54
+msgctxt "Daemon state in the status line"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:134
+msgctxt "Section title of the automation mode"
+msgid "MODE"
+msgstr "حالت"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:274
+#: package/contents/ui/skins/terminal/Automation.qml:269
+msgctxt "Key hint for the automation mode switch"
+msgid "← → choose · ⏎ select · ↓ durations"
+msgstr "← → انتخاب · ⏎ تأیید · ↓ مدت‌ها"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:92
+msgctxt "Section title of the displays"
+msgid "DISPLAYS"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:94
+#: package/contents/ui/skins/terminal/Displays.qml:115
+msgctxt "Position of the selected display in the list"
+msgid "%1 of %2"
+msgstr "%1 از %2"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:240
+#, kde-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "[ RETRY %1s ]"
+msgstr "[ دوباره %1s ]"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:248
+msgctxt "Brightness follows the automatic curve"
+msgid "AUTO"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:253
+#: package/contents/ui/skins/terminal/Displays.qml:293
+msgctxt "Brightness range limits"
+msgid "range %1–%2%"
+msgstr "بازهٔ ⁦%1‎–%2%⁩"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:260
+#: package/contents/ui/skins/terminal/Displays.qml:121
+#: package/contents/ui/skins/terminal/Displays.qml:263
+#: package/contents/ui/skins/terminal/Displays.qml:306
+msgctxt "Key hint: back to automatic brightness"
+msgid "auto"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:264
+#: package/contents/ui/skins/terminal/Displays.qml:300
+#, kde-format
+msgctxt "Placeholder is the brightness the curve targets now"
+msgid "target %1%"
+msgstr "هدف ⁦%1%⁩"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:330
+#: package/contents/ui/skins/terminal/Displays.qml:369
+msgctxt "@info accessible name"
+msgid "Brightness limits of %1"
+msgstr "حدود روشنایی %1"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:366
+msgctxt "Night minimum boundary"
+msgid "minimum"
+msgstr "کمینه"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:367
+msgctxt "Day maximum boundary"
+msgid "maximum"
+msgstr "بیشینه"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:59
+msgctxt "Section title of the forecast"
+msgid "FORECAST"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:61
+#: package/contents/ui/skins/terminal/Forecast.qml:98
+msgid "next hour"
+msgid_plural "next %1 h"
+msgstr[0] "ساعت آینده"
+msgstr[1] "%1 ساعت آینده"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:150
+msgctxt "Every display on the chart"
+msgid "all displays"
+msgstr "همهٔ نمایشگرها"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:154
+msgctxt "Brightness target now"
+msgid "target now"
+msgstr "هدف کنونی"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:170
+msgctxt "Target at the time under the pointer"
+msgid "target "
+msgstr "هدف "
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:175
+#, kde-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "weather −%1%"
+msgstr "هوا ⁦−%1%⁩"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:178
+msgctxt "The weather takes nothing away right now"
+msgid "no weather cost"
+msgstr "هوا چیزی نمی‌کاهد"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
+msgctxt "Phase of the day"
+msgid "DAWN"
+msgstr "سپیده‌دم"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
+msgctxt "Phase of the day"
+msgid "NIGHT"
+msgstr "شب"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+msgctxt "Phase of the day"
+msgid "AFTERNOON"
+msgstr "بعدازظهر"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+msgctxt "Phase of the day"
+msgid "MORNING"
+msgstr "صبح"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
+msgctxt "Phase of the day"
+msgid "DUSK"
+msgstr "شامگاه"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:257
+#: package/contents/ui/skins/instrument/LightCycle.qml:91
+#: package/contents/ui/skins/native/LightCycle.qml:93
+#: package/contents/ui/skins/nds/LightCycle.qml:44
+#: package/contents/ui/skins/pixel/LightCycle.qml:131
+#: package/contents/ui/skins/pixel/LightCycle.qml:169
+#: package/contents/ui/skins/terminal/LightCycle.qml:127
+msgctxt "Show the curves of every display"
+msgid "All"
+msgstr "همه"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:269
+msgctxt "Section title of the light cycle"
+msgid "BRIGHTNESS"
+msgstr "روشنایی"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:448
+msgctxt "The current time on the chart"
+msgid "NOW %1"
+msgstr "اکنون %1"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:33
+#: package/contents/ui/skins/native/SunTimes.qml:32
+msgid "Sunrise"
+msgstr "طلوع آفتاب"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:34
+#: package/contents/ui/skins/native/SunTimes.qml:33
+#: package/contents/ui/skins/terminal/SunTimes.qml:128
+msgid "Solar noon"
+msgstr "ظهر خورشیدی"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:35
+#: package/contents/ui/skins/native/SunTimes.qml:34
+msgid "Sunset"
+msgstr "غروب آفتاب"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:61
+msgctxt "Section title of the sun times"
+msgid "SUN"
+msgstr "خورشید"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:63
+msgctxt "Length of the day, followed by a duration"
+msgid "DAYLIGHT"
+msgstr "روشنای روز"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:73
+msgctxt "Column title: the sun event"
+msgid "EVENT"
+msgstr "رویداد"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:74
+msgctxt "Column title: the time of the sun event"
+msgid "TIME"
+msgstr "زمان"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:88
+msgctxt "Label before the sun's elevation angle"
+msgid "sun now"
+msgstr "خورشید اکنون"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:90
+msgid "above the horizon"
+msgstr "بالای افق"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:91
+msgid "below the horizon"
+msgstr "زیر افق"
+
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:63
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:162
+#: package/contents/ui/skins/macos/DisplayRow.qml:121
+#: package/contents/ui/skins/native/DisplayItem.qml:65
+#: package/contents/ui/skins/nothing/Displays.qml:278
+#: package/contents/ui/skins/nothing/Displays.qml:309
+#: package/contents/ui/skins/ps3/DisplayRow.qml:31
+#: package/contents/ui/skins/synthwave84/Displays.qml:241
+#: package/contents/ui/skins/terminal/Telemetry.qml:61
+#: package/contents/ui/skins/wii/Displays.qml:134
+#: package/contents/ui/skins/wii/Displays.qml:272
+#, kde-format
+msgctxt "Brightness percentage"
+msgid "%1%"
+msgstr "⁦%1%⁩"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:56
+msgctxt "Apparent temperature"
+msgid "Feels"
+msgstr "حسی"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:59
+msgctxt "Relative humidity"
+msgid "Humidity"
+msgstr "رطوبت"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:62
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "ابر"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:65
+#: package/contents/ui/skins/terminal/Weather.qml:78
+msgctxt "Wind speed"
+msgid "Wind"
+msgstr "باد"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:68
+#: package/contents/ui/skins/terminal/Weather.qml:81
+msgctxt "US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:107
+msgctxt "Section title of the weather"
+msgid "WEATHER"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:111
+msgctxt "Weather reading state"
+msgid "NO READING"
+msgstr "بدون داده"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:114
+msgctxt "Weather reading state"
+msgid "STALE"
+msgstr "قدیمی"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:116
+msgctxt "Weather reading state"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/instrument/Automation.qml:60
+msgctxt "Instrument legend over the automation state"
+msgid "Automation"
+msgstr "خودکارسازی"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:64
+#: package/contents/ui/skins/instrument/Displays.qml:61
+#: package/contents/ui/skins/synthwave84/Displays.qml:150
+msgctxt "Channel label of the master fader for every display"
+msgid "All"
+msgstr "همه"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:107
+msgctxt "Placeholder is a time of day"
+msgid "Until %1"
+msgstr "تا %1"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:117
+#: package/contents/ui/skins/macos/DisplayRow.qml:91
+#: package/contents/ui/skins/native/DisplayItem.qml:272
+#: package/contents/ui/skins/pixel/Displays.qml:163
+#: package/contents/ui/skins/ps3/DisplayRow.qml:221
+#: package/contents/ui/skins/wii/Displays.qml:99
+#: package/contents/ui/skins/wii/Displays.qml:102
+#: package/contents/ui/skins/wii/Displays.qml:222
+#: package/contents/ui/skins/wii/Displays.qml:225
+#: package/contents/ui/skins/xbox360/Displays.qml:92
+#: package/contents/ui/skins/xbox360/Displays.qml:94
+#: package/contents/ui/skins/xbox360/Displays.qml:206
+#: package/contents/ui/skins/xbox360/Displays.qml:208
+msgctxt "Return to automatic solar tracking"
+msgid "Auto"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:190
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target"
+msgstr "هدف"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:211
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied"
+msgstr "اعمال‌شده"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:228
+#: package/contents/ui/skins/wii/Displays.qml:296
+#: package/contents/ui/skins/xbox360/Displays.qml:272
+msgctxt "Strip legend: the display has not reported a value"
+msgid "No reading"
+msgstr "بدون داده"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:247
+msgctxt "Strip control: automatic range, opens the limit faders"
+msgid "Range %1–%2 %3"
+msgstr "بازهٔ ⁦%1‎–%2⁩ %3"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:249
+#: package/contents/ui/skins/native/DisplayItem.qml:303
+#, kde-format
+msgctxt "Range limits"
+msgid "%1%–%2%"
+msgstr "⁦%1%‎–%2%⁩"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:266
+#: package/contents/ui/skins/macos/DisplayRow.qml:149
+#: package/contents/ui/skins/synthwave84/Displays.qml:308
+#: package/contents/ui/skins/wii/Displays.qml:327
+#: package/contents/ui/skins/xbox360/Displays.qml:302
+msgctxt "Day maximum boundary"
+msgid "Day max"
+msgstr "بیشینهٔ روز"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:295
+#: package/contents/ui/skins/macos/DisplayRow.qml:183
+#: package/contents/ui/skins/synthwave84/Displays.qml:276
+#: package/contents/ui/skins/wii/Displays.qml:359
+#: package/contents/ui/skins/xbox360/Displays.qml:334
+msgctxt "Night minimum boundary"
+msgid "Night min"
+msgstr "کمینهٔ شب"
+
+#: package/contents/ui/skins/instrument/Displays.qml:47
+msgctxt "Instrument legend over the brightness faders"
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/instrument/Displays.qml:49
+msgctxt "Number of display channels"
+msgid "%1 ch"
+msgstr "%1 کانال"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:44
+#: package/contents/ui/skins/instrument/Forecast.qml:238
+msgctxt "Forecast row legend: cloud cover"
+msgid "Cloud"
+msgstr "ابر"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:73
+msgctxt "Instrument legend over the weather forecast"
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:88
+msgctxt "Forecast row legend"
+msgid "Time"
+msgstr "زمان"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:114
+msgctxt "Forecast row legend"
+msgid "Temp"
+msgstr "دما"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:187
+msgctxt "Forecast row legend"
+msgid "Sky"
+msgstr "آسمان"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:73
+msgctxt "Instrument legend over today's brightness curve"
+msgid "Light cycle"
+msgstr "چرخهٔ نور"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:126
+msgctxt "Readout caption: every display is plotted"
+msgid "Today · all displays"
+msgstr "امروز · همهٔ نمایشگرها"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:128
+#: package/contents/ui/skins/ps3/LightCycle.qml:78
+msgctxt "Readout caption, then the time under the pointer"
+msgid "Cursor · %1"
+msgstr "نشانگر · %1"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:130
+#: package/contents/ui/skins/ps3/LightCycle.qml:80
+msgctxt "Readout caption: what the curve targets right now"
+msgid "Target · now"
+msgstr "هدف · اکنون"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:172
+msgctxt "Readout: target with a clear sky"
+msgid "Clear sky"
+msgstr "آسمان صاف"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:173
+msgctxt "Readout: brightness the daemon last applied"
+msgid "Applied"
+msgstr "اعمال‌شده"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:190
+msgctxt "Readout: brightness the weather takes away"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:199
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "−%1"
+msgstr "⁦−%1⁩"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:209
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "Range"
+msgstr "بازه"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:217
+msgctxt "Minimum to maximum percent"
+msgid "%1–%2"
+msgstr "⁦%1‎–%2⁩"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:476
+msgctxt "Plot label: automatic maximum"
+msgid "Max"
+msgstr "بیشینه"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:477
+msgctxt "Plot label: automatic minimum"
+msgid "Min"
+msgstr "کمینه"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
+msgctxt "Scope readout: every channel"
+msgid "ALL CH"
+msgstr "همهٔ کانال‌ها"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:600
+msgctxt "Scope readout: channel number and display"
+msgid "CH%1 %2"
+msgstr "CH%1 %2"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:603
+msgctxt "Scope readout: vertical scale"
+msgid "12.5%/DIV"
+msgstr "12.5%/DIV"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:605
+msgctxt "Scope readout: horizontal scale in hours"
+msgid "%1H/DIV"
+msgstr "%1H/DIV"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:51
+#: package/contents/ui/skins/ps3/SunTimes.qml:36
+#: package/contents/ui/skins/synthwave84/SunLine.qml:31
+msgctxt "Short legend: sunrise"
+msgid "Rise"
+msgstr "طلوع"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:52
+#: package/contents/ui/skins/ps3/SunTimes.qml:37
+#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+msgctxt "Short legend: solar noon"
+msgid "Noon"
+msgstr "ظهر"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:53
+#: package/contents/ui/skins/ps3/SunTimes.qml:38
+#: package/contents/ui/skins/synthwave84/SunLine.qml:33
+msgctxt "Short legend: sunset"
+msgid "Set"
+msgstr "غروب"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:71
+msgctxt "Instrument legend over sunrise and sunset"
+msgid "Sun"
+msgstr "خورشید"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:73
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "Day %1 h %2"
+msgstr "روز %1 ساعت %2"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:172
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "Elev"
+msgstr "ارتفاع"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:179
+#: package/contents/ui/skins/wii/SunTimes.qml:187
+#: package/contents/ui/skins/winxp/SunStatus.qml:100
+msgctxt "Angle in degrees"
+msgid "%1°"
+msgstr "⁦%1°⁩"
+
+#: package/contents/ui/skins/instrument/Weather.qml:61
+msgctxt "Instrument legend over the weather reading"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/instrument/Weather.qml:87
+#: package/contents/ui/skins/nothing/Weather.qml:58
+#: package/contents/ui/skins/synthwave84/Weather.qml:147
+msgctxt "Tag: the weather reading is out of date"
+msgid "Stale"
+msgstr "قدیمی"
+
+#: package/contents/ui/skins/instrument/Weather.qml:155
+#: package/contents/ui/skins/nothing/Weather.qml:68
+msgctxt "Legend: weather is dimming the displays"
+msgid "Dim"
+msgstr "کم‌نور"
+
+#: package/contents/ui/skins/instrument/Weather.qml:156
+#: package/contents/ui/skins/nothing/Weather.qml:72
+msgctxt "Legend: weather is brightening the displays"
+msgid "Boost"
+msgstr "پرنور"
+
+#: package/contents/ui/skins/instrument/Weather.qml:157
+#: package/contents/ui/skins/nothing/Weather.qml:75
+msgctxt "Legend: weather has no effect now"
+msgid "No effect"
+msgstr "بی‌اثر"
+
+#: package/contents/ui/skins/instrument/Weather.qml:190
+#: package/contents/ui/skins/macos/Weather.qml:86
+#: package/contents/ui/skins/nothing/Weather.qml:69
+#: package/contents/ui/skins/winxp/Weather.qml:176
+#, kde-format
+msgctxt "Percent points removed"
+msgid "−%1%"
+msgstr "⁦−%1%⁩"
+
+#: package/contents/ui/skins/instrument/Weather.qml:191
+#: package/contents/ui/skins/nothing/Weather.qml:73
+#: package/contents/ui/skins/winxp/Weather.qml:177
+#, kde-format
+msgctxt "Percent points added"
+msgid "+%1%"
+msgstr "⁦+%1%⁩"
+
+#: package/contents/ui/skins/macos/DisplayRow.qml:101
+msgctxt "Range button: the automatic minimum and maximum"
+msgid "Range %1–%2"
+msgstr "بازهٔ ⁦%1‎–%2⁩"
+
+#: package/contents/ui/skins/macos/Displays.qml:51
+msgctxt "Accessible name of the brightness list"
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/macos/Forecast.qml:39
+msgctxt "Accessible name of the hourly forecast"
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:60
+msgctxt "Accessible name of the daylight curve card"
+msgid "Daylight"
+msgstr "روشنای روز"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:80
+#: package/contents/ui/skins/terminal/SunTimes.qml:122
+msgid "Daylight"
+msgstr "روشنای روز"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:132
+msgctxt "Brightness the daemon last applied"
+msgid "Applied %1"
+msgstr "اعمال‌شده %1"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:140
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "Weather %1"
+msgstr "هوا %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:44
+msgctxt "Length of the day, hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 ساعت %2 دقیقه"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:68
+msgctxt "Accessible name of the sun times"
+msgid "Sun"
+msgstr "خورشید"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:146
+msgctxt "Sunrise time"
+msgid "Rise %1"
+msgstr "طلوع %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:156
+msgctxt "Solar elevation in degrees"
+msgid "%1°"
+msgstr "⁦%1°⁩"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:166
+msgctxt "Sunset time"
+msgid "Set %1"
+msgstr "غروب %1"
+
+#: package/contents/ui/skins/macos/Tabs.qml:75
+msgid "Switch macOS skin to Dark mode"
+msgstr "پوستهٔ macOS تیره شود"
+
+#: package/contents/ui/skins/macos/Tabs.qml:76
+msgid "Switch macOS skin to Light mode"
+msgstr "پوستهٔ macOS روشن شود"
+
+#: package/contents/ui/skins/macos/Tabs.qml:83
+msgid "Switch to Dark Appearance"
+msgstr "رفتن به ظاهر تیره"
+
+#: package/contents/ui/skins/macos/Tabs.qml:84
+msgid "Switch to Light Appearance"
+msgstr "رفتن به ظاهر روشن"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:40
+#: package/contents/ui/skins/terminal/Automation.qml:134
+#: package/contents/ui/skins/terminal/Telemetry.qml:41
+#: package/contents/ui/skins/wii/Telemetry.qml:37
+msgctxt "Daemon state in the status line"
+msgid "Offline"
+msgstr "برون‌خط"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:42
+#: package/contents/ui/skins/wii/Telemetry.qml:39
+msgctxt "Daemon state in the status line"
+msgid "Paused"
+msgstr "مکث‌شده"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:44
+#: package/contents/ui/skins/terminal/Telemetry.qml:45
+#: package/contents/ui/skins/wii/Telemetry.qml:41
+msgctxt "Daemon state in the status line"
+msgid "Manual"
+msgstr "دستی"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:46
+#: package/contents/ui/skins/wii/Telemetry.qml:43
+msgctxt "Daemon state in the status line"
+msgid "Idle"
+msgstr "بیکار"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:48
+#: package/contents/ui/skins/terminal/Automation.qml:132
+#: package/contents/ui/skins/terminal/Telemetry.qml:49
+msgctxt "Daemon state in the status line"
+msgid "Live"
+msgstr "فعال"
+
+#: package/contents/ui/skins/macos/Weather.qml:71
+msgctxt "Weather tile: apparent temperature"
+msgid "Feels like"
+msgstr "دمای حسی"
+
+#: package/contents/ui/skins/macos/Weather.qml:76
+msgctxt "Weather tile: relative humidity"
+msgid "Humidity"
+msgstr "رطوبت"
+
+#: package/contents/ui/skins/macos/Weather.qml:81
+msgctxt "Weather tile: wind speed"
+msgid "Wind"
+msgstr "باد"
+
+#: package/contents/ui/skins/macos/Weather.qml:85
+msgctxt "Weather tile: how much the weather dims the displays"
+msgid "Dimming"
+msgstr "کاهش نور"
+
+#: package/contents/ui/skins/macos/Weather.qml:86
+msgctxt "No dimming"
+msgid "None"
+msgstr "هیچ"
+
+#: package/contents/ui/skins/macos/Weather.qml:98
+msgctxt "Accessible name of the weather reading"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/macos/Weather.qml:167
+msgid "Old reading"
+msgstr "دادهٔ کهنه"
+
+#: package/contents/ui/skins/macos/Weather.qml:169
+msgctxt "Today's high and low temperature"
+msgid "H %1°  L %2°"
+msgstr "H ⁦%1°⁩  L ⁦%2°⁩"
+
+#: package/contents/ui/skins/native/Automation.qml:38
+#: package/contents/ui/skins/ps3/Automation.qml:44
+msgctxt "Accessible name of the automation mode buttons"
+msgid "Automation mode"
+msgstr "حالت خودکارسازی"
+
+#: package/contents/ui/skins/native/Automation.qml:113
+msgctxt "Accessible name of the pause durations arrow"
+msgid "Pause durations"
+msgstr "مدت‌های مکث"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:79
+msgctxt "External brightness hold badge"
+msgid "Held · %1"
+msgstr "نگه‌داشته · %1"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:85
+msgctxt "External brightness hold tooltip"
+msgid "Brightness was changed outside SunReactor; auto resumes in %1"
+msgstr "روشنایی بیرون از SunReactor تغییر کرد؛ خودکار پس از %1 برمی‌گردد"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:254
+msgid "Cancel external brightness hold"
+msgstr "لغو نگه‌داشتن روشنایی بیرونی"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:276
+msgid "Return this display to automatic"
+msgstr "بازگرداندن این نمایشگر به خودکار"
+
+#: package/contents/ui/skins/native/LightCycle.qml:119
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:463
+msgctxt "Time of day, then the brightness the curve targets then"
+msgid "%1 · %2%"
+msgstr "%1 · ⁦%2%⁩"
+
+#: package/contents/ui/skins/native/LightCycle.qml:124
+#, kde-format
+msgctxt "Brightness the curve targets now"
+msgid "Now %1%"
+msgstr "اکنون ⁦%1%⁩"
+
+#: package/contents/ui/skins/native/LightCycle.qml:135
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:526
+#: package/contents/ui/skins/terminal/LightCycle.qml:150
+#, kde-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "Weather −%1%"
+msgstr "هوا ⁦−%1%⁩"
+
+#: package/contents/ui/skins/native/SunTimes.qml:159
+#: package/contents/ui/skins/nothing/SunTimes.qml:179
+#: package/contents/ui/skins/pixel/SunTimes.qml:151
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "خورشید ⁦%1°⁩ بالای افق"
+
+#: package/contents/ui/skins/native/SunTimes.qml:161
+#: package/contents/ui/skins/nothing/SunTimes.qml:181
+#: package/contents/ui/skins/pixel/SunTimes.qml:153
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "خورشید ⁦%1°⁩ زیر افق"
+
+#: package/contents/ui/skins/native/Telemetry.qml:41
+#: package/contents/ui/skins/ps3/Telemetry.qml:63
+#: package/contents/ui/skins/xbox360/Telemetry.qml:44
+msgctxt "Short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 ⁦%2%⁩"
+
+#: package/contents/ui/skins/native/Telemetry.qml:43
+#: package/contents/ui/skins/ps3/Telemetry.qml:65
+#: package/contents/ui/skins/xbox360/Telemetry.qml:46
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+#: package/contents/ui/skins/native/Weather.qml:108
+msgctxt "Apparent temperature, compact"
+msgid "Feels like %1°"
+msgstr "حسی ⁦%1°⁩"
+
+#: package/contents/ui/skins/native/Weather.qml:110
+msgid "Temperature"
+msgstr "دما"
+
+#: package/contents/ui/skins/native/Weather.qml:165
+msgctxt "Weather reading: its name, then its value"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+#: package/contents/ui/skins/nds/Displays.qml:238
+msgctxt "Night minimum boundary, compact"
+msgid "Min"
+msgstr "کمینه"
+
+#: package/contents/ui/skins/nds/Displays.qml:239
+msgctxt "Day maximum boundary, compact"
+msgid "Max"
+msgstr "بیشینه"
+
+#: package/contents/ui/skins/nds/Forecast.qml:42
+#: package/contents/ui/skins/winxp/WinTrackbar.qml:43
+msgid "Brightness"
+msgstr "روشنایی"
+
+#: package/contents/ui/skins/nds/Forecast.qml:43
+msgid "Reading"
+msgstr "داده"
+
+#: package/contents/ui/skins/nds/Forecast.qml:47
+msgid "No key"
+msgstr "بدون کلید"
+
+#: package/contents/ui/skins/nds/Forecast.qml:47
+msgid "None yet"
+msgstr "هنوز هیچ"
+
+#: package/contents/ui/skins/nds/Forecast.qml:49
+msgid "Live"
+msgstr "فعال"
+
+#: package/contents/ui/skins/nds/Forecast.qml:49
+msgid "Out of date"
+msgstr "منقضی"
+
+#: package/contents/ui/skins/nds/Forecast.qml:65
+#: package/contents/ui/skins/pixel/Forecast.qml:37
+#: package/contents/ui/skins/pixel/Forecast.qml:54
+#: package/contents/ui/skins/xbox360/Forecast.qml:35
+msgctxt "Title of the forecast panel"
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:189
+msgctxt "@action:button"
+msgid "Show the next display's curve"
+msgstr "نمایش منحنی نمایشگر بعدی"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:212
+#: package/contents/ui/skins/pixel/LightCycle.qml:170
+msgctxt "The curve's brightness right now"
+msgid "Now"
+msgstr "اکنون"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:223
+#: package/contents/ui/skins/pixel/LightCycle.qml:186
+#, kde-format
+msgctxt "Brightness the display has right now"
+msgid "Set %1%"
+msgstr "تنظیم ⁦%1%⁩"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:44
+msgctxt "Mode segment, compact: follow the sun again"
+msgid "Auto"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:45
+msgctxt "Mode segment, compact: set brightness by hand"
+msgid "Manual"
+msgstr "دستی"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:46
+msgctxt "Mode segment, compact: stop adjusting for a while"
+msgid "Pause"
+msgstr "مکث"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:57
+msgctxt "Daemon state in the status bar"
+msgid "Offline"
+msgstr "برون‌خط"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:59
+msgctxt "Daemon state in the status bar"
+msgid "Paused"
+msgstr "مکث‌شده"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:61
+msgctxt "Daemon state in the status bar"
+msgid "Manual"
+msgstr "دستی"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:63
+msgctxt "Daemon state in the status bar"
+msgid "Idle"
+msgstr "بیکار"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:65
+msgctxt "Daemon state in the status bar"
+msgid "Live"
+msgstr "فعال"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:30
+#: package/contents/ui/skins/pixel/SunTimes.qml:26
+#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+msgctxt "Sunrise, compact"
+msgid "Rise"
+msgstr "طلوع"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:31
+#: package/contents/ui/skins/pixel/SunTimes.qml:27
+#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+msgctxt "Solar noon, compact"
+msgid "Noon"
+msgstr "ظهر"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:32
+#: package/contents/ui/skins/pixel/SunTimes.qml:28
+#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+msgctxt "Sunset, compact"
+msgid "Set"
+msgstr "غروب"
+
+#: package/contents/ui/skins/nothing/Automation.qml:119
+msgctxt "Section label of the automation card"
+msgid "Automation"
+msgstr "خودکارسازی"
+
+#: package/contents/ui/skins/nothing/Displays.qml:158
+msgctxt "Range limits"
+msgid "RANGE %1–%2"
+msgstr "بازهٔ ⁦%1‎–%2⁩"
+
+#: package/contents/ui/skins/nothing/Displays.qml:159
+msgid "Open brightness range limits"
+msgstr "باز کردن حدود روشنایی"
+
+#: package/contents/ui/skins/nothing/Displays.qml:167
+msgctxt "Return to automatic solar tracking"
+msgid "AUTO"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/nothing/Displays.qml:168
+msgid "Return this display to automatic brightness"
+msgstr "بازگرداندن این نمایشگر به روشنایی خودکار"
+
+#: package/contents/ui/skins/nothing/Displays.qml:300
+msgctxt "Override badge: set by hand until a time of day"
+msgid "Manual until %1"
+msgstr "دستی تا %1"
+
+#: package/contents/ui/skins/nothing/Displays.qml:307
+msgctxt "Target of a display, in small caps"
+msgid "TARGET %1"
+msgstr "هدف %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:58
+msgctxt "Caption over the plot when every display is plotted"
+msgid "Today"
+msgstr "امروز"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:60
+msgctxt "Caption: the time under the pointer"
+msgid "Target · %1"
+msgstr "هدف · %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:61
+msgctxt "Caption: what the curve targets right now"
+msgid "Target"
+msgstr "هدف"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:164
+msgctxt "Display selector: every display"
+msgid "ALL"
+msgstr "همه"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:197
+msgctxt "Readout: target with a clear sky, under the pointer"
+msgid "CLEAR SKY"
+msgstr "آسمان صاف"
+
+#: package/contents/ui/skins/nothing/SunTimes.qml:72
+#: package/contents/ui/skins/synthwave84/SunLine.qml:49
+#: package/contents/ui/skins/wii/SunTimes.qml:43
+msgid "Sun times"
+msgstr "زمان‌های خورشید"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:98
+msgid "Switch Nothing skin to Dark mode"
+msgstr "پوستهٔ Nothing تیره شود"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:99
+msgid "Switch Nothing skin to Light mode"
+msgstr "پوستهٔ Nothing روشن شود"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:106
+msgid "Switch to OLED Dark"
+msgstr "رفتن به تیرهٔ OLED"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:107
+msgid "Switch to Ceramic Light"
+msgstr "رفتن به روشن سرامیکی"
+
+#: package/contents/ui/skins/pixel/Automation.qml:82
+msgctxt "Title of the automation panel"
+msgid "Mode"
+msgstr "حالت"
+
+#: package/contents/ui/skins/pixel/Automation.qml:150
+msgctxt "Accessible name of the drop-down next to Paused"
+msgid "Pause for"
+msgstr "مکث به مدت"
+
+#: package/contents/ui/skins/pixel/Displays.qml:82
+msgctxt "Title of the displays panel"
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/pixel/Displays.qml:172
+msgctxt "Range limits, compact"
+msgid "%1–%2"
+msgstr "⁦%1‎–%2⁩"
+
+#: package/contents/ui/skins/pixel/Displays.qml:267
+msgctxt "Night minimum boundary, compact"
+msgid "Night"
+msgstr "شب"
+
+#: package/contents/ui/skins/pixel/Displays.qml:268
+msgctxt "Day maximum boundary, compact"
+msgid "Day"
+msgstr "روز"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:104
+msgctxt "Title of the day curve panel"
+msgid "Today"
+msgstr "امروز"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:182
+#, kde-format
+msgctxt "Brightness the weather takes away"
+msgid "Weather −%1%"
+msgstr "هوا ⁦−%1%⁩"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:73
+#: package/contents/ui/skins/xbox360/SunTimes.qml:48
+msgctxt "Title of the sun times panel"
+msgid "Sun"
+msgstr "خورشید"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:140
+msgctxt "How much of the day has passed"
+msgid "Daylight"
+msgstr "روشنای روز"
+
+#: package/contents/ui/skins/pixel/Weather.qml:63
+msgctxt "Title of the weather panel"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/ps3/LightCycle.qml:121
+msgctxt "Readout caption: the brightness applied now"
+msgid "Applied"
+msgstr "اعمال‌شده"
+
+#: package/contents/ui/skins/ps3/XmbLabel.qml:118
+msgctxt "@action:button"
+msgid "Open the menu of %1"
+msgstr "باز کردن فهرست %1"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:55
+msgctxt "Accessible name of the display faders"
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:218
+msgctxt "Range limits"
+msgid "%1–%2%"
+msgstr "⁦%1‎–%2%⁩"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:248
+msgctxt "Button: drop the brightness set by hand"
+msgid "Auto"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/synthwave84/Forecast.qml:37
+msgctxt "Synthwave heading of the forecast"
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:160
+msgctxt "Synthwave heading of the brightness curve"
+msgid "Daylight"
+msgstr "روشنای روز"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:464
+msgctxt "Label above the hero percentage: the brightness right now"
+msgid "Now"
+msgstr "اکنون"
+
+#: package/contents/ui/skins/synthwave84/SunTimes.qml:37
+msgctxt "Synthwave heading of the sun times"
+msgid "Sun times"
+msgstr "زمان‌های خورشید"
+
+#: package/contents/ui/skins/synthwave84/Weather.qml:47
+#: package/contents/ui/skins/wii/Weather.qml:64
+#: package/contents/ui/skins/xbox360/Weather.qml:53
+msgctxt "Short legend: relative humidity"
+msgid "Humidity"
+msgstr "رطوبت"
+
+#: package/contents/ui/skins/synthwave84/Weather.qml:70
+msgctxt "Synthwave heading of the weather page"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/terminal/Automation.qml:136
+msgctxt "Daemon state in the status line"
+msgid "Attention"
+msgstr "توجه"
+
+#: package/contents/ui/skins/terminal/Automation.qml:148
+msgid "Automation"
+msgstr "خودکارسازی"
+
+#: package/contents/ui/skins/terminal/Displays.qml:118
+msgctxt "Key hint"
+msgid "select"
+msgstr "انتخاب"
+
+#: package/contents/ui/skins/terminal/Displays.qml:119
+msgctxt "Key hint"
+msgid "adjust"
+msgstr "تنظیم"
+
+#: package/contents/ui/skins/terminal/Displays.qml:120
+msgctxt "Key hint"
+msgid "range"
+msgstr "بازه"
+
+#: package/contents/ui/skins/terminal/Displays.qml:256
+#: package/contents/ui/skins/terminal/Displays.qml:288
+msgctxt "Brightness follows the automatic curve"
+msgid "Auto"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/terminal/Displays.qml:259
+msgctxt "Applies to every display at once"
+msgid "every display"
+msgstr "هر نمایشگر"
+
+#: package/contents/ui/skins/terminal/Displays.qml:274
+#, kde-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "Retrying in %1s"
+msgstr "تلاش دوباره تا %1s"
+
+#: package/contents/ui/skins/terminal/Displays.qml:283
+msgctxt "Placeholder is a time of day"
+msgid "until %1"
+msgstr "تا %1"
+
+#: package/contents/ui/skins/terminal/Displays.qml:401
+msgctxt "Night minimum boundary"
+msgid "Minimum"
+msgstr "کمینه"
+
+#: package/contents/ui/skins/terminal/Displays.qml:402
+msgctxt "Day maximum boundary"
+msgid "Maximum"
+msgstr "بیشینه"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:139
+msgid "Today's light cycle"
+msgstr "چرخهٔ نور امروز"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:177
+msgctxt "Brightness the curve targets at the time under the pointer"
+msgid "target"
+msgstr "هدف"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:181
+msgid "Brightness target"
+msgstr "روشنایی هدف"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:359
+msgctxt "The current time on the chart"
+msgid "Now %1"
+msgstr "اکنون %1"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:113
+msgid "Sun times are not known yet"
+msgstr "زمان‌های خورشید هنوز معلوم نیست"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:125
+msgid "Sun now"
+msgstr "خورشید اکنون"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:43
+msgctxt "Daemon state in the status line"
+msgid "Suspended"
+msgstr "معلق"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:47
+msgctxt "Daemon state in the status line"
+msgid "Idle dimmed"
+msgstr "کم‌نورشده"
+
+#: package/contents/ui/skins/terminal/Weather.qml:72
+msgctxt "Short label: apparent temperature"
+msgid "Feels"
+msgstr "حسی"
+
+#: package/contents/ui/skins/terminal/Weather.qml:75
+msgctxt "Short label: relative humidity"
+msgid "RH"
+msgstr "رطوبت"
+
+#: package/contents/ui/skins/terminal/Weather.qml:133
+msgctxt "City weather section title"
+msgid "Weather · %1"
+msgstr "آب‌وهوا · %1"
+
+#: package/contents/ui/skins/terminal/Weather.qml:134
+#: package/contents/ui/skins/winxp/Weather.qml:56
+msgid "Current conditions"
+msgstr "وضعیت کنونی"
+
+#: package/contents/ui/skins/terminal/Weather.qml:138
+msgctxt "Weather reading state"
+msgid "No reading"
+msgstr "بدون داده"
+
+#: package/contents/ui/skins/terminal/Weather.qml:141
+msgctxt "Weather reading state"
+msgid "Out of date"
+msgstr "منقضی"
+
+#: package/contents/ui/skins/terminal/Weather.qml:143
+msgctxt "Weather reading state"
+msgid "Up to date"
+msgstr "به‌روز"
+
+#: package/contents/ui/skins/wii/Displays.qml:79
+#: package/contents/ui/skins/xbox360/Displays.qml:72
+msgctxt "Channel badge for master brightness row"
+msgid "ALL"
+msgstr "همه"
+
+#: package/contents/ui/skins/wii/Displays.qml:232
+#: package/contents/ui/skins/xbox360/Displays.qml:215
+msgctxt "Automatic range of a display, as min–max percent"
+msgid "%1–%2"
+msgstr "⁦%1‎–%2⁩"
+
+#: package/contents/ui/skins/wii/Displays.qml:238
+#: package/contents/ui/skins/xbox360/Displays.qml:220
+msgctxt "Strip control: automatic range, opens the limit sliders"
+msgid "Range %1–%2"
+msgstr "بازهٔ ⁦%1‎–%2⁩"
+
+#: package/contents/ui/skins/wii/Displays.qml:288
+#: package/contents/ui/skins/xbox360/Displays.qml:264
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target %1"
+msgstr "هدف %1"
+
+#: package/contents/ui/skins/wii/Displays.qml:292
+#: package/contents/ui/skins/xbox360/Displays.qml:268
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied %1"
+msgstr "اعمال‌شده %1"
+
+#: package/contents/ui/skins/wii/LightCycle.qml:100
+#: package/contents/ui/skins/xbox360/LightCycle.qml:124
+msgctxt "Brightness the curve targets at the current time"
+msgid "Target now"
+msgstr "هدف کنونی"
+
+#: package/contents/ui/skins/wii/LightCycle.qml:108
+#: package/contents/ui/skins/xbox360/LightCycle.qml:136
+msgctxt "What the daemon last wrote, in percent"
+msgid "Applied %1"
+msgstr "اعمال‌شده %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:159
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "طلوع %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:169
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "ظهر %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:179
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "غروب %1"
+
+#: package/contents/ui/skins/wii/Telemetry.qml:45
+msgctxt "Daemon state in the status line"
+msgid "Automatic"
+msgstr "خودکار"
+
+#: package/contents/ui/skins/wii/Weather.qml:46
+#: package/contents/ui/skins/xbox360/Weather.qml:35
+msgctxt "Tag: the weather reading is out of date"
+msgid "Out of date"
+msgstr "منقضی"
+
+#: package/contents/ui/skins/wii/Weather.qml:49
+#: package/contents/ui/skins/xbox360/Weather.qml:38
+#, kde-format
+msgctxt "Short: the weather dims the displays by a percentage"
+msgid "Dims %1%"
+msgstr "کاهش ⁦%1%⁩"
+
+#: package/contents/ui/skins/wii/Weather.qml:52
+#: package/contents/ui/skins/xbox360/Weather.qml:41
+#, kde-format
+msgctxt "Short: the weather brightens the displays by a percentage"
+msgid "Brightens %1%"
+msgstr "افزایش ⁦%1%⁩"
+
+#: package/contents/ui/skins/wii/Weather.qml:72
+#: package/contents/ui/skins/xbox360/Weather.qml:61
+msgctxt "Short legend: US EPA air quality index"
+msgid "Air"
+msgstr "هوا"
+
+#: package/contents/ui/skins/winxp/Automation.qml:36
+msgctxt "Window title of the automation mode"
+msgid "Automation"
+msgstr "خودکارسازی"
+
+#: package/contents/ui/skins/winxp/Automation.qml:41
+msgctxt "Group box caption over the mode radio buttons"
+msgid "Mode"
+msgstr "حالت"
+
+#: package/contents/ui/skins/winxp/Displays.qml:49
+msgctxt "Window title of the display brightness"
+msgid "Displays"
+msgstr "نمایشگرها"
+
+#: package/contents/ui/skins/winxp/Displays.qml:147
+msgctxt "Range trackbar: the automatic minimum"
+msgid "Min"
+msgstr "کمینه"
+
+#: package/contents/ui/skins/winxp/Displays.qml:177
+msgctxt "Range trackbar: the automatic maximum"
+msgid "Max"
+msgstr "بیشینه"
+
+#: package/contents/ui/skins/winxp/Displays.qml:215
+msgctxt "Group box caption over the display rows"
+msgid "Brightness"
+msgstr "روشنایی"
+
+#: package/contents/ui/skins/winxp/Forecast.qml:32
+msgctxt "Window title of the weather forecast"
+msgid "Forecast"
+msgstr "پیش‌بینی"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:41
+msgctxt "Forecast column: time of the interval"
+msgid "Time"
+msgstr "زمان"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:42
+msgctxt "Forecast column: sky condition"
+msgid "Sky"
+msgstr "آسمان"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:43
+msgctxt "Forecast column: temperature"
+msgid "Temp"
+msgstr "دما"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:44
+msgctxt "Forecast column: cloud cover"
+msgid "Cloud"
+msgstr "ابر"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:34
+msgctxt "Window title of the light cycle chart"
+msgid "Light cycle"
+msgstr "چرخهٔ نور"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:61
+msgctxt "Light cycle selector: every display"
+msgid "All"
+msgstr "همه"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:74
+#, kde-format
+msgctxt "Light cycle caption: the brightness the curve targets now"
+msgid "Target now %1%"
+msgstr "هدف کنونی ⁦%1%⁩"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:31
+msgctxt "Sun times: sunrise"
+msgid "Rise"
+msgstr "طلوع"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:32
+msgctxt "Sun times: solar noon"
+msgid "Noon"
+msgstr "ظهر"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:33
+msgctxt "Sun times: sunset"
+msgid "Set"
+msgstr "غروب"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:99
+msgctxt "Sun times: solar elevation"
+msgid "Elev"
+msgstr "ارتفاع"
+
+#: package/contents/ui/skins/winxp/SunTimes.qml:32
+msgctxt "Window title of the sun times"
+msgid "Sun"
+msgstr "خورشید"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:37
+msgctxt "Daemon state in the taskbar start pill"
+msgid "OFFLINE"
+msgstr "برون‌خط"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:39
+msgctxt "Daemon state in the taskbar start pill"
+msgid "PAUSED"
+msgstr "مکث‌شده"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:41
+msgctxt "Daemon state in the taskbar start pill"
+msgid "MANUAL"
+msgstr "دستی"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:43
+msgctxt "Daemon state in the taskbar start pill"
+msgid "IDLE"
+msgstr "بیکار"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:45
+msgctxt "Daemon state in the taskbar start pill"
+msgid "LIVE"
+msgstr "فعال"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:53
+msgctxt "Taskbar: short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 ⁦%2%⁩"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:55
+msgctxt "Taskbar: short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+#: package/contents/ui/skins/winxp/Weather.qml:37
+msgctxt "Window title of the weather reading"
+msgid "Weather"
+msgstr "آب‌وهوا"
+
+#: package/contents/ui/skins/winxp/Weather.qml:140
+msgctxt "Weather effect: the displays are dimmed"
+msgid "Dimming"
+msgstr "کاهش نور"
+
+#: package/contents/ui/skins/winxp/Weather.qml:141
+msgctxt "Weather effect: the displays are brightened"
+msgid "Boosting"
+msgstr "پرنورسازی"
+
+#: package/contents/ui/skins/winxp/Weather.qml:142
+msgctxt "Weather effect: none"
+msgid "No effect"
+msgstr "بی‌اثر"
+
+#: package/contents/ui/skins/winxp/Weather.qml:186
+msgctxt "Weather reading is out of date"
+msgid "Out of date"
+msgstr "منقضی"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:143
+msgid "Switch Xbox 360 skin to Light Blades"
+msgstr "پوستهٔ Xbox 360 به Light Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:144
+msgid "Switch Xbox 360 skin to Carbon Dark Blades"
+msgstr "پوستهٔ Xbox 360 به Carbon Dark Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:151
+msgid "Switch to Light Blades"
+msgstr "رفتن به Light Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:152
+msgid "Switch to Carbon Dark Blades"
+msgstr "رفتن به Carbon Dark Blades"
+
+#~ msgctxt "Cloud dimming percentage"
+#~ msgid "%1 %"
+#~ msgstr "⁦%1 %⁩"

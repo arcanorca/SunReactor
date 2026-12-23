@@ -56,7 +56,7 @@ Item {
         const parts = [stateText];
         for (const monitor of client.monitors) {
             parts.push(DayCurve.shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? monitor.appliedPercent + "%" : "—"));
+                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
         }
         if (client.hasTemperature) {
             parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));

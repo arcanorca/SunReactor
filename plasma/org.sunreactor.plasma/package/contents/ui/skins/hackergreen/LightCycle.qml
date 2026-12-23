@@ -31,6 +31,7 @@ import "../terminal"
 import "../terminal/Term.js" as Term
 import "Hg.js" as Hg
 import "../../modules/DayCurve.js" as DayCurve
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -60,7 +61,7 @@ Item {
     readonly property bool tabs: day.curves.length > 1
     readonly property int chartRows: term.comfortable ? 9 : 7
     /*! Gutter of percent labels, "100% " (five cells). */
-    readonly property int gutter: 5
+    readonly property int gutter: Term.len(Format.percent(100)) + 1
     readonly property int cols: term.cols(root.width)
     readonly property int plotCols: Math.max(8, cols - gutter - 1)
     readonly property int plotHDev: chartRows * term.chDev
@@ -140,7 +141,7 @@ Item {
         } else if (day.showAll) {
             v = meanNow;
         }
-        return v >= 0 ? Math.round(v) + "%" : "—";
+        return v >= 0 ? Format.percent(Math.round(v)) : "—";
     }
 
     readonly property var legendTop: {
@@ -167,7 +168,7 @@ Item {
         }
         if (root.scrubbing) {
             return [{ t: i18ndc(root.domain, "Target at the time under the pointer", "target "), c: t.textMuted },
-                    { t: Math.round(root.scrubPct) + "%", c: t.fg, b: true }];
+                    { t: Format.percent(Math.round(root.scrubPct)), c: t.fg, b: true }];
         }
         if (root.costNow >= 1) {
             return [{ t: "▼ ", c: t.warning },
@@ -334,7 +335,7 @@ Item {
                     tm: term
                     visible: index === 0 || root.rowOf([100, 75, 50, 25, 0][index - 1]) !== row
                     y: term.cy(2 + row)
-                    value: Term.padStart(modelData + "%", root.gutter - 1)
+                    value: Term.padStart(Format.percent(modelData), root.gutter - 1)
                     color: root.theme.textMuted
                 }
             }

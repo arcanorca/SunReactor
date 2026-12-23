@@ -19,6 +19,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../modules/Monitors.js" as Monitors
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -58,8 +59,16 @@ Item {
         clipboard.copy();
     }
 
-    /*! Room for "100%" in the machine's type. */
-    readonly property int valueWidth: pstyle.mac ? 32 : (pstyle.kind === "plain" ? 26 : 32)
+    /*! Room for "100%" in the machine's type, or for "100 %" where that is wider. */
+    readonly property int valueWidth: Math.max(pstyle.kind === "plain" ? 26 : 32,
+                                               widestValue.measure(Format.percent(100)))
+
+    PixelLabel {
+        id: widestValue
+        visible: false
+        theme: root.theme
+        style: pstyle
+    }
 
     implicitHeight: surface.implicitHeight
 
@@ -241,7 +250,7 @@ Item {
                                 style: pstyle
                                 x: row.width - artWidth
                                 y: Math.floor((slider.height - capHeight) / 2)
-                                text: slider.known ? slider.shown + "%" : "--"
+                                text: slider.known ? Format.percent(slider.shown) : "--"
                                 color: pstyle.hot
                             }
                         }
@@ -288,7 +297,7 @@ Item {
                                     style: pstyle
                                     x: row.width - artWidth
                                     y: limitSlider.y + Math.floor((limitSlider.height - capHeight) / 2)
-                                    text: limitSlider.shown + "%"
+                                    text: Format.percent(limitSlider.shown)
                                 }
                             }
                         }

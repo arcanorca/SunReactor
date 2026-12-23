@@ -1,4 +1,5 @@
 #include "pixelart.h"
+#include "pixelfallback.h"
 #include "glyphtables.h"
 
 #include <QLocale>
@@ -155,13 +156,14 @@ int PixelGlyphs::cellHeight() const
 
 QString PixelGlyphs::shown(const QString &text) const
 {
-    return m_capitals ? QLocale().toUpper(text) : text;
+    const QString bare = PixelFallback::withoutBidiMarks(text);
+    return m_capitals ? QLocale().toUpper(bare) : bare;
 }
 
 bool PixelGlyphs::covers(const QString &text, const QString &face) const
 {
     const QString f = face.isEmpty() ? m_face : face;
-    const QString s = m_capitals ? QLocale().toUpper(text) : text;
+    const QString s = shown(text);
     for (const char32_t c : codepoints(s)) {
         if (f == QLatin1String("seg")) {
             if (!segFace().contains(c) && !isSegNarrow(c)) {
@@ -343,15 +345,18 @@ void PixelGlyphs::drawGlyph(QImage &img, char32_t c, int x, int y, QRgb lit, QRg
     const int d = m_dot > 0 ? std::min(m_dot, p) : p;
     const int rows = m_face == QLatin1String("tiny") ? 5 : (g.rows > 7 ? g.rows : 7);
     const bool ghostCells = qAlpha(ghost) != 0;
-    for (int gy = 0; gy < rows; ++gy) {
-        const quint16 bits = g.bits[static_cast<size_t>(gy)];
+    const int capBox = m_face == QLatin1String("tiny") ? 5 : 7;
+    for (int gy = -GlyphTables::kMarkRows; gy < rows; ++gy) {
+        const quint16 bits = gy < 0 ? g.mark[static_cast<size_t>(gy + GlyphTables::kMarkRows)]
+                                    : g.bits[static_cast<size_t>(gy)];
         // Ghost cells only inside the capital box (not under descenders).
-        if (!bits && !(ghostCells && gy < (m_face == QLatin1String("tiny") ? 5 : 7))) {
+        const bool ghostRow = ghostCells && gy >= 0 && gy < capBox;
+        if (!bits && !ghostRow) {
             continue;
         }
         for (int gx = 0; gx < g.width; ++gx) {
             const bool on = bits & (1u << (g.width - 1 - gx));
-            if (!on && (!ghostCells || gy >= (m_face == QLatin1String("tiny") ? 5 : 7))) {
+            if (!on && !ghostRow) {
                 continue;
             }
             const QRgb colour = on ? lit : ghost;
@@ -374,6 +379,8 @@ void PixelGlyphs::drawGlyph(QImage &img, char32_t c, int x, int y, QRgb lit, QRg
 
 QImage PixelGlyphs::render() const
 {
+    m_boxHeight = 0;
+    m_rise = 0;
     if (m_text.isEmpty()) {
         m_lineCount = 0;
         m_elided = false;
@@ -397,14 +404,30 @@ QImage PixelGlyphs::render() const
     if (width <= 0 || height <= 0) {
         return {};
     }
-    QImage img(std::min(width, kMaxArtDimension), height, QImage::Format_ARGB32_Premultiplied);
+    // A mark over a capital of the first line stands above the label's box.
+    int rise = 0;
+    if (m_face != QLatin1String("seg") && !lines.empty()) {
+        const Face &face = glyphFace(m_face);
+        for (const char32_t c : codepoints(lines.front().text)) {
+            const auto it = face.constFind(c);
+            if (it != face.constEnd() && (it->mark[0] || it->mark[1])) {
+                rise = GlyphTables::kMarkRows * m_pitch;
+                break;
+            }
+        }
+    }
+    QImage img(std::min(width, kMaxArtDimension), height + rise, QImage::Format_ARGB32_Premultiplied);
     if (img.isNull()) {
         return {};
+    }
+    if (rise > 0) {
+        m_boxHeight = height;
+        m_rise = rise;
     }
     img.fill(Qt::transparent);
     const QRgb lit = premul(m_color);
     const QRgb ghost = premul(m_ghost);
-    int y = 0;
+    int y = rise;
     for (const Line &line : lines) {
         int x = 0;
         if (m_alignment & Qt::AlignHCenter) {

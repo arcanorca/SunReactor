@@ -10,6 +10,9 @@ find package/contents -name '*.qml' -o -name '*.js' | LC_ALL=C sort |
         --package-name="$domain" --msgid-bugs-address=https://github.com/arcanorca/SunReactor/issues \
         -ki18nd:2 -ki18ndc:2c,3 -ki18ndp:2,3 -ki18ndcp:2c,3,4 -ktr:1 \
         -o "po/$domain.pot"
+# The texts go through KI18n, not JavaScript's printf: without this msgfmt
+# rejects the space of "39 %" as a bad format string.
+sed -i '/^#[,.].*javascript-format/s/javascript-format/kde-format/' "po/$domain.pot"
 for po in po/*/"$domain".po; do
     [ -f "$po" ] && msgmerge --quiet --update --backup=none --no-wrap "$po" "po/$domain.pot"
 done

@@ -127,6 +127,10 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
+
+                ElideTip {
+                    theme: root.theme
+                }
             }
 
             // The stale flag, or the effect on the targets: the legend and the change in percent.
@@ -154,8 +158,8 @@ ColumnLayout {
                 Bracket {
                     visible: !root.client.weatherStale
                     style: root.style
-                    value: root.change >= 2 ? "−" + root.change + "%"
-                        : (root.change <= -2 ? "+" + (-root.change) + "%" : "0%")
+                    value: root.change >= 2 ? "−" + Format.percent(root.change)
+                        : (root.change <= -2 ? "+" + Format.percent(-root.change) : Format.percent(0))
                     font: root.style.techFont
                     color: root.style.cyan
                 }

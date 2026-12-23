@@ -23,8 +23,8 @@
 # 2400x2400: the popup's maximum height is 75% of the screen, so a smaller one
 # makes a page scroll), SHOT_SETTLE (s), SHOT_SERVERNUM (Xvfb display
 # number; default: pick a free one), SHOT_KEEP=1 keeps the work dir.
-# --lang LL runs the viewer in that language, with the translations built next
-# to --qml (<build>/locale). Default: English.
+# --lang LL runs the viewer in that language, with the translations the build
+# wrote into the package (contents/locale). Default: English.
 # SHOT_STABLE=N waits for the picture to stop changing: after the settle time the
 # window is captured every 0.5 s until N consecutive captures are identical (at
 # most 60 tries), and that capture is kept. A slow machine then no longer
@@ -197,13 +197,32 @@ if [[ -d "$SHELL_SRC" ]]; then
     cp "$HERE/harness/Desktop.qml" "$WORK/data/plasma/shells/org.kde.plasma.plasmoidviewershell/contents/views/Desktop.qml"
 fi
 mkdir -p "$WORK/data/plasma/plasmoids"
+APPLET="$PACKAGE"
 VIEW_LANG="en_US.UTF-8"
 if [[ -n "$UILANG" ]]; then
-    LOCALE_BUILD="$(dirname "$QMLDIR")/locale"
-    [[ -d "$LOCALE_BUILD/$UILANG" ]] || { echo "no translations under $LOCALE_BUILD/$UILANG (build first)" >&2; exit 2; }
-    cp -r "$LOCALE_BUILD" "$WORK/data/locale"
-    VIEW_LANG="${UILANG}_${UILANG^^}.UTF-8"
+    [[ -d "$PACKAGE/contents/locale/$UILANG" ]] || { echo "no translations for $UILANG in $PACKAGE (build first)" >&2; exit 2; }
+    # Plasma names the package's translation domain after what it was asked to
+    # load, so only loading by id (as plasmashell does) finds the catalogs.
+    cp -r "$PACKAGE" "$WORK/data/plasma/plasmoids/org.sunreactor.plasma"
+    APPLET=org.sunreactor.plasma
+    case "$UILANG" in
+        *_*) territory="$UILANG" ;;
+        ar) territory=ar_EG ;; ca) territory=ca_ES ;; cs) territory=cs_CZ ;; da) territory=da_DK ;;
+        el) territory=el_GR ;; fa) territory=fa_IR ;; he) territory=he_IL ;; hi) territory=hi_IN ;;
+        ja) territory=ja_JP ;; ko) territory=ko_KR ;; nb) territory=nb_NO ;; sv) territory=sv_SE ;;
+        uk) territory=uk_UA ;; vi) territory=vi_VN ;; *) territory="${UILANG}_${UILANG^^}" ;;
+    esac
+    VIEW_LANG="$territory.UTF-8"
     extra_env+=("LANGUAGE=$UILANG")
+    # gettext ignores LANGUAGE under a locale the system has not generated:
+    # generate it (and the default, which LOCPATH would hide) for this run.
+    if ! locale -a | grep -qix "$territory.utf8"; then
+        mkdir -p "$WORK/locales"
+        for name in "$territory" en_US; do
+            localedef -c -i "$name" -f UTF-8 "$WORK/locales/$name.UTF-8" >/dev/null 2>&1 || true
+        done
+        extra_env+=("LOCPATH=$WORK/locales")
+    fi
 fi
 cp -r "$HERE/harness/containment" "$WORK/data/plasma/plasmoids/org.sunreactor.harness"
 # The layout audit is loaded by the containment only under --audit; it lives next to main.qml.
@@ -250,7 +269,7 @@ shoot() {
     w=$(python3 -c "print(round($lw*$eff))")
     h=$(python3 -c "print(round($lh*$eff))")
     cat > "$WORK/inner.sh" <<EOF
-plasmoidviewer -a "$PACKAGE" $(view_args "$view") -x 0 -y 0 > "$OUT/$name.log" 2>&1 &
+plasmoidviewer -a "$APPLET" $(view_args "$view") -x 0 -y 0 > "$OUT/$name.log" 2>&1 &
 VP=\$!
 # Wait for the widget to have read status at least twice, then let it settle.
 for i in \$(seq 150); do

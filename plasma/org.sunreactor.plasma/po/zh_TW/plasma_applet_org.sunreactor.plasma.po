@@ -1,0 +1,3561 @@
+# Machine-made first version; awaits a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
+"Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
+"POT-Creation-Date: 2026-12-24 02:12+0300\n"
+"PO-Revision-Date: 2026-12-24 00:00+0000\n"
+"Last-Translator: machine translation\n"
+"Language-Team: none\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: package/contents/config/config.qml:5
+msgid "General"
+msgstr "一般"
+
+#: package/contents/ui/Format.js:10
+#: package/contents/ui/components/WeatherText.qml:197
+#: package/contents/ui/skins/macos/LightCycle.qml:54
+#: package/contents/ui/skins/macos/Weather.qml:77
+#: package/contents/ui/skins/native/DisplayItem.qml:372
+#: package/contents/ui/skins/native/DisplayItem.qml:407
+#: package/contents/ui/skins/nothing/Weather.qml:88
+#: package/contents/ui/skins/synthwave84/Weather.qml:48
+#: package/contents/ui/skins/wii/Weather.qml:65
+#: package/contents/ui/skins/winxp/ForecastTable.qml:56
+#: package/contents/ui/skins/xbox360/Weather.qml:54
+#, kde-format
+msgctxt "Percentage"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/FullRepresentation.qml:342
+msgctxt "Tab title: the weather page"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/FullRepresentation.qml:343
+msgctxt "Tab title: the brightness page"
+msgid "Brightness"
+msgstr "亮度"
+
+#: package/contents/ui/FullRepresentation.qml:420
+msgid "Permission denied"
+msgstr "權限不足"
+
+#: package/contents/ui/FullRepresentation.qml:422
+msgid "Version mismatch"
+msgstr "版本不符"
+
+#: package/contents/ui/FullRepresentation.qml:424
+msgid "Connection timed out"
+msgstr "連線逾時"
+
+#: package/contents/ui/FullRepresentation.qml:426
+msgid "Protocol error"
+msgstr "通訊協定錯誤"
+
+#: package/contents/ui/FullRepresentation.qml:428
+#: package/contents/ui/components/StatusLamp.qml:50
+#: package/contents/ui/main.qml:183
+msgid "Not connected"
+msgstr "未連線"
+
+#: package/contents/ui/FullRepresentation.qml:435
+msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
+msgstr "無法存取 sunreactord 控制 socket。請檢查 socket 權限與使用者工作階段。"
+
+#: package/contents/ui/FullRepresentation.qml:438
+msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
+msgstr "元件與 sunreactord 使用不相容的通訊協定版本。請同時更新兩者。"
+
+#: package/contents/ui/FullRepresentation.qml:441
+msgid "sunreactord did not answer in time. Check its status or restart it with:"
+msgstr "sunreactord 未及時回應。請檢查狀態，或用下列指令重新啟動："
+
+#: package/contents/ui/FullRepresentation.qml:444
+msgid "Received an unexpected or malformed response from sunreactord."
+msgstr "收到 sunreactord 非預期或格式錯誤的回應。"
+
+#: package/contents/ui/FullRepresentation.qml:448
+msgid "The background service is not answering. Start it with:"
+msgstr "背景服務沒有回應。用下列指令啟動："
+
+#: package/contents/ui/components/CopyCommand.qml:73
+#: package/contents/ui/components/ProblemNote.qml:84
+#: package/contents/ui/skins/pixel/Displays.qml:208
+msgid "Copy command"
+msgstr "複製指令"
+
+#: package/contents/ui/components/CopyCommand.qml:76
+#: package/contents/ui/components/ProblemNote.qml:83
+#: package/contents/ui/skins/pixel/Displays.qml:208
+msgid "Copied"
+msgstr "已複製"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+msgid "Displays cannot be controlled"
+msgstr "無法控制螢幕"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+msgid "Your displays can't be reached yet"
+msgstr "暫時無法存取您的螢幕"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:118
+msgid "No displays configured yet"
+msgstr "尚未設定任何螢幕"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:128
+msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
+msgstr "SunReactor 會自動加入可控制的螢幕。要查看偵測結果、選擇城市並調整亮度範圍，請開啟設定："
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:144
+msgid "Run this; SunReactor retries by itself:"
+msgstr "執行此指令；SunReactor 會自行重試："
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:169
+msgid "Interactive setup (displays, city & schedule):"
+msgstr "互動式設定（螢幕、城市與排程）："
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:195
+msgid "Or auto-detect displays directly:"
+msgstr "或直接自動偵測螢幕："
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:222
+msgid "Reporting a problem? Copy a diagnosis to paste into it."
+msgstr "要回報問題？複製診斷資訊貼到回報中。"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+msgid "Copy report"
+msgstr "複製報告"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:236
+msgid "Collecting the report…"
+msgstr "正在收集報告…"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+msgid "Report copied."
+msgstr "報告已複製。"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:249
+msgid "Could not run it here; the command was copied."
+msgstr "無法在此執行；指令已複製。"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:46
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 30 Minutes"
+msgstr "30 分鐘"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:50
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 1 Hour"
+msgstr "1 小時"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:54
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 2 Hours"
+msgstr "2 小時"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:59
+msgctxt "@action:inmenu"
+msgid "Until I Resume"
+msgstr "直到我恢復"
+
+#: package/contents/ui/components/SetupGuide.qml:81
+msgid "Install SunReactor Service"
+msgstr "安裝 SunReactor 服務"
+
+#: package/contents/ui/components/SetupGuide.qml:91
+msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
+msgstr "此 KDE Store 套件需要 SunReactor 背景服務與 C++ Plasma 外掛。一行指令即可全部安裝："
+
+#: package/contents/ui/components/SetupGuide.qml:107
+msgid "Start background service:"
+msgstr "啟動背景服務："
+
+#: package/contents/ui/components/SetupGuide.qml:129
+msgid "1. Install daemon and native plugin:"
+msgstr "1. 安裝服務與原生外掛："
+
+#: package/contents/ui/components/SetupGuide.qml:130
+msgid "Not installed yet? Single-shot setup:"
+msgstr "尚未安裝？一步完成安裝："
+
+#: package/contents/ui/components/SetupGuide.qml:151
+msgid "2. Reload Plasma:"
+msgstr "2. 重新載入 Plasma："
+
+#: package/contents/ui/components/SetupGuide.qml:172
+msgid "Still stuck? This report helps with a bug report:"
+msgstr "仍有問題？此報告有助於回報錯誤："
+
+#: package/contents/ui/components/SetupGuide.qml:193
+msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
+msgstr "可隨時用 uninstall.sh 解除安裝（加 --purge 一併移除設定）。"
+
+#: package/contents/ui/components/StateText.qml:19
+#: package/contents/ui/skins/hackergreen/Automation.qml:118
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:44
+msgctxt "Daemon state in the status line"
+msgid "OFFLINE"
+msgstr "離線"
+
+#: package/contents/ui/components/StateText.qml:21
+#: package/contents/ui/skins/hackergreen/Automation.qml:120
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:48
+msgctxt "Daemon state in the status line"
+msgid "PAUSED"
+msgstr "已暫停"
+
+#: package/contents/ui/components/StateText.qml:23
+#: package/contents/ui/skins/hackergreen/Automation.qml:122
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:50
+msgctxt "Daemon state in the status line"
+msgid "MANUAL"
+msgstr "手動"
+
+#: package/contents/ui/components/StateText.qml:25
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:52
+msgctxt "Daemon state in the status line"
+msgid "IDLE"
+msgstr "閒置"
+
+#: package/contents/ui/components/StateText.qml:27
+msgctxt "Daemon state in the status line"
+msgid "LIVE"
+msgstr "運作中"
+
+#: package/contents/ui/components/StatusLamp.qml:52
+#: package/contents/ui/main.qml:217
+msgid "Paused"
+msgstr "已暫停"
+
+#: package/contents/ui/components/StatusLamp.qml:54
+#: package/contents/ui/main.qml:220
+msgid "Set by hand"
+msgstr "手動設定"
+
+#: package/contents/ui/components/StatusLamp.qml:56
+#: package/contents/ui/main.qml:223
+#: package/contents/ui/modules/ModeControl.qml:80
+msgid "Dimmed while idle"
+msgstr "閒置時調暗"
+
+#: package/contents/ui/components/StatusLamp.qml:58
+#: package/contents/ui/main.qml:226
+#: package/contents/ui/modules/ModeControl.qml:149
+msgid "Following the sun"
+msgstr "跟隨太陽"
+
+#: package/contents/ui/components/ThemeButton.qml:48
+msgid "Plasma colours"
+msgstr "Plasma 配色"
+
+#: package/contents/ui/components/ThemeButton.qml:50
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · pinned"
+msgstr "主題：%1 · 已釘選"
+
+#: package/contents/ui/components/ThemeButton.qml:51
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · follows the terminal"
+msgstr "主題：%1 · 跟隨終端機"
+
+#: package/contents/ui/components/ThemeButton.qml:95
+msgctxt "Accessible name; placeholder is a theme name"
+msgid "Theme: %1"
+msgstr "主題：%1"
+
+#: package/contents/ui/components/ThemeButton.qml:97
+msgid "Pinned for this widget. Activate to choose another theme."
+msgstr "已為此元件釘選。啟用以選擇其他主題。"
+
+#: package/contents/ui/components/ThemeButton.qml:98
+msgid "Follows the terminal app. Activate to choose a theme."
+msgstr "跟隨終端機應用程式。啟用以選擇主題。"
+
+#: package/contents/ui/components/ThemePicker.qml:62
+msgid "Themes unavailable"
+msgstr "主題無法使用"
+
+#: package/contents/ui/components/ThemePicker.qml:64
+msgid "Loading themes…"
+msgstr "正在載入主題…"
+
+#: package/contents/ui/components/ThemePicker.qml:119
+#: package/contents/ui/config/ConfigGeneral.qml:141
+msgctxt "Theme group"
+msgid "Desktop"
+msgstr "桌面"
+
+#: package/contents/ui/components/ThemePicker.qml:121
+#: package/contents/ui/config/ConfigGeneral.qml:142
+msgctxt "Theme group"
+msgid "Editor palettes"
+msgstr "編輯器配色"
+
+#: package/contents/ui/components/ThemePicker.qml:123
+#: package/contents/ui/config/ConfigGeneral.qml:144
+msgctxt "Theme group"
+msgid "Retro"
+msgstr "復古"
+
+#: package/contents/ui/components/ThemePicker.qml:125
+#: package/contents/ui/config/ConfigGeneral.qml:143
+msgctxt "Theme group"
+msgid "Hardware"
+msgstr "硬體"
+
+#: package/contents/ui/components/ThemePicker.qml:338
+msgctxt "Placeholder is the theme name"
+msgid "Follow SunReactor (%1)"
+msgstr "跟隨 SunReactor（%1）"
+
+#: package/contents/ui/components/ThemePicker.qml:372
+#: package/contents/ui/config/ConfigGeneral.qml:546
+msgid "Follow SunReactor"
+msgstr "跟隨 SunReactor"
+
+#: package/contents/ui/components/ThemePicker.qml:383
+msgctxt "Placeholder is a theme name"
+msgid "Terminal theme: %1"
+msgstr "終端機主題：%1"
+
+#: package/contents/ui/components/ThemePicker.qml:506
+msgctxt "Theme name, then its group"
+msgid "Pin %1 (%2)"
+msgstr "釘選 %1（%2）"
+
+#: package/contents/ui/components/WeatherText.qml:20
+msgctxt "Weather condition"
+msgid "Clear"
+msgstr "晴朗"
+
+#: package/contents/ui/components/WeatherText.qml:22
+msgctxt "Weather condition"
+msgid "Partly cloudy"
+msgstr "局部多雲"
+
+#: package/contents/ui/components/WeatherText.qml:24
+msgctxt "Weather condition"
+msgid "Cloudy"
+msgstr "多雲"
+
+#: package/contents/ui/components/WeatherText.qml:26
+msgctxt "Weather condition"
+msgid "Drizzle"
+msgstr "毛毛雨"
+
+#: package/contents/ui/components/WeatherText.qml:28
+msgctxt "Weather condition"
+msgid "Rain"
+msgstr "雨"
+
+#: package/contents/ui/components/WeatherText.qml:30
+msgctxt "Weather condition"
+msgid "Heavy rain"
+msgstr "大雨"
+
+#: package/contents/ui/components/WeatherText.qml:32
+msgctxt "Weather condition"
+msgid "Thunderstorm"
+msgstr "雷雨"
+
+#: package/contents/ui/components/WeatherText.qml:34
+msgctxt "Weather condition"
+msgid "Snow"
+msgstr "雪"
+
+#: package/contents/ui/components/WeatherText.qml:36
+msgctxt "Weather condition"
+msgid "Mist"
+msgstr "薄霧"
+
+#: package/contents/ui/components/WeatherText.qml:38
+msgctxt "Weather condition"
+msgid "Fog"
+msgstr "霧"
+
+#: package/contents/ui/components/WeatherText.qml:40
+msgctxt "Weather condition"
+msgid "Hazy"
+msgstr "霾"
+
+#: package/contents/ui/components/WeatherText.qml:51
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLEAR"
+msgstr "晴朗"
+
+#: package/contents/ui/components/WeatherText.qml:52
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Clear"
+msgstr "晴朗"
+
+#: package/contents/ui/components/WeatherText.qml:56
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.CLDY"
+msgstr "少雲"
+
+#: package/contents/ui/components/WeatherText.qml:57
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.cloudy"
+msgstr "少雲"
+
+#: package/contents/ui/components/WeatherText.qml:61
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLOUDY"
+msgstr "多雲"
+
+#: package/contents/ui/components/WeatherText.qml:62
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Cloudy"
+msgstr "多雲"
+
+#: package/contents/ui/components/WeatherText.qml:66
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "DRIZZLE"
+msgstr "毛毛雨"
+
+#: package/contents/ui/components/WeatherText.qml:67
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Drizzle"
+msgstr "毛毛雨"
+
+#: package/contents/ui/components/WeatherText.qml:71
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "RAIN"
+msgstr "雨"
+
+#: package/contents/ui/components/WeatherText.qml:72
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Rain"
+msgstr "雨"
+
+#: package/contents/ui/components/WeatherText.qml:76
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.RAIN"
+msgstr "大雨"
+
+#: package/contents/ui/components/WeatherText.qml:77
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.rain"
+msgstr "大雨"
+
+#: package/contents/ui/components/WeatherText.qml:81
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "STORM"
+msgstr "風暴"
+
+#: package/contents/ui/components/WeatherText.qml:82
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Storm"
+msgstr "風暴"
+
+#: package/contents/ui/components/WeatherText.qml:86
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "SNOW"
+msgstr "雪"
+
+#: package/contents/ui/components/WeatherText.qml:87
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Snow"
+msgstr "雪"
+
+#: package/contents/ui/components/WeatherText.qml:91
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "MIST"
+msgstr "薄霧"
+
+#: package/contents/ui/components/WeatherText.qml:92
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Mist"
+msgstr "薄霧"
+
+#: package/contents/ui/components/WeatherText.qml:96
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "FOG"
+msgstr "霧"
+
+#: package/contents/ui/components/WeatherText.qml:97
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Fog"
+msgstr "霧"
+
+#: package/contents/ui/components/WeatherText.qml:101
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "HAZE"
+msgstr "霾"
+
+#: package/contents/ui/components/WeatherText.qml:102
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Haze"
+msgstr "霾"
+
+#: package/contents/ui/components/WeatherText.qml:115
+#: package/contents/ui/components/WeatherText.qml:135
+msgid "No API key is configured"
+msgstr "尚未設定 API 金鑰"
+
+#: package/contents/ui/components/WeatherText.qml:117
+#: package/contents/ui/components/WeatherText.qml:137
+msgid "Looking up the current conditions…"
+msgstr "正在查詢目前天氣…"
+
+#: package/contents/ui/components/WeatherText.qml:119
+#: package/contents/ui/components/WeatherText.qml:141
+msgid "The weather provider rejected the API key"
+msgstr "天氣服務拒絕了 API 金鑰"
+
+#: package/contents/ui/components/WeatherText.qml:121
+#: package/contents/ui/components/WeatherText.qml:144
+msgid "The weather provider is rate limiting requests"
+msgstr "天氣服務限制了請求頻率"
+
+#: package/contents/ui/components/WeatherText.qml:123
+#: package/contents/ui/components/WeatherText.qml:147
+msgid "The weather provider could not be reached"
+msgstr "無法連上天氣服務"
+
+#: package/contents/ui/components/WeatherText.qml:125
+#: package/contents/ui/components/WeatherText.qml:150
+#: package/contents/ui/skins/macos/Weather.qml:133
+msgid "No reading yet"
+msgstr "尚無資料"
+
+#: package/contents/ui/components/WeatherText.qml:135
+msgid "No API key"
+msgstr "無 API 金鑰"
+
+#: package/contents/ui/components/WeatherText.qml:138
+msgid "Looking up conditions…"
+msgstr "正在查詢天氣…"
+
+#: package/contents/ui/components/WeatherText.qml:139
+msgid "Looking up…"
+msgstr "正在查詢…"
+
+#: package/contents/ui/components/WeatherText.qml:142
+msgid "API key rejected"
+msgstr "API 金鑰遭拒"
+
+#: package/contents/ui/components/WeatherText.qml:145
+msgid "Rate limited"
+msgstr "請求受限"
+
+#: package/contents/ui/components/WeatherText.qml:148
+msgid "Provider unreachable"
+msgstr "無法連上服務"
+
+#: package/contents/ui/components/WeatherText.qml:154
+msgid "Last reading is out of date"
+msgstr "最近的資料已過時"
+
+#: package/contents/ui/components/WeatherText.qml:155
+msgid "Reading out of date"
+msgstr "資料已過時"
+
+#: package/contents/ui/components/WeatherText.qml:159
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming displays by %1%"
+msgstr "螢幕調暗 %1%"
+
+#: package/contents/ui/components/WeatherText.qml:160
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming by %1%"
+msgstr "調暗 %1%"
+
+#: package/contents/ui/components/WeatherText.qml:161
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dim %1%"
+msgstr "調暗 %1%"
+
+#: package/contents/ui/components/WeatherText.qml:164
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening displays by %1%"
+msgstr "螢幕調亮 %1%"
+
+#: package/contents/ui/components/WeatherText.qml:165
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening by %1%"
+msgstr "調亮 %1%"
+
+#: package/contents/ui/components/WeatherText.qml:166
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brighter %1%"
+msgstr "調亮 %1%"
+
+#: package/contents/ui/components/WeatherText.qml:168
+msgid "No change"
+msgstr "無變化"
+
+#: package/contents/ui/components/WeatherText.qml:168
+msgid "Not changing brightness right now"
+msgstr "目前未調整亮度"
+
+#: package/contents/ui/components/WeatherText.qml:188
+#: package/contents/ui/skins/nothing/Weather.qml:83
+msgctxt "Short legend: apparent temperature"
+msgid "FEELS"
+msgstr "體感"
+
+#: package/contents/ui/components/WeatherText.qml:189
+#: package/contents/ui/skins/synthwave84/Weather.qml:43
+#: package/contents/ui/skins/wii/Weather.qml:60
+#: package/contents/ui/skins/xbox360/Weather.qml:49
+msgctxt "Short legend: apparent temperature"
+msgid "Feels"
+msgstr "體感"
+
+#: package/contents/ui/components/WeatherText.qml:190
+#: package/contents/ui/skins/native/Weather.qml:43
+msgctxt "Weather details: apparent temperature"
+msgid "Feels like"
+msgstr "體感溫度"
+
+#: package/contents/ui/components/WeatherText.qml:191
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
+#: package/contents/ui/skins/hackergreen/Forecast.qml:124
+#: package/contents/ui/skins/instrument/Forecast.qml:126
+#: package/contents/ui/skins/macos/Forecast.qml:101
+#: package/contents/ui/skins/macos/Weather.qml:72
+#: package/contents/ui/skins/macos/Weather.qml:122
+#: package/contents/ui/skins/native/Forecast.qml:80
+#: package/contents/ui/skins/nds/Forecast.qml:209
+#: package/contents/ui/skins/nothing/Forecast.qml:119
+#: package/contents/ui/skins/nothing/Telemetry.qml:45
+#: package/contents/ui/skins/nothing/Weather.qml:85
+#: package/contents/ui/skins/nothing/Weather.qml:160
+#: package/contents/ui/skins/pixel/Forecast.qml:65
+#: package/contents/ui/skins/ps3/Forecast.qml:109
+#: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
+#: package/contents/ui/skins/synthwave84/Weather.qml:44
+#: package/contents/ui/skins/terminal/Forecast.qml:168
+#: package/contents/ui/skins/wii/Forecast.qml:98
+#: package/contents/ui/skins/wii/Weather.qml:61
+#: package/contents/ui/skins/winxp/ForecastTable.qml:54
+#: package/contents/ui/skins/xbox360/Forecast.qml:52
+#: package/contents/ui/skins/xbox360/Forecast.qml:85
+#: package/contents/ui/skins/xbox360/Weather.qml:50
+msgctxt "Temperature in degrees, compact"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/components/WeatherText.qml:194
+#: package/contents/ui/components/WeatherText.qml:195
+#: package/contents/ui/skins/nothing/Weather.qml:86
+msgctxt "Short legend: relative humidity"
+msgid "RH"
+msgstr "濕度"
+
+#: package/contents/ui/components/WeatherText.qml:196
+msgctxt "Weather details: relative humidity"
+msgid "Humidity"
+msgstr "濕度"
+
+#: package/contents/ui/components/WeatherText.qml:200
+#: package/contents/ui/skins/nothing/Weather.qml:89
+msgctxt "Short legend: wind speed"
+msgid "WIND"
+msgstr "風"
+
+#: package/contents/ui/components/WeatherText.qml:201
+#: package/contents/ui/skins/synthwave84/Weather.qml:51
+#: package/contents/ui/skins/wii/Weather.qml:68
+#: package/contents/ui/skins/xbox360/Weather.qml:57
+msgctxt "Short legend: wind speed"
+msgid "Wind"
+msgstr "風"
+
+#: package/contents/ui/components/WeatherText.qml:202
+#: package/contents/ui/skins/native/Weather.qml:44
+#: package/contents/ui/skins/native/Weather.qml:127
+msgctxt "Weather details: wind speed"
+msgid "Wind"
+msgstr "風"
+
+#: package/contents/ui/components/WeatherText.qml:203
+#: package/contents/ui/skins/macos/Weather.qml:82
+#: package/contents/ui/skins/native/Weather.qml:125
+#: package/contents/ui/skins/nothing/Weather.qml:91
+#: package/contents/ui/skins/synthwave84/Weather.qml:52
+#: package/contents/ui/skins/wii/Weather.qml:69
+#: package/contents/ui/skins/xbox360/Weather.qml:58
+msgctxt "Wind speed in metres per second"
+msgid "%1 m/s"
+msgstr "%1 m/s"
+
+#: package/contents/ui/components/WeatherText.qml:206
+#: package/contents/ui/components/WeatherText.qml:207
+#: package/contents/ui/skins/nothing/Weather.qml:92
+#: package/contents/ui/skins/synthwave84/Weather.qml:55
+msgctxt "Short legend: US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/components/WeatherText.qml:208
+msgctxt "Weather details: US EPA air quality index"
+msgid "Air quality"
+msgstr "空氣品質"
+
+#: package/contents/ui/components/WeatherText.qml:217
+msgctxt "Temperature in degrees Fahrenheit"
+msgid "%1 °F"
+msgstr "%1 °F"
+
+#: package/contents/ui/components/WeatherText.qml:218
+msgctxt "Temperature in degrees Celsius"
+msgid "%1 °C"
+msgstr "%1 °C"
+
+#: package/contents/ui/components/WeatherText.qml:229
+msgctxt "Temperature, then sky condition"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:15
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:29
+#: package/contents/ui/skins/nothing/RefreshControl.qml:26
+#: package/contents/ui/skins/ps3/RefreshControl.qml:22
+#: package/contents/ui/skins/wii/RefreshControl.qml:21
+#: package/contents/ui/skins/xbox360/RefreshControl.qml:21
+msgctxt "@action:button"
+msgid "Update Now"
+msgstr "立即更新"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:16
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:27
+#: package/contents/ui/skins/nothing/RefreshControl.qml:24
+#: package/contents/ui/skins/ps3/RefreshControl.qml:40
+#: package/contents/ui/skins/wii/RefreshControl.qml:39
+#: package/contents/ui/skins/xbox360/RefreshControl.qml:39
+msgid "Re-read the sun position and weather, then apply the result"
+msgstr "重新讀取太陽位置與天氣並套用"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:165
+msgid "Switch Braun skin to Dark mode"
+msgstr "將 Braun 主題切換為深色"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
+msgid "Switch Braun skin to Light mode"
+msgstr "將 Braun 主題切換為淺色"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:173
+msgid "Switch to Matte Black Panel"
+msgstr "切換到霧面黑面板"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
+msgid "Switch to Warm Cream Panel"
+msgstr "切換到暖奶油色面板"
+
+#: package/contents/ui/components/tabs/PixelTabs.qml:35
+msgid "Pages"
+msgstr "頁面"
+
+#: package/contents/ui/config/ConfigGeneral.qml:79
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 分鐘"
+
+#: package/contents/ui/config/ConfigGeneral.qml:80
+#: package/contents/ui/config/ConfigGeneral.qml:81
+#: package/contents/ui/config/ConfigGeneral.qml:82
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] "%1 小時"
+
+#: package/contents/ui/config/ConfigGeneral.qml:83
+msgid "Until I undo it"
+msgstr "直到我取消"
+
+#: package/contents/ui/config/ConfigGeneral.qml:160
+msgctxt "Popup section"
+msgid "Light cycle"
+msgstr "光照週期"
+
+#: package/contents/ui/config/ConfigGeneral.qml:161
+msgctxt "Popup section"
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/config/ConfigGeneral.qml:162
+msgctxt "Popup section"
+msgid "Automation"
+msgstr "自動化"
+
+#: package/contents/ui/config/ConfigGeneral.qml:163
+msgctxt "Popup section"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/config/ConfigGeneral.qml:164
+msgctxt "Popup section"
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/config/ConfigGeneral.qml:165
+msgctxt "Popup section"
+msgid "Sun times"
+msgstr "日出日落"
+
+#: package/contents/ui/config/ConfigGeneral.qml:310
+#: package/contents/ui/panel/PanelLabels.qml:36
+msgctxt "Temperature in degrees, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/config/ConfigGeneral.qml:312
+#: package/contents/ui/config/ConfigGeneral.qml:325
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:163
+#: package/contents/ui/skins/instrument/LightCycle.qml:182
+#: package/contents/ui/skins/instrument/Telemetry.qml:156
+#: package/contents/ui/skins/macos/DisplayRow.qml:122
+#: package/contents/ui/skins/native/DisplayItem.qml:66
+#: package/contents/ui/skins/nothing/Displays.qml:279
+#: package/contents/ui/skins/nothing/Displays.qml:310
+#: package/contents/ui/skins/nothing/Telemetry.qml:117
+#: package/contents/ui/skins/synthwave84/Displays.qml:242
+#: package/contents/ui/skins/wii/Displays.qml:135
+#: package/contents/ui/skins/wii/Displays.qml:273
+msgctxt "No value is known yet"
+msgid "—"
+msgstr "—"
+
+#: package/contents/ui/config/ConfigGeneral.qml:324
+#: package/contents/ui/panel/PanelLabels.qml:38
+msgctxt "Sun height above the horizon, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/config/ConfigGeneral.qml:337
+msgid "How the widget looks in the panel right now"
+msgstr "元件目前在面板上的外觀"
+
+#: package/contents/ui/config/ConfigGeneral.qml:338
+msgid "Preview — the background service is not answering"
+msgstr "預覽 — 背景服務沒有回應"
+
+#: package/contents/ui/config/ConfigGeneral.qml:351
+msgid "In the panel"
+msgstr "面板中"
+
+#: package/contents/ui/config/ConfigGeneral.qml:355
+msgid "Show:"
+msgstr "顯示："
+
+#: package/contents/ui/config/ConfigGeneral.qml:358
+msgctxt "Panel item"
+msgid "Weather picture"
+msgstr "天氣圖示"
+
+#: package/contents/ui/config/ConfigGeneral.qml:359
+msgctxt "Panel item"
+msgid "Brightness number"
+msgstr "亮度數值"
+
+#: package/contents/ui/config/ConfigGeneral.qml:360
+msgctxt "Panel item"
+msgid "Today's brightness curve"
+msgstr "今日亮度曲線"
+
+#: package/contents/ui/config/ConfigGeneral.qml:361
+msgctxt "Panel item"
+msgid "Brightness ring"
+msgstr "亮度圓環"
+
+#: package/contents/ui/config/ConfigGeneral.qml:367
+msgid "Display:"
+msgstr "螢幕："
+
+#: package/contents/ui/config/ConfigGeneral.qml:370
+msgid "All displays together"
+msgstr "所有螢幕一起"
+
+#: package/contents/ui/config/ConfigGeneral.qml:377
+msgid "Also show:"
+msgstr "同時顯示："
+
+#: package/contents/ui/config/ConfigGeneral.qml:378
+msgid "The outside temperature"
+msgstr "戶外溫度"
+
+#: package/contents/ui/config/ConfigGeneral.qml:383
+msgid "How high the sun stands"
+msgstr "太陽高度"
+
+#: package/contents/ui/config/ConfigGeneral.qml:388
+msgid "How long your changes last"
+msgstr "手動變更的剩餘時間"
+
+#: package/contents/ui/config/ConfigGeneral.qml:393
+msgid "Brightness you set by hand:"
+msgstr "手動設定的亮度："
+
+#: package/contents/ui/config/ConfigGeneral.qml:403
+msgid "When the time is up, brightness follows the sun again."
+msgstr "時間到後，亮度重新跟隨太陽。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:411
+msgid "Pausing:"
+msgstr "暫停："
+
+#: package/contents/ui/config/ConfigGeneral.qml:421
+msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
+msgstr "用於暫停按鈕與中鍵點擊圖示。彈出視窗中也可暫停到日出或日落。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:429
+#: package/contents/ui/skins/casiodigital/Weather.qml:51
+#: package/contents/ui/skins/nothing/Weather.qml:109
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/config/ConfigGeneral.qml:433
+msgid "Maximum cloud dimming:"
+msgstr "雲量最大調暗幅度："
+
+#: package/contents/ui/config/ConfigGeneral.qml:469
+#: package/contents/ui/config/ConfigGeneral.qml:478
+msgid "Daemon offline"
+msgstr "服務離線"
+
+#: package/contents/ui/config/ConfigGeneral.qml:477
+msgid "Applied to the daemon immediately"
+msgstr "已立即套用至服務"
+
+#: package/contents/ui/config/ConfigGeneral.qml:486
+msgid "Location and weather:"
+msgstr "位置與天氣："
+
+#: package/contents/ui/config/ConfigGeneral.qml:487
+msgctxt "@action:button"
+msgid "Open in terminal"
+msgstr "在終端機中開啟"
+
+#: package/contents/ui/config/ConfigGeneral.qml:497
+msgid "Set them on the Location and Weather tabs."
+msgstr "請在「位置」與「天氣」分頁設定。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:529
+msgid "Look"
+msgstr "外觀"
+
+#: package/contents/ui/config/ConfigGeneral.qml:544
+msgid "Theme:"
+msgstr "主題："
+
+#: package/contents/ui/config/ConfigGeneral.qml:559
+msgid "Pick one for this widget"
+msgstr "為此元件挑選"
+
+#: package/contents/ui/config/ConfigGeneral.qml:616
+msgid "Selected"
+msgstr "已選取"
+
+#: package/contents/ui/config/ConfigGeneral.qml:639
+msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
+msgstr "背景服務版本過舊，無法提供其他主題；元件持續跟隨終端機的主題。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:640
+msgid "The theme list appears once the background service answers."
+msgstr "背景服務回應後會顯示主題清單。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:647
+msgid "Accent colour:"
+msgstr "強調色："
+
+#: package/contents/ui/config/ConfigGeneral.qml:663
+msgid "Theme default, or #rrggbb"
+msgstr "主題預設，或 #rrggbb"
+
+#: package/contents/ui/config/ConfigGeneral.qml:670
+msgid "Use the theme's accent"
+msgstr "使用主題的強調色"
+
+#: package/contents/ui/config/ConfigGeneral.qml:680
+msgid "Density:"
+msgstr "密度："
+
+#: package/contents/ui/config/ConfigGeneral.qml:683
+#: package/contents/ui/config/ConfigGeneral.qml:753
+msgid "Theme default"
+msgstr "主題預設"
+
+#: package/contents/ui/config/ConfigGeneral.qml:684
+msgid "Compact"
+msgstr "緊湊"
+
+#: package/contents/ui/config/ConfigGeneral.qml:685
+msgid "Comfortable"
+msgstr "舒適"
+
+#: package/contents/ui/config/ConfigGeneral.qml:692
+msgid "Interface scale:"
+msgstr "介面縮放："
+
+#: package/contents/ui/config/ConfigGeneral.qml:695
+msgctxt "Scale option"
+msgid "Automatic (screen-based)"
+msgstr "自動（依螢幕）"
+
+#: package/contents/ui/config/ConfigGeneral.qml:697
+#, kde-format
+msgctxt "Scale option"
+msgid "%1% (Standard)"
+msgstr "%1%（標準）"
+
+#: package/contents/ui/config/ConfigGeneral.qml:709
+msgid "Fine scale adjustment:"
+msgstr "縮放微調："
+
+#: package/contents/ui/config/ConfigGeneral.qml:724
+#, kde-format
+msgctxt "Scale status"
+msgid "Auto (%1%)"
+msgstr "自動（%1%）"
+
+#: package/contents/ui/config/ConfigGeneral.qml:725
+#, kde-format
+msgctxt "Percentage scale"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/config/ConfigGeneral.qml:732
+msgid "Reset to automatic scale"
+msgstr "恢復自動縮放"
+
+#: package/contents/ui/config/ConfigGeneral.qml:743
+msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
+msgstr "縮放所有主題的文字、圖示與版面。自動模式依螢幕解析度與密度選擇合適大小。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:750
+msgid "Drawing style:"
+msgstr "繪製風格："
+
+#: package/contents/ui/config/ConfigGeneral.qml:754
+msgctxt "Drawing style"
+msgid "Pixel art"
+msgstr "像素畫"
+
+#: package/contents/ui/config/ConfigGeneral.qml:755
+msgctxt "Drawing style"
+msgid "Instrument panel"
+msgstr "儀表板"
+
+#: package/contents/ui/config/ConfigGeneral.qml:756
+msgctxt "Drawing style"
+msgid "Terminal text"
+msgstr "終端機文字"
+
+#: package/contents/ui/config/ConfigGeneral.qml:757
+msgctxt "Drawing style"
+msgid "Normal desktop widget"
+msgstr "一般桌面元件"
+
+#: package/contents/ui/config/ConfigGeneral.qml:764
+msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
+msgstr "「一般桌面元件」以一般控制項與系統字型顯示任何主題的配色，例如 Nord 或 Dracula。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:771
+msgid "Light or dark:"
+msgstr "淺色或深色："
+
+#: package/contents/ui/config/ConfigGeneral.qml:775
+msgctxt "Colour mode"
+msgid "Follow the system colours"
+msgstr "跟隨系統色彩"
+
+#: package/contents/ui/config/ConfigGeneral.qml:776
+msgctxt "Colour mode"
+msgid "Always light"
+msgstr "一律淺色"
+
+#: package/contents/ui/config/ConfigGeneral.qml:777
+msgctxt "Colour mode"
+msgid "Always dark"
+msgstr "一律深色"
+
+#: package/contents/ui/config/ConfigGeneral.qml:778
+msgctxt "Colour mode"
+msgid "Light by day, dark at night"
+msgstr "白天淺色，夜間深色"
+
+#: package/contents/ui/config/ConfigGeneral.qml:786
+msgid "This theme has a single palette."
+msgstr "此主題只有一組配色。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:793
+msgid "Pixel size:"
+msgstr "像素大小："
+
+#: package/contents/ui/config/ConfigGeneral.qml:797
+msgctxt "Pixel size chosen from the screen scale"
+msgid "Automatic"
+msgstr "自動"
+
+#: package/contents/ui/config/ConfigGeneral.qml:798
+msgid "%1 pixel"
+msgid_plural "%1 pixels"
+msgstr[0] "%1 像素"
+
+#: package/contents/ui/config/ConfigGeneral.qml:805
+msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
+msgstr "像素主題將每個像素點畫成整塊螢幕像素，任何縮放比例下都保持銳利。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:812
+msgid "Weather icons:"
+msgstr "天氣圖示："
+
+#: package/contents/ui/config/ConfigGeneral.qml:815
+msgctxt "Weather icon style"
+msgid "Match the theme"
+msgstr "與主題一致"
+
+#: package/contents/ui/config/ConfigGeneral.qml:816
+msgctxt "Weather icon style"
+msgid "Modern (colour)"
+msgstr "現代（彩色）"
+
+#: package/contents/ui/config/ConfigGeneral.qml:817
+msgctxt "Weather icon style"
+msgid "Outline"
+msgstr "線框"
+
+#: package/contents/ui/config/ConfigGeneral.qml:818
+msgctxt "Weather icon style"
+msgid "Filled"
+msgstr "實心"
+
+#: package/contents/ui/config/ConfigGeneral.qml:819
+msgctxt "Weather icon style"
+msgid "Pixel art"
+msgstr "像素畫"
+
+#: package/contents/ui/config/ConfigGeneral.qml:826
+msgid "Popup sections"
+msgstr "彈出視窗區段"
+
+#: package/contents/ui/config/ConfigGeneral.qml:830
+msgid "Status line:"
+msgstr "狀態列："
+
+#: package/contents/ui/config/ConfigGeneral.qml:831
+msgid "Show the status line at the top of the popup"
+msgstr "在彈出視窗頂端顯示狀態列"
+
+#: package/contents/ui/config/ConfigGeneral.qml:837
+msgid "Show and arrange:"
+msgstr "顯示與排序："
+
+#: package/contents/ui/config/ConfigGeneral.qml:865
+msgid "Move up"
+msgstr "上移"
+
+#: package/contents/ui/config/ConfigGeneral.qml:870
+msgid "Move %1 up"
+msgstr "上移 %1"
+
+#: package/contents/ui/config/ConfigGeneral.qml:877
+msgid "Move down"
+msgstr "下移"
+
+#: package/contents/ui/config/ConfigGeneral.qml:882
+msgid "Move %1 down"
+msgstr "下移 %1"
+
+#: package/contents/ui/config/ConfigGeneral.qml:891
+msgid "Use the theme's sections"
+msgstr "使用主題的區段"
+
+#: package/contents/ui/config/ConfigGeneral.qml:897
+msgid "Your own themes"
+msgstr "自訂主題"
+
+#: package/contents/ui/config/ConfigGeneral.qml:902
+msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
+msgstr "自訂主題是家目錄中某資料夾裡的文字檔，每個主題一個。將內建主題複製過去並修改顏色；背景服務重新載入設定後就會出現在清單中。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:908
+msgid "Open themes folder"
+msgstr "開啟主題資料夾"
+
+#: package/contents/ui/config/ConfigGeneral.qml:910
+msgid "The themes folder could not be opened."
+msgstr "無法開啟主題資料夾。"
+
+#: package/contents/ui/config/ConfigGeneral.qml:921
+msgid "Advanced"
+msgstr "進階"
+
+#: package/contents/ui/config/ConfigGeneral.qml:926
+msgid "Service socket:"
+msgstr "服務 socket："
+
+#: package/contents/ui/config/ConfigGeneral.qml:927
+msgid "Leave empty to use the default location"
+msgstr "留空使用預設位置"
+
+#: package/contents/ui/main.qml:180
+msgid "SunReactor setup needed"
+msgstr "需要設定 SunReactor"
+
+#: package/contents/ui/main.qml:191
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Screen brightness at %1%"
+msgstr "螢幕亮度 %1%"
+
+#: package/contents/ui/main.qml:192
+msgid "Screen brightness is not known yet"
+msgstr "螢幕亮度尚未知"
+
+#: package/contents/ui/main.qml:199
+msgctxt "Display name, then its brightness percentage"
+msgid "%1 at %2%"
+msgstr "%1：%2%"
+
+#: package/contents/ui/main.qml:201
+msgctxt "Placeholder is a display name"
+msgid "%1 is not known yet"
+msgstr "%1 尚未知"
+
+#: package/contents/ui/main.qml:203
+msgid "No displays are configured"
+msgstr "尚未設定螢幕"
+
+#: package/contents/ui/main.qml:208
+msgid "Open the widget to copy the one-command installer"
+msgstr "開啟元件以複製一鍵安裝指令"
+
+#: package/contents/ui/main.qml:211
+msgid "The background service is not answering"
+msgstr "背景服務沒有回應"
+
+#: package/contents/ui/main.qml:235
+msgid "Middle-click to resume"
+msgstr "中鍵點擊恢復"
+
+#: package/contents/ui/main.qml:236
+msgid "Middle-click to pause"
+msgstr "中鍵點擊暫停"
+
+#: package/contents/ui/main.qml:244
+msgctxt "@action:inmenu"
+msgid "Resume Automatic Brightness"
+msgstr "恢復自動亮度"
+
+#: package/contents/ui/main.qml:245
+msgctxt "@action:inmenu"
+msgid "Pause Automatic Brightness"
+msgstr "暫停自動亮度"
+
+#: package/contents/ui/main.qml:262
+msgctxt "@action:inmenu"
+msgid "Switch Back to Automatic"
+msgstr "切回自動"
+
+#: package/contents/ui/main.qml:268
+msgctxt "@action:inmenu"
+msgid "Update Now"
+msgstr "立即更新"
+
+#: package/contents/ui/main.qml:274
+msgctxt "@action:inmenu"
+msgid "Fetch Weather Again"
+msgstr "重新取得天氣"
+
+#: package/contents/ui/main.qml:280
+msgctxt "@action:inmenu"
+msgid "Reload Service Configuration"
+msgstr "重新載入服務設定"
+
+#: package/contents/ui/main.qml:287
+msgctxt "@action:inmenu"
+msgid "Open in Terminal…"
+msgstr "在終端機中開啟…"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:147
+msgctxt "Display state: excluded from automation"
+msgid "Off"
+msgstr "關閉"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:150
+msgctxt "Display state: not answering"
+msgid "Unavailable"
+msgstr "無法使用"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:156
+#: package/contents/ui/skins/winxp/Displays.qml:110
+msgctxt "Display state: set by hand"
+msgid "Manual"
+msgstr "手動"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:158
+msgctxt "Display state: changed outside SunReactor"
+msgid "Held · %1"
+msgstr "保持中 · %1"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:163
+msgctxt "Display state, short: excluded from automation"
+msgid "Off"
+msgstr "關閉"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:166
+msgctxt "Display state, short: not answering"
+msgid "N/A"
+msgstr "N/A"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:172
+msgctxt "Display state, short: set by hand"
+msgid "Man"
+msgstr "手動"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:174
+msgctxt "Display state, short: changed outside SunReactor"
+msgid "Held"
+msgstr "保持"
+
+#: package/contents/ui/modules/ModeControl.qml:64
+msgctxt "@action:button Mode: follow the sun again"
+msgid "Automatic"
+msgstr "自動"
+
+#: package/contents/ui/modules/ModeControl.qml:65
+msgid "Back to automatic brightness: resumes and drops every setting made by hand"
+msgstr "回到自動亮度：恢復運作並清除所有手動設定"
+
+#: package/contents/ui/modules/ModeControl.qml:69
+msgctxt "@action:button Mode: set brightness by hand"
+msgid "Manual"
+msgstr "手動"
+
+#: package/contents/ui/modules/ModeControl.qml:70
+msgid "Set brightness by hand: drag a display's slider"
+msgstr "手動設定：拖曳某個螢幕的滑桿"
+
+#: package/contents/ui/modules/ModeControl.qml:74
+msgctxt "@action:button Mode: stop adjusting for a while"
+msgid "Paused"
+msgstr "已暫停"
+
+#: package/contents/ui/modules/ModeControl.qml:75
+msgid "Stop adjusting brightness for a while. The arrow offers other durations"
+msgstr "暫停調整亮度一段時間。箭頭提供其他時長"
+
+#: package/contents/ui/modules/ModeControl.qml:104
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:73
+msgctxt "Milestone name, then the brightness it targets"
+msgid "%1 → %2%"
+msgstr "%1 → %2%"
+
+#: package/contents/ui/modules/ModeControl.qml:106
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:75
+msgctxt "Time of the next step, then what happens then"
+msgid "Next %1 · %2"
+msgstr "下一步 %1 · %2"
+
+#: package/contents/ui/modules/ModeControl.qml:125
+msgctxt "Time left, whole hours"
+msgid "%1 h left"
+msgstr "剩 %1 小時"
+
+#: package/contents/ui/modules/ModeControl.qml:126
+msgctxt "Time left, hours and minutes"
+msgid "%1 h %2 min left"
+msgstr "剩 %1 小時 %2 分"
+
+#: package/contents/ui/modules/ModeControl.qml:128
+msgctxt "Time left, minutes"
+msgid "%1 min left"
+msgstr "剩 %1 分"
+
+#: package/contents/ui/modules/ModeControl.qml:135
+msgctxt "Placeholder is a time of day"
+msgid "Paused · resumes %1"
+msgstr "已暫停 · %1 恢復"
+
+#: package/contents/ui/modules/ModeControl.qml:137
+msgid "Paused · until you resume it"
+msgstr "已暫停 · 直到您恢復"
+
+#: package/contents/ui/modules/ModeControl.qml:141
+msgctxt "Placeholder is a time of day"
+msgid "Set by hand · until %1"
+msgstr "手動 · 到 %1"
+
+#: package/contents/ui/modules/ModeControl.qml:143
+msgid "Set by hand · until you switch back"
+msgstr "手動 · 直到您切回"
+
+#: package/contents/ui/modules/ModeControl.qml:148
+msgid "Following the sun and the weather"
+msgstr "跟隨太陽與天氣"
+
+#: package/contents/ui/modules/ModeControl.qml:162
+msgid "Nothing more today"
+msgstr "今天沒有其他了"
+
+#: package/contents/ui/modules/ModeControl.qml:172
+msgid "Drag a slider to take over"
+msgstr "拖曳滑桿接手"
+
+#: package/contents/ui/modules/ModeControl.qml:173
+msgid "Change a display to take over"
+msgstr "變更螢幕數值接手"
+
+#: package/contents/ui/modules/ModuleSettings.qml:18
+msgid "All displays"
+msgstr "所有螢幕"
+
+#: package/contents/ui/modules/ModuleSettings.qml:20
+msgctxt "Display notice when another app owns DDC"
+msgid "Paused: another app is changing this display"
+msgstr "已暫停：其他應用程式正在變更此螢幕"
+
+#: package/contents/ui/modules/ModuleSettings.qml:22
+msgctxt "Display notice when a write is queued"
+msgid "Queued, applying shortly"
+msgstr "排隊中，即將套用"
+
+#: package/contents/ui/modules/ModuleSettings.qml:23
+msgctxt "Compact tag when another app is changing this display"
+msgid "Paused"
+msgstr "已暫停"
+
+#: package/contents/ui/modules/ModuleSettings.qml:24
+msgctxt "Compact tag when a write is queued"
+msgid "Queued"
+msgstr "排隊中"
+
+#: package/contents/ui/modules/ModuleSettings.qml:25
+msgctxt "Compact tag: the KDE slider does not follow"
+msgid "Not synced"
+msgstr "未同步"
+
+#: package/contents/ui/modules/ModuleSettings.qml:27
+msgctxt "Display notice without a reason from the daemon"
+msgid "Not answering. SunReactor retries by itself."
+msgstr "沒有回應。SunReactor 會自行重試。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:32
+msgctxt "Compact duration: under a minute"
+msgid "<1m"
+msgstr "<1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:33
+msgctxt "Compact duration in minutes"
+msgid "%1m"
+msgstr "%1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:42
+msgctxt "Compact duration: hours and two-digit minutes"
+msgid "%1h %2m"
+msgstr "%1h %2m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:49
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise Start"
+msgstr "開始上升"
+
+#: package/contents/ui/modules/ModuleSettings.qml:50
+#: package/contents/ui/modules/ModuleSettings.qml:51
+#: package/contents/ui/modules/ModuleSettings.qml:52
+#, kde-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise %1%"
+msgstr "上升 %1%"
+
+#: package/contents/ui/modules/ModuleSettings.qml:53
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Peak"
+msgstr "峰值"
+
+#: package/contents/ui/modules/ModuleSettings.qml:54
+#: package/contents/ui/modules/ModuleSettings.qml:55
+#: package/contents/ui/modules/ModuleSettings.qml:56
+#, kde-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall %1%"
+msgstr "下降 %1%"
+
+#: package/contents/ui/modules/ModuleSettings.qml:57
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Night Floor"
+msgstr "夜間下限"
+
+#: package/contents/ui/modules/ModuleSettings.qml:66
+msgctxt "Display notice; %1 is the daemon's reason"
+msgid "KDE slider not synced: %1"
+msgstr "KDE 滑桿未同步：%1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:74
+msgctxt "Command error"
+msgid "The daemon stayed busy; the change was not applied"
+msgstr "服務持續忙碌；變更未套用"
+
+#: package/contents/ui/modules/ModuleSettings.qml:76
+msgctxt "Command error"
+msgid "The change was not sent: the background service is offline"
+msgstr "變更未送出：背景服務離線"
+
+#: package/contents/ui/modules/ModuleSettings.qml:79
+msgctxt "Command error; %1 is the daemon's reason"
+msgid "SunReactor refused the change: %1"
+msgstr "SunReactor 拒絕了變更：%1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:82
+msgctxt "Command error"
+msgid "No terminal found. Run this yourself: %1"
+msgstr "找不到終端機。請自行執行：%1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:91
+msgctxt "Short label for a display problem"
+msgid "No ddcutil"
+msgstr "無 ddcutil"
+
+#: package/contents/ui/modules/ModuleSettings.qml:92
+msgctxt "Short label for a display problem"
+msgid "No i2c-dev"
+msgstr "無 i2c-dev"
+
+#: package/contents/ui/modules/ModuleSettings.qml:93
+msgctxt "Short label for a display problem"
+msgid "No access"
+msgstr "無權限"
+
+#: package/contents/ui/modules/ModuleSettings.qml:94
+msgctxt "Short label for a display problem"
+msgid "Not found"
+msgstr "找不到"
+
+#: package/contents/ui/modules/ModuleSettings.qml:95
+msgctxt "Short label for a display problem"
+msgid "No DDC/CI"
+msgstr "無 DDC/CI"
+
+#: package/contents/ui/modules/ModuleSettings.qml:96
+msgctxt "Short label for a display problem"
+msgid "Timeout"
+msgstr "逾時"
+
+#: package/contents/ui/modules/ModuleSettings.qml:97
+msgctxt "Short label for a display problem"
+msgid "Read-only"
+msgstr "唯讀"
+
+#: package/contents/ui/modules/ModuleSettings.qml:98
+msgctxt "Short label for a display problem"
+msgid "Failed"
+msgstr "失敗"
+
+#: package/contents/ui/modules/ModuleSettings.qml:99
+msgctxt "Short label for a display problem"
+msgid "Display off"
+msgstr "螢幕關閉"
+
+#: package/contents/ui/modules/ModuleSettings.qml:100
+msgctxt "Short label for a display problem"
+msgid "Waiting"
+msgstr "等待中"
+
+#: package/contents/ui/modules/ModuleSettings.qml:101
+msgctxt "Short label for a display problem"
+msgid "Waking"
+msgstr "喚醒中"
+
+#: package/contents/ui/modules/ModuleSettings.qml:102
+msgctxt "Short label for a display problem"
+msgid "Error"
+msgstr "錯誤"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
+msgid "ddcutil is not installed."
+msgstr "未安裝 ddcutil。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:112
+msgid "i2c-dev module not loaded."
+msgstr "未載入 i2c-dev 模組。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:113
+msgid "Permission denied: /dev/i2c bus."
+msgstr "權限不足：/dev/i2c 匯流排。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:114
+msgid "Display not found."
+msgstr "找不到螢幕。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:116
+msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
+msgstr "沒有 DDC/CI 回應。請在螢幕選單中啟用 DDC/CI。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:118
+msgid "Monitor timed out."
+msgstr "螢幕回應逾時。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:119
+msgid "Permission denied: backlight."
+msgstr "權限不足：背光。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:120
+msgid "Brightness write failed."
+msgstr "亮度設定失敗。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:121
+msgid "The display is off."
+msgstr "螢幕已關閉。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:122
+msgid "Waiting for the display."
+msgstr "正在等待螢幕。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:123
+msgid "The display is waking."
+msgstr "螢幕正在喚醒。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:127
+#, kde-format
+msgid "Last known brightness: %1%."
+msgstr "最後已知亮度：%1%。"
+
+#: package/contents/ui/panel/Readout.qml:198
+msgctxt "Percent sign after a brightness value in the panel"
+msgid "%"
+msgstr "%"
+
+#: package/contents/ui/skins/casiodigital/Automation.qml:61
+msgctxt "Automation mode, printed on the case"
+msgid "Mode"
+msgstr "模式"
+
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:34
+msgctxt "Screen reader: an indicator that is not lit"
+msgid "%1 (off)"
+msgstr "%1（熄滅）"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:93
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
+#: package/contents/ui/skins/hackergreen/Displays.qml:296
+#: package/contents/ui/skins/pixel/Displays.qml:164
+#: package/contents/ui/skins/terminal/Displays.qml:335
+msgctxt "@action:button"
+msgid "Automatic brightness for %1"
+msgstr "%1 的自動亮度"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:125
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
+#: package/contents/ui/skins/hackergreen/Displays.qml:278
+#: package/contents/ui/skins/nds/Displays.qml:184
+#: package/contents/ui/skins/pixel/Displays.qml:173
+#: package/contents/ui/skins/terminal/Displays.qml:317
+#: package/contents/ui/skins/winxp/Displays.qml:83
+msgctxt "@action:button"
+msgid "Limits for %1: %2%–%3%"
+msgstr "%1 的範圍：%2%–%3%"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:170
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:196
+#: package/contents/ui/skins/nothing/Displays.qml:184
+msgctxt "Night minimum boundary, compact"
+msgid "MIN"
+msgstr "最低"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:184
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:212
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:310
+#: package/contents/ui/skins/macos/DisplayRow.qml:199
+#: package/contents/ui/skins/native/DisplayItem.qml:351
+#: package/contents/ui/skins/native/DisplayItem.qml:366
+#: package/contents/ui/skins/nds/Displays.qml:273
+#: package/contents/ui/skins/nothing/Displays.qml:198
+#: package/contents/ui/skins/pixel/Displays.qml:283
+#: package/contents/ui/skins/synthwave84/Displays.qml:291
+#: package/contents/ui/skins/wii/Displays.qml:373
+#: package/contents/ui/skins/xbox360/Displays.qml:348
+msgctxt "Night minimum boundary"
+msgid "Night minimum"
+msgstr "夜間最低"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:203
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:231
+#: package/contents/ui/skins/nothing/Displays.qml:217
+msgctxt "Day maximum boundary, compact"
+msgid "MAX"
+msgstr "最高"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:217
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:247
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:281
+#: package/contents/ui/skins/macos/DisplayRow.qml:165
+#: package/contents/ui/skins/native/DisplayItem.qml:386
+#: package/contents/ui/skins/native/DisplayItem.qml:401
+#: package/contents/ui/skins/nds/Displays.qml:274
+#: package/contents/ui/skins/nothing/Displays.qml:231
+#: package/contents/ui/skins/pixel/Displays.qml:284
+#: package/contents/ui/skins/synthwave84/Displays.qml:323
+#: package/contents/ui/skins/wii/Displays.qml:341
+#: package/contents/ui/skins/xbox360/Displays.qml:316
+msgctxt "Day maximum boundary"
+msgid "Day maximum"
+msgstr "白天最高"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:248
+#: package/contents/ui/skins/nds/Displays.qml:57
+#: package/contents/ui/skins/nothing/Displays.qml:64
+#: package/contents/ui/skins/nothing/Displays.qml:267
+#: package/contents/ui/skins/terminal/Displays.qml:109
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:250
+#: package/contents/ui/skins/cyberpunk/Displays.qml:52
+msgctxt "Number of display channels"
+msgid "%1 CH"
+msgstr "%1 聲道"
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:72
+#: package/contents/ui/skins/nothing/Forecast.qml:51
+#: package/contents/ui/skins/terminal/Forecast.qml:96
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:73
+msgctxt "Forecast horizon in hours"
+msgid "%1 H"
+msgstr "%1 H"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:68
+msgid "Light cycle"
+msgstr "光照週期"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
+#: package/contents/ui/skins/native/LightCycle.qml:122
+msgid "Today"
+msgstr "今天"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:94
+msgctxt "@action:button"
+msgid "Show the curve of %1"
+msgstr "顯示 %1 的曲線"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:117
+msgid "Brightness the curve targets now"
+msgstr "曲線目前的目標亮度"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:128
+#: package/contents/ui/skins/macos/LightCycle.qml:125
+msgid "Target now"
+msgstr "目前目標"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:163
+#, kde-format
+msgid "Applied %1%"
+msgstr "已套用 %1%"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:164
+msgid "Applied: unknown"
+msgstr "已套用：未知"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:179
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:57
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:247
+#: package/contents/ui/skins/instrument/LightCycle.qml:63
+#: package/contents/ui/skins/native/LightCycle.qml:62
+#: package/contents/ui/skins/nds/LightCycle.qml:112
+#: package/contents/ui/skins/nothing/LightCycle.qml:87
+#: package/contents/ui/skins/pixel/LightCycle.qml:83
+#: package/contents/ui/skins/ps3/LightCycle.qml:57
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:82
+#: package/contents/ui/skins/terminal/LightCycle.qml:116
+#: package/contents/ui/skins/wii/LightCycle.qml:51
+#: package/contents/ui/skins/xbox360/LightCycle.qml:51
+msgid "Today's brightness curve"
+msgstr "今日亮度曲線"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:160
+msgid "Sun"
+msgstr "太陽"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+msgid "Day"
+msgstr "白天"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+msgid "Night"
+msgstr "夜晚"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:179
+msgid "Rise"
+msgstr "日出"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:189
+#: package/contents/ui/skins/terminal/SunTimes.qml:128
+msgid "Noon"
+msgstr "正午"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:198
+msgid "Set"
+msgstr "日落"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:229
+msgid "Where the sun is between sunrise and sunset"
+msgstr "太陽在日出與日落之間的位置"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:56
+msgctxt "Watch indicator, very short"
+msgid "AUTO"
+msgstr "自動"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:61
+msgctxt "Watch indicator, very short"
+msgid "MAN"
+msgstr "手動"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:66
+msgctxt "Watch indicator, very short"
+msgid "PAUSE"
+msgstr "暫停"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:53
+#: package/contents/ui/skins/cyberpunk/Weather.qml:144
+msgctxt "Tag: the weather reading is out of date"
+msgid "STALE"
+msgstr "過時"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:112
+#: package/contents/ui/skins/cyberpunk/Weather.qml:122
+#: package/contents/ui/skins/hackergreen/Weather.qml:164
+#: package/contents/ui/skins/instrument/Weather.qml:135
+#: package/contents/ui/skins/native/Weather.qml:36
+#: package/contents/ui/skins/nds/Weather.qml:35
+#: package/contents/ui/skins/nothing/Weather.qml:56
+#: package/contents/ui/skins/pixel/Weather.qml:29
+#: package/contents/ui/skins/ps3/Weather.qml:129
+#: package/contents/ui/skins/synthwave84/Weather.qml:134
+#: package/contents/ui/skins/terminal/Weather.qml:174
+#: package/contents/ui/skins/wii/Weather.qml:159
+#: package/contents/ui/skins/winxp/Weather.qml:122
+#: package/contents/ui/skins/xbox360/Weather.qml:147
+msgid "No weather reading"
+msgstr "無天氣資料"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:131
+#: package/contents/ui/skins/cyberpunk/Weather.qml:151
+msgctxt "Legend: weather is dimming the displays"
+msgid "DIM"
+msgstr "調暗"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:132
+#: package/contents/ui/skins/cyberpunk/Weather.qml:152
+msgctxt "Legend: weather is brightening the displays"
+msgid "BOOST"
+msgstr "調亮"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:133
+#: package/contents/ui/skins/cyberpunk/Weather.qml:153
+msgctxt "Legend: weather has no effect now"
+msgid "NO EFFECT"
+msgstr "無影響"
+
+#: package/contents/ui/skins/cyberpunk/Automation.qml:37
+msgctxt "Panel title: automation mode"
+msgid "Automation"
+msgstr "自動化"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:134
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:189
+msgctxt "Label before the automatic target value"
+msgid "TARGET"
+msgstr "目標"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:152
+msgctxt "Label before the automatic minimum and maximum"
+msgid "RANGE"
+msgstr "範圍"
+
+#: package/contents/ui/skins/cyberpunk/Displays.qml:51
+msgctxt "Panel title: the display channels"
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:38
+msgctxt "Panel title: the weather forecast"
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:39
+msgctxt "Number of forecast columns"
+msgid "%1 SLOTS"
+msgstr "%1 時段"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:60
+#: package/contents/ui/skins/instrument/LightCycle.qml:66
+#: package/contents/ui/skins/native/LightCycle.qml:65
+#: package/contents/ui/skins/nds/LightCycle.qml:114
+#: package/contents/ui/skins/nothing/LightCycle.qml:90
+#: package/contents/ui/skins/pixel/LightCycle.qml:85
+#: package/contents/ui/skins/ps3/LightCycle.qml:60
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:85
+#: package/contents/ui/skins/wii/LightCycle.qml:54
+#: package/contents/ui/skins/xbox360/LightCycle.qml:54
+msgctxt "Display name, then the brightness the curve targets now"
+msgid "%1: %2% now"
+msgstr "%1：目前 %2%"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
+msgctxt "Panel title: today's brightness curve"
+msgid "Light cycle"
+msgstr "光照週期"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
+msgctxt "Plot window in hours"
+msgid "%1 H WINDOW"
+msgstr "%1 小時視窗"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:79
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+msgctxt "Readout caption, then the time under the pointer"
+msgid "CURSOR · %1"
+msgstr "游標 · %1"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:86
+msgctxt "Readout caption: every display is plotted"
+msgid "TODAY · ALL DISPLAYS"
+msgstr "今天 · 所有螢幕"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+msgctxt "Readout caption: what the curve targets right now"
+msgid "TARGET · NOW"
+msgstr "目標 · 目前"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:119
+msgctxt "Channel chip: every display"
+msgid "ALL"
+msgstr "全部"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:170
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:211
+msgctxt "Readout: target with a clear sky"
+msgid "CLEAR SKY"
+msgstr "晴空"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
+#: package/contents/ui/skins/nothing/LightCycle.qml:198
+msgctxt "Readout: brightness the daemon last applied"
+msgid "APPLIED"
+msgstr "已套用"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:231
+#: package/contents/ui/skins/nothing/LightCycle.qml:205
+msgctxt "Readout: brightness the weather takes away"
+msgid "WEATHER"
+msgstr "天氣"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:250
+#: package/contents/ui/skins/nothing/LightCycle.qml:210
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "RANGE"
+msgstr "範圍"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+msgctxt "Cursor tag: the current time"
+msgid "NOW %1"
+msgstr "現在 %1"
+
+#: package/contents/ui/skins/cyberpunk/ModeRows.qml:47
+#: package/contents/ui/skins/hackergreen/Automation.qml:67
+#: package/contents/ui/skins/instrument/Automation.qml:47
+#: package/contents/ui/skins/macos/Automation.qml:39
+#: package/contents/ui/skins/nds/ModeRows.qml:52
+#: package/contents/ui/skins/nothing/Automation.qml:99
+#: package/contents/ui/skins/pixel/Automation.qml:57
+#: package/contents/ui/skins/synthwave84/ModeRows.qml:43
+#: package/contents/ui/skins/terminal/Automation.qml:102
+#: package/contents/ui/skins/wii/Automation.qml:41
+#: package/contents/ui/skins/xbox360/Automation.qml:34
+msgctxt "Accessible name of the automation mode switch"
+msgid "Automation mode"
+msgstr "自動化模式"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:34
+#: package/contents/ui/skins/nothing/SunTimes.qml:38
+msgctxt "Short legend: sunrise"
+msgid "RISE"
+msgstr "日出"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:35
+#: package/contents/ui/skins/nothing/SunTimes.qml:39
+msgctxt "Short legend: solar noon"
+msgid "NOON"
+msgstr "正午"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:36
+#: package/contents/ui/skins/nothing/SunTimes.qml:40
+msgctxt "Short legend: sunset"
+msgid "SET"
+msgstr "日落"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:90
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "ELEV"
+msgstr "高度"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:39
+msgctxt "Panel title: sunrise and sunset"
+msgid "Sun times"
+msgstr "日出日落"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:41
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "DAY %1H %2M"
+msgstr "白晝 %1時%2分"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:56
+msgctxt "HUD readout label: system luminance, very short"
+msgid "SYS.LUM"
+msgstr "SYS.LUM"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:59
+msgctxt "HUD readout label: luminance of display %1, very short"
+msgid "%1.LUM"
+msgstr "%1.LUM"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:60
+msgctxt "Panel title: the weather reading"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:66
+msgctxt "HUD caption: location"
+msgid "LOC // %1"
+msgstr "LOC // %1"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:47
+msgctxt "Short mode button: follow the sun again"
+msgid "AUTO"
+msgstr "自動"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:48
+msgctxt "Short mode button: set brightness by hand"
+msgid "MAN"
+msgstr "手動"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:49
+msgctxt "Short mode button: stop adjusting for a while"
+msgid "PAUSE"
+msgstr "暫停"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:116
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:54
+msgctxt "Daemon state in the status line"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:134
+msgctxt "Section title of the automation mode"
+msgid "MODE"
+msgstr "模式"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:274
+#: package/contents/ui/skins/terminal/Automation.qml:269
+msgctxt "Key hint for the automation mode switch"
+msgid "← → choose · ⏎ select · ↓ durations"
+msgstr "← → 選擇 · ⏎ 確認 · ↓ 時長"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:92
+msgctxt "Section title of the displays"
+msgid "DISPLAYS"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:94
+#: package/contents/ui/skins/terminal/Displays.qml:115
+msgctxt "Position of the selected display in the list"
+msgid "%1 of %2"
+msgstr "%1/%2"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:240
+#, kde-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "[ RETRY %1s ]"
+msgstr "[ %1s 後重試 ]"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:248
+msgctxt "Brightness follows the automatic curve"
+msgid "AUTO"
+msgstr "自動"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:253
+#: package/contents/ui/skins/terminal/Displays.qml:293
+msgctxt "Brightness range limits"
+msgid "range %1–%2%"
+msgstr "範圍 %1–%2%"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:260
+#: package/contents/ui/skins/terminal/Displays.qml:121
+#: package/contents/ui/skins/terminal/Displays.qml:263
+#: package/contents/ui/skins/terminal/Displays.qml:306
+msgctxt "Key hint: back to automatic brightness"
+msgid "auto"
+msgstr "自動"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:264
+#: package/contents/ui/skins/terminal/Displays.qml:300
+#, kde-format
+msgctxt "Placeholder is the brightness the curve targets now"
+msgid "target %1%"
+msgstr "目標 %1%"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:330
+#: package/contents/ui/skins/terminal/Displays.qml:369
+msgctxt "@info accessible name"
+msgid "Brightness limits of %1"
+msgstr "%1 的亮度範圍"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:366
+msgctxt "Night minimum boundary"
+msgid "minimum"
+msgstr "最低"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:367
+msgctxt "Day maximum boundary"
+msgid "maximum"
+msgstr "最高"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:59
+msgctxt "Section title of the forecast"
+msgid "FORECAST"
+msgstr "預報"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:61
+#: package/contents/ui/skins/terminal/Forecast.qml:98
+msgid "next hour"
+msgid_plural "next %1 h"
+msgstr[0] "未來 %1 小時"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:150
+msgctxt "Every display on the chart"
+msgid "all displays"
+msgstr "所有螢幕"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:154
+msgctxt "Brightness target now"
+msgid "target now"
+msgstr "目前目標"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:170
+msgctxt "Target at the time under the pointer"
+msgid "target "
+msgstr "目標 "
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:175
+#, kde-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "weather −%1%"
+msgstr "天氣 −%1%"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:178
+msgctxt "The weather takes nothing away right now"
+msgid "no weather cost"
+msgstr "天氣無影響"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
+msgctxt "Phase of the day"
+msgid "DAWN"
+msgstr "黎明"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
+msgctxt "Phase of the day"
+msgid "NIGHT"
+msgstr "夜晚"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+msgctxt "Phase of the day"
+msgid "AFTERNOON"
+msgstr "下午"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+msgctxt "Phase of the day"
+msgid "MORNING"
+msgstr "上午"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
+msgctxt "Phase of the day"
+msgid "DUSK"
+msgstr "黃昏"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:257
+#: package/contents/ui/skins/instrument/LightCycle.qml:91
+#: package/contents/ui/skins/native/LightCycle.qml:93
+#: package/contents/ui/skins/nds/LightCycle.qml:44
+#: package/contents/ui/skins/pixel/LightCycle.qml:131
+#: package/contents/ui/skins/pixel/LightCycle.qml:169
+#: package/contents/ui/skins/terminal/LightCycle.qml:127
+msgctxt "Show the curves of every display"
+msgid "All"
+msgstr "全部"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:269
+msgctxt "Section title of the light cycle"
+msgid "BRIGHTNESS"
+msgstr "亮度"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:448
+msgctxt "The current time on the chart"
+msgid "NOW %1"
+msgstr "現在 %1"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:33
+#: package/contents/ui/skins/native/SunTimes.qml:32
+msgid "Sunrise"
+msgstr "日出"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:34
+#: package/contents/ui/skins/native/SunTimes.qml:33
+#: package/contents/ui/skins/terminal/SunTimes.qml:128
+msgid "Solar noon"
+msgstr "日正當中"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:35
+#: package/contents/ui/skins/native/SunTimes.qml:34
+msgid "Sunset"
+msgstr "日落"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:61
+msgctxt "Section title of the sun times"
+msgid "SUN"
+msgstr "太陽"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:63
+msgctxt "Length of the day, followed by a duration"
+msgid "DAYLIGHT"
+msgstr "日照"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:73
+msgctxt "Column title: the sun event"
+msgid "EVENT"
+msgstr "事件"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:74
+msgctxt "Column title: the time of the sun event"
+msgid "TIME"
+msgstr "時間"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:88
+msgctxt "Label before the sun's elevation angle"
+msgid "sun now"
+msgstr "目前太陽"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:90
+msgid "above the horizon"
+msgstr "地平線上"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:91
+msgid "below the horizon"
+msgstr "地平線下"
+
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:63
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:162
+#: package/contents/ui/skins/macos/DisplayRow.qml:121
+#: package/contents/ui/skins/native/DisplayItem.qml:65
+#: package/contents/ui/skins/nothing/Displays.qml:278
+#: package/contents/ui/skins/nothing/Displays.qml:309
+#: package/contents/ui/skins/ps3/DisplayRow.qml:31
+#: package/contents/ui/skins/synthwave84/Displays.qml:241
+#: package/contents/ui/skins/terminal/Telemetry.qml:61
+#: package/contents/ui/skins/wii/Displays.qml:134
+#: package/contents/ui/skins/wii/Displays.qml:272
+#, kde-format
+msgctxt "Brightness percentage"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:56
+msgctxt "Apparent temperature"
+msgid "Feels"
+msgstr "體感"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:59
+msgctxt "Relative humidity"
+msgid "Humidity"
+msgstr "濕度"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:62
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "雲量"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:65
+#: package/contents/ui/skins/terminal/Weather.qml:78
+msgctxt "Wind speed"
+msgid "Wind"
+msgstr "風"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:68
+#: package/contents/ui/skins/terminal/Weather.qml:81
+msgctxt "US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:107
+msgctxt "Section title of the weather"
+msgid "WEATHER"
+msgstr "天氣"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:111
+msgctxt "Weather reading state"
+msgid "NO READING"
+msgstr "無資料"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:114
+msgctxt "Weather reading state"
+msgid "STALE"
+msgstr "過時"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:116
+msgctxt "Weather reading state"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/instrument/Automation.qml:60
+msgctxt "Instrument legend over the automation state"
+msgid "Automation"
+msgstr "自動化"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:64
+#: package/contents/ui/skins/instrument/Displays.qml:61
+#: package/contents/ui/skins/synthwave84/Displays.qml:150
+msgctxt "Channel label of the master fader for every display"
+msgid "All"
+msgstr "全部"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:107
+msgctxt "Placeholder is a time of day"
+msgid "Until %1"
+msgstr "到 %1"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:117
+#: package/contents/ui/skins/macos/DisplayRow.qml:91
+#: package/contents/ui/skins/native/DisplayItem.qml:272
+#: package/contents/ui/skins/pixel/Displays.qml:163
+#: package/contents/ui/skins/ps3/DisplayRow.qml:221
+#: package/contents/ui/skins/wii/Displays.qml:99
+#: package/contents/ui/skins/wii/Displays.qml:102
+#: package/contents/ui/skins/wii/Displays.qml:222
+#: package/contents/ui/skins/wii/Displays.qml:225
+#: package/contents/ui/skins/xbox360/Displays.qml:92
+#: package/contents/ui/skins/xbox360/Displays.qml:94
+#: package/contents/ui/skins/xbox360/Displays.qml:206
+#: package/contents/ui/skins/xbox360/Displays.qml:208
+msgctxt "Return to automatic solar tracking"
+msgid "Auto"
+msgstr "自動"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:190
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target"
+msgstr "目標"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:211
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied"
+msgstr "已套用"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:228
+#: package/contents/ui/skins/wii/Displays.qml:296
+#: package/contents/ui/skins/xbox360/Displays.qml:272
+msgctxt "Strip legend: the display has not reported a value"
+msgid "No reading"
+msgstr "無資料"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:247
+msgctxt "Strip control: automatic range, opens the limit faders"
+msgid "Range %1–%2 %3"
+msgstr "範圍 %1–%2 %3"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:249
+#: package/contents/ui/skins/native/DisplayItem.qml:303
+#, kde-format
+msgctxt "Range limits"
+msgid "%1%–%2%"
+msgstr "%1%–%2%"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:266
+#: package/contents/ui/skins/macos/DisplayRow.qml:149
+#: package/contents/ui/skins/synthwave84/Displays.qml:308
+#: package/contents/ui/skins/wii/Displays.qml:327
+#: package/contents/ui/skins/xbox360/Displays.qml:302
+msgctxt "Day maximum boundary"
+msgid "Day max"
+msgstr "日間上限"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:295
+#: package/contents/ui/skins/macos/DisplayRow.qml:183
+#: package/contents/ui/skins/synthwave84/Displays.qml:276
+#: package/contents/ui/skins/wii/Displays.qml:359
+#: package/contents/ui/skins/xbox360/Displays.qml:334
+msgctxt "Night minimum boundary"
+msgid "Night min"
+msgstr "夜間下限"
+
+#: package/contents/ui/skins/instrument/Displays.qml:47
+msgctxt "Instrument legend over the brightness faders"
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/instrument/Displays.qml:49
+msgctxt "Number of display channels"
+msgid "%1 ch"
+msgstr "%1 聲道"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:44
+#: package/contents/ui/skins/instrument/Forecast.qml:238
+msgctxt "Forecast row legend: cloud cover"
+msgid "Cloud"
+msgstr "雲量"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:73
+msgctxt "Instrument legend over the weather forecast"
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:88
+msgctxt "Forecast row legend"
+msgid "Time"
+msgstr "時間"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:114
+msgctxt "Forecast row legend"
+msgid "Temp"
+msgstr "溫度"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:187
+msgctxt "Forecast row legend"
+msgid "Sky"
+msgstr "天空"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:73
+msgctxt "Instrument legend over today's brightness curve"
+msgid "Light cycle"
+msgstr "光照週期"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:126
+msgctxt "Readout caption: every display is plotted"
+msgid "Today · all displays"
+msgstr "今天 · 所有螢幕"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:128
+#: package/contents/ui/skins/ps3/LightCycle.qml:78
+msgctxt "Readout caption, then the time under the pointer"
+msgid "Cursor · %1"
+msgstr "游標 · %1"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:130
+#: package/contents/ui/skins/ps3/LightCycle.qml:80
+msgctxt "Readout caption: what the curve targets right now"
+msgid "Target · now"
+msgstr "目標 · 目前"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:172
+msgctxt "Readout: target with a clear sky"
+msgid "Clear sky"
+msgstr "晴空"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:173
+msgctxt "Readout: brightness the daemon last applied"
+msgid "Applied"
+msgstr "已套用"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:190
+msgctxt "Readout: brightness the weather takes away"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:199
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "−%1"
+msgstr "−%1"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:209
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "Range"
+msgstr "範圍"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:217
+msgctxt "Minimum to maximum percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:476
+msgctxt "Plot label: automatic maximum"
+msgid "Max"
+msgstr "最高"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:477
+msgctxt "Plot label: automatic minimum"
+msgid "Min"
+msgstr "最低"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
+msgctxt "Scope readout: every channel"
+msgid "ALL CH"
+msgstr "全部頻道"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:600
+msgctxt "Scope readout: channel number and display"
+msgid "CH%1 %2"
+msgstr "CH%1 %2"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:603
+msgctxt "Scope readout: vertical scale"
+msgid "12.5%/DIV"
+msgstr "12.5%/DIV"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:605
+msgctxt "Scope readout: horizontal scale in hours"
+msgid "%1H/DIV"
+msgstr "%1H/DIV"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:51
+#: package/contents/ui/skins/ps3/SunTimes.qml:36
+#: package/contents/ui/skins/synthwave84/SunLine.qml:31
+msgctxt "Short legend: sunrise"
+msgid "Rise"
+msgstr "日出"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:52
+#: package/contents/ui/skins/ps3/SunTimes.qml:37
+#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+msgctxt "Short legend: solar noon"
+msgid "Noon"
+msgstr "正午"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:53
+#: package/contents/ui/skins/ps3/SunTimes.qml:38
+#: package/contents/ui/skins/synthwave84/SunLine.qml:33
+msgctxt "Short legend: sunset"
+msgid "Set"
+msgstr "日落"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:71
+msgctxt "Instrument legend over sunrise and sunset"
+msgid "Sun"
+msgstr "太陽"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:73
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "Day %1 h %2"
+msgstr "白晝 %1 時 %2"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:172
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "Elev"
+msgstr "高度"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:179
+#: package/contents/ui/skins/wii/SunTimes.qml:187
+#: package/contents/ui/skins/winxp/SunStatus.qml:100
+msgctxt "Angle in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/skins/instrument/Weather.qml:61
+msgctxt "Instrument legend over the weather reading"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/skins/instrument/Weather.qml:87
+#: package/contents/ui/skins/nothing/Weather.qml:58
+#: package/contents/ui/skins/synthwave84/Weather.qml:147
+msgctxt "Tag: the weather reading is out of date"
+msgid "Stale"
+msgstr "過時"
+
+#: package/contents/ui/skins/instrument/Weather.qml:155
+#: package/contents/ui/skins/nothing/Weather.qml:68
+msgctxt "Legend: weather is dimming the displays"
+msgid "Dim"
+msgstr "調暗"
+
+#: package/contents/ui/skins/instrument/Weather.qml:156
+#: package/contents/ui/skins/nothing/Weather.qml:72
+msgctxt "Legend: weather is brightening the displays"
+msgid "Boost"
+msgstr "調亮"
+
+#: package/contents/ui/skins/instrument/Weather.qml:157
+#: package/contents/ui/skins/nothing/Weather.qml:75
+msgctxt "Legend: weather has no effect now"
+msgid "No effect"
+msgstr "無影響"
+
+#: package/contents/ui/skins/instrument/Weather.qml:190
+#: package/contents/ui/skins/macos/Weather.qml:86
+#: package/contents/ui/skins/nothing/Weather.qml:69
+#: package/contents/ui/skins/winxp/Weather.qml:176
+#, kde-format
+msgctxt "Percent points removed"
+msgid "−%1%"
+msgstr "−%1%"
+
+#: package/contents/ui/skins/instrument/Weather.qml:191
+#: package/contents/ui/skins/nothing/Weather.qml:73
+#: package/contents/ui/skins/winxp/Weather.qml:177
+#, kde-format
+msgctxt "Percent points added"
+msgid "+%1%"
+msgstr "+%1%"
+
+#: package/contents/ui/skins/macos/DisplayRow.qml:101
+msgctxt "Range button: the automatic minimum and maximum"
+msgid "Range %1–%2"
+msgstr "範圍 %1–%2"
+
+#: package/contents/ui/skins/macos/Displays.qml:51
+msgctxt "Accessible name of the brightness list"
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/macos/Forecast.qml:39
+msgctxt "Accessible name of the hourly forecast"
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:60
+msgctxt "Accessible name of the daylight curve card"
+msgid "Daylight"
+msgstr "日照"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:80
+#: package/contents/ui/skins/terminal/SunTimes.qml:122
+msgid "Daylight"
+msgstr "日照"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:132
+msgctxt "Brightness the daemon last applied"
+msgid "Applied %1"
+msgstr "已套用 %1"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:140
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "Weather %1"
+msgstr "天氣 %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:44
+msgctxt "Length of the day, hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 小時 %2 分"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:68
+msgctxt "Accessible name of the sun times"
+msgid "Sun"
+msgstr "太陽"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:146
+msgctxt "Sunrise time"
+msgid "Rise %1"
+msgstr "日出 %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:156
+msgctxt "Solar elevation in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:166
+msgctxt "Sunset time"
+msgid "Set %1"
+msgstr "日落 %1"
+
+#: package/contents/ui/skins/macos/Tabs.qml:75
+msgid "Switch macOS skin to Dark mode"
+msgstr "將 macOS 主題切換為深色"
+
+#: package/contents/ui/skins/macos/Tabs.qml:76
+msgid "Switch macOS skin to Light mode"
+msgstr "將 macOS 主題切換為淺色"
+
+#: package/contents/ui/skins/macos/Tabs.qml:83
+msgid "Switch to Dark Appearance"
+msgstr "切換到深色外觀"
+
+#: package/contents/ui/skins/macos/Tabs.qml:84
+msgid "Switch to Light Appearance"
+msgstr "切換到淺色外觀"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:40
+#: package/contents/ui/skins/terminal/Automation.qml:134
+#: package/contents/ui/skins/terminal/Telemetry.qml:41
+#: package/contents/ui/skins/wii/Telemetry.qml:37
+msgctxt "Daemon state in the status line"
+msgid "Offline"
+msgstr "離線"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:42
+#: package/contents/ui/skins/wii/Telemetry.qml:39
+msgctxt "Daemon state in the status line"
+msgid "Paused"
+msgstr "已暫停"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:44
+#: package/contents/ui/skins/terminal/Telemetry.qml:45
+#: package/contents/ui/skins/wii/Telemetry.qml:41
+msgctxt "Daemon state in the status line"
+msgid "Manual"
+msgstr "手動"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:46
+#: package/contents/ui/skins/wii/Telemetry.qml:43
+msgctxt "Daemon state in the status line"
+msgid "Idle"
+msgstr "閒置"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:48
+#: package/contents/ui/skins/terminal/Automation.qml:132
+#: package/contents/ui/skins/terminal/Telemetry.qml:49
+msgctxt "Daemon state in the status line"
+msgid "Live"
+msgstr "運作中"
+
+#: package/contents/ui/skins/macos/Weather.qml:71
+msgctxt "Weather tile: apparent temperature"
+msgid "Feels like"
+msgstr "體感溫度"
+
+#: package/contents/ui/skins/macos/Weather.qml:76
+msgctxt "Weather tile: relative humidity"
+msgid "Humidity"
+msgstr "濕度"
+
+#: package/contents/ui/skins/macos/Weather.qml:81
+msgctxt "Weather tile: wind speed"
+msgid "Wind"
+msgstr "風"
+
+#: package/contents/ui/skins/macos/Weather.qml:85
+msgctxt "Weather tile: how much the weather dims the displays"
+msgid "Dimming"
+msgstr "調暗"
+
+#: package/contents/ui/skins/macos/Weather.qml:86
+msgctxt "No dimming"
+msgid "None"
+msgstr "無"
+
+#: package/contents/ui/skins/macos/Weather.qml:98
+msgctxt "Accessible name of the weather reading"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/skins/macos/Weather.qml:167
+msgid "Old reading"
+msgstr "舊資料"
+
+#: package/contents/ui/skins/macos/Weather.qml:169
+msgctxt "Today's high and low temperature"
+msgid "H %1°  L %2°"
+msgstr "H %1°  L %2°"
+
+#: package/contents/ui/skins/native/Automation.qml:38
+#: package/contents/ui/skins/ps3/Automation.qml:44
+msgctxt "Accessible name of the automation mode buttons"
+msgid "Automation mode"
+msgstr "自動化模式"
+
+#: package/contents/ui/skins/native/Automation.qml:113
+msgctxt "Accessible name of the pause durations arrow"
+msgid "Pause durations"
+msgstr "暫停時長"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:79
+msgctxt "External brightness hold badge"
+msgid "Held · %1"
+msgstr "保持中 · %1"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:85
+msgctxt "External brightness hold tooltip"
+msgid "Brightness was changed outside SunReactor; auto resumes in %1"
+msgstr "亮度在 SunReactor 之外遭變更；%1 後恢復自動"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:254
+msgid "Cancel external brightness hold"
+msgstr "取消保持外部亮度"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:276
+msgid "Return this display to automatic"
+msgstr "將此螢幕恢復為自動"
+
+#: package/contents/ui/skins/native/LightCycle.qml:119
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:463
+msgctxt "Time of day, then the brightness the curve targets then"
+msgid "%1 · %2%"
+msgstr "%1 · %2%"
+
+#: package/contents/ui/skins/native/LightCycle.qml:124
+#, kde-format
+msgctxt "Brightness the curve targets now"
+msgid "Now %1%"
+msgstr "目前 %1%"
+
+#: package/contents/ui/skins/native/LightCycle.qml:135
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:526
+#: package/contents/ui/skins/terminal/LightCycle.qml:150
+#, kde-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "Weather −%1%"
+msgstr "天氣 −%1%"
+
+#: package/contents/ui/skins/native/SunTimes.qml:159
+#: package/contents/ui/skins/nothing/SunTimes.qml:179
+#: package/contents/ui/skins/pixel/SunTimes.qml:151
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "太陽在地平線上 %1°"
+
+#: package/contents/ui/skins/native/SunTimes.qml:161
+#: package/contents/ui/skins/nothing/SunTimes.qml:181
+#: package/contents/ui/skins/pixel/SunTimes.qml:153
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "太陽在地平線下 %1°"
+
+#: package/contents/ui/skins/native/Telemetry.qml:41
+#: package/contents/ui/skins/ps3/Telemetry.qml:63
+#: package/contents/ui/skins/xbox360/Telemetry.qml:44
+msgctxt "Short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 %2%"
+
+#: package/contents/ui/skins/native/Telemetry.qml:43
+#: package/contents/ui/skins/ps3/Telemetry.qml:65
+#: package/contents/ui/skins/xbox360/Telemetry.qml:46
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+#: package/contents/ui/skins/native/Weather.qml:108
+msgctxt "Apparent temperature, compact"
+msgid "Feels like %1°"
+msgstr "體感 %1°"
+
+#: package/contents/ui/skins/native/Weather.qml:110
+msgid "Temperature"
+msgstr "溫度"
+
+#: package/contents/ui/skins/native/Weather.qml:165
+msgctxt "Weather reading: its name, then its value"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+#: package/contents/ui/skins/nds/Displays.qml:238
+msgctxt "Night minimum boundary, compact"
+msgid "Min"
+msgstr "最低"
+
+#: package/contents/ui/skins/nds/Displays.qml:239
+msgctxt "Day maximum boundary, compact"
+msgid "Max"
+msgstr "最高"
+
+#: package/contents/ui/skins/nds/Forecast.qml:42
+#: package/contents/ui/skins/winxp/WinTrackbar.qml:43
+msgid "Brightness"
+msgstr "亮度"
+
+#: package/contents/ui/skins/nds/Forecast.qml:43
+msgid "Reading"
+msgstr "資料"
+
+#: package/contents/ui/skins/nds/Forecast.qml:47
+msgid "No key"
+msgstr "無金鑰"
+
+#: package/contents/ui/skins/nds/Forecast.qml:47
+msgid "None yet"
+msgstr "尚無"
+
+#: package/contents/ui/skins/nds/Forecast.qml:49
+msgid "Live"
+msgstr "運作中"
+
+#: package/contents/ui/skins/nds/Forecast.qml:49
+msgid "Out of date"
+msgstr "已過期"
+
+#: package/contents/ui/skins/nds/Forecast.qml:65
+#: package/contents/ui/skins/pixel/Forecast.qml:37
+#: package/contents/ui/skins/pixel/Forecast.qml:54
+#: package/contents/ui/skins/xbox360/Forecast.qml:35
+msgctxt "Title of the forecast panel"
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:189
+msgctxt "@action:button"
+msgid "Show the next display's curve"
+msgstr "顯示下一個螢幕的曲線"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:212
+#: package/contents/ui/skins/pixel/LightCycle.qml:170
+msgctxt "The curve's brightness right now"
+msgid "Now"
+msgstr "目前"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:223
+#: package/contents/ui/skins/pixel/LightCycle.qml:186
+#, kde-format
+msgctxt "Brightness the display has right now"
+msgid "Set %1%"
+msgstr "設為 %1%"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:44
+msgctxt "Mode segment, compact: follow the sun again"
+msgid "Auto"
+msgstr "自動"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:45
+msgctxt "Mode segment, compact: set brightness by hand"
+msgid "Manual"
+msgstr "手動"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:46
+msgctxt "Mode segment, compact: stop adjusting for a while"
+msgid "Pause"
+msgstr "暫停"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:57
+msgctxt "Daemon state in the status bar"
+msgid "Offline"
+msgstr "離線"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:59
+msgctxt "Daemon state in the status bar"
+msgid "Paused"
+msgstr "已暫停"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:61
+msgctxt "Daemon state in the status bar"
+msgid "Manual"
+msgstr "手動"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:63
+msgctxt "Daemon state in the status bar"
+msgid "Idle"
+msgstr "閒置"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:65
+msgctxt "Daemon state in the status bar"
+msgid "Live"
+msgstr "運作中"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:30
+#: package/contents/ui/skins/pixel/SunTimes.qml:26
+#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+msgctxt "Sunrise, compact"
+msgid "Rise"
+msgstr "日出"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:31
+#: package/contents/ui/skins/pixel/SunTimes.qml:27
+#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+msgctxt "Solar noon, compact"
+msgid "Noon"
+msgstr "正午"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:32
+#: package/contents/ui/skins/pixel/SunTimes.qml:28
+#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+msgctxt "Sunset, compact"
+msgid "Set"
+msgstr "日落"
+
+#: package/contents/ui/skins/nothing/Automation.qml:119
+msgctxt "Section label of the automation card"
+msgid "Automation"
+msgstr "自動化"
+
+#: package/contents/ui/skins/nothing/Displays.qml:158
+msgctxt "Range limits"
+msgid "RANGE %1–%2"
+msgstr "範圍 %1–%2"
+
+#: package/contents/ui/skins/nothing/Displays.qml:159
+msgid "Open brightness range limits"
+msgstr "開啟亮度範圍"
+
+#: package/contents/ui/skins/nothing/Displays.qml:167
+msgctxt "Return to automatic solar tracking"
+msgid "AUTO"
+msgstr "自動"
+
+#: package/contents/ui/skins/nothing/Displays.qml:168
+msgid "Return this display to automatic brightness"
+msgstr "將此螢幕恢復為自動亮度"
+
+#: package/contents/ui/skins/nothing/Displays.qml:300
+msgctxt "Override badge: set by hand until a time of day"
+msgid "Manual until %1"
+msgstr "手動到 %1"
+
+#: package/contents/ui/skins/nothing/Displays.qml:307
+msgctxt "Target of a display, in small caps"
+msgid "TARGET %1"
+msgstr "目標 %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:58
+msgctxt "Caption over the plot when every display is plotted"
+msgid "Today"
+msgstr "今天"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:60
+msgctxt "Caption: the time under the pointer"
+msgid "Target · %1"
+msgstr "目標 · %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:61
+msgctxt "Caption: what the curve targets right now"
+msgid "Target"
+msgstr "目標"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:164
+msgctxt "Display selector: every display"
+msgid "ALL"
+msgstr "全部"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:197
+msgctxt "Readout: target with a clear sky, under the pointer"
+msgid "CLEAR SKY"
+msgstr "晴空"
+
+#: package/contents/ui/skins/nothing/SunTimes.qml:72
+#: package/contents/ui/skins/synthwave84/SunLine.qml:49
+#: package/contents/ui/skins/wii/SunTimes.qml:43
+msgid "Sun times"
+msgstr "日出日落"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:98
+msgid "Switch Nothing skin to Dark mode"
+msgstr "將 Nothing 主題切換為深色"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:99
+msgid "Switch Nothing skin to Light mode"
+msgstr "將 Nothing 主題切換為淺色"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:106
+msgid "Switch to OLED Dark"
+msgstr "切換到 OLED 深色"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:107
+msgid "Switch to Ceramic Light"
+msgstr "切換到陶瓷淺色"
+
+#: package/contents/ui/skins/pixel/Automation.qml:82
+msgctxt "Title of the automation panel"
+msgid "Mode"
+msgstr "模式"
+
+#: package/contents/ui/skins/pixel/Automation.qml:150
+msgctxt "Accessible name of the drop-down next to Paused"
+msgid "Pause for"
+msgstr "暫停時長"
+
+#: package/contents/ui/skins/pixel/Displays.qml:82
+msgctxt "Title of the displays panel"
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/pixel/Displays.qml:172
+msgctxt "Range limits, compact"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/pixel/Displays.qml:267
+msgctxt "Night minimum boundary, compact"
+msgid "Night"
+msgstr "夜晚"
+
+#: package/contents/ui/skins/pixel/Displays.qml:268
+msgctxt "Day maximum boundary, compact"
+msgid "Day"
+msgstr "白天"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:104
+msgctxt "Title of the day curve panel"
+msgid "Today"
+msgstr "今天"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:182
+#, kde-format
+msgctxt "Brightness the weather takes away"
+msgid "Weather −%1%"
+msgstr "天氣 −%1%"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:73
+#: package/contents/ui/skins/xbox360/SunTimes.qml:48
+msgctxt "Title of the sun times panel"
+msgid "Sun"
+msgstr "太陽"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:140
+msgctxt "How much of the day has passed"
+msgid "Daylight"
+msgstr "日照"
+
+#: package/contents/ui/skins/pixel/Weather.qml:63
+msgctxt "Title of the weather panel"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/skins/ps3/LightCycle.qml:121
+msgctxt "Readout caption: the brightness applied now"
+msgid "Applied"
+msgstr "已套用"
+
+#: package/contents/ui/skins/ps3/XmbLabel.qml:118
+msgctxt "@action:button"
+msgid "Open the menu of %1"
+msgstr "開啟 %1 的選單"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:55
+msgctxt "Accessible name of the display faders"
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:218
+msgctxt "Range limits"
+msgid "%1–%2%"
+msgstr "%1–%2%"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:248
+msgctxt "Button: drop the brightness set by hand"
+msgid "Auto"
+msgstr "自動"
+
+#: package/contents/ui/skins/synthwave84/Forecast.qml:37
+msgctxt "Synthwave heading of the forecast"
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:160
+msgctxt "Synthwave heading of the brightness curve"
+msgid "Daylight"
+msgstr "日照"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:464
+msgctxt "Label above the hero percentage: the brightness right now"
+msgid "Now"
+msgstr "目前"
+
+#: package/contents/ui/skins/synthwave84/SunTimes.qml:37
+msgctxt "Synthwave heading of the sun times"
+msgid "Sun times"
+msgstr "日出日落"
+
+#: package/contents/ui/skins/synthwave84/Weather.qml:47
+#: package/contents/ui/skins/wii/Weather.qml:64
+#: package/contents/ui/skins/xbox360/Weather.qml:53
+msgctxt "Short legend: relative humidity"
+msgid "Humidity"
+msgstr "濕度"
+
+#: package/contents/ui/skins/synthwave84/Weather.qml:70
+msgctxt "Synthwave heading of the weather page"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/skins/terminal/Automation.qml:136
+msgctxt "Daemon state in the status line"
+msgid "Attention"
+msgstr "注意"
+
+#: package/contents/ui/skins/terminal/Automation.qml:148
+msgid "Automation"
+msgstr "自動化"
+
+#: package/contents/ui/skins/terminal/Displays.qml:118
+msgctxt "Key hint"
+msgid "select"
+msgstr "選擇"
+
+#: package/contents/ui/skins/terminal/Displays.qml:119
+msgctxt "Key hint"
+msgid "adjust"
+msgstr "調整"
+
+#: package/contents/ui/skins/terminal/Displays.qml:120
+msgctxt "Key hint"
+msgid "range"
+msgstr "範圍"
+
+#: package/contents/ui/skins/terminal/Displays.qml:256
+#: package/contents/ui/skins/terminal/Displays.qml:288
+msgctxt "Brightness follows the automatic curve"
+msgid "Auto"
+msgstr "自動"
+
+#: package/contents/ui/skins/terminal/Displays.qml:259
+msgctxt "Applies to every display at once"
+msgid "every display"
+msgstr "每個螢幕"
+
+#: package/contents/ui/skins/terminal/Displays.qml:274
+#, kde-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "Retrying in %1s"
+msgstr "%1s 後重試"
+
+#: package/contents/ui/skins/terminal/Displays.qml:283
+msgctxt "Placeholder is a time of day"
+msgid "until %1"
+msgstr "到 %1"
+
+#: package/contents/ui/skins/terminal/Displays.qml:401
+msgctxt "Night minimum boundary"
+msgid "Minimum"
+msgstr "最低"
+
+#: package/contents/ui/skins/terminal/Displays.qml:402
+msgctxt "Day maximum boundary"
+msgid "Maximum"
+msgstr "最高"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:139
+msgid "Today's light cycle"
+msgstr "今日光照週期"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:177
+msgctxt "Brightness the curve targets at the time under the pointer"
+msgid "target"
+msgstr "目標"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:181
+msgid "Brightness target"
+msgstr "目標亮度"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:359
+msgctxt "The current time on the chart"
+msgid "Now %1"
+msgstr "現在 %1"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:113
+msgid "Sun times are not known yet"
+msgstr "日出日落時間尚未知"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:125
+msgid "Sun now"
+msgstr "目前太陽"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:43
+msgctxt "Daemon state in the status line"
+msgid "Suspended"
+msgstr "已暫緩"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:47
+msgctxt "Daemon state in the status line"
+msgid "Idle dimmed"
+msgstr "已調暗"
+
+#: package/contents/ui/skins/terminal/Weather.qml:72
+msgctxt "Short label: apparent temperature"
+msgid "Feels"
+msgstr "體感"
+
+#: package/contents/ui/skins/terminal/Weather.qml:75
+msgctxt "Short label: relative humidity"
+msgid "RH"
+msgstr "濕度"
+
+#: package/contents/ui/skins/terminal/Weather.qml:133
+msgctxt "City weather section title"
+msgid "Weather · %1"
+msgstr "天氣 · %1"
+
+#: package/contents/ui/skins/terminal/Weather.qml:134
+#: package/contents/ui/skins/winxp/Weather.qml:56
+msgid "Current conditions"
+msgstr "目前狀況"
+
+#: package/contents/ui/skins/terminal/Weather.qml:138
+msgctxt "Weather reading state"
+msgid "No reading"
+msgstr "無資料"
+
+#: package/contents/ui/skins/terminal/Weather.qml:141
+msgctxt "Weather reading state"
+msgid "Out of date"
+msgstr "已過期"
+
+#: package/contents/ui/skins/terminal/Weather.qml:143
+msgctxt "Weather reading state"
+msgid "Up to date"
+msgstr "已是最新"
+
+#: package/contents/ui/skins/wii/Displays.qml:79
+#: package/contents/ui/skins/xbox360/Displays.qml:72
+msgctxt "Channel badge for master brightness row"
+msgid "ALL"
+msgstr "全部"
+
+#: package/contents/ui/skins/wii/Displays.qml:232
+#: package/contents/ui/skins/xbox360/Displays.qml:215
+msgctxt "Automatic range of a display, as min–max percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/wii/Displays.qml:238
+#: package/contents/ui/skins/xbox360/Displays.qml:220
+msgctxt "Strip control: automatic range, opens the limit sliders"
+msgid "Range %1–%2"
+msgstr "範圍 %1–%2"
+
+#: package/contents/ui/skins/wii/Displays.qml:288
+#: package/contents/ui/skins/xbox360/Displays.qml:264
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target %1"
+msgstr "目標 %1"
+
+#: package/contents/ui/skins/wii/Displays.qml:292
+#: package/contents/ui/skins/xbox360/Displays.qml:268
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied %1"
+msgstr "已套用 %1"
+
+#: package/contents/ui/skins/wii/LightCycle.qml:100
+#: package/contents/ui/skins/xbox360/LightCycle.qml:124
+msgctxt "Brightness the curve targets at the current time"
+msgid "Target now"
+msgstr "目前目標"
+
+#: package/contents/ui/skins/wii/LightCycle.qml:108
+#: package/contents/ui/skins/xbox360/LightCycle.qml:136
+msgctxt "What the daemon last wrote, in percent"
+msgid "Applied %1"
+msgstr "已套用 %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:159
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "日出 %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:169
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "正午 %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:179
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "日落 %1"
+
+#: package/contents/ui/skins/wii/Telemetry.qml:45
+msgctxt "Daemon state in the status line"
+msgid "Automatic"
+msgstr "自動"
+
+#: package/contents/ui/skins/wii/Weather.qml:46
+#: package/contents/ui/skins/xbox360/Weather.qml:35
+msgctxt "Tag: the weather reading is out of date"
+msgid "Out of date"
+msgstr "已過期"
+
+#: package/contents/ui/skins/wii/Weather.qml:49
+#: package/contents/ui/skins/xbox360/Weather.qml:38
+#, kde-format
+msgctxt "Short: the weather dims the displays by a percentage"
+msgid "Dims %1%"
+msgstr "調暗 %1%"
+
+#: package/contents/ui/skins/wii/Weather.qml:52
+#: package/contents/ui/skins/xbox360/Weather.qml:41
+#, kde-format
+msgctxt "Short: the weather brightens the displays by a percentage"
+msgid "Brightens %1%"
+msgstr "調亮 %1%"
+
+#: package/contents/ui/skins/wii/Weather.qml:72
+#: package/contents/ui/skins/xbox360/Weather.qml:61
+msgctxt "Short legend: US EPA air quality index"
+msgid "Air"
+msgstr "空氣"
+
+#: package/contents/ui/skins/winxp/Automation.qml:36
+msgctxt "Window title of the automation mode"
+msgid "Automation"
+msgstr "自動化"
+
+#: package/contents/ui/skins/winxp/Automation.qml:41
+msgctxt "Group box caption over the mode radio buttons"
+msgid "Mode"
+msgstr "模式"
+
+#: package/contents/ui/skins/winxp/Displays.qml:49
+msgctxt "Window title of the display brightness"
+msgid "Displays"
+msgstr "螢幕"
+
+#: package/contents/ui/skins/winxp/Displays.qml:147
+msgctxt "Range trackbar: the automatic minimum"
+msgid "Min"
+msgstr "最低"
+
+#: package/contents/ui/skins/winxp/Displays.qml:177
+msgctxt "Range trackbar: the automatic maximum"
+msgid "Max"
+msgstr "最高"
+
+#: package/contents/ui/skins/winxp/Displays.qml:215
+msgctxt "Group box caption over the display rows"
+msgid "Brightness"
+msgstr "亮度"
+
+#: package/contents/ui/skins/winxp/Forecast.qml:32
+msgctxt "Window title of the weather forecast"
+msgid "Forecast"
+msgstr "預報"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:41
+msgctxt "Forecast column: time of the interval"
+msgid "Time"
+msgstr "時間"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:42
+msgctxt "Forecast column: sky condition"
+msgid "Sky"
+msgstr "天空"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:43
+msgctxt "Forecast column: temperature"
+msgid "Temp"
+msgstr "溫度"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:44
+msgctxt "Forecast column: cloud cover"
+msgid "Cloud"
+msgstr "雲量"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:34
+msgctxt "Window title of the light cycle chart"
+msgid "Light cycle"
+msgstr "光照週期"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:61
+msgctxt "Light cycle selector: every display"
+msgid "All"
+msgstr "全部"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:74
+#, kde-format
+msgctxt "Light cycle caption: the brightness the curve targets now"
+msgid "Target now %1%"
+msgstr "目前目標 %1%"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:31
+msgctxt "Sun times: sunrise"
+msgid "Rise"
+msgstr "日出"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:32
+msgctxt "Sun times: solar noon"
+msgid "Noon"
+msgstr "正午"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:33
+msgctxt "Sun times: sunset"
+msgid "Set"
+msgstr "日落"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:99
+msgctxt "Sun times: solar elevation"
+msgid "Elev"
+msgstr "高度"
+
+#: package/contents/ui/skins/winxp/SunTimes.qml:32
+msgctxt "Window title of the sun times"
+msgid "Sun"
+msgstr "太陽"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:37
+msgctxt "Daemon state in the taskbar start pill"
+msgid "OFFLINE"
+msgstr "離線"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:39
+msgctxt "Daemon state in the taskbar start pill"
+msgid "PAUSED"
+msgstr "已暫停"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:41
+msgctxt "Daemon state in the taskbar start pill"
+msgid "MANUAL"
+msgstr "手動"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:43
+msgctxt "Daemon state in the taskbar start pill"
+msgid "IDLE"
+msgstr "閒置"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:45
+msgctxt "Daemon state in the taskbar start pill"
+msgid "LIVE"
+msgstr "運作中"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:53
+msgctxt "Taskbar: short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 %2%"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:55
+msgctxt "Taskbar: short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+#: package/contents/ui/skins/winxp/Weather.qml:37
+msgctxt "Window title of the weather reading"
+msgid "Weather"
+msgstr "天氣"
+
+#: package/contents/ui/skins/winxp/Weather.qml:140
+msgctxt "Weather effect: the displays are dimmed"
+msgid "Dimming"
+msgstr "調暗"
+
+#: package/contents/ui/skins/winxp/Weather.qml:141
+msgctxt "Weather effect: the displays are brightened"
+msgid "Boosting"
+msgstr "調亮中"
+
+#: package/contents/ui/skins/winxp/Weather.qml:142
+msgctxt "Weather effect: none"
+msgid "No effect"
+msgstr "無影響"
+
+#: package/contents/ui/skins/winxp/Weather.qml:186
+msgctxt "Weather reading is out of date"
+msgid "Out of date"
+msgstr "已過期"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:143
+msgid "Switch Xbox 360 skin to Light Blades"
+msgstr "將 Xbox 360 主題切換為 Light Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:144
+msgid "Switch Xbox 360 skin to Carbon Dark Blades"
+msgstr "將 Xbox 360 主題切換為 Carbon Dark Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:151
+msgid "Switch to Light Blades"
+msgstr "切換到 Light Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:152
+msgid "Switch to Carbon Dark Blades"
+msgstr "切換到 Carbon Dark Blades"
+
+#~ msgctxt "Cloud dimming percentage"
+#~ msgid "%1 %"
+#~ msgstr "%1 %"

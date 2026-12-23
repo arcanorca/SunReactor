@@ -40,11 +40,24 @@ WinWindow {
         style: root.ui
         caption: i18ndc(root.control.domain, "Group box caption over the mode radio buttons", "Mode")
 
-        RowLayout {
+        // One row; one choice to a row when the words do not fit beside each other.
+        GridLayout {
             Layout.fillWidth: true
-            spacing: root.ui.gap2
+            columnSpacing: root.ui.gap2
+            rowSpacing: root.ui.gap
+            columns: needed > width ? 1 : radios.count + 1
+
+            readonly property real needed: {
+                let total = 0;
+                for (let i = 0; i < radios.count; ++i) {
+                    total += (radios.itemAt(i)?.implicitWidth ?? 0) + (i > 0 ? columnSpacing : 0);
+                }
+                return total;
+            }
 
             Repeater {
+                id: radios
+
                 model: root.control.choices
 
                 delegate: RowLayout {

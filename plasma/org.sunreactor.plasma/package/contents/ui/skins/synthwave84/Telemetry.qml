@@ -61,7 +61,7 @@ ColumnLayout {
         const parts = [stateText];
         for (const monitor of client.monitors) {
             parts.push(DayCurve.shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? monitor.appliedPercent + "%" : "—"));
+                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
         }
         if (client.hasTemperature) {
             parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
@@ -138,7 +138,7 @@ ColumnLayout {
                     color: root.style.cyan
                 }
                 Text {
-                    text: readout.modelData.appliedPercent >= 0 ? readout.modelData.appliedPercent + "%" : "—"
+                    text: readout.modelData.appliedPercent >= 0 ? Format.percent(readout.modelData.appliedPercent) : "—"
                     textFormat: Text.PlainText
                     font: root.style.dataFont
                     color: root.style.ink

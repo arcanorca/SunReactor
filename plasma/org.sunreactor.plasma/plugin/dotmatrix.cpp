@@ -1,4 +1,5 @@
 #include "dotmatrix.h"
+#include "pixelfallback.h"
 
 #include "glyphtables.h"
 
@@ -32,7 +33,6 @@ constexpr qsizetype kMaxTextCodeUnits = 16 * 1024;
 constexpr qsizetype kMaxCurveSamples = 4096;
 constexpr int kMinSegments = 12;
 constexpr int kMaxSegments = 48;
-constexpr int kBlankAdvance = 3; // cells of an unknown character
 constexpr int kIconSize = 12;
 
 // Premultiplied colour (what the vertex colour material expects); 0 = not drawn.
@@ -262,6 +262,7 @@ void DotField::refresh()
 
 void DotField::setGrid(int cols, int rows, int fill)
 {
+    m_rise = 0;
     m_cols = boundedDimension(cols);
     m_rows = boundedDimension(rows);
     if (m_cols > 0) {
@@ -283,7 +284,7 @@ void DotField::put(int col, int row, int cell)
 void DotField::updateImplicitSize()
 {
     const qreal p = pitch();
-    setImplicitSize(static_cast<qreal>(m_cols) * p, static_cast<qreal>(m_rows) * p);
+    setImplicitSize(static_cast<qreal>(m_cols) * p, static_cast<qreal>(m_rows - m_rise) * p);
 }
 
 void DotField::markGeometry()
@@ -391,7 +392,7 @@ QSGNode *DotField::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
             const auto b = static_cast<quint8>(qBlue(c));
             const auto a = static_cast<quint8>(qAlpha(c));
             const int left = col * pitch + (pitch - dot) / 2;
-            const int top = row * pitch + (pitch - dot) / 2;
+            const int top = (row - m_rise) * pitch + (pitch - dot) / 2;
             const qreal cx = (left + dot / 2.0) / m_dpr;
             const qreal cy = (top + dot / 2.0) / m_dpr;
 
@@ -450,6 +451,9 @@ int DotText::descentRows() const
 {
     if (tiny()) {
         return 0;
+    }
+    if (!covers(m_text)) {
+        return std::max(0, rows() - rowsPerGlyph());
     }
     return hasDescent(GlyphTables::smallFace(), codePoints(m_text)) ? 2 * m_size : 0;
 }
@@ -514,7 +518,7 @@ bool DotText::covers(const QString &text) const
         return false;
     }
     const Face &face = tiny() ? GlyphTables::tinyFace() : GlyphTables::smallFace();
-    for (const char32_t c : text.toUcs4()) {
+    for (const char32_t c : PixelFallback::withoutBidiMarks(text).toUcs4()) {
         if (!findGlyph(face, tiny() ? upperCase(c) : c)) {
             return false;
         }
@@ -524,10 +528,14 @@ bool DotText::covers(const QString &text) const
 
 void DotText::refill()
 {
+    if (!covers(m_text)) {
+        refillFromFont();
+        return;
+    }
     const bool isTiny = tiny();
     const Face &face = isTiny ? GlyphTables::tinyFace() : GlyphTables::smallFace();
     const int capRows = isTiny ? 5 : 7;
-    const QList<char32_t> chars = codePoints(m_text);
+    const QList<char32_t> chars = codePoints(PixelFallback::withoutBidiMarks(m_text));
 
     std::vector<const Glyph *> glyphs;
     glyphs.reserve(static_cast<size_t>(chars.size()));
@@ -538,10 +546,15 @@ void DotText::refill()
         if (i > 0) {
             widthPx += m_spacing;
         }
-        widthPx += g ? g->width : kBlankAdvance;
+        widthPx += g->width;
     }
     const int boxRows = hasDescent(face, chars) ? capRows + 2 : capRows;
-    setGrid(widthPx * m_size, boxRows * m_size, Blank);
+    const bool marked = std::any_of(glyphs.cbegin(), glyphs.cend(), [](const Glyph *g) {
+        return g->mark[0] || g->mark[1];
+    });
+    const int rise = marked ? GlyphTables::kMarkRows : 0;
+    setGrid(widthPx * m_size, (boxRows + rise) * m_size, Blank);
+    m_rise = rise * m_size;
 
     int x = 0;
     for (qsizetype i = 0; i < chars.size(); ++i) {
@@ -549,22 +562,41 @@ void DotText::refill()
             x += m_spacing;
         }
         const Glyph *g = glyphs[static_cast<size_t>(i)];
-        const int gw = g ? g->width : kBlankAdvance;
-        if (g) {
-            const int on = i == m_accent ? Accent : Lit;
-            for (int gy = 0; gy < boxRows; ++gy) {
-                const quint16 bits = g->bits[static_cast<size_t>(gy)];
-                for (int gx = 0; gx < gw; ++gx) {
-                    const bool lit = (bits & (1u << (gw - 1 - gx))) != 0;
-                    for (int dy = 0; dy < m_size; ++dy) {
-                        for (int dx = 0; dx < m_size; ++dx) {
-                            put((x + gx) * m_size + dx, gy * m_size + dy, lit ? on : Off);
-                        }
-                    }
-                }
+        const int on = i == m_accent ? Accent : Lit;
+        for (int gy = -rise; gy < boxRows; ++gy) {
+            const quint16 bits = gy < 0 ? g->mark[static_cast<size_t>(gy + rise)]
+                                        : g->bits[static_cast<size_t>(gy)];
+            for (int gx = 0; gx < g->width; ++gx) {
+                putBlock(x + gx, gy + rise, (bits & (1u << (g->width - 1 - gx))) != 0 ? on : Off);
             }
         }
-        x += gw;
+        x += g->width;
+    }
+}
+
+void DotText::putBlock(int x, int y, int cell)
+{
+    for (int dy = 0; dy < m_size; ++dy) {
+        for (int dx = 0; dx < m_size; ++dx) {
+            put(x * m_size + dx, y * m_size + dy, cell);
+        }
+    }
+}
+
+// A label the table cannot spell: rasterised whole with a pixel font and shown
+// dot for pixel, its baseline where the table's capitals stand.
+void DotText::refillFromFont()
+{
+    const int capRows = tiny() ? 5 : 7;
+    const QString pixel = PixelFallback::familyFor(m_text);
+    const QFont font = PixelFallback::pixelFont(pixel.isEmpty() ? QFont().family() : pixel, PixelFallback::kDesignSize);
+    const QImage image = PixelFallback::trimmed(PixelFallback::draw(font, m_text, Qt::white, 0),
+                                                QFontMetrics(font).ascent(), capRows);
+    setGrid(image.width() * m_size, image.height() * m_size, Blank);
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            putBlock(x, y, qAlpha(image.pixel(x, y)) > 127 ? Lit : Off);
+        }
     }
 }
 
