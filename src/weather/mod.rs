@@ -543,6 +543,30 @@ mod tests {
         assert!(resolution.refresh_attempted);
     }
 
+    #[test]
+    fn a_config_that_cannot_ask_keeps_its_deadline() {
+        let mut config = weather_config(true);
+        config.provider = None;
+        let provider = FakeProvider::failure(WeatherError::MissingProvider);
+        let deadline = |previous| {
+            resolve_modifier_with_provider(
+                &config,
+                &location(),
+                None,
+                1_000,
+                previous,
+                false,
+                0,
+                &provider,
+                &FakeEnvironment::default(),
+            )
+            .next_refresh_at_epoch_s
+        };
+        assert_eq!(deadline(None), Some(1_300));
+        assert_eq!(deadline(Some(1_100)), Some(1_100));
+        assert_eq!(provider.calls(), 0);
+    }
+
     /// A deadline left behind by a clock that stepped back must not postpone
     /// the next fetch by as long as the step.
     #[test]

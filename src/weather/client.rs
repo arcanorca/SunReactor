@@ -98,3 +98,55 @@ where
             .map(str::to_owned),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    impl EnvironmentReader for BTreeMap<&str, &str> {
+        fn get(&self, key: &str) -> Option<String> {
+            BTreeMap::get(self, key).map(|value| (*value).to_owned())
+        }
+    }
+
+    #[test]
+    fn transient_failures_back_off_up_to_five_minutes() {
+        let config = WeatherConfig::default();
+        let offline = WeatherError::Transport {
+            provider: "openweather",
+            message: String::new(),
+        };
+        let delays: Vec<u64> = (1..=5)
+            .map(|failures| next_refresh_delay(&config, Some(&offline), failures).as_secs())
+            .collect();
+        assert_eq!(delays, [60, 120, 240, 300, 300]);
+        assert_eq!(
+            next_refresh_delay(&config, None, 0),
+            refresh_interval(&config)
+        );
+    }
+
+    #[test]
+    fn the_environment_wins_over_the_config_and_blanks_count_as_unset() {
+        let environment = BTreeMap::from([("MY_KEY", "from-env"), ("", "nameless")]);
+        let resolve = |api_key_env: &str, api_key: &str| {
+            let config = WeatherConfig {
+                api_key_env: Some(api_key_env.to_owned()),
+                api_key: Some(api_key.to_owned()),
+                ..WeatherConfig::default()
+            };
+            resolve_api_key(&config, &environment)
+        };
+        let missing = |env_var: Option<&str>| {
+            Err(WeatherError::MissingApiKey {
+                env_var: env_var.map(str::to_owned),
+            })
+        };
+        assert_eq!(resolve("MY_KEY", "from-file").unwrap(), "from-env");
+        assert_eq!(resolve("OTHER", "from-file").unwrap(), "from-file");
+        assert_eq!(resolve("  ", "  "), missing(None));
+        assert_eq!(resolve("OTHER", ""), missing(Some("OTHER")));
+    }
+}
