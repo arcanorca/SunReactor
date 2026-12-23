@@ -215,3 +215,38 @@ fn one_monitors_bad_offsets_leave_the_others_alone() {
         );
     }
 }
+
+#[test]
+fn use_adaptive_zenith_false_uses_day_elevation_full() {
+    let location = Location::from_timezone_name(41.0082, 28.9784, "Europe/Istanbul").unwrap();
+    let monitors = vec![monitor("m", &[])];
+    let noon = Utc.with_ymd_and_hms(2026, 12, 21, 10, 0, 0).unwrap();
+    let target = |use_adaptive_zenith, day_elevation_full| {
+        compute_policy(&PolicyContext {
+            now_utc: noon,
+            location: &location,
+            config: &SolarPolicyConfig {
+                use_adaptive_zenith,
+                day_elevation_full,
+                ..SolarPolicyConfig::default()
+            },
+            monitors: &monitors,
+            weather_multiplier: None,
+        })
+        .unwrap()
+        .targets[0]
+            .percent
+    };
+
+    // Winter noon in Istanbul is about 25 degrees.
+    for configured in [10.0, 45.0, 80.0] {
+        assert_eq!(
+            target(true, configured),
+            100,
+            "adaptive ignores {configured}"
+        );
+    }
+    assert_eq!(target(false, 10.0), 100);
+    let (at_45, at_80) = (target(false, 45.0), target(false, 80.0));
+    assert!(at_80 < at_45 && at_45 < 100, "{at_45} {at_80}");
+}

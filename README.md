@@ -175,6 +175,12 @@ SunReactor computes target brightness deterministically without requiring consta
    $$\text{Brightness}_{\text{target}} = \text{clamp}\Big(\text{MinPct} + (\text{MaxPct} - \text{MinPct}) \cdot \text{Curve}(t) \cdot \text{Gain} \cdot W_{\text{mult}}, \;\text{MinPct}, \;\text{MaxPct}\Big)$$
    Where $W_{\text{mult}} \in [0.75, 1.0]$ is the bounded cloud-cover multiplier derived from OpenWeather forecast intervals.
 
+### The day schedule
+- $\theta_{\text{day}}$ is the sun's elevation at that day's solar noon (`use_adaptive_zenith = true`, the default), or `solar_policy.day_elevation_full` when it is `false`.
+- After sunset the level falls linearly to the minimum, reached 90 minutes after sunset or 30 minutes after civil dusk, whichever is later, and stays there until sunrise.
+- On a day without a sunrise, a sunset or a civil dusk (high latitudes), the elevation curve above applies unchanged.
+- Moving a milestone re-times this curve between its neighbours; it never changes its shape.
+
 ---
 
 ## // ECOSYSTEM & INTEGRATIONS

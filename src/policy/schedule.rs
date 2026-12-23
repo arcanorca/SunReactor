@@ -47,13 +47,15 @@ impl DaySchedule {
         let twilight_deg = config.twilight_elevation_start;
         let configured = config.day_elevation_full.max(twilight_deg + 0.001);
         // Adaptive: full brightness is reached at this day's solar noon.
-        let plateau_deg = {
+        let plateau_deg = if config.use_adaptive_zenith {
             let noon = elevation_deg(sun.noon.with_timezone(&Utc), location, config)?;
             if noon.is_finite() {
                 noon.max(twilight_deg + 0.1)
             } else {
                 configured
             }
+        } else {
+            configured
         };
         Ok(Self {
             date,
