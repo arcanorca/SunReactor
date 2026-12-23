@@ -19,6 +19,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -88,9 +89,8 @@ ColumnLayout {
             anchors.topMargin: sunBand.dotRadius
             height: root.style.snap(16)
 
-            Shape {
+            CurveShape {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeColor: root.style.theme.alpha(root.style.ink, 0.22)

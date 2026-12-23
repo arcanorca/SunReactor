@@ -77,14 +77,13 @@ Item {
     }
 
     // The pentagon pointer, its point down.
-    Shape {
+    CurveShape {
         id: thumb
 
         x: root.fillLength
         y: (root.height - root.thumbH) / 2
         width: root.thumbW
         height: root.thumbH
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.style.frameDeep

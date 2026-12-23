@@ -151,9 +151,8 @@ ColumnLayout {
                 return root.style.hairline + (1 - (t - root.tMin) / span) * (height - root.style.hairline * 3);
             }
 
-            Shape {
+            CurveShape {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: root.style.inkMuted
                     strokeWidth: root.style.line

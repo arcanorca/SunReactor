@@ -31,6 +31,7 @@ import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
 import "../../modules/DayCurve.js" as DayCurve
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -519,10 +520,9 @@ ColumnLayout {
 
             // What the weather costs: the band between the clear-sky curve
             // and the target, plus the clear-sky curve as a dashed line.
-            Shape {
+            CurveShape {
                 anchors.fill: parent
                 visible: !day.showAll && day.current !== null
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeWidth: -1
@@ -560,14 +560,13 @@ ColumnLayout {
                 Repeater {
                     model: day.showAll ? day.curves : (day.current ? [day.current] : [])
 
-                    delegate: Shape {
+                    delegate: CurveShape {
                         id: trace
 
                         required property var modelData
                         required property int index
 
                         anchors.fill: parent
-                        preferredRendererType: Shape.CurveRenderer
 
                         ShapePath {
                             strokeColor: !day.showAll || trace.index === 0 ? root.style.accent

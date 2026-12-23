@@ -10,6 +10,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
+import "../../components"
 
 FocusScope {
     id: root
@@ -82,7 +83,7 @@ FocusScope {
         color: root.selected ? root.style.ink : root.style.alpha(root.style.ink, 0.45)
     }
 
-    Shape {
+    CurveShape {
         id: chevron
 
         visible: root.arrow
@@ -91,7 +92,6 @@ FocusScope {
         anchors.verticalCenter: label.verticalCenter
         width: root.style.snap(root.style.unit * 0.55)
         height: width
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             fillColor: "transparent"

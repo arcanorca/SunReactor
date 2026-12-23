@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Uninstalling without a systemd user manager stops the running daemon, and upgrading restarts it on the new version.
 - Fix commands for Alpine, Void and eudev systems run as printed.
 - Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.
+- `sunreactorctl doctor` reports an error, not OK, when refused I2C access left no monitor.
 
 ### Brightness defaults
 - A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.
@@ -42,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Plasma widget
 - Fixed: the widget did not load at all with Qt 6.8 (Debian 13, Plasma 6.3).
+- Fixed with Qt 6.8: the day curve in a freshly opened popup was squeezed into part of its width.
+- Fixed with Plasma 6.3: a QML error in the notice for a blocked display (skins other than the default).
 
 ### Terminal interface
 - The terminal is restored after a crash, `kill` and `Ctrl+Z`.

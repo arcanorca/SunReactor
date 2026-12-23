@@ -137,8 +137,8 @@ case "$cmd" in
                 podman build -q --label "$label=1" -t "localhost/$label/$name" -f "$here/Containerfile.$name" "$here"
             rm -rf "${out:?}/widget-$plasma" && mkdir -p "$out/widget-$plasma"
             # KWin needs GL to take a picture; a render node cannot modeset.
-            timeout 600 podman run --rm --label "$label=1" --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 \
-                --cap-add SYS_NICE --device /dev/dri/renderD128 -e HOME=/tmp -v "$src:/src:ro" -v "$out/release:/release:ro" \
+            timeout "${SR_TIMEOUT:-900}" podman run --rm --label "$label=1" --name "$label-widget-$plasma" --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 \
+                --cap-add SYS_NICE --device /dev/dri/renderD128 -e HOME=/tmp -e SR_THEMES -e SR_SCHEMES -e SR_PLUGINS -e SR_PAGES -v "$src:/src:ro" -v "$out/release:/release:ro" \
                 -v "$out/harness-qml:/harness-qml:ro" -v "$out/widget-$plasma:/out" "localhost/$label/$name" bash /src/tests/distros/inside-widget.sh \
                 >"$out/logs/widget-$plasma.log" 2>&1 || true
             echo "$out/logs/widget-$plasma.log"

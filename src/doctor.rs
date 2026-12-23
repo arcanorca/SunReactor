@@ -321,19 +321,25 @@ fn ddcutil_check(
                 CheckResult::warn(code, message, how, fix)
             }
         }
-        BackendStatusKind::Timeout | BackendStatusKind::Error => CheckResult::warn(
-            "SR-DDCUTIL-WARN",
-            status.message.clone(),
-            how,
-            discovery
+        BackendStatusKind::Timeout | BackendStatusKind::Error => {
+            let fix = discovery
                 .ddc_problem
                 .and_then(|code| system.fix_command(code))
                 .unwrap_or_else(|| {
                     String::from(
                         "Check the monitor's DDC/CI setting and cable, then run `ddcutil detect`",
                     )
-                }),
-        ),
+                });
+            let message = status.message.clone();
+            // A refusal that left no monitor at all means nothing can be set.
+            if discovery.ddc_problem == Some(ProblemCode::I2cPermissionDenied)
+                && discovery.ddc_monitors.is_empty()
+            {
+                CheckResult::error("SR-DDCUTIL-DENIED", message, how, fix)
+            } else {
+                CheckResult::warn("SR-DDCUTIL-WARN", message, how, fix)
+            }
+        }
     }
 }
 

@@ -11,6 +11,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
+import "../../components"
 
 Item {
     id: root
@@ -121,11 +122,10 @@ Item {
         width: root.arrowSize + root.style.gap * 2
         height: parent.height
 
-        Shape {
+        CurveShape {
             anchors.centerIn: parent
             width: root.arrowSize
             height: root.arrowSize
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeWidth: -1

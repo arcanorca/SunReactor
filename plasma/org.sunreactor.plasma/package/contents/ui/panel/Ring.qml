@@ -19,6 +19,7 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.sunreactor.plasma
 
 import "../engine"
+import "../components"
 
 Item {
     id: root
@@ -170,9 +171,8 @@ Item {
         width: root.theme.grid.snap(root.view.graphicSize)
         height: width
 
-        Shape {
+        CurveShape {
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeWidth: gauge.stroke

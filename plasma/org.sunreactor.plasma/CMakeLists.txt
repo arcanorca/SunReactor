@@ -204,6 +204,11 @@ if (BUILD_TESTING)
         Qt6::Test
     )
 
+    # A CurveRenderer shape goes through components/CurveShape.qml (see there).
+    add_test(NAME curve_shapes_shared
+        COMMAND sh -c "test \"$(grep -rl Shape.CurveRenderer --include=*.qml .)\" = ./components/CurveShape.qml"
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/ui)
+
     add_test(NAME test_sunreactorclient COMMAND test_sunreactorclient)
     set_tests_properties(test_sunreactorclient PROPERTIES
         ENVIRONMENT "XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")

@@ -18,6 +18,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
+import ".."
 
 Item {
     id: root
@@ -191,7 +192,7 @@ Item {
     // ---- parts ----------------------------------------------------------------------
 
     /*! The sun: eight triangular rays, each with its own gradient, and a golden disc. */
-    component Sun: Shape {
+    component Sun: CurveShape {
         id: sun
 
         required property real cx
@@ -199,7 +200,6 @@ Item {
         required property real r
 
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         Ray { deg: 0; cx: sun.cx; cy: sun.cy; r0: sun.r + 2.8; r1: sun.r + 9.6 }
         Ray { deg: 45; cx: sun.cx; cy: sun.cy; r0: sun.r + 2.8; r1: sun.r + 9.6 }
@@ -264,7 +264,7 @@ Item {
     }
 
     /*! The crescent moon with a gloss arc along its outer edge. */
-    component Moon: Shape {
+    component Moon: CurveShape {
         id: moon
 
         required property string path
@@ -273,7 +273,6 @@ Item {
         required property real r
 
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.steel
@@ -301,7 +300,7 @@ Item {
     }
 
     /*! A Luna cloud at (x0, y0), scaled by s, with its gloss on the upper bump. */
-    component Cloud: Shape {
+    component Cloud: CurveShape {
         id: cloud
 
         required property real x0
@@ -313,7 +312,6 @@ Item {
         required property color edge
 
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: cloud.edge
@@ -339,7 +337,7 @@ Item {
     }
 
     /*! A glossy raindrop: blue from the tip down, a white shine on its upper left. */
-    component Drop: Shape {
+    component Drop: CurveShape {
         id: drop
 
         required property real cx
@@ -349,7 +347,6 @@ Item {
         required property color lo
 
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.navy
@@ -378,7 +375,7 @@ Item {
     }
 
     /*! A six-armed crystal: a blue outline under a white core. */
-    component Crystal: Shape {
+    component Crystal: CurveShape {
         id: crystal
 
         required property real cx
@@ -386,7 +383,6 @@ Item {
         required property real r
 
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: "#2a62c9"
@@ -439,10 +435,9 @@ Item {
         y: (root.height - root.side) / 2
 
         /*! A faint blue-white halo behind the art, only on a dark surface. */
-        Shape {
+        CurveShape {
             visible: root.halo
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: "transparent"
@@ -459,9 +454,8 @@ Item {
         }
 
         /*! The static shadow under the object. */
-        Shape {
+        CurveShape {
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: "transparent"
@@ -476,10 +470,9 @@ Item {
         }
 
         /*! The night sky: a hint of deep blue behind the moon. */
-        Shape {
+        CurveShape {
             visible: root.moony
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: "transparent"
@@ -510,10 +503,9 @@ Item {
         }
 
         /*! Small stars: three under a clear sky, one beside a cloudy moon. */
-        Shape {
+        CurveShape {
             visible: root.moony
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: root.steel
@@ -622,10 +614,9 @@ Item {
         }
 
         /*! Lightning: a yellow bolt with an orange outline. */
-        Shape {
+        CurveShape {
             visible: root.condition === "thunderstorm"
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: "#e8790a"
@@ -659,20 +650,18 @@ Item {
         }
 
         /*! Fog: four grey-blue translucent bars; mist: three lighter ones. */
-        Shape {
+        CurveShape {
             visible: root.condition === "fog"
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             Bar { bx: 14; by: 9; bw: 26; alpha: 0.9 }
             Bar { bx: 5; by: 18.5; bw: 38; alpha: 0.9 }
             Bar { bx: 10; by: 28; bw: 28; alpha: 0.9 }
             Bar { bx: 4; by: 37.5; bw: 40; alpha: 0.9 }
         }
-        Shape {
+        CurveShape {
             visible: root.condition === "mist" || root.condition === "atmospheric"
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             Bar { bx: 10; by: 12; bw: 28; alpha: 0.6 }
             Bar { bx: 5; by: 22.5; bw: 38; alpha: 0.6 }
@@ -680,10 +669,9 @@ Item {
         }
 
         /*! Unknown: the Windows XP help balloon with a question mark. */
-        Shape {
+        CurveShape {
             visible: root.help
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: root.navy

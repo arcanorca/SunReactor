@@ -16,6 +16,7 @@ import QtQuick
 import QtQuick.Shapes
 
 import "Glyphs.js" as Glyphs
+import "../../components"
 
 Item {
     id: root
@@ -90,10 +91,9 @@ Item {
     }
 
     // --- segment -----------------------------------------------------------------
-    Shape {
+    CurveShape {
         anchors.fill: parent
         visible: root.kind === "segment"
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeWidth: -1
@@ -108,12 +108,11 @@ Item {
         strength: root.kind === "segment" && root.glowing ? root.style.glow : 0
     }
 
-    Shape {
+    CurveShape {
         id: litSegments
 
         anchors.fill: parent
         visible: root.kind === "segment"
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeWidth: -1
@@ -162,10 +161,9 @@ Item {
     }
 
     // Unlit cathodes (all tubes in one shape).
-    Shape {
+    CurveShape {
         anchors.fill: parent
         visible: root.kind === "nixie"
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.style.ghost
@@ -185,12 +183,11 @@ Item {
         strength: root.kind === "nixie" && root.glowing ? root.style.glow : 0
     }
 
-    Shape {
+    CurveShape {
         id: litCathodes
 
         anchors.fill: parent
         visible: root.kind === "nixie"
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.color
