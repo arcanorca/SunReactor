@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A TUI save no longer turns idle dimming off or rounds a monitor's gamma.
 - A permission problem on `/dev/i2c-*` is no longer reported as "no displays" with ddcutil 3, and the installer no longer warns about group membership when access already works.
 - The daemon no longer crashes on a POSIX timezone with a 24-hour offset, or stalls on weather after the clock is set back.
+- The moon shows as first quarter around its first quarter, not only after it.
 - Updated dependencies with published security advisories.
 
 ## [0.14.3] - 2026-11-28
