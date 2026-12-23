@@ -5,7 +5,8 @@
  *
  * The Game Boy DMG (handheld) draws the same sprite from the atlas in its four shades
  * only, on a tile of the lightest shade like its LCD, so nothing else shows. The
- * classic Macintosh draws it in one bit: white shapes with black lines.
+ * classic Macintosh draws it in one bit, black on a white tile, so no panel
+ * colour swallows the lines.
  */
 
 pragma ComponentBehavior: Bound
@@ -50,8 +51,8 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: root.mono
-        color: root.mono ? root.shades[root.shades.length - 1] : "transparent"
+        visible: root.mono || root.oneBit
+        color: visible ? root.shades[root.shades.length - 1] : "transparent"
     }
 
     PixelSkySprite {
