@@ -18,6 +18,7 @@ import org.sunreactor.plasma
 import "../../components"
 import "../../engine"
 import "../../modules"
+import "../../Format.js" as Format
 
 WinWindow {
     id: root
@@ -95,7 +96,7 @@ WinWindow {
             Text {
                 Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
                 horizontalAlignment: Text.AlignRight
-                text: row.entry.percent >= 0 ? row.entry.percent + "%" : "—"
+                text: row.entry.percent >= 0 ? Format.percent(row.entry.percent) : "—"
                 textFormat: Text.PlainText
                 font: row.style.figureFont
                 color: row.style.ink
@@ -161,7 +162,7 @@ WinWindow {
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
                     horizontalAlignment: Text.AlignRight
-                    text: minTrack.shown + "%"
+                    text: Format.percent(minTrack.shown)
                     textFormat: Text.PlainText
                     font: row.style.figureFont
                     color: row.style.ink
@@ -191,7 +192,7 @@ WinWindow {
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
                     horizontalAlignment: Text.AlignRight
-                    text: maxTrack.shown + "%"
+                    text: Format.percent(maxTrack.shown)
                     textFormat: Text.PlainText
                     font: row.style.figureFont
                     color: row.style.ink

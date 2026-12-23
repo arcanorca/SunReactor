@@ -97,6 +97,8 @@ class PixelRaster : public QQuickItem
     Q_PROPERTY(qreal artScale READ artScale WRITE setArtScale NOTIFY artScaleChanged)
     Q_PROPERTY(int artWidth READ artWidth NOTIFY rasterChanged)
     Q_PROPERTY(int artHeight READ artHeight NOTIFY rasterChanged)
+    /*! Art rows of ink above the item's box (a mark over a capital). */
+    Q_PROPERTY(int rise READ rise NOTIFY rasterChanged)
 
 public:
     explicit PixelRaster(QQuickItem *parent = nullptr);
@@ -104,7 +106,8 @@ public:
     [[nodiscard]] qreal artScale() const { return m_artScale; }
     void setArtScale(qreal scale);
     [[nodiscard]] int artWidth() const { return m_image.width(); }
-    [[nodiscard]] int artHeight() const { return m_image.height(); }
+    [[nodiscard]] int artHeight() const { return m_boxHeight > 0 ? m_boxHeight : m_image.height(); }
+    [[nodiscard]] int rise() const { return m_rise; }
 
 Q_SIGNALS:
     void artScaleChanged();
@@ -113,6 +116,10 @@ Q_SIGNALS:
 protected:
     /*! Produce the art-resolution image; called lazily after invalidate(). */
     [[nodiscard]] virtual QImage render() const { return {}; }
+    /*! Set by render() when the ink may leave the item's box: the box's height,
+        and the rows of the image that stand above it. 0 = the image is the box. */
+    mutable int m_boxHeight = 0;
+    mutable int m_rise = 0;
     /*! Whether implicit size follows the rendered image (text) or not (fills). */
     [[nodiscard]] virtual bool sizesToContent() const { return true; }
     void invalidate();

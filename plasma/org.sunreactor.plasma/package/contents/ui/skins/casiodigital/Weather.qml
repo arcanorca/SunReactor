@@ -114,6 +114,10 @@ Item {
                     font: root.style.cap(root.style.sizeCap * 1.2)
                     color: root.style.ink
                     elide: Text.ElideRight
+
+                    ElideTip {
+                        theme: root.theme
+                    }
                 }
             }
 

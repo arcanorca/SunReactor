@@ -93,8 +93,11 @@ Item {
                     Column {
                         id: facts
 
-                        // Beside the figure where there is room for words, else below it.
-                        readonly property bool beside: column.width - temp.x - temp.width - 8 >= 96
+                        // Beside the figure where there is room for words, else below it,
+                        // so that no word of the condition is broken in two.
+                        readonly property int room: column.width - temp.x - temp.width - 8
+                        readonly property bool beside: room >= 96
+                            && root.condition.split(" ").every(word => conditionText.measure(word) <= room)
 
                         x: beside ? temp.x + temp.width + 8 : 0
                         y: beside ? 0 : Math.max(sky.height, temp.height) + pstyle.gap
@@ -102,6 +105,8 @@ Item {
                         spacing: pstyle.linePitch - pstyle.textHeight
 
                         PixelLabel {
+                            id: conditionText
+
                             theme: root.theme
                             style: pstyle
                             text: root.condition

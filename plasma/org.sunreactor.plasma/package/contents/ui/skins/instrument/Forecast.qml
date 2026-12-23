@@ -82,6 +82,9 @@ ColumnLayout {
         // Row: time
         Text {
             Layout.preferredWidth: root.labelWidth
+            // The column is as wide as "Cloud"; a longer word shrinks into it.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 7
             text: i18ndc(root.domain, "Forecast row legend", "Time").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
@@ -105,6 +108,9 @@ ColumnLayout {
         // Row: temperature (with a trace behind the numbers)
         Text {
             Layout.preferredWidth: root.labelWidth
+            // The column is as wide as "Cloud"; a longer word shrinks into it.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 7
             text: i18ndc(root.domain, "Forecast row legend", "Temp").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
@@ -175,6 +181,9 @@ ColumnLayout {
         // Row: sky
         Text {
             Layout.preferredWidth: root.labelWidth
+            // The column is as wide as "Cloud"; a longer word shrinks into it.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 7
             text: i18ndc(root.domain, "Forecast row legend", "Sky").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
@@ -203,6 +212,11 @@ ColumnLayout {
                     font: root.style.legendFont
                     color: root.style.ink
                     elide: Text.ElideRight
+
+                    ElideTip {
+                        theme: root.theme
+                        text: weatherText.conditionLabel(skySlot.modelData.condition).toLocaleUpperCase()
+                    }
                 }
                 ThemedWeatherIcon {
                     visible: !shortLabel.visible
@@ -218,6 +232,9 @@ ColumnLayout {
         // Row: cloud cover micro-bars (the input the policy uses)
         Text {
             Layout.preferredWidth: root.labelWidth
+            // The column is as wide as "Cloud"; a longer word shrinks into it.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 7
             text: i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont

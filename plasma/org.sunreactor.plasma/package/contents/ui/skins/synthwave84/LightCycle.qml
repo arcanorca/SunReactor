@@ -469,7 +469,7 @@ ColumnLayout {
                 }
                 HeroNumber {
                     text: day.targetNow >= 0
-                        ? (scrub.active ? Math.round(scrub.pct) : Math.round(day.targetNow)) + "%"
+                        ? Format.percent(scrub.active ? scrub.pct : day.targetNow)
                         : "—"
                 }
             }

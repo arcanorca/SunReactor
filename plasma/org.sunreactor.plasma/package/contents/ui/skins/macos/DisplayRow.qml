@@ -16,6 +16,7 @@ import QtQuick.Layouts
 import "../../components"
 import "../../modules"
 import org.kde.kirigami as Kirigami
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -126,7 +127,7 @@ Item {
             Text {
                 Layout.preferredWidth: Math.max(implicitWidth, root.style.snap(38))
                 horizontalAlignment: Text.AlignRight
-                text: root.hasValue ? root.entry.percent + "%" : "—"
+                text: root.hasValue ? Format.percent(root.entry.percent) : "—"
                 textFormat: Text.PlainText
                 font: root.style.value
                 color: root.hasValue ? root.style.ink : root.style.inkSecondary
@@ -166,7 +167,7 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(30)
                     horizontalAlignment: Text.AlignRight
-                    text: Math.round(dayMax.value) + "%"
+                    text: Format.percent(Math.round(dayMax.value))
                     textFormat: Text.PlainText
                     font: root.style.caption
                     color: root.style.ink
@@ -200,7 +201,7 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(30)
                     horizontalAlignment: Text.AlignRight
-                    text: Math.round(nightMin.value) + "%"
+                    text: Format.percent(Math.round(nightMin.value))
                     textFormat: Text.PlainText
                     font: root.style.caption
                     color: root.style.ink

@@ -1,6 +1,16 @@
-.pragma library
+// Not a .pragma library: percent() translates, which needs the importing
+// component's context.
 
 /// Clock time in the user's locale and hour convention; empty when unknown.
+/*!
+ * A number (or a placeholder such as "--") with its percent sign, in the form
+ * of the widget's language: 39%, 39 %, %39.
+ */
+function percent(value) {
+    return i18ndc("plasma_applet_org.sunreactor.plasma", "Percentage", "%1%",
+                  typeof value === "number" ? Math.round(value) : value);
+}
+
 /*! A percentage as a bare number, or `unknown` while there is none (-1). */
 function pctText(percent, unknown) {
     return percent >= 0 ? String(Math.round(percent)) : unknown;
@@ -31,6 +41,12 @@ function tempRounded(celsius, isFahrenheit) {
     return Math.round(tempValue(celsius, isFahrenheit));
 }
 
+/// A number with its unit, or a range, that stays whole inside right-to-left
+/// text (the right-to-left catalogs hold the same isolates).
+function isolate(text) {
+    return Qt.locale().textDirection === Qt.RightToLeft ? "\u2066" + text + "\u2069" : text;
+}
+
 /// Unit suffix for the active temperature unit.
 function tempUnit(isFahrenheit) {
     return isFahrenheit ? "°F" : "°C";
@@ -40,5 +56,5 @@ function tempUnit(isFahrenheit) {
 function tempText(celsius, isFahrenheit, decimals) {
     const v = tempValue(celsius, isFahrenheit);
     const n = decimals > 0 ? v.toFixed(decimals) : String(Math.round(v));
-    return n + tempUnit(isFahrenheit);
+    return isolate(n + tempUnit(isFahrenheit));
 }

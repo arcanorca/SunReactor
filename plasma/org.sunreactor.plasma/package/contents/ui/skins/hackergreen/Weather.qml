@@ -56,10 +56,10 @@ Item {
             out.push([i18ndc(domain, "Apparent temperature", "Feels"), Format.tempText(d.feelsLikeC, client.isFahrenheit, 1)]);
         }
         if (d.humidityPercent !== undefined) {
-            out.push([i18ndc(domain, "Relative humidity", "Humidity"), Math.round(d.humidityPercent) + "%"]);
+            out.push([i18ndc(domain, "Relative humidity", "Humidity"), Format.percent(Math.round(d.humidityPercent))]);
         }
         if (client.cloudCoverPercent >= 0) {
-            out.push([i18ndc(domain, "Share of the sky covered by cloud", "Cloud"), client.cloudCoverPercent + "%"]);
+            out.push([i18ndc(domain, "Share of the sky covered by cloud", "Cloud"), Format.percent(client.cloudCoverPercent)]);
         }
         if (d.windSpeedMps !== undefined) {
             out.push([i18ndc(domain, "Wind speed", "Wind"), d.windSpeedMps.toFixed(1) + " m/s"]);

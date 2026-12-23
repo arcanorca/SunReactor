@@ -2,7 +2,10 @@
 // is created; the scene graph is only exercised by the headless gallery.
 
 #include "dotmatrix.h"
+#include "pixelfallback.h"
 
+#include <QDir>
+#include <QFontDatabase>
 #include <QTest>
 #include <QVariantMap>
 
@@ -20,6 +23,9 @@ private Q_SLOTS:
     void capitalIMapsToItsGlyph();
     void descendersAddRows();
     void accentIndexMarksOneCharacter();
+    void otherScriptsAreDrawnWholeFromAPixelFont();
+    void bidiMarksNeitherShowNorSwitchFonts();
+    void aMarkStandsAboveTheBox();
     void hostileInputsStayBounded();
 };
 
@@ -98,6 +104,50 @@ void TestDotMatrix::accentIndexMarksOneCharacter()
     QCOMPARE(text.cell(5, 0), static_cast<int>(DotField::Blank));
 }
 
+void TestDotMatrix::otherScriptsAreDrawnWholeFromAPixelFont()
+{
+    const QDir fonts(QStringLiteral(FONTS_DIR));
+    for (const QString &name : fonts.entryList({QStringLiteral("pixel-*"), QStringLiteral("PressStart*")})) {
+        QVERIFY(QFontDatabase::addApplicationFont(fonts.filePath(name)) >= 0);
+    }
+    // Russian, Japanese, Korean, Chinese: "brightness".
+    for (const char *word : {"Яркость", "明るさ", "밝기", "亮度"}) {
+        const QString string = QString::fromUtf8(word);
+        QVERIFY2(!PixelFallback::familyFor(string).isEmpty(), word);
+
+        DotText text;
+        text.setText(string);
+        int lit = 0;
+        for (int row = 0; row < text.rows(); ++row) {
+            for (int col = 0; col < text.cols(); ++col) {
+                lit += text.cell(col, row) == DotField::Lit;
+            }
+        }
+        QVERIFY2(lit > 8, word);
+        QCOMPARE(text.rows(), text.rowsPerGlyph() + text.descentRows());
+    }
+}
+
+void TestDotMatrix::bidiMarksNeitherShowNorSwitchFonts()
+{
+    DotText plain;
+    plain.setText(QStringLiteral("15%"));
+    DotText marked;
+    marked.setText(QString::fromUtf8("\u206615%\u2069"));
+    QVERIFY(marked.covers(marked.text()));
+    QCOMPARE(marked.cols(), plain.cols());
+}
+
+void TestDotMatrix::aMarkStandsAboveTheBox()
+{
+    DotText plain;
+    plain.setText(QStringLiteral("I"));
+    DotText dotted;
+    dotted.setText(QString::fromUtf8("\u0130"));
+    QCOMPARE(dotted.rows(), plain.rows() + 2);
+    QCOMPARE(dotted.implicitHeight(), plain.implicitHeight());
+}
+
 void TestDotMatrix::hostileInputsStayBounded()
 {
     DotField field;
@@ -163,5 +213,5 @@ void TestDotMatrix::hostileInputsStayBounded()
     }
 }
 
-QTEST_GUILESS_MAIN(TestDotMatrix)
+QTEST_MAIN(TestDotMatrix)
 #include "test_dotmatrix.moc"

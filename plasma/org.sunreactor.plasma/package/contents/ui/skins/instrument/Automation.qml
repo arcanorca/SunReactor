@@ -163,6 +163,10 @@ ColumnLayout {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, cell.width - root.style.gap
+                                            - (arrowHit.visible ? arrowHit.width + parent.spacing : 0))
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 7
                             text: cell.modelData.label.toLocaleUpperCase()
                             textFormat: Text.PlainText
                             font: root.style.legendFont

@@ -202,7 +202,7 @@ FocusScope {
                         TermText {
                             tm: term
                             x: term.cx(Math.max(0, frame.innerCols - 6))
-                            value: Term.padStart(block.shown >= 0 ? block.shown + "%" : "—", 6)
+                            value: Term.padStart(block.shown >= 0 ? Format.percent(block.shown) : "—", 6)
                             strong: true
                             color: block.focusedHere ? root.theme.onColor(root.theme.accent)
                                 : (block.manual ? root.theme.warning : root.theme.fg)
@@ -400,7 +400,7 @@ FocusScope {
                             labelCells: 12
                             label: index === 0 ? i18ndc(root.domain, "Night minimum boundary", "Minimum")
                                                : i18ndc(root.domain, "Day maximum boundary", "Maximum")
-                            value: block.limits[index] + "%"
+                            value: Format.percent(block.limits[index])
                             current: ctl.isCursor(block.mon, modelData)
                             active: root.activeFocus
                             labelColor: root.theme.fg

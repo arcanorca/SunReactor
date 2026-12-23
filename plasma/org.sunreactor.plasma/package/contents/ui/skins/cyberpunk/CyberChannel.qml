@@ -18,6 +18,7 @@ import QtQuick.Layouts
 import "../../components"
 import "../../modules"
 import org.kde.kirigami as Kirigami
+import "../../Format.js" as Format
 
 ColumnLayout {
     id: root
@@ -96,7 +97,7 @@ ColumnLayout {
         }
         Bracket {
             style: root.style
-            value: root.entry.percent >= 0 ? root.entry.percent + "%" : "--"
+            value: root.entry.percent >= 0 ? Format.percent(root.entry.percent) : "--"
             font: root.style.figFont
             color: root.style.ink
             bracketColor: root.style.muted
@@ -213,7 +214,7 @@ ColumnLayout {
             }
             Bracket {
                 style: root.style
-                value: minBar.shown + "%"
+                value: Format.percent(minBar.shown)
                 font: root.style.tinyFont
                 color: root.style.ink
                 bracketColor: root.style.muted
@@ -248,7 +249,7 @@ ColumnLayout {
             }
             Bracket {
                 style: root.style
-                value: maxBar.shown + "%"
+                value: Format.percent(maxBar.shown)
                 font: root.style.tinyFont
                 color: root.style.ink
                 bracketColor: root.style.muted

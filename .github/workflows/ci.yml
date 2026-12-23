@@ -20,7 +20,7 @@ jobs:
       - name: Install Qt 6 and Plasma dependencies
         shell: bash
         run: |
-          pacman -Syu --noconfirm --needed base-devel cmake extra-cmake-modules qt6-base qt6-declarative qt6-shadertools libplasma kirigami kcmutils jq git appstream
+          pacman -Syu --noconfirm --needed base-devel cmake extra-cmake-modules gettext qt6-base qt6-declarative qt6-shadertools libplasma kirigami kcmutils jq git appstream
           # The committed shader pack was compressed with zlib-ng; qsb's check is byte-for-byte.
           printf 'y\ny\n' | pacman -S --needed zlib-ng-compat
       - uses: actions/checkout@v4
