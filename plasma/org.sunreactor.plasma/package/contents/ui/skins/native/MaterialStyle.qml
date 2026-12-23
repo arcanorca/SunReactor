@@ -25,7 +25,7 @@ NativeStyle {
     radius: dp(20)
     // The extra-small button and handle heights: the popup has to hold the page.
     buttonHeight: dp(32)
-    horizontalPadding: dp(16)
+    horizontalPadding: dp(12)
     verticalPadding: dp(4)
     grooveHeight: dp(16)
     handleSize: dp(4)

@@ -62,25 +62,20 @@ NativeStyle {
         readonly property bool last: host !== null && segment === host.segments - 1
 
         implicitHeight: yaru.buttonHeight
-        clip: true
 
         Rectangle {
-            // Each segment is one pixel wider than its place, so neighbours
-            // share a border; only the outer corners are round.
-            x: linked.first ? 0 : -radius
-            width: parent.width - x + (linked.last ? 0 : radius)
-            height: parent.height
-            radius: yaru.radius
+            // One pixel over the neighbour's edge, so two segments share a
+            // border; only the outer corners are round.
+            anchors.fill: parent
+            anchors.leftMargin: linked.first ? 0 : -1
+            topLeftRadius: linked.first ? yaru.radius : 0
+            bottomLeftRadius: topLeftRadius
+            topRightRadius: linked.last ? yaru.radius : 0
+            bottomRightRadius: topRightRadius
             color: linked.host !== null && (linked.host.down || linked.host.checked) ? yaru.faceDown
                 : linked.host !== null && linked.host.hovered ? yaru.faceHover : yaru.face
             border.width: 1
             border.color: yaru.frame
-        }
-        Rectangle {
-            visible: !linked.first
-            width: 1
-            height: parent.height
-            color: yaru.frame
         }
         Rectangle {
             anchors.fill: parent

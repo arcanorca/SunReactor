@@ -67,7 +67,9 @@ ColumnLayout {
 
     // Selected display, or "All" with two or more. Plain checkable buttons:
     // the selection is this module's state, never reshuffled by the model.
-    RowLayout {
+    Flow {
+        id: chips
+
         Layout.fillWidth: true
         visible: root.curves.length > 1
         // Frames never touch: the gap is the same between any two chips.
@@ -84,8 +86,8 @@ ColumnLayout {
                 readonly property bool isAll: index === root.curves.length
                 readonly property int value: isAll ? -1 : index
 
-                Layout.fillWidth: true
-                Layout.maximumWidth: implicitWidth
+                // Chips wrap; only a name longer than the row is elided.
+                width: Math.min(implicitWidth, chips.width)
                 checkable: true
                 checked: root.selected === value
                 text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
@@ -94,10 +96,6 @@ ColumnLayout {
                 onClicked: root.selected = value
                 Accessible.name: text
             }
-        }
-
-        Item {
-            Layout.fillWidth: true
         }
     }
 

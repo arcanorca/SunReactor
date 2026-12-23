@@ -61,18 +61,14 @@ NativeStyle {
 
         implicitHeight: adwaita.buttonHeight
 
-        Item {
+        // Only the outer corners of the bar are round.
+        Rectangle {
             anchors.fill: parent
-            clip: true
-
-            Rectangle {
-                // Only the outer corners of the bar are round: the others are clipped.
-                x: toggle.first ? 0 : -radius
-                width: parent.width - x + (toggle.last ? 0 : radius)
-                height: parent.height
-                radius: adwaita.radius
-                color: adwaita.tint(0.1)
-            }
+            topLeftRadius: toggle.first ? adwaita.radius : 0
+            bottomLeftRadius: topLeftRadius
+            topRightRadius: toggle.last ? adwaita.radius : 0
+            bottomRightRadius: topRightRadius
+            color: adwaita.tint(0.1)
         }
         Rectangle {
             anchors.fill: parent
