@@ -2,8 +2,9 @@
 //! serves; whoever has news for it writes to a socket pair it also watches.
 //!
 //! The daemon loop has one such pair: every source of events, and the shutdown
-//! signals, ring it. Elsewhere than Linux the loop sleeps in short slices and
-//! ringing does nothing.
+//! signals, ring it. It also wakes when the wall clock jumps, which is how a
+//! resume shows where logind says nothing. Elsewhere than Linux the loop sleeps
+//! in short slices and ringing does nothing.
 
 #[cfg(target_os = "linux")]
 pub(crate) use linux::{sleep_until_rung, wait_readable};
@@ -16,7 +17,7 @@ pub fn wake_loop() {}
 #[cfg(target_os = "linux")]
 mod linux {
     use std::io::{self, Read, Write};
-    use std::os::fd::{AsRawFd, RawFd};
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
     use std::os::unix::net::UnixStream;
     use std::sync::LazyLock;
     use std::time::Duration;
@@ -38,6 +39,70 @@ mod linux {
         pair.map_err(|error| tracing::warn!(error = %error, "loop_wakeup_unavailable"))
             .ok()
     });
+
+    static CLOCK_JUMPS: LazyLock<Option<ClockJumps>> = LazyLock::new(|| {
+        ClockJumps::watch()
+            .map_err(|error| tracing::warn!(error = %error, "clock_jumps_unwatched"))
+            .ok()
+    });
+
+    /// A timer that never expires and turns readable when the wall clock jumps:
+    /// set, or moved on over a suspend. `poll` counts its timeout on the
+    /// monotonic clock, which stands still in suspend. The kernel treats a
+    /// resume like a clock set (`timekeeping_resume` calls `timerfd_resume`).
+    struct ClockJumps(OwnedFd);
+
+    impl ClockJumps {
+        fn watch() -> io::Result<Self> {
+            // SAFETY: timerfd_create takes only integer constants.
+            let fd = unsafe {
+                libc::timerfd_create(libc::CLOCK_REALTIME, libc::TFD_NONBLOCK | libc::TFD_CLOEXEC)
+            };
+            if fd < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            // SAFETY: `fd` was just opened and nothing else owns it.
+            let watch = Self(unsafe { OwnedFd::from_raw_fd(fd) });
+            watch.arm()?;
+            Ok(watch)
+        }
+
+        fn arm(&self) -> io::Result<()> {
+            // SAFETY: itimerspec is plain data for which all zeroes is valid.
+            let mut never: libc::itimerspec = unsafe { std::mem::zeroed() };
+            never.it_value.tv_sec = libc::time_t::MAX;
+            // SAFETY: the fd is open, `never` is initialised, no old value is asked for.
+            let armed = unsafe {
+                libc::timerfd_settime(
+                    self.0.as_raw_fd(),
+                    libc::TFD_TIMER_ABSTIME | libc::TFD_TIMER_CANCEL_ON_SET,
+                    &raw const never,
+                    std::ptr::null_mut(),
+                )
+            };
+            if armed < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(())
+        }
+
+        /// Takes note of a jump and watches for the next.
+        fn seen(&self) {
+            let mut expirations = 0_u64;
+            // The read fails with ECANCELED, which clears the event.
+            // SAFETY: the pointer and length describe the local `expirations`.
+            let _ = unsafe {
+                libc::read(
+                    self.0.as_raw_fd(),
+                    (&raw mut expirations).cast(),
+                    std::mem::size_of::<u64>(),
+                )
+            };
+            if let Err(error) = self.arm() {
+                tracing::debug!(error = %error, "clock_jumps_rearm_failed");
+            }
+        }
+    }
 
     /// Has the daemon loop look again, now or at the start of its next sleep.
     pub fn wake_loop() {
@@ -62,13 +127,19 @@ mod linux {
     }
 
     /// The daemon loop's sleep: until `listener` has a client, someone rings,
-    /// or `timeout` is over.
+    /// the wall clock jumps, or `timeout` is over.
     pub(crate) fn sleep_until_rung(listener: RawFd, timeout: Duration) {
         let Some(bell) = BELL.as_ref() else {
             wait_readable([listener], Some(timeout.min(FAILED_POLL_PAUSE)));
             return;
         };
-        let [_, rung] = wait_readable([listener, bell.rung.as_raw_fd()], Some(timeout));
+        // `poll` passes over a negative descriptor.
+        let jumps = CLOCK_JUMPS.as_ref().map_or(-1, |jumps| jumps.0.as_raw_fd());
+        let [_, rung, jumped] =
+            wait_readable([listener, bell.rung.as_raw_fd(), jumps], Some(timeout));
+        if let Some(jumps) = CLOCK_JUMPS.as_ref().filter(|_| jumped) {
+            jumps.seen();
+        }
         if rung {
             // Emptied before the loop reads any state: a later ring stays.
             let mut buffer = [0_u8; 64];
@@ -121,6 +192,21 @@ mod linux {
 
             drop(writer);
             assert_eq!(wait_readable([fd], None), [true]);
+        }
+
+        /// Only a suspend or a clock set, which needs root, fires it: this
+        /// covers that the kernel takes the timer and that it stays quiet.
+        #[test]
+        fn the_clock_watch_is_quiet_until_the_clock_jumps() {
+            let jumps = ClockJumps::watch().expect("timerfd with cancel-on-set");
+            let fd = jumps.0.as_raw_fd();
+            assert_eq!(
+                wait_readable([fd], Some(Duration::from_millis(50))),
+                [false]
+            );
+            // Nothing to take note of must not block.
+            jumps.seen();
+            assert_eq!(wait_readable([fd], Some(Duration::ZERO)), [false]);
         }
 
         #[test]
