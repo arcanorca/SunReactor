@@ -27,6 +27,7 @@ fn hold(since: u64, until: u64, observed: u8) -> state::PersistedHold {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn io_error(code: i32) -> ipc::IpcError {
     ipc::IpcError::Io {
         target: String::from("test"),

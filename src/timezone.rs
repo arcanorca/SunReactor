@@ -99,9 +99,10 @@ fn parse_iso6709(value: &str) -> Option<(f64, f64)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{from_embedded_iana, system_timezone_name, zone_coordinates};
-
+    use super::from_embedded_iana;
     #[cfg(unix)]
+    use super::{system_timezone_name, zone_coordinates};
+
     #[test]
     fn names_that_read_other_files_or_break_the_calendar_are_refused() {
         for name in [
@@ -125,6 +126,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn coordinates_come_from_the_linked_zone() {
         let dir = tempfile::tempdir().expect("tempdir");

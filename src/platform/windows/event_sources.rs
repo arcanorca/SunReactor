@@ -42,4 +42,10 @@ impl DisplayEventSources {
     pub fn take_pending(&self) -> Option<DisplayRecoveryRequest> {
         None
     }
+
+    #[must_use]
+    #[allow(clippy::unused_self)] // Stub until Windows session notifications arrive in W4.
+    pub(crate) fn session(&self) -> crate::runtime::presence::Session {
+        crate::runtime::presence::Session::default()
+    }
 }

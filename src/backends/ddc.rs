@@ -7,7 +7,6 @@ use std::io;
 use std::path::Path;
 #[cfg(unix)]
 use std::sync::atomic::{AtomicBool, Ordering};
-#[cfg(unix)]
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 #[cfg(unix)]
@@ -16,7 +15,6 @@ use std::time::Instant;
 use crate::config::{MonitorConfig, MonitorSelector};
 use crate::ddcutil::DdcutilClient;
 
-#[cfg(any(target_os = "linux", test))]
 use super::CommandOutput;
 use super::{
     clamp_percent, command_failure, map_command_error, BackendError, BackendKind, BackendWrite,
@@ -123,6 +121,7 @@ thread_local! {
 /// capabilities, getvcp, setvcp) through the DDC process lock, so discovery
 /// and reads never interleave with writes on the I2C bus. Other programs pass
 /// through untouched. Safe to nest inside an already locked section.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) struct DdcLockedRunner<'a, R: ProcessRunner> {
     inner: &'a R,
     #[cfg(unix)]
@@ -130,6 +129,7 @@ pub(crate) struct DdcLockedRunner<'a, R: ProcessRunner> {
 }
 
 impl<'a, R: ProcessRunner> DdcLockedRunner<'a, R> {
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub(crate) fn new(inner: &'a R) -> Self {
         Self {
             inner,
@@ -713,7 +713,7 @@ fn drm_root() -> &'static Path {
 }
 
 /// Points this test thread's DDC backend at `root`, or back at nothing.
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn use_drm_root_for_test(root: Option<&Path>) {
     TEST_DRM_ROOT.set(root.map(|root| &*Box::leak(root.to_path_buf().into_boxed_path())));
 }
@@ -726,7 +726,6 @@ pub(crate) fn use_drm_root_for_test(root: Option<&Path>) {
 /// `disabled` for displays that are lit, so trusting them silently disabled
 /// every wake probe and made each readback look like a power transition.
 /// Sleep is detected from DDC itself (repeated failed reads) instead.
-#[cfg(any(target_os = "linux", test))]
 fn connector_is_powered_off(selector: &MonitorSelector, root: &Path) -> bool {
     let Some(connector) = normalized(&selector.connector) else {
         return false;
@@ -1104,6 +1103,7 @@ mod tests {
     use std::time::Duration;
 
     use crate::backends::testutil::FakeRunner;
+    #[cfg(unix)]
     use crate::backends::ProcessRunner;
     use crate::config::{MonitorConfig, MonitorSelector};
 

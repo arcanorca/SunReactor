@@ -91,6 +91,7 @@ impl DaemonRuntime {
         Self::bootstrap_with_paths_mode(config, None, state_path, socket_path, true)
     }
 
+    #[cfg_attr(not(target_os = "linux"), allow(clippy::needless_pass_by_value))]
     pub(super) fn bootstrap_with_paths_mode(
         config: ConfigReport,
         config_problem: Option<config::LoadProblem>,
