@@ -98,6 +98,7 @@ impl Sim {
                     gain: 1.0,
                     transition_gamma: 1.0,
                     milestone_adjustments: Vec::new(),
+                    control_path: None,
                     selector: MonitorSelector {
                         connector: None,
                         serial: (!internal).then(|| key.clone()),

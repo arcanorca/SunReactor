@@ -54,6 +54,7 @@ fn legacy_connector_monitor(logical_id: &str, connector: &str) -> MonitorConfig 
         gain: 1.0,
         transition_gamma: 1.0,
         milestone_adjustments: Vec::new(),
+        control_path: None,
         selector: MonitorSelector {
             connector: Some(connector.to_owned()),
             serial: None,
@@ -86,19 +87,7 @@ fn legacy_connector_only_resolves_through_backend_and_surfaces_diagnostic() {
     std::os::unix::fs::symlink(&hw_device, device.join("device")).expect("device symlink");
 
     let monitor = legacy_connector_monitor("legacy", "card1-DP-1");
-    let runner = FakeRunner::new().with_success(
-        "brightnessctl",
-        &[
-            "--quiet",
-            "--class",
-            "backlight",
-            "--device",
-            "ddcci_backlight_0",
-            "set",
-            "50%",
-        ],
-        "",
-    );
+    let runner = FakeRunner::new();
 
     let result = crate::backends::backlight::apply_with_runner_roots_for_test(
         &runner,
@@ -116,11 +105,7 @@ fn legacy_connector_only_resolves_through_backend_and_surfaces_diagnostic() {
         "BackendWrite.detail must surface the deprecation diagnostic, got: {}",
         result.detail
     );
-    assert_eq!(
-        runner.calls().len(),
-        1,
-        "brightnessctl must be invoked once"
-    );
+    assert!(runner.calls().is_empty(), "sysfs was writable");
 }
 
 #[test]

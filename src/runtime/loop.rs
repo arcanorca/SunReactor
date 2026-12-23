@@ -404,6 +404,8 @@ impl DaemonRuntime {
         let now_utc = Utc::now();
         self.handle_pending_display_event();
         #[cfg(target_os = "linux")]
+        self.follow_desktop();
+        #[cfg(target_os = "linux")]
         desktop_idle.maintain_watcher(&self.socket.path);
         #[cfg(not(target_os = "linux"))]
         desktop_idle.maintain_watcher(Path::new(""));

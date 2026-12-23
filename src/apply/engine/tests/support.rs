@@ -232,6 +232,7 @@ pub(super) fn test_monitor(logical_id: &str, backend: BackendKind) -> MonitorCon
         gain: 1.0,
         transition_gamma: 1.0,
         milestone_adjustments: Vec::new(),
+        control_path: None,
         selector: MonitorSelector {
             connector: None,
             // Backlight uses sysfs_path only; serial/model/edid are rejected.

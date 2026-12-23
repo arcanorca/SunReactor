@@ -2,6 +2,7 @@ id = "phosphorblue"
 name = "Phosphor Blue"
 aliases = []
 family = "instrument"
+group = "retro"
 
 [palette]
 bg = "#000000"

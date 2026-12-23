@@ -290,7 +290,7 @@ fn ipc_theme_requests_serve_the_registry_and_status_carries_full_theme() {
     let Response::Themes { themes } = response.response else {
         panic!("themes response expected");
     };
-    assert_eq!(themes.len(), 41);
+    assert_eq!(themes.len(), 42);
     assert!(themes
         .iter()
         .any(|t| t.id == "vfd_hifi" && t.family == "instrument"));
@@ -366,7 +366,7 @@ fn reload_with_broken_user_theme_keeps_daemon_running_and_warns_in_status() {
         .reload_config_with_themes(with_theme("broken"), &registry)
         .expect("a broken theme file must not fail reload");
     let (id, warning) = status_theme(&mut runtime);
-    assert_eq!(id, "amber");
+    assert_eq!(id, "breeze");
     let warning = warning.expect("status carries the theme warning");
     assert!(warning.contains("broken.toml"), "{warning}");
 
@@ -383,7 +383,7 @@ fn reload_with_broken_user_theme_keeps_daemon_running_and_warns_in_status() {
         .reload_config_with_themes(with_theme("noord"), &registry)
         .unwrap();
     let (id, warning) = status_theme(&mut runtime);
-    assert_eq!(id, "amber");
+    assert_eq!(id, "breeze");
     assert!(warning.unwrap().contains("did you mean `nord`"));
 
     // The valid theme next to the broken ones loads, warning clears.
@@ -401,7 +401,7 @@ fn reload_with_broken_user_theme_keeps_daemon_running_and_warns_in_status() {
         temp.path().join("run2/control.sock"),
     )
     .expect("an unresolvable theme must not stop the daemon from starting");
-    assert_eq!(started.config.tui_theme.id, "amber");
+    assert_eq!(started.config.tui_theme.id, "breeze");
     assert!(started.config.tui_theme_warning.is_some());
 }
 

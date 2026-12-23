@@ -10,6 +10,10 @@ use serde::{Deserialize, Serialize};
 
 pub mod backlight;
 pub mod ddc;
+#[cfg(target_os = "linux")]
+pub mod desktop;
+#[cfg(not(target_os = "windows"))]
+pub(crate) mod route;
 #[cfg(target_os = "windows")]
 pub mod windows_external;
 pub(crate) use crate::process::{CommandError, CommandOutput, ProcessRunner, RealProcessRunner};

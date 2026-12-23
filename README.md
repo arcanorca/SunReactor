@@ -224,7 +224,7 @@ sunreactorctl doctor --report bug.md  # Redacted Markdown bundle to attach to a 
 - Tested with real monitors on CachyOS only. Arch, Fedora, Debian, Ubuntu and openSUSE are checked in containers without displays; see [the evidence](docs/DISTRIBUTION_COMPATIBILITY.md#2-evidence).
 - **Hardware Backends:**
   - External Displays: `ddcutil` ($\ge 1.4.1$) with user access to `/dev/i2c-*` (`uaccess` or `i2c` group). On openSUSE also install `ddcutil-i2c-udev-rules`. Enable DDC/CI in the monitor's menu.
-  - Laptop Panels: Linux `sysfs` or `brightnessctl`.
+  - Laptop Panels: logind (systemd or elogind), `sysfs`, or `brightnessctl`.
 
 ### Quick Automated Installation
 ```bash

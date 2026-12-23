@@ -4,6 +4,18 @@ aliases = ["360", "blades", "xbox"]
 family = "instrument"
 
 [palette]
+bg = "#14181c"
+fg = "#eef3f7"
+accent = "#80c342"
+secondary_accent = "#a3d977"
+border_active = "#80c342"
+border_inactive = "#46525e"
+text_muted = "#94a2b0"
+success = "#74d438"
+warning = "#f5a623"
+error = "#e5483b"
+
+[palette_light]
 bg = "#dfe4ea"
 fg = "#161d24"
 accent = "#52b324"

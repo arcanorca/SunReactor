@@ -13,7 +13,8 @@
  * code only validates and fills gaps, so a malformed or partial object can never
  * reach QML as half a theme:
  *
- *   { id, name, family, glyphStyle, legacy,
+ *   { id, name, family, glyphStyle, legacy, group,
+ *     paletteLight: same keys as palette, present only for themes with a light variant,
  *     palette: { bg, fg, accent, secondaryAccent, borderActive, borderInactive,
  *                textMuted, success, warning, error },          // all "#rrggbb"
  *     widget:  { renderer, font, pixelScale, shades, density, border, radius,
@@ -35,7 +36,8 @@ namespace SunReactor::ThemeData
 
 inline const QStringList &families()
 {
-    static const QStringList v{QStringLiteral("pixel"), QStringLiteral("instrument"), QStringLiteral("terminal")};
+    static const QStringList v{QStringLiteral("pixel"), QStringLiteral("instrument"), QStringLiteral("terminal"),
+                               QStringLiteral("desktop")};
     return v;
 }
 
@@ -53,7 +55,7 @@ inline const QStringList &moduleIds()
 /*! Full normalisation of a `status.theme` / `get_theme` object (see above). */
 [[nodiscard]] QVariantMap normalizeTheme(const QJsonObject &theme);
 
-/*! One `list_themes` entry: { id, name, family, bg, fg, accent, secondaryAccent }, or empty if unusable. */
+/*! One `list_themes` entry: { id, name, family, group, bg, fg, accent, secondaryAccent }, or empty if unusable. */
 [[nodiscard]] QVariantMap normalizeSummary(const QJsonObject &entry);
 
 /*! Legacy name/id -> { id, family } from the built-in table; empty when unknown. */

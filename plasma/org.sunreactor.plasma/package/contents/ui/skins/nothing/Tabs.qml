@@ -26,7 +26,6 @@ FocusScope {
     property string current: ""
 
     signal picked(string id)
-    signal lightModeToggled(bool light)
 
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     readonly property NothingStyle style: NothingStyle {
@@ -110,8 +109,7 @@ FocusScope {
 
             function toggleMode(): void {
                 const next = !root.style.isLight;
-                root.theme.nothingLightModeLocal = next;
-                root.lightModeToggled(next);
+                root.theme.setColorMode(next ? "light" : "dark");
             }
 
             onClicked: toggleMode()

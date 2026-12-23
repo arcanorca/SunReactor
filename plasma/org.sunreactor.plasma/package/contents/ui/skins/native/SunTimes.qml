@@ -13,16 +13,18 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
-import "../engine"
-import "../components"
-import "../Format.js" as Format
+import "../../engine"
+import "../../modules"
+import "../../components"
+import "../../Format.js" as Format
 
-PlasmaComponents3.ItemDelegate {
+NativeCard {
     id: root
 
     required property Theme theme
     required property SunReactorClient client
     required property ModuleSettings settings
+    style: theme.nativeStyle
 
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
@@ -55,11 +57,10 @@ PlasmaComponents3.ItemDelegate {
 
     Layout.fillWidth: true
 
-    background.visible: false
-    hoverEnabled: false
     Accessible.ignored: true
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
+        Layout.fillWidth: true
         spacing: root.theme.spacing
 
         RowLayout {
@@ -85,7 +86,7 @@ PlasmaComponents3.ItemDelegate {
                         textFormat: Text.PlainText
                         font.family: root.theme.bodyFont
                         font.pixelSize: root.theme.fontSizeSmall
-                        color: root.theme.textMuted
+                        color: root.theme.nativeStyle.secondaryText
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -99,7 +100,7 @@ PlasmaComponents3.ItemDelegate {
                         font.family: root.theme.digitsFont
                         font.pixelSize: root.theme.fontSizeBody
                         font.weight: entry.isNext ? Font.Bold : Font.Normal
-                        color: entry.isNext ? root.theme.accent : root.theme.fg
+                        color: root.theme.fg
                     }
                 }
             }
@@ -117,7 +118,7 @@ PlasmaComponents3.ItemDelegate {
                 width: parent.width
                 height: root.theme.lineWidth * 2
                 radius: root.theme.isVector ? height / 2 : 0
-                color: root.theme.line
+                color: root.theme.nativeStyle.separator
             }
 
             Rectangle {
@@ -125,7 +126,7 @@ PlasmaComponents3.ItemDelegate {
                 width: parent.width * root.dayProgress
                 height: root.theme.lineWidth * 2
                 radius: root.theme.isVector ? height / 2 : 0
-                color: root.daylight ? root.theme.accent : root.theme.textMuted
+                color: root.daylight ? root.theme.accent : root.theme.nativeStyle.outline
             }
 
             WeatherIcon {
@@ -150,7 +151,7 @@ PlasmaComponents3.ItemDelegate {
             textFormat: Text.PlainText
             font.family: root.theme.bodyFont
             font.pixelSize: root.theme.fontSizeSmall
-            color: root.theme.textMuted
+            color: root.theme.nativeStyle.secondaryText
             text: root.client.solarElevation >= 0
                 ? i18ndc(root.domain, "Placeholder is an angle in degrees",
                          "Sun %1° above the horizon", root.client.solarElevation.toFixed(1))

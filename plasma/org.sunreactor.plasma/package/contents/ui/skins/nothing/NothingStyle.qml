@@ -25,7 +25,7 @@ QtObject {
 
     // --- colour -------------------------------------------------------------------
 
-    readonly property bool isLight: theme.nothingLightMode || theme.luminance(theme.bg) > 0.5
+    readonly property bool isLight: theme.luminance(theme.bg) > 0.5
     /*! Card fill: matte Nothing charcoal on OLED black, crisp ceramic white in Light mode. */
     readonly property color surface: isLight ? Qt.color("#ffffff") : theme.mix(theme.bg, theme.fg, 0.085)
     /*! Recessed OLED dial well (or warm ceramic dial well in Light mode). */

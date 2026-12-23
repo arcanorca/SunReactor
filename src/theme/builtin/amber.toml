@@ -2,6 +2,7 @@ id = "amber"
 name = "Amber"
 aliases = []
 family = "instrument"
+group = "retro"
 
 [palette]
 bg = "#0f0a05"

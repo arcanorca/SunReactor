@@ -2,6 +2,7 @@ id = "grayscale"
 name = "Grayscale"
 aliases = []
 family = "instrument"
+group = "editor"
 
 [palette]
 bg = "#141414"

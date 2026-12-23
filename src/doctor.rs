@@ -63,6 +63,8 @@ pub enum BacklightAccessState {
 }
 
 pub fn run_diagnostics() -> DoctorReport {
+    #[cfg(target_os = "linux")]
+    crate::backends::desktop::connect();
     let runner = RealProcessRunner;
     let discovery = discovery::discover();
     run_diagnostics_with(
@@ -73,6 +75,53 @@ pub fn run_diagnostics() -> DoctorReport {
         Path::new("/sys/class/drm"),
         Distro::detect(),
     )
+}
+
+/// Which brightness path each enabled monitor would use from this session, why
+/// a better one is passed over, and whether KDE is kept in step. Nothing is
+/// written.
+fn path_checks<R: ProcessRunner>(
+    runner: &R,
+    monitors: &[crate::config::MonitorConfig],
+) -> Vec<CheckResult> {
+    let mut checks = Vec::new();
+    for monitor in monitors.iter().filter(|monitor| monitor.enabled) {
+        let (path, why) = crate::backends::route::explain(runner, monitor);
+        let id = &monitor.logical_id;
+        let message = if why.is_empty() {
+            format!("{id} is driven through {path}.")
+        } else {
+            format!("{id} is driven through {path}: {why}.")
+        };
+        checks.push(if path == "unavailable" {
+            CheckResult::warn("SR-PATH-UNAVAILABLE", message)
+        } else {
+            CheckResult::pass("SR-PATH", message)
+        });
+        checks.extend(desktop_check(runner, monitor));
+    }
+    checks
+}
+
+fn desktop_check<R: ProcessRunner>(
+    runner: &R,
+    monitor: &crate::config::MonitorConfig,
+) -> Option<CheckResult> {
+    use crate::backends::desktop::Mirror;
+    let id = &monitor.logical_id;
+    Some(match runner.desktop()?.inspect(runner, monitor)? {
+        Mirror::InStep => CheckResult::pass(
+            "SR-KDE-IN-STEP",
+            format!("KDE is told what is written to {id}."),
+        ),
+        Mirror::PictureOnly(why) => {
+            CheckResult::pass("SR-KDE-PICTURE-ONLY", format!("{id}: {why}."))
+        }
+        Mirror::Ambiguous(why) | Mirror::Failed(why) => CheckResult::warn(
+            "SR-KDE-NOT-IN-STEP",
+            format!("KDE is not told what is written to {id}: {why}."),
+        ),
+    })
 }
 
 fn run_diagnostics_with<R: ProcessRunner>(
@@ -139,6 +188,9 @@ fn run_diagnostics_with<R: ProcessRunner>(
         ),
         Err(error) => CheckResult::error("SR-CONFIG-ERR", error.to_string()),
     });
+    if let Ok(report) = &config {
+        checks.extend(path_checks(runner, &report.config.monitors));
+    }
     checks.extend(theme_checks(
         &crate::theme::registry(),
         config.as_ref().ok().map(|report| &report.config.tui.theme),

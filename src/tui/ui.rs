@@ -148,11 +148,29 @@ fn render_theme_modal(f: &mut Frame, palette: &Palette, state: &mut ratatui::wid
 
     f.render_widget(Clear, modal_area);
 
-    let items: Vec<ListItem> = crate::theme::registry()
-        .themes()
-        .iter()
-        .map(|t| ListItem::new(format!(" {} ", t.name)))
-        .collect();
+    // One heading row above each group; `state` counts themes only.
+    let registry = crate::theme::registry();
+    let selected = state.selected().unwrap_or(0);
+    let mut items: Vec<ListItem> = Vec::new();
+    let (mut selected_row, mut heading_row) = (0, None);
+    let mut group = None;
+    for (index, theme) in registry.grouped().into_iter().enumerate() {
+        let first = group != Some(theme.group);
+        if first {
+            group = Some(theme.group);
+            items.push(
+                ListItem::new(theme.group.title()).style(Style::default().fg(palette.text_muted)),
+            );
+        }
+        if index == selected {
+            selected_row = items.len();
+            heading_row = first.then(|| items.len() - 1);
+        }
+        items.push(ListItem::new(format!(" {} ", theme.name)));
+    }
+    let mut view = ratatui::widgets::ListState::default()
+        .with_selected(Some(selected_row))
+        .with_offset(heading_row.map_or(state.offset(), |row| state.offset().min(row)));
 
     let list = List::new(items)
         .block(
@@ -171,7 +189,8 @@ fn render_theme_modal(f: &mut Frame, palette: &Palette, state: &mut ratatui::wid
         )
         .highlight_symbol(kit::CURSOR);
 
-    f.render_stateful_widget(list, modal_area, state);
+    f.render_stateful_widget(list, modal_area, &mut view);
+    *state.offset_mut() = view.offset();
 }
 
 pub(super) fn truncate(value: &str, max: usize) -> String {

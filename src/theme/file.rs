@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    derived_shades, Border, Density, Dither, Family, Font, GlyphStyle, Module, Palette, Renderer,
-    Rgb, Theme, ThemeSource, TuiStyle, WidgetStyle, MAX_PIXEL_SCALE, MAX_RADIUS, MAX_SHADES,
-    MIN_SHADES,
+    derived_shades, Border, Density, Dither, Family, Font, GlyphStyle, Group, Module, Palette,
+    Renderer, Rgb, Theme, ThemeSource, TuiStyle, WidgetStyle, MAX_PIXEL_SCALE, MAX_RADIUS,
+    MAX_SHADES, MIN_SHADES,
 };
 
 pub(super) const MAX_THEME_FILE_BYTES: u64 = 64 * 1024;
@@ -36,8 +36,8 @@ pub enum ThemeError {
     BadHex { field: String, value: String },
     /// `family` is not pixel | instrument | terminal.
     UnknownFamily { value: String },
-    /// A `[palette]` key is missing (after `extends` is applied).
-    MissingPaletteKey { key: &'static str },
+    /// A `[palette]` or `[palette_light]` key is missing (after `extends` is applied).
+    MissingPaletteKey { key: String },
     /// Any other out-of-range or unknown value.
     InvalidValue {
         field: String,
@@ -80,7 +80,7 @@ impl fmt::Display for ThemeError {
                 Family::expected()
             ),
             Self::MissingPaletteKey { key } => {
-                write!(f, "palette.{key}: required colour is missing")
+                write!(f, "{key}: required colour is missing")
             }
             Self::InvalidValue {
                 field,
@@ -149,8 +149,10 @@ pub(super) struct RawTheme {
     pub name: Option<String>,
     pub aliases: Option<Vec<String>>,
     pub family: Option<String>,
+    pub group: Option<String>,
     pub extends: Option<String>,
     pub palette: Option<RawPalette>,
+    pub palette_light: Option<RawPalette>,
     pub tui: Option<RawTui>,
     pub widget: Option<RawWidget>,
 }
@@ -206,8 +208,14 @@ impl RawTheme {
             name: self.name.or_else(|| base.name.clone()),
             aliases: self.aliases,
             family: self.family.or_else(|| base.family.clone()),
+            group: self.group.or_else(|| base.group.clone()),
             extends: None,
             palette: merge_option(self.palette, base.palette.as_ref(), RawPalette::merged_over),
+            palette_light: merge_option(
+                self.palette_light,
+                base.palette_light.as_ref(),
+                RawPalette::merged_over,
+            ),
             tui: merge_option(self.tui, base.tui.as_ref(), |child, base| RawTui {
                 glyph_style: child.glyph_style.or_else(|| base.glyph_style.clone()),
             }),
@@ -366,7 +374,13 @@ pub(super) fn resolve(
         }),
     };
 
-    let palette = resolve_palette(raw.palette.as_ref(), &mut errors);
+    let group = resolve_group(raw.group.as_deref(), &mut errors);
+
+    let palette = resolve_palette("palette", raw.palette.as_ref(), &mut errors);
+    let palette_light = raw
+        .palette_light
+        .as_ref()
+        .and_then(|light| resolve_palette("palette_light", Some(light), &mut errors));
     let tui = resolve_tui(raw.tui.as_ref(), &mut errors);
     let widget = family.zip(palette).and_then(|(family, palette)| {
         resolve_widget(raw.widget.as_ref(), family, &palette, &mut errors)
@@ -391,7 +405,9 @@ pub(super) fn resolve(
             name,
             aliases,
             family,
+            group: group.unwrap_or_else(|| family.group()),
             palette,
+            palette_light,
             tui,
             widget,
             source,
@@ -457,7 +473,19 @@ fn parse_colour(field: String, value: &str, errors: &mut Vec<ThemeError>) -> Opt
     })
 }
 
-fn resolve_palette(raw: Option<&RawPalette>, errors: &mut Vec<ThemeError>) -> Option<Palette> {
+fn resolve_group(raw: Option<&str>, errors: &mut Vec<ThemeError>) -> Option<Group> {
+    let value = raw?;
+    Group::parse(value).or_else(|| {
+        errors.push(invalid("group", value, Group::expected()));
+        None
+    })
+}
+
+fn resolve_palette(
+    table: &str,
+    raw: Option<&RawPalette>,
+    errors: &mut Vec<ThemeError>,
+) -> Option<Palette> {
     let empty = RawPalette::default();
     let raw = raw.unwrap_or(&empty);
     let mut colours = [Rgb::new(0, 0, 0); 10];
@@ -465,10 +493,12 @@ fn resolve_palette(raw: Option<&RawPalette>, errors: &mut Vec<ThemeError>) -> Op
     for (slot, key) in colours.iter_mut().zip(Palette::KEYS) {
         match raw.get(key) {
             None => {
-                errors.push(ThemeError::MissingPaletteKey { key });
+                errors.push(ThemeError::MissingPaletteKey {
+                    key: format!("{table}.{key}"),
+                });
                 ok = false;
             }
-            Some(value) => match parse_colour(format!("palette.{key}"), value, errors) {
+            Some(value) => match parse_colour(format!("{table}.{key}"), value, errors) {
                 Some(colour) => *slot = colour,
                 None => ok = false,
             },
@@ -670,7 +700,10 @@ struct ExportTheme<'a> {
     name: &'a str,
     aliases: &'a [String],
     family: Family,
+    group: Group,
     palette: &'a Palette,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    palette_light: Option<&'a Palette>,
     tui: &'a TuiStyle,
     widget: &'a WidgetStyle,
 }
@@ -681,7 +714,9 @@ pub(super) fn render_theme(theme: &Theme) -> String {
         name: &theme.name,
         aliases: &theme.aliases,
         family: theme.family,
+        group: theme.group,
         palette: &theme.palette,
+        palette_light: theme.palette_light.as_ref(),
         tui: &theme.tui,
         widget: &theme.widget,
     };
