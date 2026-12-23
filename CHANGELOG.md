@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- `sunreactorctl status --json`, and a Waybar module with keyboard-shortcut recipes for desktops without Plasma ([contrib/waybar](contrib/waybar/README.md)).
+- Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
+
+### Fixed
+- Uninstalling without a systemd user manager stops the running daemon, and upgrading restarts it on the new version.
+- Fix commands for Alpine, Void and eudev systems run as printed.
+- Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.
+
 ## [0.14.3] - 2026-11-28
 
 ### Added

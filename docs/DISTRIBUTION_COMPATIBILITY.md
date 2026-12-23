@@ -1,6 +1,6 @@
 # SunReactor Linux Distribution & Compatibility Specification
 
-**Last updated:** December 23, 2026
+**Last updated:** December 24, 2026
 **Status:** Linux build and installer contract, with the evidence for each claim
 
 ---
@@ -48,7 +48,25 @@ No compiler installed, unprivileged user, the archive installed by `install.sh`,
 | openSUSE Tumbleweed | 6.12.1 | 2.44 | 3.0.2 | loads |
 | Arch Linux | 6.12.1 | 2.44 | 3.0.2 | loads |
 
-The plasmoid was not opened in a real `plasmashell` on these. The aarch64 archive is built and load-tested only by the release workflow, which has not run yet.
+The released widget and its popup were later opened in a real `plasmashell` in containers; see [DESKTOPS.md](DESKTOPS.md#tested-in-containers). The aarch64 archive is built and load-tested only by the release workflow, which has not run yet.
+
+### Install, update and uninstall (containers, December 24, 2026, x86_64)
+
+`tests/distros/run.sh install` as a clean user, without systemd (XDG autostart path): `install.sh` with the release download served locally, daemon and `status`, `doctor`, every fix command they print, uninstall, update from v0.14.3 with the daemon running, uninstall. No compiler or Qt development package is needed.
+
+| Distribution | ddcutil installed by the printed command | Result |
+| :--- | :---: | :---: |
+| openSUSE Tumbleweed | 3.0.2 | pass |
+| Fedora 43 | 2.2.1 | pass |
+| Debian 13 | 2.2.0 | pass |
+| Ubuntu 24.04 | 1.4.1 | pass |
+| Ubuntu 26.04 | 2.2.5 | pass |
+| Arch Linux | 3.0.2 | pass |
+| Alpine 3.25 (musl) | 3.0.2 | pass |
+| Void (glibc) | 3.0.2 | pass |
+| Devuan 6 | 2.2.0 | pass |
+
+`modprobe` and `udevadm` steps cannot run in a container and are not verified. The systemd user unit path is not covered by this matrix.
 
 ### Daemon, CLI and installer (CI containers)
 
@@ -56,7 +74,7 @@ CI runs the installer test suite and a dry run on Ubuntu 22.04 and 24.04, Fedora
 
 ### Not covered
 
-* **Non-systemd Linux (Alpine, Void, Devuan, Gentoo/OpenRC):** XDG autostart, or the examples in `contrib/openrc/` and `contrib/runit/`. Untested on hardware.
+* **Non-systemd Linux (Alpine, Void, Devuan, Gentoo/OpenRC):** XDG autostart, or the examples in `contrib/openrc/` and `contrib/runit/`. The examples are untested; nothing here is tested on hardware.
 * **musl:** static daemon and CLI. No prebuilt widget.
 * **Derivatives (Mint, Pop!_OS, Nobara) and immutable desktops:** not tested. DDC access still needs `i2c-dev` and a `uaccess` rule or the `i2c` group on the host.
 * **WSL:** unsupported, it exposes no display I2C buses.
@@ -73,13 +91,7 @@ For sessions managed by another supervisor, `contrib/openrc/sunreactord` and `co
 
 SunReactor's core display lifecycle engine and daemon loop are desktop-environment agnostic. They do not depend on KDE, GNOME, or any specific display manager.
 
-| Desktop Environment | Display Server | DRM Recovery | logind Resume | Idle Dimming Support | Qualification Level |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **KDE Plasma 6** | Wayland | Verified (AF_NETLINK) | Verified (zbus logind) | Supplemental (ext-idle-notify) | **Physically Verified** (Dual-monitor DDC) |
-| **GNOME 46 / 47 / 48** | Wayland | Supported (AF_NETLINK) | Supported (zbus logind) | Supplemental (ext-idle-notify) | Not tested |
-| **Hyprland / Sway** | Wayland (wlroots) | Supported (AF_NETLINK) | Supported (zbus logind) | Supplemental (ext-idle-notify) | Not tested |
-| **XFCE / Cinnamon** | X11 | Supported (AF_NETLINK) | Supported (zbus logind) | Disabled (fail-soft) | Not tested |
-| **Headless / SSH CLI**| None | Supported (AF_NETLINK) | Supported (zbus logind) | Disabled (fail-soft) | **Verified** (`sunreactorctl`, IPC status, config) |
+Which idle, lock and display-power signals reach SunReactor on each desktop was measured in containers: [DESKTOPS.md](DESKTOPS.md#tested-in-containers). Only KDE Plasma on Wayland has been used with real displays.
 
 **Desktop Independence Invariant:**
 - The daemon does NOT require `WAYLAND_DISPLAY` or `DISPLAY` to start, listen on IPC, or automate display brightness.
