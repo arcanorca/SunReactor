@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The daemon no longer crashes on a POSIX timezone with a 24-hour offset, or stalls on weather after the clock is set back.
 - The moon shows as first quarter around its first quarter, not only after it.
 - Updated dependencies with published security advisories.
+- `daemon.log_level` now works: the daemon logged at `info` whatever it said. A reload applies it.
 - Uninstalling without a systemd user manager stops the running daemon, and upgrading restarts it on the new version.
 - Fix commands for Alpine, Void and eudev systems run as printed.
 - Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.

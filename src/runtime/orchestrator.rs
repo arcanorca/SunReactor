@@ -55,6 +55,7 @@ pub struct DaemonRuntime {
     pub weather_refresh: WeatherRefreshState,
     /// What was wrong with the config file at start, until a reload succeeds.
     pub(super) config_problem: Option<crate::config::LoadProblem>,
+    pub(super) log_level_handle: Option<crate::runtime::logging::LogLevelHandle>,
     pub persisted_state_snapshot: RuntimeState,
     pub last_solar_elevation: Option<f64>,
     pub fade_engine: fade::FadeEngine,

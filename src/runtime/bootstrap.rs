@@ -163,6 +163,7 @@ impl DaemonRuntime {
             unreachable_monitors: BTreeSet::new(),
             weather_engine,
             config_problem,
+            log_level_handle: None,
             last_capabilities: None,
             capability_refresh: CapabilityRefreshState::default(),
             probe_schedule,
