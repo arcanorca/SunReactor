@@ -129,7 +129,7 @@ Item {
         visible: root.cursor && (root.checked || root.activeFocus)
         y: Math.floor((root.height - capHeight) / 2)
         text: "▶"
-        color: root.checked ? root.style.ink : root.style.mid
+        color: root.checked ? root.style.ink : root.style.dim
     }
 
     PixelLabel {

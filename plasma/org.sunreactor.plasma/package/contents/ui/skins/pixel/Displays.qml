@@ -1,9 +1,11 @@
 /*
  * Pixel Displays: one block per display - its name, then the machine's slider
  * with the value beside it. A tag, the way back to automatic and the limits
- * button share the name's line; the limits open as two more sliders. "All
- * displays" leads once there is more than one. Unknown stays "--" with an inert
- * slider; sliders write overrides (throttled), never on scroll.
+ * button share the name's line, or take their own when the name needs it; the
+ * limits open as two more sliders. A display with a problem says why, and how
+ * to fix it, under its name. "All displays" leads once there is more than one.
+ * Unknown stays "--" with an inert slider; sliders write overrides (throttled),
+ * never on scroll.
  * Module contract: modules/Modules.js.
  */
 
@@ -35,6 +37,20 @@ Item {
     PixelStyle {
         id: pstyle
         theme: root.theme
+    }
+
+    /*! The guide above the pages already shows the fix when every display is blocked. */
+    readonly property bool guideShowsFix: Monitors.blockingProblem(monitors) !== null
+
+    /*! The clipboard, for the fix command. */
+    TextEdit {
+        id: clipboard
+        visible: false
+    }
+    function copy(text) {
+        clipboard.text = text;
+        clipboard.selectAll();
+        clipboard.copy();
     }
 
     /*! Room for "100%" in the machine's type. */
@@ -83,9 +99,15 @@ Item {
                         readonly property bool expanded: !master && Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
                         readonly property string notice: master ? "" : Monitors.monitorNotice(
                             modelData, root.settings.contestedNotice, root.settings.deferredNotice)
+                        /*! Why the daemon cannot drive it, in the daemon's words, and the command that fixes it. */
+                        readonly property string reason: master || modelData.enabled === false ? "" : (modelData.problemText || "")
+                        readonly property string fix: reason.length > 0 ? (modelData.problemFix || "") : ""
                         readonly property string hint: {
                             if (modelData.enabled === false) {
                                 return i18ndc(root.domain, "This display is excluded from automation", "Off");
+                            }
+                            if (reason.length > 0) {
+                                return "";
                             }
                             if (unavailable) {
                                 return i18ndc(root.domain, "This display is not answering, compact", "N/A");
@@ -95,26 +117,28 @@ Item {
                         }
 
                         width: column.width
-                        spacing: pstyle.c64 ? 0 : 2
+                        spacing: pstyle.c64 ? 3 : 2
 
                         // Name, then whatever this display has to say or offer -
-                        // below the name where both would not fit.
+                        // below the name when both do not fit on one line.
                         Item {
                             id: head
 
-                            readonly property bool wrapped: actions.width > row.width * 0.45
-                                && row.modelData.logicalId.length * pstyle.advance + actions.width + 8 > row.width
+                            readonly property bool wrapped: actions.width > 0
+                                && name.naturalWidth + 8 + actions.width > row.width
 
                             width: row.width
-                            height: wrapped ? pstyle.textHeight + 2 + actions.height
-                                            : Math.max(pstyle.textHeight, actions.height)
+                            height: wrapped ? name.height + 2 + actions.height
+                                            : Math.max(name.height, actions.height)
 
                             PixelLabel {
+                                id: name
                                 theme: root.theme
                                 style: pstyle
-                                y: head.wrapped ? 0 : Math.floor((head.height - capHeight) / 2)
+                                y: head.wrapped ? 0 : Math.floor((head.height - height) / 2)
                                 text: row.modelData.logicalId
-                                maximumArtWidth: Math.max(16, row.width - (!head.wrapped && actions.width > 0 ? actions.width + 8 : 0))
+                                maximumArtWidth: head.wrapped || actions.width === 0 ? row.width : row.width - actions.width - 8
+                                maximumLines: 2
                             }
 
                             Row {
@@ -150,7 +174,7 @@ Item {
                                                           : root.client.clearMonitorOverride(row.modelData.logicalId)
                                 }
                                 PixelButton {
-                                    visible: row.hasLimits
+                                    visible: row.hasLimits && !(row.unavailable && row.reason.length > 0)
                                     theme: root.theme
                                     style: pstyle
                                     checked: row.expanded
@@ -161,7 +185,51 @@ Item {
                             }
                         }
 
+                        PixelLabel {
+                            visible: row.reason.length > 0
+                            theme: root.theme
+                            style: pstyle
+                            text: row.reason
+                            maximumArtWidth: row.width
+                            maximumLines: 4
+                        }
+                        Column {
+                            visible: row.fix.length > 0 && !root.guideShowsFix
+                            width: row.width
+                            spacing: 2
+
+                            PixelLabel {
+                                theme: root.theme
+                                style: pstyle
+                                text: row.fix
+                                // A command is case sensitive, on the C64 too.
+                                capitals: false
+                                maximumArtWidth: row.width
+                                maximumLines: 8
+                            }
+                            PixelButton {
+                                id: copyFix
+                                property bool copied: false
+
+                                theme: root.theme
+                                style: pstyle
+                                text: copied ? i18nd(root.domain, "Copied") : i18nd(root.domain, "Copy command")
+                                onClicked: {
+                                    root.copy(row.fix);
+                                    copied = true;
+                                    copiedExpiry.restart();
+                                }
+                                Timer {
+                                    id: copiedExpiry
+                                    interval: 1500
+                                    onTriggered: copyFix.copied = false
+                                }
+                            }
+                        }
+
+                        // A display that cannot be driven has no slider to offer: the reason stands alone.
                         Item {
+                            visible: !(row.unavailable && row.reason.length > 0)
                             width: row.width
                             height: slider.height
 

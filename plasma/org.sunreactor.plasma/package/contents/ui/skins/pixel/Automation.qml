@@ -95,7 +95,7 @@ Item {
                     readonly property bool menu: !pstyle.amiga && !pstyle.mac
 
                     width: column.width
-                    spacing: pstyle.amiga ? 4 : (pstyle.mac ? 2 : (pstyle.c64 ? 8 : 1))
+                    spacing: pstyle.amiga ? 4 : (pstyle.mac ? 2 : (pstyle.c64 ? 3 : 1))
 
                     Repeater {
                         id: cells

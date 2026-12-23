@@ -4,7 +4,8 @@
  * sprite at its art size, so it stays crisp at fractional scales).
  *
  * The Game Boy DMG (handheld) draws the same sprite from the atlas in its four shades
- * only, on a tile of the lightest shade like its LCD, so nothing else shows.
+ * only, on a tile of the lightest shade like its LCD, so nothing else shows. The
+ * classic Macintosh draws it in one bit: white shapes with black lines.
  */
 
 pragma ComponentBehavior: Bound
@@ -37,8 +38,14 @@ Item {
     property bool atlas: false
     /*! The DMG: its four shades, the LCD tile of the lightest one, the atlas frame. */
     readonly property bool mono: Sprites.isMonoRamp(theme)
-    readonly property bool useAtlas: mono || atlas
+    /*! System 6 has two colours: the ramp's ends. */
+    readonly property bool oneBit: theme.themeId === "classicmacintosh" && theme.shades.length > 1
+    readonly property bool useAtlas: mono || oneBit || atlas
     readonly property var shades: theme.shades
+    /*! Atlas tones (tools/generate_weather_icons.py): shade, edge, water, outline and ray are ink. */
+    function twoColours(paper, ink) {
+        return ["transparent", paper, paper, paper, ink, paper, ink, ink, ink, ink];
+    }
     readonly property int atlasFrame: Sprites.conditionFrame(condition, night)
 
     Rectangle {
@@ -62,7 +69,8 @@ Item {
         y: Math.round((root.height * root.dpr - 16 * root.artPx) / 2) / root.dpr
         source: root.useAtlas ? Sprites.weatherAtlas() : ""
         frame: root.atlasFrame
-        colors: Sprites.monoWeatherColors(root.atlasFrame, root.shades)
+        colors: root.oneBit ? root.twoColours(root.shades[root.shades.length - 1], root.shades[0])
+                            : Sprites.monoWeatherColors(root.atlasFrame, root.shades)
         artScale: root.artPx / root.dpr
     }
 }

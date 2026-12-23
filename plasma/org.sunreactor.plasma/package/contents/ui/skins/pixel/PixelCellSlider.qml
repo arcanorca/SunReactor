@@ -204,9 +204,9 @@ Item {
         } else if (s.amiga) {
             Chrome.ring(out, 0, 0, W, H, s.ink);
             if (gauge) {
-                Chrome.push(out, 2, 2, at - 2, H - 4, s.hot);
+                Chrome.push(out, 2, 2, at - 2, H - 4, s.select);
             } else if (known) {
-                Chrome.push(out, at, 2, thumbWidth, H - 4, touched ? s.hot : s.ink);
+                Chrome.push(out, at, 2, thumbWidth, H - 4, touched ? s.select : s.ink);
             }
         } else if (s.c64) {
             // Character cells; the last one fills in eighths.
