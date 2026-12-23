@@ -32,6 +32,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
+    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))
@@ -82,12 +83,13 @@ FocusScope {
             spacing: surface.between
 
             Repeater {
-                model: root.tabs
+                model: root.tabs.length
 
                 delegate: Item {
                     id: tab
 
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: root.tabs[index]
                     readonly property bool chosen: modelData.id === root.current
                     readonly property string caption: modelData.text
                         + (surface.hints && modelData.hint ? " " + modelData.hint : "")
@@ -154,7 +156,8 @@ FocusScope {
                     }
 
                     Rectangle {
-                        visible: tab.activeFocus
+                        // The bar itself takes focus for the arrow keys.
+                        visible: tab.activeFocus || (root.activeFocus && tab.chosen)
                         x: label.x
                         y: label.y + label.capHeight + 1
                         width: label.artWidth

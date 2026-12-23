@@ -216,8 +216,12 @@ Item {
             }
         } else if (s.dmg) {
             Chrome.ring(out, 0, 0, W, H, s.ink, 2);
+            // In use: a second frame, as the chosen menu box has.
+            if (touched) {
+                Chrome.ring(out, -2, -2, W + 4, H + 4, s.ink, 3);
+            }
             if (known) {
-                Chrome.push(out, 2, 2, at - 2, H - 4, touched ? s.mid : s.ink);
+                Chrome.push(out, 2, 2, at - 2, H - 4, s.ink);
             }
             for (const mark of [minMark, maxMark]) {
                 if (mark >= 0) {

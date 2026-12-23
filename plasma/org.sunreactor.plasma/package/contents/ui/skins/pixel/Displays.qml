@@ -82,12 +82,15 @@ Item {
                 spacing: pstyle.gap
 
                 Repeater {
-                    model: root.rows
+                    // By count, not by the array: every status brings a new one, and a row
+                    // rebuilt under the pointer loses the drag and the keyboard focus.
+                    model: root.rows.length
 
                     delegate: Column {
                         id: row
 
-                        required property var modelData
+                        required property int index
+                        readonly property var modelData: root.rows[index] || ({ logicalId: "" })
 
                         readonly property bool master: modelData.master === true
                         readonly property bool unavailable: Monitors.unavailable(modelData)
@@ -169,7 +172,7 @@ Item {
                                     theme: root.theme
                                     style: pstyle
                                     text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-                                    accessibleName: i18ndc(root.domain, "@action:button Return to automatic brightness", "Automatic")
+                                    accessibleName: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", name.text)
                                     onClicked: row.master ? root.client.clearAllOverrides()
                                                           : root.client.clearMonitorOverride(row.modelData.logicalId)
                                 }
@@ -179,7 +182,8 @@ Item {
                                     style: pstyle
                                     checked: row.expanded
                                     text: i18ndc(root.domain, "Range limits, compact", "%1–%2", row.minPct, row.maxPct)
-                                    accessibleName: i18ndc(root.domain, "Range limits", "%1%–%2%", row.minPct, row.maxPct)
+                                    accessibleName: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", name.text,
+                                                           row.minPct, row.maxPct)
                                     onClicked: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, row.modelData.logicalId)
                                 }
                             }
@@ -259,14 +263,12 @@ Item {
 
                         // Night minimum and day maximum, folded away until asked for.
                         Repeater {
-                            model: row.expanded && row.hasLimits ? [
-                                { label: i18ndc(root.domain, "Night minimum boundary, compact", "Night"), which: 0 },
-                                { label: i18ndc(root.domain, "Day maximum boundary, compact", "Day"), which: 1 },
-                            ] : []
+                            model: row.expanded && row.hasLimits ? 2 : 0
 
                             delegate: Item {
                                 id: limit
-                                required property var modelData
+                                /*! 0 the night minimum, 1 the day maximum. */
+                                required property int index
 
                                 width: row.width
                                 height: limitSlider.height + (pstyle.c64 ? 8 : 4)
@@ -276,7 +278,8 @@ Item {
                                     style: pstyle
                                     y: limitSlider.y + Math.floor((limitSlider.height - capHeight) / 2)
                                     maximumArtWidth: 44
-                                    text: limit.modelData.label
+                                    text: limit.index === 0 ? i18ndc(root.domain, "Night minimum boundary, compact", "Night")
+                                                            : i18ndc(root.domain, "Day maximum boundary, compact", "Day")
                                     color: pstyle.dim
                                 }
                                 PixelCellSlider {
@@ -286,14 +289,14 @@ Item {
                                     x: 48
                                     y: parent.height - height
                                     width: row.width - 48 - root.valueWidth - 8
-                                    from: limit.modelData.which === 0 ? 0 : row.minPct
-                                    to: limit.modelData.which === 0 ? row.maxPct : 100
-                                    value: limit.modelData.which === 0 ? row.minPct : row.maxPct
+                                    from: limit.index === 0 ? 0 : row.minPct
+                                    to: limit.index === 0 ? row.maxPct : 100
+                                    value: limit.index === 0 ? row.minPct : row.maxPct
                                     enabled: root.client.isConnected
-                                    accessibleName: limit.modelData.which === 0
+                                    accessibleName: limit.index === 0
                                         ? i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                                         : i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                                    onCommitted: v => limit.modelData.which === 0
+                                    onCommitted: v => limit.index === 0
                                         ? root.client.setMonitorLimits(row.modelData.logicalId, Math.min(v, row.maxPct), row.maxPct)
                                         : root.client.setMonitorLimits(row.modelData.logicalId, row.minPct, Math.max(v, row.minPct))
                                 }
