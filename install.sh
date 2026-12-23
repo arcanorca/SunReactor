@@ -1041,10 +1041,8 @@ plasma_widget_decision() {
     PLASMA_DECISION="install"
     if [[ "$PLASMA_MODE" == off ]]; then
         PLASMA_DECISION="skip: disabled by --no-plasma"
-    elif ! command -v cmake >/dev/null 2>&1; then
-        PLASMA_DECISION="skip: cmake is needed to build the plugin"
     elif ! has_local_plasma_source && ! command -v curl >/dev/null 2>&1; then
-        PLASMA_DECISION="skip: curl is needed to fetch plasma/$PLASMA_ID source"
+        PLASMA_DECISION="skip: curl is needed to download the widget"
     elif [[ "$PLASMA_MODE" == auto ]] &&
         ! { command -v plasmashell >/dev/null 2>&1 && command -v kpackagetool6 >/dev/null 2>&1; }; then
         PLASMA_DECISION="skip: plasmashell or kpackagetool6 not found (--with-plasma tries anyway)"
@@ -1067,7 +1065,8 @@ print_plasma_widget_plan() {
     if has_local_plasma_source; then
         printf '  source:   %s\n' "$PLASMA_SRC_DIR"
     else
-        printf '  source:   GitHub release archive (https://github.com/%s/archive/refs/tags/<version>.tar.gz -> plasma/%s)\n' "$REPO" "$PLASMA_ID"
+        printf '  source:   prebuilt sunreactor-widget-<version>-linux-<arch>.tar.gz (Qt here: %s), else a build of https://github.com/%s/archive/refs/tags/<version>.tar.gz -> plasma/%s\n' \
+            "$(qt6_runtime_version || echo unknown)" "$REPO" "$PLASMA_ID"
     fi
     printf '  plugin:   CMake install layout under %s (lib/, %s/org/sunreactor/plasma/)\n' "$PLASMA_PREFIX" "$qml_relative_dir"
     printf '  qml-dir:  %s (system Qt path: %s)\n' "$PLASMA_PREFIX/$qml_relative_dir" "$qml_system_dir"
@@ -1274,9 +1273,71 @@ plasmashell_is_running() {
     fi
 }
 
+# Rejects links and paths that could escape the extraction directory.
+check_archive_members() {
+    local members line perms member
+    if ! members=$(tar tvzf "$1"); then
+        log_error "Could not inspect the downloaded widget archive."
+        return 1
+    fi
+    while IFS= read -r line; do
+        [[ -n "$line" ]] || continue
+        perms="${line%% *}"
+        member="${line##* }"
+        if [[ "$perms" == l* ]] || [[ "$perms" == h* ]]; then
+            log_error "Unexpected link entry in Plasma widget archive: $member"
+            return 1
+        fi
+        if [[ "$member" == /* ]] || [[ "/$member/" == */../* ]]; then
+            log_error "Unexpected or unsafe widget archive member: $member"
+            return 1
+        fi
+    done <<< "$members"
+}
+
+# Downloads the release's prebuilt widget into $2/widget. The checksum manifest
+# was fetched with the daemon. Returns 1 when no archive fits this system (build
+# from source instead) and 2 when the download is not what the release signed.
+fetch_prebuilt_widget() {
+    local version="$1" work_dir="$2"
+    local arch archive required_qt host_qt library
+    case "$(uname -m)" in
+        x86_64|amd64) arch=x86_64 ;;
+        aarch64|arm64) arch=aarch64 ;;
+        *) return 1 ;;
+    esac
+    [[ -n "$version" && "$(detect_libc)" == gnu ]] || return 1
+    archive="sunreactor-widget-$(normalize_release_version "$version")-linux-$arch.tar.gz" || return 1
+    required_qt=$(awk -v name="$archive" '$1 == name { print $3 }' "$TMP_DIR/ABI-METADATA" 2>/dev/null)
+    if [[ -z "$required_qt" ]]; then
+        log_info "This release has no prebuilt widget for $arch."
+        return 1
+    fi
+    if ! host_qt=$(qt6_runtime_version) || ! version_at_least "$required_qt" "$host_qt"; then
+        log_info "The prebuilt widget needs Qt $required_qt or newer (found: ${host_qt:-none})."
+        return 1
+    fi
+
+    log_info "Downloading the prebuilt Plasma widget..."
+    if ! curl -fsSL "https://github.com/$REPO/releases/download/${version}/$archive" -o "$work_dir/$archive"; then
+        log_info "Could not download $archive."
+        return 1
+    fi
+    verify_checksum "$work_dir/$archive" "$TMP_DIR/SHA256SUMS" "$archive" || return 2
+    check_archive_members "$work_dir/$archive" || return 2
+    mkdir -p "$work_dir/widget" && tar xzf "$work_dir/$archive" -C "$work_dir/widget" || return 2
+    # ldd reports missing libraries and too old GLIBC/GLIBCXX/Qt symbol versions.
+    for library in "$work_dir"/widget/qml/org/sunreactor/plasma/*.so; do
+        if [[ ! -f "$library" || "$(ldd "$library" 2>&1)" == *'not found'* ]]; then
+            log_info "The prebuilt widget does not load on this system."
+            return 1
+        fi
+    done
+}
+
 download_plasma_source() {
     local version="$1" work_dir="$2"
-    local normalized_version archive url member members plasma_src
+    local normalized_version archive url plasma_src
     if [[ -z "$version" ]]; then
         log_error "Release version is required to download Plasma widget source."
         return 1
@@ -1290,24 +1351,7 @@ download_plasma_source() {
         log_error "Could not download Plasma widget source archive: $url"
         return 1
     fi
-    if ! members=$(tar tvzf "$archive"); then
-        log_error "Could not inspect downloaded Plasma widget source archive."
-        return 1
-    fi
-    local perms member
-    while IFS= read -r line; do
-        [[ -n "$line" ]] || continue
-        perms="${line%% *}"
-        member="${line##* }"
-        if [[ "$perms" == l* ]] || [[ "$perms" == h* ]]; then
-            log_error "Unexpected link entry in Plasma widget source archive: $member"
-            return 1
-        fi
-        if [[ "$member" == /* ]] || [[ "/$member/" == */../* ]]; then
-            log_error "Unexpected or unsafe source archive member: $member"
-            return 1
-        fi
-    done <<< "$members"
+    check_archive_members "$archive" || return 1
 
     mkdir -p "$work_dir/source" || return 1
     if ! tar xzf "$archive" -C "$work_dir/source"; then
@@ -1322,50 +1366,81 @@ download_plasma_source() {
     printf '%s\n' "$plasma_src"
 }
 
-# Builds, stages and installs the widget. Every step before the first change
-# to the user's files is a check, so a failure leaves the previous widget alone.
-install_plasma_widget() {
-    local version="${1:-}"
-    local work="" plasma_src build stage staged_root qmldir jobs log rel src dest pkg_new backup_dir
-    local qml_system_dir qml_relative_dir qml_dir qml2_environment qml_environment
-
-    work=$(mktemp -d "$TMP_DIR/plasma.XXXXXX") || return 1
-    if has_local_plasma_source; then
-        plasma_src="$PLASMA_SRC_DIR"
-    else
-        plasma_src=$(download_plasma_source "$version" "$work") || return 1
+# Builds the plugin from plasma source $1 and stages it under $2$PLASMA_PREFIX.
+build_plasma_widget() {
+    local plasma_src="$1" stage="$2" qml_relative_dir="$3" log="$4"
+    local jobs build="${2%/*}/build"
+    print_widget_build_requirements
+    if ! command -v cmake >/dev/null 2>&1 ||
+        ! { command -v c++ || command -v g++ || command -v clang++; } >/dev/null 2>&1; then
+        log_error "CMake or a C++ compiler is missing. Install the packages above, then rerun with --with-plasma."
+        return 1
     fi
-    build="$work/build"
-    stage="$work/stage"
-    staged_root="$stage$PLASMA_PREFIX"
-    log="$work/build.log"
     jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
-
-    qml_system_dir=$(qt6_qml_system_dir)
-    qml_relative_dir=$(qml_install_relative_dir "$qml_system_dir")
-    qml_dir="$PLASMA_PREFIX/$qml_relative_dir"
     log_info "Building the Plasma widget plugin (usually under a minute)..."
-    log_info "Using Qt QML layout: $qml_system_dir -> $qml_relative_dir"
-    if ! cmake -S "$plasma_src" -B "$build" -DCMAKE_BUILD_TYPE=Release \
+    if ! cmake -S "$plasma_src" -B "$build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
             -DCMAKE_INSTALL_PREFIX="$PLASMA_PREFIX" -DKDE_INSTALL_QMLDIR="$qml_relative_dir" >"$log" 2>&1 ||
         ! cmake --build "$build" --target sunreactorplugin sunreactorpluginplugin -j"$jobs" >>"$log" 2>&1 ||
         ! DESTDIR="$stage" cmake --install "$build" >>"$log" 2>&1; then
-        plasma_widget_failure_tail "$log"
+        plasma_widget_failure "$log" "The widget build failed."
         return 1
+    fi
+}
+
+# Lays an extracted prebuilt archive out like a staged source build.
+stage_prebuilt_widget() {
+    local widget="$1" staged_root="$2" qml_relative_dir="$3"
+    mkdir -p "$staged_root/$qml_relative_dir/org/sunreactor/plasma" \
+        "$staged_root/share/icons/hicolor/scalable/apps" &&
+        cp "$widget"/qml/org/sunreactor/plasma/* "$staged_root/$qml_relative_dir/org/sunreactor/plasma/" &&
+        cp "$widget"/package/contents/icons/org.sunreactor.plasma*.svg "$staged_root/share/icons/hicolor/scalable/apps/"
+}
+
+# Gets, stages and installs the widget. Every step before the first change to
+# the user's files is a check, so a failure leaves the previous widget alone.
+install_plasma_widget() {
+    local version="${1:-}"
+    local work="" plasma_src package_dir stage staged_root qmldir log rel src dest pkg_new backup_dir
+    local qml_system_dir qml_relative_dir qml_dir qml2_environment qml_environment prebuilt=1
+
+    work=$(mktemp -d "$TMP_DIR/plasma.XXXXXX") || return 1
+    stage="$work/stage"
+    staged_root="$stage$PLASMA_PREFIX"
+    log="$work/build.log"
+    qml_system_dir=$(qt6_qml_system_dir)
+    qml_relative_dir=$(qml_install_relative_dir "$qml_system_dir")
+    qml_dir="$PLASMA_PREFIX/$qml_relative_dir"
+    log_info "Using Qt QML layout: $qml_system_dir -> $qml_relative_dir"
+
+    if ! has_local_plasma_source; then
+        prebuilt=0
+        fetch_prebuilt_widget "$version" "$work" || prebuilt=$?
+        [[ $prebuilt -ne 2 ]] || return 1
+    fi
+    if [[ $prebuilt -eq 0 ]]; then
+        package_dir="$work/widget/package"
+        stage_prebuilt_widget "$work/widget" "$staged_root" "$qml_relative_dir" || return 1
+    else
+        if has_local_plasma_source; then
+            plasma_src="$PLASMA_SRC_DIR"
+        else
+            plasma_src=$(download_plasma_source "$version" "$work") || return 1
+        fi
+        package_dir="$plasma_src/package"
+        build_plasma_widget "$plasma_src" "$stage" "$qml_relative_dir" "$log" || return 1
     fi
 
     qmldir=$(find "$staged_root" -path '*/org/sunreactor/plasma/qmldir' -print -quit 2>/dev/null)
     if [[ -z "$qmldir" || -z "$(find "$staged_root" -name 'libsunreactorplugin.so*' -print -quit 2>/dev/null)" ]]; then
-        log_error "The build did not produce the plugin files (libsunreactorplugin.so, qmldir)."
+        log_error "The widget is missing plugin files (libsunreactorplugin.so, qmldir)."
         return 1
     fi
 
     if command -v kpackagetool6 >/dev/null 2>&1; then
         mkdir -p "$work/validate"
         if ! kpackagetool6 --type Plasma/Applet --packageroot "$work/validate" \
-                --install "$plasma_src/package" >>"$log" 2>&1; then
-            plasma_widget_failure_tail "$log"
-            log_error "kpackagetool6 rejected the widget package."
+                --install "$package_dir" >>"$log" 2>&1; then
+            plasma_widget_failure "$log" "kpackagetool6 rejected the widget package."
             return 1
         fi
     else
@@ -1376,7 +1451,7 @@ install_plasma_widget() {
     # never leaves the widget half-written.
     mkdir -p "$(dirname "$PLASMA_PKG_DIR")" || return 1
     pkg_new="$PLASMA_PKG_DIR.new-$$"
-    if ! cp -a "$plasma_src/package" "$pkg_new"; then
+    if ! cp -a "$package_dir" "$pkg_new"; then
         rm -rf "$pkg_new"
         return 1
     fi
