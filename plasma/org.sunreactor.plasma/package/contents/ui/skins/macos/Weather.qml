@@ -156,7 +156,7 @@ ColumnLayout {
                     condition: root.client.weatherCondition
                     night: root.client.weatherIsNight
                     glyphStyle: "solid"
-                    palette: root.theme.glyphPalette
+                    inks: root.theme.glyphPalette
                 }
             }
 

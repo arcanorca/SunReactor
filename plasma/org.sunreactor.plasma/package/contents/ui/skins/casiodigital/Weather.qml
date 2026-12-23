@@ -71,7 +71,7 @@ Item {
                     condition: root.client.weatherCondition
                     night: root.client.weatherIsNight
                     glyphStyle: "line"
-                    palette: root.style.glyphPalette
+                    inks: root.style.glyphPalette
                 }
             }
 

@@ -19,7 +19,7 @@ import "../skins/pixel/Sprites.js" as Sprites
 Item {
     id: root
 
-    required property PanelView view
+    required property var view
 
     readonly property SunReactorClient client: view.client
     /*! Paused: the sky is not driving anything, so the pause symbol stands in. */
