@@ -43,7 +43,7 @@ for name in sunreactor sunreactor-git; do
     sunreactord --version
     grep -E '^ExecStart' /usr/lib/systemd/user/sunreactord.service
     ls /usr/lib/qt6/qml/org/sunreactor/plasma/*.so
-    mapfile -t installed < <(pacman -Qq | grep sunreactor | grep -v debug)
+    mapfile -t installed < <(pacman -Qq | grep sunreactor)
     pacman -Qlq "${installed[@]}" | grep -v '/$' >/tmp/files
     pacman -R --noconfirm "${installed[@]}" >/dev/null
     left=$(while read -r file; do [[ ! -e $file ]] || echo "$file"; done </tmp/files)
