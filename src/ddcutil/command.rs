@@ -2,27 +2,23 @@ use super::DdcutilCapabilities;
 use crate::backends::{CommandOutput, ProcessRunner};
 use std::time::Duration;
 
+/// Which options this ddcutil takes, from its `--help`. When `--help` itself
+/// does not answer (a loaded machine), a current ddcutil is assumed: without
+/// `--terse`, `detect` prints another format and every monitor loses its name.
 pub(crate) fn probe_capabilities<R: ProcessRunner>(runner: &R) -> DdcutilCapabilities {
-    let mut caps = DdcutilCapabilities {
-        supports_noconfig: false,
-        supports_noverify: false,
-        supports_terse: false,
-        supports_brief: false,
-    };
+    let help = runner
+        .run("ddcutil", &[String::from("--help")], Duration::from_secs(5))
+        .ok()
+        .filter(CommandOutput::success)
+        .map(|output| format!("{}\n{}", output.stdout, output.stderr));
+    let takes = |option: &str| help.as_ref().is_none_or(|help| help.contains(option));
 
-    if let Ok(help_output) =
-        runner.run("ddcutil", &[String::from("--help")], Duration::from_secs(2))
-    {
-        if help_output.success() {
-            let help_text = format!("{}\n{}", help_output.stdout, help_output.stderr);
-            caps.supports_noconfig = help_text.contains("--noconfig");
-            caps.supports_noverify = help_text.contains("--noverify");
-            caps.supports_terse = help_text.contains("--terse");
-            caps.supports_brief = help_text.contains("--brief");
-        }
+    DdcutilCapabilities {
+        supports_noconfig: takes("--noconfig"),
+        supports_noverify: takes("--noverify"),
+        supports_terse: takes("--terse"),
+        supports_brief: takes("--brief"),
     }
-
-    caps
 }
 
 pub(crate) fn build_base_args(caps: &DdcutilCapabilities) -> Vec<String> {
@@ -112,4 +108,34 @@ pub(crate) fn reports_unsupported_option(output: &CommandOutput) -> bool {
         .iter()
         .any(|message| diagnostic.contains(message))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{adapt_args_for_capabilities, DdcutilCapabilities};
+
+    #[test]
+    fn only_the_options_this_ddcutil_takes_are_passed() {
+        let all = ["--noconfig", "--noverify", "--terse", "--brief", "detect"].map(String::from);
+        let adapted = |noconfig, noverify, terse, brief| {
+            adapt_args_for_capabilities(
+                &all,
+                &DdcutilCapabilities {
+                    supports_noconfig: noconfig,
+                    supports_noverify: noverify,
+                    supports_terse: terse,
+                    supports_brief: brief,
+                },
+            )
+            .join(" ")
+        };
+        assert_eq!(
+            adapted(true, true, true, true),
+            "--noconfig --noverify --terse --brief detect"
+        );
+        assert_eq!(adapted(false, false, false, false), "detect");
+        // Each of the two names for short output stands in for the other.
+        assert_eq!(adapted(false, false, true, false), "--terse --terse detect");
+        assert_eq!(adapted(false, false, false, true), "--brief --brief detect");
+    }
 }

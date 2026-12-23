@@ -1,0 +1,37 @@
+id = "mint"
+name = "Mint-Y"
+aliases = ["minty", "linuxmint"]
+family = "desktop"
+
+# Linux Mint's Mint-Y and Mint-Y-Dark GTK colours (docs/THEMES.md, "Native
+# themes"). Muted and status colours are shifted where the originals do not read
+# at 4.5:1.
+[palette]
+bg = "#2e2e33"
+fg = "#e3e3e4"
+accent = "#35a854"
+secondary_accent = "#73d216"
+border_active = "#35a854"
+border_inactive = "#202023"
+text_muted = "#a8a8b0"
+success = "#73d216"
+warning = "#ff9d66"
+error = "#ff9a94"
+
+[palette_light]
+bg = "#f8f8f9"
+fg = "#202020"
+accent = "#35a854"
+secondary_accent = "#23703a"
+border_active = "#35a854"
+border_inactive = "#c8c8ce"
+text_muted = "#62626a"
+success = "#3a7a0a"
+warning = "#a54a0c"
+error = "#c4231b"
+
+[widget]
+radius = 3
+
+[tui]
+glyph_style = "rounded"

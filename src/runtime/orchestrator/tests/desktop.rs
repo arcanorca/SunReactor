@@ -190,7 +190,66 @@ fn a_change_on_the_monitors_buttons_is_seen_and_held() {
 
     assert_eq!(scene.held(), Some(70));
     assert_eq!(scene.monitor().percent, 70);
+    // KDE is told the held value, which costs the monitor nothing.
+    assert_eq!(scene.writes(), (0, 0));
+    assert_eq!(scene.kde.stored("display1"), 7000);
+}
+
+#[test]
+fn a_wake_during_a_hold_keeps_the_users_choice() {
+    let Some(mut scene) = scene(1) else { return };
+    scene.monitor().percent = 70;
+    scene.probe();
+    scene.probe();
+    assert_eq!(scene.held(), Some(70));
+
+    // The monitor wakes with a value of its own and KWin restores what it holds.
+    scene.sleep_and_wake(100);
+    scene.kde.restore("display1");
+    scene.probe();
+    scene.probe();
+
+    assert_eq!(scene.monitor().percent, 70);
+    assert_eq!(scene.held(), Some(70));
     assert_eq!(scene.monitor().writes, 0);
+}
+
+#[test]
+fn a_hold_that_moves_on_is_told_again() {
+    let Some(mut scene) = scene(1) else { return };
+    listening(&scene.runner.link, &scene.kde);
+    scene.follow();
+    scene.kde.slide("display1", 7000);
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while scene.held().is_none() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+        scene.follow();
+    }
+    assert!(scene.kde.take_writes().is_empty(), "KDE's own value");
+
+    // The buttons now: KDE has to hear of it.
+    scene.monitor().percent = 25;
+    scene.probe();
+    scene.probe();
+
+    assert_eq!(scene.held(), Some(25));
+    assert_eq!(scene.kde.stored("display1"), 2500);
+}
+
+#[test]
+fn a_restore_with_the_screens_off_is_not_a_users_change() {
+    let Some(mut scene) = scene(1) else { return };
+    listening(&scene.runner.link, &scene.kde);
+    scene.follow();
+    scene.runtime.session.screens_off = true;
+
+    scene.kde.slide("display1", 7000);
+    for _ in 0..10 {
+        std::thread::sleep(Duration::from_millis(20));
+        scene.follow();
+    }
+
+    assert_eq!(scene.held(), None);
     assert!(scene.kde.take_writes().is_empty());
 }
 

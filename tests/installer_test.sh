@@ -253,7 +253,6 @@ test_i2c_access_and_display_report() {
         i2c_nodes() { echo "$NODE"; }
         ddcutil() { :; }
         ddcutil_udev_rules_present() { return 0; }
-        backlight_needs_brightnessctl() { return 1; }
         id() { echo users; }
         print_dependency_hints
     ' _ "$ROOT_DIR/install.sh" 2>&1)
@@ -271,6 +270,8 @@ test_i2c_access_and_display_report() {
     ' _ "$ROOT_DIR/install.sh" 2>&1)
     assert_contains "$out" "zypper install ddcutil-i2c-udev-rules"
     assert_contains "$out" "udevadm trigger --subsystem-match=i2c-dev"
+    # logind sets the panel's backlight: no helper is asked for.
+    [[ "$out" != *brightnessctl* ]]
 
     cat >"$home/discover.json" <<'JSON'
 {

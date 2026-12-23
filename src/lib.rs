@@ -27,6 +27,8 @@ pub mod discovery;
 pub mod doctor;
 #[cfg(target_os = "linux")]
 pub mod doctor_report;
+#[cfg(test)]
+mod fuzz;
 pub mod ipc;
 pub mod paths;
 pub mod platform;
