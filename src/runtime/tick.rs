@@ -94,7 +94,14 @@ impl DaemonRuntime {
                 .map(|target| (target.logical_id.as_str(), target.percent)),
         );
         for target in &mut policy.targets {
-            target.percent = control.effective_percent_for(&target.logical_id, target.percent);
+            let min_pct = self
+                .config
+                .monitors
+                .iter()
+                .find(|monitor| monitor.logical_id == target.logical_id)
+                .map_or(0, |monitor| monitor.min_pct);
+            target.percent =
+                control.effective_percent_for(&target.logical_id, target.percent, min_pct);
         }
 
         Ok(ComputedTick {

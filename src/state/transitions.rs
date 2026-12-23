@@ -674,14 +674,25 @@ impl EffectiveControlState {
         self.per_monitor_overrides.get(logical_id).copied()
     }
 
+    /// The percent `logical_id` should show. `min_pct` is the monitor's
+    /// configured floor, which the idle dim goes down to and never below.
     #[must_use]
-    pub fn effective_percent_for(&self, logical_id: &str, automated_percent: u8) -> u8 {
-        if self.desktop_idle_dimmed {
-            return 0;
-        }
-        self.monitor_override_percent(logical_id)
+    pub fn effective_percent_for(
+        &self,
+        logical_id: &str,
+        automated_percent: u8,
+        min_pct: u8,
+    ) -> u8 {
+        let wanted = self
+            .monitor_override_percent(logical_id)
             .or(self.global_override_percent)
-            .unwrap_or(automated_percent)
+            .unwrap_or(automated_percent);
+        if self.desktop_idle_dimmed {
+            // Dimming never raises a value the user set below the floor.
+            wanted.min(min_pct)
+        } else {
+            wanted
+        }
     }
 }
 
@@ -889,7 +900,7 @@ mod tests {
         assert_eq!(control.global_override_until_epoch_s, None);
         assert_eq!(control.per_monitor_override_until_epoch_s, None);
         assert_eq!(control.monitor_override_percent("desk"), None);
-        assert_eq!(control.effective_percent_for("desk", 27), 27);
+        assert_eq!(control.effective_percent_for("desk", 27, 0), 27);
     }
 
     #[test]
@@ -927,8 +938,8 @@ mod tests {
         assert_eq!(control.global_override_percent, Some(55));
         assert_eq!(control.monitor_override_percent("desk"), None);
         assert_eq!(control.monitor_override_percent("internal"), Some(25));
-        assert_eq!(control.effective_percent_for("desk", 40), 55);
-        assert_eq!(control.effective_percent_for("internal", 20), 25);
+        assert_eq!(control.effective_percent_for("desk", 40, 0), 55);
+        assert_eq!(control.effective_percent_for("internal", 20, 0), 25);
         assert_eq!(
             state
                 .manual_override
