@@ -24,7 +24,7 @@ pub(crate) struct ModelEnvironment {
 
 impl ModelEnvironment {
     /// The interactive user session.
-    #[cfg_attr(test, allow(dead_code))]
+    #[cfg(not(test))]
     pub(crate) fn user_session() -> Result<Self, String> {
         let path = crate::paths::config_file().map_err(|error| error.to_string())?;
         Ok(Self {
@@ -106,7 +106,11 @@ impl Model {
         };
         let form = FormState::new(&config);
         let (ipc_tx, ipc_rx) = spawn_ipc_worker(Duration::from_secs(2), environment.worker);
-        let timezone_cache = crate::timezone::resolve_timezone(&config.location.timezone);
+        let timezone_cache = super::persistence::location_timezone(&config);
+        let config_source = environment.config_source;
+        let config_stamp = config_source
+            .as_deref()
+            .and_then(super::persistence::config_stamp);
 
         let mut monitor_list_state = ratatui::widgets::ListState::default();
         monitor_list_state.select(Some(0));
@@ -146,7 +150,16 @@ impl Model {
             last_milestone_refresh_minute: None,
             monitor_milestones_dirty: false,
             config_dirty: false,
-            pending_cloud_dimming_previous: None,
+            pending_cloud_dimming: None,
+            config_source,
+            config_stamp,
+            config_checked_at: std::time::Instant::now(),
+            daemon_error: None,
+            discovery_problem: None,
+            secret_edited: false,
+            quit_refused: false,
+            too_small: false,
+            terminal_caps: crate::tui::caps::TerminalCaps::default(),
             last_config_mutation: None,
             active_modal: crate::tui::model::ActiveModal::None,
             motion: {

@@ -41,22 +41,6 @@ pub struct OutputRoll {
 /// Duration of the tab indicator slide.
 pub const TAB_SLIDE_DURATION: Duration = Duration::from_millis(180);
 
-/// An asynchronous ongoing activity whose duration is externally determined.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ActiveActivity {
-    /// Asynchronous weather provider refresh in flight.
-    WeatherRefresh { started_at: Instant },
-}
-
-impl ActiveActivity {
-    #[must_use]
-    pub fn started_at(&self) -> Instant {
-        match *self {
-            Self::WeatherRefresh { started_at } => started_at,
-        }
-    }
-}
-
 /// A time-bounded transient motion effect.
 #[derive(Debug, Clone)]
 pub struct TransientMotion {
@@ -112,8 +96,6 @@ pub struct UiMotionState {
     pub heartbeat_pulse_duration: Duration,
     /// The single dominant transient motion allowed under the motion budget.
     pub active_transient: Option<TransientMotion>,
-    /// Long-running asynchronous activity currently in progress.
-    pub active_activity: Option<ActiveActivity>,
     /// Chrome-only tab indicator slide: `(from_index, to_index, started_at)`.
     pub tab_slide: Option<(usize, usize, Instant)>,
     /// Local, Full-only count animation of the Automation output value. It is
@@ -144,40 +126,9 @@ impl UiMotionState {
             last_heartbeat_at: None,
             heartbeat_pulse_duration: Duration::from_millis(300),
             active_transient: None,
-            active_activity: None,
             tab_slide: None,
             output_roll: None,
         }
-    }
-
-    /// Starts an asynchronous ongoing activity.
-    pub fn start_activity(&mut self, activity: ActiveActivity) {
-        if self.level != MotionLevel::Off {
-            self.active_activity = Some(activity);
-        }
-    }
-
-    /// Ends any currently active asynchronous activity.
-    pub fn stop_activity(&mut self) {
-        self.active_activity = None;
-    }
-
-    /// Returns the normalized periodic phase `[0.0, 1.0)` of an ongoing activity shimmer,
-    /// or `None` if inactive, suppressed by motion policy, or in the past.
-    #[must_use]
-    pub fn activity_shimmer_phase(&self, now: Instant, period: Duration) -> Option<f32> {
-        if self.level != MotionLevel::Instrument || period.is_zero() {
-            return None;
-        }
-        let activity = self.active_activity?;
-        let started = activity.started_at();
-        if now < started {
-            return Some(0.0);
-        }
-        let elapsed = now.duration_since(started);
-        let period_secs = period.as_secs_f32();
-        let elapsed_secs = (elapsed.as_secs_f64() % f64::from(period_secs)) as f32;
-        Some((elapsed_secs / period_secs).clamp(0.0, 1.0))
     }
 
     /// Records an observable, healthy daemon status response.
@@ -373,7 +324,6 @@ impl UiMotionState {
                 .active_transient
                 .as_ref()
                 .is_some_and(|transient| transient.phase(now).is_some())
-            || (self.level == MotionLevel::Instrument && self.active_activity.is_some())
             || self.output_roll.as_ref().is_some_and(|roll| {
                 self.level == MotionLevel::Instrument
                     && now.saturating_duration_since(roll.started_at) < OUTPUT_ROLL_DURATION
@@ -412,36 +362,6 @@ impl UiMotionState {
                 };
             }
         }
-    }
-}
-
-/// Computes the terminal cell style for a specific visual column during an asynchronous shimmer wave.
-///
-/// Ensures strict geometric invariance: string width and layout remain fixed; only foreground emphasis travels.
-#[must_use]
-pub fn shimmer_style_for_column(
-    col: usize,
-    total_cols: usize,
-    elapsed: Duration,
-    period: Duration,
-    styles: &crate::tui::theme::SemanticStyles,
-) -> ratatui::style::Style {
-    if total_cols == 0 || period.is_zero() {
-        return styles.text_muted;
-    }
-    let cycle_secs = period.as_secs_f32();
-    let elapsed_secs = (elapsed.as_secs_f64() % f64::from(cycle_secs)) as f32;
-    let phase = elapsed_secs / cycle_secs;
-
-    let band_half_width = 3.0_f32;
-    let total_travel = total_cols as f32 + band_half_width * 2.0;
-    let center = phase * total_travel - band_half_width;
-
-    let dist = (col as f32 - center).abs();
-    if dist <= band_half_width {
-        styles.text_heading
-    } else {
-        styles.text_muted
     }
 }
 

@@ -81,10 +81,14 @@ impl Model {
             .date_naive()
             .and_hms_opt(0, 0, 0)
             .expect("midnight is a valid time");
-        let midnight_utc = chrono::DateTime::<Utc>::from_naive_utc_and_offset(
-            midnight - chrono::Duration::seconds(i64::from(local.offset().local_minus_utc())),
-            Utc,
-        );
+        let to_utc = |offset: chrono::FixedOffset| {
+            chrono::DateTime::<Utc>::from_naive_utc_and_offset(
+                midnight - chrono::Duration::seconds(i64::from(offset.local_minus_utc())),
+                Utc,
+            )
+        };
+        // Midnight may have had another offset than now (a DST change today).
+        let midnight_utc = to_utc(*self.local_time_at(to_utc(*local.offset())).offset());
         PreviewInputs {
             generation: self.preview_generation,
             config: self.config.clone(),

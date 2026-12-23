@@ -35,10 +35,17 @@ pub fn ui(f: &mut Frame, app: &mut Model) {
     f.render_widget(Block::default().style(styles.base), size);
 
     let mode = ResponsiveMode::from_size(size.width, size.height);
-    if mode == ResponsiveMode::TooSmall {
+    app.too_small = mode == ResponsiveMode::TooSmall;
+    if app.too_small {
         render_too_small(f, size, &palette);
-        return;
+    } else {
+        render_screen(f, app, size, &palette);
     }
+    app.terminal_caps.adapt(f.buffer_mut(), &palette);
+}
+
+fn render_screen(f: &mut Frame, app: &mut Model, size: Rect, palette: &Palette) {
+    let styles = palette.styles();
 
     let show_full_logo =
         app.config.tui.show_logo && size.width >= LOGO_MIN_WIDTH && size.height >= LOGO_MIN_HEIGHT;
@@ -76,7 +83,7 @@ pub fn ui(f: &mut Frame, app: &mut Model) {
     chrome::render_footer(f, app, chunks[4], &styles);
 
     if app.show_help {
-        chrome::render_help(f, app, &palette);
+        chrome::render_help(f, app, palette);
     }
 
     let mut theme_state = None;
@@ -85,7 +92,7 @@ pub fn ui(f: &mut Frame, app: &mut Model) {
     }
 
     if let Some(mut state) = theme_state {
-        render_theme_modal(f, &palette, &mut state);
+        render_theme_modal(f, palette, &mut state);
         if let crate::tui::model::ActiveModal::ThemeSelect(ref mut app_state, _) = app.active_modal
         {
             *app_state = state;

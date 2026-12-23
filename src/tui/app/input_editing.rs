@@ -1,5 +1,7 @@
+use crate::tui::form::FormState;
 use crate::tui::model::{
-    settings_index, ActiveInputKind, AutomationRegionFocus, InputMode, Model, MonitorPaneFocus, Tab,
+    settings_index, ActionKind, ActionState, ActiveInputKind, AutomationRegionFocus, ErrorCategory,
+    InputMode, Model, MonitorPaneFocus, Tab,
 };
 
 /// Policy for initializing text input buffers when entering editing mode.
@@ -32,6 +34,7 @@ impl Model {
             return;
         }
         self.editing_form_snapshot = Some(self.form.clone());
+        self.secret_edited = false;
         self.input_mode = InputMode::Editing;
 
         match self.edit_buffer_policy() {
@@ -53,6 +56,27 @@ impl Model {
                 }
             }
         }
+    }
+
+    pub(crate) fn coordinates_changed(&self) -> bool {
+        let differs = |input: &tui_input::Input, value: f64| {
+            input
+                .value()
+                .trim()
+                .parse::<f64>()
+                .is_ok_and(|typed| (typed - value).abs() > 1e-9)
+        };
+        differs(&self.form.lat_input, self.config.location.latitude)
+            || differs(&self.form.lon_input, self.config.location.longitude)
+    }
+
+    pub(crate) fn reject_value(&mut self, action: ActionKind, message: &str) {
+        self.action_state = ActionState::Error {
+            action,
+            category: ErrorCategory::Validation,
+            message: message.to_owned(),
+            completed_at: std::time::Instant::now(),
+        };
     }
 
     pub fn stop_editing(&mut self) {
@@ -134,8 +158,7 @@ impl Model {
                 None
             }
         } else {
-            self.form
-                .active_input_kind(self.active_tab, self.active_setting)
+            FormState::active_input_kind(self.active_tab, self.active_setting)
         }
     }
 
