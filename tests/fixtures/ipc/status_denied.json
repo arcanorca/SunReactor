@@ -1,0 +1,7 @@
+{
+  "problem": {
+    "code": "i2c_permission_denied",
+    "message": "Permission denied on the monitor's /dev/i2c bus.",
+    "fix": "sudo modprobe i2c-dev && sudo udevadm trigger --subsystem-match=i2c-dev"
+  }
+}

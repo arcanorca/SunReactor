@@ -18,7 +18,7 @@ use ratatui::{
 use super::super::kit::{self, FieldKind, FieldState};
 use super::super::truncate;
 use super::layout::display_name;
-use crate::ipc::MonitorStatus;
+use crate::ipc::{MonitorStatus, ProblemCode};
 use crate::tui::model::OperationalMode;
 use crate::tui::motion::TransientKind;
 use crate::tui::theme::SemanticStyles;
@@ -41,6 +41,13 @@ pub(crate) fn monitor_state(
     };
     if !monitor.enabled {
         return (kit::HOLLOW, String::from("Disabled"), styles.text_muted);
+    }
+    if let Some(problem) = &monitor.problem {
+        return (
+            kit::WARN,
+            String::from(problem_tag(problem.code)),
+            styles.status_warning,
+        );
     }
     if let Some(until) = monitor
         .backoff_until_epoch_s
@@ -108,6 +115,41 @@ pub(crate) fn monitor_state(
     }
 }
 
+/// The short header label for a problem; the sentence is shown in the pane.
+fn problem_tag(code: ProblemCode) -> &'static str {
+    match code {
+        ProblemCode::DdcutilMissing => "No ddcutil",
+        ProblemCode::I2cDevMissing => "No i2c-dev",
+        ProblemCode::I2cPermissionDenied => "No access",
+        ProblemCode::DisplayNotFound => "Not found",
+        ProblemCode::DdcNotResponding => "No DDC/CI",
+        ProblemCode::DdcTimeout => "Timeout",
+        ProblemCode::BacklightNotWritable => "Read-only",
+        ProblemCode::WriteFailed => "Write failed",
+        ProblemCode::Unknown => "Unavailable",
+    }
+}
+
+/// Word-wraps `text` behind the data-line indent.
+fn wrapped(text: &str, width: u16, style: ratatui::style::Style) -> Vec<Line<'static>> {
+    let room = usize::from(width).saturating_sub(2).max(8);
+    let mut rows = vec![String::new()];
+    for word in text.split_whitespace() {
+        let row = rows.last_mut().expect("starts with one row");
+        if !row.is_empty() && row.chars().count() + 1 + word.chars().count() > room {
+            rows.push(word.to_owned());
+        } else {
+            if !row.is_empty() {
+                row.push(' ');
+            }
+            row.push_str(word);
+        }
+    }
+    rows.into_iter()
+        .map(|row| Line::from(vec![Span::raw(kit::BLANK_CURSOR), Span::styled(row, style)]))
+        .collect()
+}
+
 /// Returns only a physically meaningful applied brightness value. Runtime
 /// state bounds normal writes, but a malformed or older IPC peer must not make
 /// an impossible percentage look plausible.
@@ -169,6 +211,12 @@ pub(crate) fn render_monitor_detail(
 
     // ── Brightness ────────────────────────────────────────────────────────
     let mut brightness = vec![kit::heading("Brightness", width, styles)];
+    if let Some(problem) = &monitor.problem {
+        brightness.extend(wrapped(&problem.message, width, styles.status_warning));
+        if let Some(fix) = &problem.fix {
+            brightness.extend(wrapped(&format!("Fix: {fix}"), width, styles.text_primary));
+        }
+    }
     brightness.push(kit::data_line(
         "Applied",
         LABEL_WIDTH,

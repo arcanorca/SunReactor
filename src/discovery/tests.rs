@@ -771,3 +771,40 @@ fn write_backlight_device(root: &Path, name: &str, max_brightness: Option<u32>, 
         fs::write(device_dir.join("brightness"), "1\n").expect("brightness should be writable");
     }
 }
+
+#[test]
+fn zero_exit_access_failure_keeps_found_displays_and_reports_the_denied_bus() {
+    const DENIED: &str = include_str!("../../tests/fixtures/ddcutil/v3_0_2_denied.txt");
+    let detect = |stdout: &str| {
+        let runner = FakeRunner::new()
+            .with_success("ddcutil", &["--noconfig", "--terse", "detect"], stdout)
+            .with_success(
+                "ddcutil",
+                &["--noconfig", "--bus", "6", "capabilities"],
+                "   Feature: 10 (Brightness)\n",
+            )
+            .with_modern_ddcutil_profile();
+        discover_with_runner(&runner, Path::new("/nonexistent"))
+    };
+
+    let denied = detect(DENIED);
+    assert_eq!(denied.backends.ddcutil.status, BackendStatusKind::Error);
+    assert!(!denied.ddc_observation_complete);
+    assert!(denied
+        .backends
+        .ddcutil
+        .guidance
+        .as_deref()
+        .is_some_and(|guidance| guidance.contains("udevadm trigger")));
+
+    let mixed = detect(&format!(
+        "{}Display 1\n   I2C bus:  /dev/i2c-6\n   Monitor:  DEL:U2720Q:SN1\n",
+        DENIED.replace("No displays found.\n", "")
+    ));
+    assert_eq!(mixed.ddc_monitors.len(), 1);
+    assert_eq!(mixed.backends.ddcutil.status, BackendStatusKind::Error);
+    assert_eq!(
+        mixed.ddc_problem,
+        Some(crate::ipc::ProblemCode::I2cPermissionDenied)
+    );
+}

@@ -281,6 +281,7 @@ mod tests {
             guidance: None,
         };
         DiscoveryReport {
+            ddc_problem: None,
             summary: DiscoverySummary {
                 ddc_monitors: 0,
                 backlight_devices: 1,

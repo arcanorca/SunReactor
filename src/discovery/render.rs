@@ -24,6 +24,7 @@ pub(super) fn build_report(snapshot: DiscoverySnapshot) -> DiscoveryReport {
         summary: snapshot.summary,
         backends: snapshot.backends,
         ddc_observation_complete: snapshot.ddc_observation_complete,
+        ddc_problem: snapshot.ddc_problem,
         ddc_monitors: snapshot.ddc_monitors,
         backlight_devices: snapshot.backlight_devices,
         windows_displays: Vec::new(),
@@ -695,6 +696,7 @@ mod tests {
 
     fn representative_report(with_devices: bool) -> DiscoveryReport {
         let mut report = DiscoveryReport {
+            ddc_problem: None,
             summary: DiscoverySummary {
                 ddc_monitors: 0,
                 backlight_devices: 0,

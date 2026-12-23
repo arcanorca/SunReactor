@@ -394,6 +394,10 @@ impl DaemonRuntime {
                     error = %error,
                     "fade_step_failed"
                 );
+                self.state.note_write_problem(
+                    &target.logical_id,
+                    crate::diagnosis::classify_write_error(monitor.backend, &error),
+                );
                 self.state.record_apply_failure(
                     &target.logical_id,
                     monitor.backend,
@@ -632,6 +636,12 @@ impl DaemonRuntime {
             "startup"
         );
 
+        if self.config.location_approximate {
+            tracing::info!(
+                timezone = %self.config.location.timezone_name,
+                "location estimated from the timezone; set your city for accurate brightness"
+            );
+        }
         if self.config.location.latitude == 0.0
             && self.config.location.longitude == 0.0
             && self.config.location.timezone_name == "UTC"

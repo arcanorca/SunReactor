@@ -3,6 +3,7 @@ pub(super) mod clock;
 #[cfg(target_os = "linux")]
 pub(crate) mod events;
 pub mod fade;
+mod first_run;
 pub mod idle;
 pub(super) mod ipc;
 pub(super) mod r#loop;

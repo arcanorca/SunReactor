@@ -535,3 +535,40 @@ fn save_rejects_out_of_range_operational_values() {
     assert!(error.to_string().contains("daemon.ddc_timeout_seconds"));
     assert!(!path.exists());
 }
+
+#[test]
+fn unset_location_is_estimated_from_the_timezone_and_user_values_are_kept() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::write(
+        dir.path().join("zone.tab"),
+        "TR\t+4101+02858\tEurope/Istanbul\n",
+    )
+    .expect("table");
+    let estimate = |location: &super::LocationConfig| {
+        location.effective_from(Some("Europe/Istanbul"), dir.path())
+    };
+
+    let (location, approximate) = estimate(&super::LocationConfig::default());
+    assert!(approximate && location.latitude > 41.0);
+    assert_eq!(location.timezone, "Europe/Istanbul");
+
+    for set in [
+        super::LocationConfig {
+            latitude: 51.5,
+            ..Default::default()
+        },
+        super::LocationConfig {
+            city: String::from("Null Island"),
+            ..Default::default()
+        },
+        // An unknown zone leaves the configured value alone.
+        super::LocationConfig {
+            timezone: String::from("Etc/Unknown"),
+            ..Default::default()
+        },
+    ] {
+        let (location, approximate) = estimate(&set);
+        assert!(!approximate);
+        assert!((location.latitude - set.latitude).abs() < f64::EPSILON);
+    }
+}

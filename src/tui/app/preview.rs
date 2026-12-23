@@ -236,12 +236,9 @@ fn build_policy_previews(
 }
 
 pub(super) fn resolve_location(config: &Config) -> Result<Location, String> {
-    Location::from_timezone_name(
-        config.location.latitude,
-        config.location.longitude,
-        &config.location.timezone,
-    )
-    .map_err(|error| error.to_string())
+    let (location, _) = config.location.effective();
+    Location::from_timezone_name(location.latitude, location.longitude, &location.timezone)
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

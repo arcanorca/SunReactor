@@ -358,8 +358,9 @@ impl DaemonRuntime {
 
     pub(super) fn publish_completed_capability_snapshot(&mut self) -> Option<bool> {
         match self.capability_refresh.publish_completed() {
-            Some(CapabilityRefreshPublication::Published(snapshot)) => {
-                self.apply_published_snapshot(snapshot);
+            Some(CapabilityRefreshPublication::Published(report)) => {
+                self.apply_published_snapshot(CapabilitySnapshot::from_discovery(&report));
+                self.finish_observation(&report);
                 Some(true)
             }
             Some(
@@ -879,6 +880,7 @@ impl DaemonRuntime {
                     backend_viable: true,
                     note: None,
                 }],
+                ..CapabilitySnapshot::default()
             });
         }
     }

@@ -24,6 +24,8 @@ pub(super) struct RuntimeConfig {
     pub tui_temperature_unit: TemperatureUnit,
     /// Optional configured `location.city`, surfaced in `status.location_city`.
     pub location_city: Option<String>,
+    /// `location` was estimated from the system timezone.
+    pub location_approximate: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -51,10 +53,11 @@ impl RuntimeConfig {
         report: ConfigReport,
         registry: &crate::theme::Registry,
     ) -> Result<Self, RuntimeError> {
+        let (configured_location, location_approximate) = report.config.location.effective();
         let location = Location::from_timezone_name(
-            report.config.location.latitude,
-            report.config.location.longitude,
-            &report.config.location.timezone,
+            configured_location.latitude,
+            configured_location.longitude,
+            &configured_location.timezone,
         )?;
         let apply = ApplySettings::from_config(&report.config);
         for diagnostic in registry.diagnostics() {
@@ -104,6 +107,7 @@ impl RuntimeConfig {
             tui_theme_warning,
             tui_temperature_unit: report.config.tui.temperature_unit,
             location_city,
+            location_approximate,
             location,
         })
     }
