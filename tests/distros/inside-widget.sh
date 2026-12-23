@@ -29,6 +29,10 @@ for plugin in released popup; do
         SR_SCHEME=$scheme bash "$work/$plugin/tools/nest/run.sh" --theme breeze --out "$out" >"$out.log" 2>&1 || status=1
         errors=$(grep -E 'org\.sunreactor|SunReactor' "$out/plasmashell.log" 2>/dev/null |
             grep -E 'Error|is not (defined|a type)|unavailable|Expected token|Cyclic dependency|Unable to|Cannot|failed|loop detected' || true)
+        # Plasma 6.3's own TabButton loops on its padding; harmless, so only counted.
+        known=$(grep -c 'native/Tabs.qml.*Binding loop' <<<"$errors")
+        errors=$(grep -v 'native/Tabs.qml.*Binding loop' <<<"$errors" || true)
+        [[ $known -eq 0 ]] || echo "WARN $plugin $scheme: $known TabButton binding loop warnings"
         requests=$(wc -l <"$out/requests.log" 2>/dev/null)
         opened=$(grep -c 'SRWINDOW [0-9]* -\?[0-9]' "$out/plasmashell.log" 2>/dev/null)
         echo "$plugin $scheme: daemon_requests=${requests:-0} popup_reports=${opened:-0} qml_errors=$(grep -c . <<<"$errors")"
