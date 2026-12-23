@@ -1,7 +1,8 @@
 //! Wake probe: cheap readback-based drift reconciliation.
 
+use super::deviation::{Deviation, Readback};
 use super::gate::{
-    is_reset_readback, judge_confirmation, matches_within_quantization, new_hold,
+    is_reset_readback, is_reset_shaped, judge_confirmation, matches_within_quantization,
     readback_settle_delay, Confirmation, Ownership,
 };
 use super::ApplySinks;
@@ -9,10 +10,7 @@ use crate::apply::decision::{
     admit_write, record_attempted_hardware_write, AdmissionFacts, SkipReason, WritePath,
 };
 use crate::apply::health;
-use crate::apply::types::{
-    ExternalHold, EXTERNAL_CHANGE_THRESHOLD_PCT, QUANTIZATION_LEARN_MAX_DELTA_PCT,
-    QUANTIZATION_LEARN_WINDOW_SECONDS,
-};
+use crate::apply::types::{ExternalHold, Presence, EXTERNAL_CHANGE_THRESHOLD_PCT};
 use crate::backends::{BackendError, BackendObservation, BackendWrite};
 use crate::config::MonitorConfig;
 use crate::policy::{PerMonitorTarget, PolicyOutput};
@@ -30,6 +28,7 @@ pub(crate) struct ProbeInputs<'a> {
     pub dry_run: bool,
     pub external_change_hold: Duration,
     pub recovery_until_epoch_s: Option<u64>,
+    pub presence: Presence,
 }
 
 /// Mutable runtime collaborators updated by a wake probe run.
@@ -54,6 +53,8 @@ pub(crate) struct ProbeSummary {
     pub(crate) unreachable: usize,
     /// Monitors that answered again after having been unreachable.
     pub(crate) reconnected: usize,
+    /// Monitors the desktop changed while the user is away.
+    pub(crate) left_alone: usize,
 }
 
 #[cfg(test)]
@@ -74,6 +75,7 @@ pub(super) fn probe_and_correct_with(
             dry_run,
             external_change_hold: Duration::ZERO,
             recovery_until_epoch_s: None,
+            presence: Presence::default(),
         },
         ProbeSinks {
             state,
@@ -117,6 +119,7 @@ pub(crate) fn probe_and_correct_with_external_state(
         dry_run: inputs.dry_run,
         external_change_hold: inputs.external_change_hold,
         recovery_until_epoch_s: inputs.recovery_until_epoch_s,
+        presence: inputs.presence,
     };
     let mut sinks = ApplySinks {
         state: probe_sinks.state,
@@ -132,6 +135,9 @@ pub(crate) fn probe_and_correct_with_external_state(
         else {
             continue;
         };
+        if inputs.presence.display_off(monitor) {
+            continue;
+        }
         let observed = match read(monitor) {
             Ok(Some(observation)) => observation.percent,
             Ok(None) => continue,
@@ -153,30 +159,25 @@ pub(crate) fn probe_and_correct_with_external_state(
             }
         };
         summary.answered += 1;
-        health::record_read_success(&monitor.logical_id);
+        // Silence followed by a factory value is a power button, not a choice.
+        if health::interrupted(&monitor.logical_id) && is_reset_shaped(observed) {
+            health::mark_power_event(&monitor.logical_id, inputs.now_epoch_s);
+        }
+        health::record_read_success(&monitor.logical_id, observed);
         if probe_sinks
             .unreachable_monitors
             .as_deref_mut()
             .is_some_and(|down| down.remove(&monitor.logical_id))
         {
             summary.reconnected += 1;
-            treat_as_reconnected(&monitor.logical_id, observed, &mut sinks);
+            treat_as_reconnected(
+                &monitor.logical_id,
+                observed,
+                inputs.now_epoch_s,
+                &mut sinks,
+            );
         }
-        let pre_facts = AdmissionFacts {
-            logical_id: &monitor.logical_id,
-            backend: monitor.backend,
-            enabled: monitor.enabled,
-            topology_allowed: true,
-            active_hold_until_epoch_s: None,
-            last_applied_percent: None,
-            last_applied_at_epoch_s: None,
-            backoff: None,
-            min_apply_interval: Duration::ZERO,
-            in_recovery: false,
-            budget_exempt: false,
-            fade_target_percent: None,
-            check_rate_limits: false,
-        };
+        let pre_facts = AdmissionFacts::of(monitor);
         if let Err(SkipReason::Contested { until_epoch_s }) = admit_write(
             WritePath::Probe,
             &pre_facts,
@@ -198,6 +199,7 @@ pub(crate) fn probe_and_correct_with_external_state(
             Correction::None => {}
             Correction::Corrected => summary.corrected += 1,
             Correction::Failed => summary.failed += 1,
+            Correction::LeftAlone => summary.left_alone += 1,
         }
     }
     summary
@@ -212,8 +214,13 @@ pub(crate) fn probe_and_correct_with_external_state(
 ///
 /// Exception: when the first readback still equals the held value, the
 /// monitor kept the user's choice through the outage, so hold and baseline stay.
-fn treat_as_reconnected(logical_id: &str, observed: u8, sinks: &mut ApplySinks<'_>) {
-    health::mark_power_event(logical_id);
+fn treat_as_reconnected(
+    logical_id: &str,
+    observed: u8,
+    now_epoch_s: u64,
+    sinks: &mut ApplySinks<'_>,
+) {
+    health::mark_power_event(logical_id, now_epoch_s);
     let kept_hold = sinks
         .external_holds
         .as_deref()
@@ -244,12 +251,15 @@ struct ProbeEnv {
     dry_run: bool,
     external_change_hold: Duration,
     recovery_until_epoch_s: Option<u64>,
+    presence: Presence,
 }
 
 enum Correction {
     None,
     Corrected,
     Failed,
+    /// Changed while the user is away; neither held nor written.
+    LeftAlone,
 }
 
 /// Decides what to do with one readback: respect or extend holds, start a
@@ -268,12 +278,26 @@ fn reconcile_observation(
         .monitor(&monitor.logical_id)
         .cloned()
         .unwrap_or_default();
-    let ownership = Ownership::observe(&monitor_state, env.recovery_until_epoch_s, env.now_epoch_s)
-        .with_hardware(health::observe_hardware(
-            monitor,
-            env.recovery_until_epoch_s,
-            env.now_epoch_s,
-        ));
+    let ownership = Ownership::observe(
+        &monitor_state,
+        env.recovery_until_epoch_s,
+        env.presence,
+        env.now_epoch_s,
+    )
+    .with_hardware(health::observe_hardware(
+        monitor,
+        env.recovery_until_epoch_s,
+        env.now_epoch_s,
+    ));
+    let requested = target.percent.min(100);
+    let right = matches_within_quantization(observed, requested)
+        || monitor_state
+            .last_applied_percent
+            .is_some_and(|last| matches_within_quantization(observed, last))
+        || sinks
+            .state
+            .quantization_accepted(&monitor.logical_id, requested, observed);
+    health::note_readback(&monitor.logical_id, right, env.now_epoch_s);
     let correction = judge_observation(
         monitor,
         target,
@@ -309,20 +333,7 @@ fn judge_observation(
         observed,
         requested,
         ownership,
-        env,
-        sinks,
-        read,
-    ) else {
-        return Correction::None;
-    };
-
-    let ControlFlow::Continue(observed) = confirm_suspected_change(
-        monitor,
-        observed,
-        requested,
-        ownership,
         monitor_state,
-        expired_hold,
         env,
         sinks,
         read,
@@ -330,22 +341,60 @@ fn judge_observation(
         return Correction::None;
     };
 
-    if matches_within_quantization(observed, requested)
-        || sinks
-            .state
-            .quantization_accepted(&monitor.logical_id, requested, observed)
-    {
-        sinks
-            .state
-            .record_integrity_check(&monitor.logical_id, env.now_epoch_s);
-        if monitor_state.last_applied_percent.is_none() && !env.dry_run {
-            // Re-establish the baseline a reconnect dropped.
-            sinks
-                .state
-                .record_apply_success(&monitor.logical_id, requested, env.now_epoch_s);
+    if ownership.unattended() {
+        // Neither held nor written; remembered so the return is checked.
+        let changed = monitor_state.last_applied_percent.is_some_and(|last| {
+            !matches_within_quantization(observed, last)
+                && !sinks
+                    .state
+                    .quantization_accepted(&monitor.logical_id, requested, observed)
+        });
+        if changed {
+            tracing::debug!(
+                logical_id = %monitor.logical_id,
+                observed_percent = observed,
+                "changed_while_user_away; left_as_is"
+            );
+            return Correction::LeftAlone;
         }
         return Correction::None;
     }
+
+    let verdict = Readback {
+        monitor,
+        monitor_state,
+        ownership,
+        observed,
+        requested,
+        expired_hold,
+        hold_duration: env.external_change_hold,
+        forced: false,
+        dry_run: env.dry_run,
+        now_epoch_s: env.now_epoch_s,
+    }
+    .judge(sinks, || match read(monitor) {
+        Ok(Some(observation)) => Some(observation.percent),
+        _ => None,
+    });
+    let observed = match verdict {
+        Deviation::Held(_) | Deviation::Matches(_) | Deviation::Rounded(_) => {
+            sinks
+                .state
+                .record_integrity_check(&monitor.logical_id, env.now_epoch_s);
+            if matches!(verdict, Deviation::Matches(_))
+                && monitor_state.last_applied_percent.is_none()
+                && !env.dry_run
+            {
+                // Re-establish the baseline a reconnect dropped.
+                sinks
+                    .state
+                    .record_apply_success(&monitor.logical_id, requested, env.now_epoch_s);
+            }
+            return Correction::None;
+        }
+        Deviation::Unconfirmed(_) | Deviation::Contested => return Correction::None,
+        Deviation::Drift(observed) => observed,
+    };
 
     tracing::info!(
         logical_id = %monitor.logical_id,
@@ -356,40 +405,14 @@ fn judge_observation(
     if env.dry_run {
         return Correction::None;
     }
-    if !ownership.explains_reset(observed)
-        && health::note_contest_event(
-            &monitor.logical_id,
-            env.now_epoch_s,
-            monitor_state.last_applied_percent,
-            monitor_state.last_applied_at_epoch_s,
-            observed,
-        )
-    {
-        return Correction::None;
-    }
-    if requested.abs_diff(observed) <= QUANTIZATION_LEARN_MAX_DELTA_PCT
-        && sinks.state.note_correction(
-            &monitor.logical_id,
-            requested,
-            observed,
-            env.now_epoch_s,
-            QUANTIZATION_LEARN_WINDOW_SECONDS,
-        )
-    {
-        // The identical correction was made moments ago and the monitor still
-        // reads the same: it rounds this target. Stop rewriting it.
-        tracing::info!(
-            logical_id = %monitor.logical_id,
-            requested_percent = requested,
-            observed_percent = observed,
-            "quantization_learned; accepting_readback"
-        );
-        sinks
-            .state
-            .record_integrity_check(&monitor.logical_id, env.now_epoch_s);
-        return Correction::None;
-    }
-    let write_facts = probe_write_admission_facts(monitor, monitor_state, ownership.in_recovery);
+    let write_facts = AdmissionFacts {
+        last_applied_percent: monitor_state.last_applied_percent,
+        last_applied_at_epoch_s: monitor_state.last_applied_at_epoch_s,
+        backoff: monitor_state.backoff.as_ref(),
+        in_recovery: ownership.in_recovery,
+        check_rate_limits: true,
+        ..AdmissionFacts::of(monitor)
+    };
     if let Err(reason) = admit_write(WritePath::Probe, &write_facts, sinks.state, env.now_epoch_s) {
         let used = match reason {
             SkipReason::Budget { used, .. } => used,
@@ -404,28 +427,6 @@ fn judge_observation(
         return Correction::None;
     }
     write_correction(monitor, target, requested, env, sinks, read, write)
-}
-
-fn probe_write_admission_facts<'a>(
-    monitor: &'a MonitorConfig,
-    monitor_state: &'a crate::state::MonitorRuntimeState,
-    in_recovery: bool,
-) -> AdmissionFacts<'a> {
-    AdmissionFacts {
-        logical_id: &monitor.logical_id,
-        backend: monitor.backend,
-        enabled: monitor.enabled,
-        topology_allowed: true,
-        active_hold_until_epoch_s: None,
-        last_applied_percent: monitor_state.last_applied_percent,
-        last_applied_at_epoch_s: monitor_state.last_applied_at_epoch_s,
-        backoff: monitor_state.backoff.as_ref(),
-        min_apply_interval: Duration::ZERO,
-        in_recovery,
-        budget_exempt: false,
-        fade_target_percent: None,
-        check_rate_limits: true,
-    }
 }
 
 /// Issues the one correction write of this probe and verifies it with a read.
@@ -450,6 +451,7 @@ fn write_correction(
     match outcome {
         Ok(result) => {
             if write_was_ignored(monitor, result.applied_percent, read) {
+                health::note_ignored_write(&monitor.logical_id);
                 // The monitor accepted the command but did not change (still
                 // waking). Do not claim success: the baseline stays as it was
                 // and the next probe retries.
@@ -460,8 +462,9 @@ fn write_correction(
                 );
                 return Correction::Failed;
             }
-            sinks.state.record_apply_success(
+            sinks.state.record_write_success(
                 &monitor.logical_id,
+                requested,
                 result.applied_percent,
                 env.now_epoch_s,
             );
@@ -483,100 +486,6 @@ fn write_correction(
     }
 }
 
-/// Confirm-before-hold: a deviation that looks like a manual change is
-/// re-read once after a short settle. Confirmed -> hold (`Break`); a value
-/// that moved is a glitch and continues as the fresher reading; an unreadable
-/// confirmation skips this probe (`Break`) without hold or write.
-fn confirm_suspected_change(
-    monitor: &MonitorConfig,
-    observed: u8,
-    requested: u8,
-    ownership: Ownership,
-    monitor_state: &crate::state::MonitorRuntimeState,
-    expired_hold: bool,
-    env: &ProbeEnv,
-    sinks: &mut ApplySinks<'_>,
-    read: &impl Fn(&MonitorConfig) -> Result<Option<BackendObservation>, BackendError>,
-) -> ControlFlow<(), u8> {
-    let mut observed = observed;
-    if !matches_within_quantization(observed, requested)
-        && ownership_blames_user(ownership, sinks, env, monitor_state, observed, expired_hold)
-    {
-        // A single readback is never enough to hold: re-read once after a
-        // short settle and require the same deviation.
-        std::thread::sleep(readback_settle_delay());
-        let second = match read(monitor) {
-            Ok(Some(observation)) => Some(observation.percent),
-            _ => None,
-        };
-        let blames = |value: u8| {
-            ownership_blames_user(ownership, sinks, env, monitor_state, value, expired_hold)
-        };
-        match judge_confirmation(observed, second, blames) {
-            Confirmation::Confirmed(confirmed) => {
-                health::note_contest_event(
-                    &monitor.logical_id,
-                    env.now_epoch_s,
-                    monitor_state.last_applied_percent,
-                    monitor_state.last_applied_at_epoch_s,
-                    confirmed,
-                );
-                let hold = new_hold(env.now_epoch_s, env.external_change_hold, confirmed);
-                if let Some(holds) = sinks.external_holds.as_deref_mut() {
-                    holds.insert(monitor.logical_id.clone(), hold);
-                }
-                sinks
-                    .state
-                    .record_integrity_check(&monitor.logical_id, env.now_epoch_s);
-                tracing::info!(
-                    logical_id = %monitor.logical_id,
-                    observed_percent = confirmed,
-                    until_epoch_s = hold.until_epoch_s,
-                    "external_brightness_change_detected"
-                );
-                return ControlFlow::Break(());
-            }
-            Confirmation::Glitch(fresh) => {
-                tracing::info!(
-                    logical_id = %monitor.logical_id,
-                    first_percent = observed,
-                    second_percent = fresh,
-                    "external_brightness_change_unconfirmed; treating_as_glitch"
-                );
-                observed = fresh;
-            }
-            Confirmation::Unknown => {
-                // Cannot tell a person from a glitch and cannot read again:
-                // neither hold nor write; the next probe decides.
-                tracing::info!(
-                    logical_id = %monitor.logical_id,
-                    observed_percent = observed,
-                    "external_brightness_change_unconfirmed; skipping"
-                );
-                return ControlFlow::Break(());
-            }
-        }
-    }
-    ControlFlow::Continue(observed)
-}
-
-fn ownership_blames_user(
-    ownership: Ownership,
-    sinks: &ApplySinks<'_>,
-    env: &ProbeEnv,
-    monitor_state: &crate::state::MonitorRuntimeState,
-    observed: u8,
-    expired_hold: bool,
-) -> bool {
-    ownership.is_external_change(
-        sinks.external_holds.is_some(),
-        env.external_change_hold,
-        monitor_state.last_applied_percent,
-        observed,
-        expired_hold,
-    )
-}
-
 /// After a correction write, reads back once (where the backend supports a
 /// cheap read) and reports whether the value clearly did not take. A failed or
 /// unsupported read counts as "cannot tell", i.e. not ignored.
@@ -590,6 +499,27 @@ fn write_was_ignored(
         read(monitor),
         Ok(Some(observation)) if !matches_within_quantization(observation.percent, expected)
     )
+}
+
+/// Back to exactly what it showed before the held change: a dim was undone,
+/// not a choice made. Both reads must agree.
+fn was_restored(
+    monitor: &MonitorConfig,
+    hold: ExternalHold,
+    before: Option<u8>,
+    observed: u8,
+    read: &impl Fn(&MonitorConfig) -> Result<Option<BackendObservation>, BackendError>,
+) -> bool {
+    let restored = |value: u8| {
+        before.is_some_and(|before| {
+            matches_within_quantization(value, before)
+                && hold.observed_percent.abs_diff(before) > EXTERNAL_CHANGE_THRESHOLD_PCT
+        })
+    };
+    restored(observed) && {
+        std::thread::sleep(readback_settle_delay());
+        matches!(read(monitor), Ok(Some(second)) if restored(second.percent))
+    }
 }
 
 /// Probe-side external hold gate.
@@ -606,6 +536,7 @@ fn probe_hold_gate(
     observed: u8,
     requested: u8,
     ownership: Ownership,
+    monitor_state: &crate::state::MonitorRuntimeState,
     env: &ProbeEnv,
     sinks: &mut ApplySinks<'_>,
     read: &impl Fn(&MonitorConfig) -> Result<Option<BackendObservation>, BackendError>,
@@ -618,9 +549,33 @@ fn probe_hold_gate(
         return ControlFlow::Continue(false);
     };
 
+    if was_restored(
+        monitor,
+        hold,
+        monitor_state.last_applied_percent,
+        observed,
+        read,
+    ) {
+        if let Some(holds) = sinks.external_holds.as_deref_mut() {
+            holds.remove(logical_id);
+        }
+        tracing::info!(
+            logical_id = %logical_id,
+            observed_percent = observed,
+            "external_hold_released; previous_value_restored"
+        );
+        return ControlFlow::Continue(false);
+    }
+
+    // While the user is away the desktop dims and blanks: nothing it does
+    // moves, ends or releases a person's hold.
+    let dimmed = ownership.away && !ownership.power_transition;
     let lost_user_value = observed.abs_diff(hold.observed_percent) > EXTERNAL_CHANGE_THRESHOLD_PCT
         && ownership.explains_reset(observed);
-    if hold.until_epoch_s > env.now_epoch_s && (is_reset_readback(observed) || lost_user_value) {
+    if hold.until_epoch_s > env.now_epoch_s
+        && !dimmed
+        && (is_reset_readback(observed) || lost_user_value)
+    {
         // The monitor dropped to 0% under an active hold: it was reset
         // (standby / link power cycle), not adjusted. The held value is gone
         // from the hardware, so release the hold and restore the policy.
@@ -633,6 +588,10 @@ fn probe_hold_gate(
             "external_hold_released_after_reset_readback; power_transition_or_reset"
         );
         return ControlFlow::Continue(true);
+    }
+
+    if dimmed && !matches_within_quantization(observed, hold.observed_percent) {
+        return ControlFlow::Break(());
     }
 
     if hold.until_epoch_s > env.now_epoch_s {

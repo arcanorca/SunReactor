@@ -294,6 +294,7 @@ impl DaemonRuntime {
                 dry_run: settings.dry_run,
                 external_change_hold: settings.external_change_hold,
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
+                presence: self.presence(),
             },
             apply::ProbeSinks {
                 state: &mut self.state,

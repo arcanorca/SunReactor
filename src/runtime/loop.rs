@@ -17,7 +17,6 @@ use super::orchestrator::{
     classify_ipc_accept_error, log_accept_error_rate_limited, log_tick, log_tick_error,
     AcceptErrorAction, DaemonRuntime, RuntimeError, ACCEPT_BACKOFF,
 };
-use super::wake::WakeReason;
 
 const IPC_DRAIN_MAX_REQUESTS: usize = 16;
 const IPC_DRAIN_MAX_DURATION: Duration = Duration::from_millis(8);
@@ -232,14 +231,38 @@ impl DaemonRuntime {
         let reconcile_actions =
             crate::runtime::topology::reconcile(&self.config.monitors, capabilities);
         let step_start = Instant::now();
-        let now_epoch_s = now_utc.timestamp().max(0) as u64;
-        let steps = self.fade_engine.process_tick_steps(now_epoch_s);
-        for step in steps {
-            self.apply_fade_step(&step, now_utc, runner, &reconcile_actions);
-        }
+        self.apply_due_fade_steps(now_utc, runner, &reconcile_actions);
         if let Some(remaining) = Duration::from_millis(16).checked_sub(step_start.elapsed()) {
             wait_for_ipc_or_sleep(listener, remaining);
         }
+    }
+
+    pub(super) fn apply_due_fade_steps<R: ProcessRunner + Sync>(
+        &mut self,
+        now_utc: DateTime<Utc>,
+        runner: &R,
+        reconcile_actions: &[crate::runtime::topology::ReconcileAction],
+    ) {
+        let now_epoch_s = now_utc.timestamp().max(0) as u64;
+        for step in self.fade_engine.process_tick_steps(now_epoch_s) {
+            self.apply_fade_step(&step, now_utc, runner, reconcile_actions);
+        }
+    }
+
+    /// Runs the wake probe when the schedule says one is due.
+    pub(super) fn run_due_probe<R: ProcessRunner>(
+        &mut self,
+        now_utc: DateTime<Utc>,
+        runner: &R,
+    ) -> bool {
+        let now = super::clock::instant_now();
+        if !self.probe_schedule.take_due_probe(now) {
+            return false;
+        }
+        let outcome = self.run_wake_probe(now_utc, runner);
+        self.probe_schedule
+            .note_outcome(outcome, super::clock::instant_now());
+        true
     }
 
     fn handle_fade_admission_skip(
@@ -269,7 +292,7 @@ impl DaemonRuntime {
                 );
                 self.fade_engine.active_fades.remove(monitor_id);
             }
-            SkipReason::Disabled | SkipReason::Hold { .. } => {
+            SkipReason::Disabled | SkipReason::Hold { .. } | SkipReason::DisplayOff => {
                 self.fade_engine.active_fades.remove(monitor_id);
             }
             SkipReason::Budget {
@@ -345,10 +368,8 @@ impl DaemonRuntime {
         let monitor_state = self.state.monitor(&monitor_id);
         let last_applied_percent = monitor_state.and_then(|state| state.last_applied_percent);
         let facts = AdmissionFacts {
-            logical_id: &monitor_id,
-            backend: monitor.backend,
-            enabled: monitor.enabled,
             topology_allowed: action.allowed_to_apply(),
+            display_off: self.presence().display_off(monitor),
             active_hold_until_epoch_s: self
                 .external_holds
                 .get(&monitor_id)
@@ -356,11 +377,10 @@ impl DaemonRuntime {
             last_applied_percent,
             last_applied_at_epoch_s: monitor_state.and_then(|state| state.last_applied_at_epoch_s),
             backoff: monitor_state.and_then(|state| state.backoff.as_ref()),
-            min_apply_interval: Duration::ZERO,
-            in_recovery: false,
             budget_exempt: step.budget_exempt,
             fade_target_percent: Some(percent),
             check_rate_limits: true,
+            ..AdmissionFacts::of(monitor)
         };
         if let Err(reason) = admit_write(WritePath::FadeStep, &facts, &self.state, now_epoch_s) {
             self.handle_fade_admission_skip(reason, step, action, last_applied_percent);
@@ -383,9 +403,13 @@ impl DaemonRuntime {
             "hardware_write_fade_step",
         );
         match result {
-            Ok(_) => {
-                self.state
-                    .record_apply_success(&target.logical_id, percent, now_epoch_s);
+            Ok(done) => {
+                self.state.record_write_success(
+                    &target.logical_id,
+                    percent,
+                    done.applied_percent,
+                    now_epoch_s,
+                );
             }
             Err(error) => {
                 tracing::warn!(
@@ -437,9 +461,10 @@ impl DaemonRuntime {
         }
     }
 
-    fn execute_pending_apply(
+    pub(super) fn execute_pending_apply<R: ProcessRunner + Sync>(
         &mut self,
         now_utc: DateTime<Utc>,
+        runner: &R,
         cadence: &mut LoopCadence,
         desktop_idle: &mut DesktopIdleSync,
     ) {
@@ -449,9 +474,9 @@ impl DaemonRuntime {
         cadence.note_tick_attempt();
         desktop_idle.note_tick_attempt(now_utc);
         let result = if clear_backoff {
-            self.run_resync_at_with_runner(now_utc, &RealProcessRunner, true)
+            self.run_resync_at_with_runner(now_utc, runner, true)
         } else {
-            self.run_once_at_with_runner(now_utc, &RealProcessRunner, force)
+            self.run_once_at_with_runner(now_utc, runner, force)
         };
         match result {
             Ok(report) => log_tick(&report),
@@ -506,7 +531,7 @@ impl DaemonRuntime {
 
         if *apply_after_drain {
             *apply_after_drain = false;
-            self.execute_pending_apply(Utc::now(), cadence, desktop_idle);
+            self.execute_pending_apply(Utc::now(), &RealProcessRunner, cadence, desktop_idle);
         }
         if self.has_pending_apply() {
             // Give clients that arrive immediately after a mutation one more
@@ -525,13 +550,18 @@ impl DaemonRuntime {
             return Ok(true);
         }
 
-        if DesktopIdleSync::take_input_resume() {
-            let _ = self.request_wake_reassert(WakeReason::WaylandIdleResume);
-        }
-        let probe_at = Instant::now();
-        if self.probe_schedule.take_due_probe(probe_at) {
-            let outcome = self.run_wake_probe(now_utc, &RealProcessRunner);
-            self.probe_schedule.note_outcome(outcome, Instant::now());
+        let session = self
+            .display_events
+            .as_ref()
+            .map(DisplayEventSources::session)
+            .unwrap_or_default();
+        self.observe_presence(
+            session,
+            DesktopIdleSync::user_idle(),
+            now_utc,
+            &RealProcessRunner,
+        );
+        if self.run_due_probe(now_utc, &RealProcessRunner) {
             return Ok(true);
         }
 

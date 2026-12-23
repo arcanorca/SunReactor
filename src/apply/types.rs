@@ -1,5 +1,5 @@
 use crate::backends::{BackendKind, FailureKind};
-use crate::config::Config;
+use crate::config::{Config, MonitorConfig};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -13,7 +13,45 @@ pub struct ExternalHold {
     pub observed_percent: u8,
 }
 
+/// What the daemon knows about the seat: whether anybody is there and whether
+/// there is a lit display to talk to. All false when nothing reports it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Presence {
+    /// The user is idle or the screen is locked, so the desktop may have
+    /// dimmed or blanked the displays.
+    pub away: bool,
+    /// No display may be touched: the machine is going to sleep, or another
+    /// session (login screen, other user) owns the seat.
+    pub blanked: bool,
+    /// The laptop lid is closed: its built-in panel is off.
+    pub lid_closed: bool,
+}
+
+impl Presence {
+    /// Whether `monitor` must be neither read nor written right now.
+    #[must_use]
+    pub fn display_off(self, monitor: &MonitorConfig) -> bool {
+        self.blanked || (self.lid_closed && is_built_in_panel(monitor))
+    }
+}
+
+/// A backlight that is not a `ddcci` bridge to an external monitor.
+fn is_built_in_panel(monitor: &MonitorConfig) -> bool {
+    monitor.backend == BackendKind::Backlight
+        && !monitor
+            .selector
+            .sysfs_path
+            .as_deref()
+            .is_some_and(|path| path.contains("ddcci"))
+}
+
 pub const EXTERNAL_CHANGE_THRESHOLD_PCT: u8 = 2;
+/// A person who was away this long is back after the desktop may have dimmed
+/// or blanked: restores are corrected for a while.
+pub const AWAY_RESTORE_SECONDS: u64 = 30;
+/// Inside a recovery window, a monitor that has shown the right value for this
+/// long is settled: a later change is the user's.
+pub const RECOVERY_SETTLED_SECONDS: u64 = 30;
 pub const OWN_WRITE_GRACE_SECONDS: u64 = 5;
 pub const RECOVERY_WINDOW_SECONDS: u64 = 120;
 

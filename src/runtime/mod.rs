@@ -7,6 +7,7 @@ pub mod idle;
 pub(super) mod ipc;
 pub(super) mod r#loop;
 pub mod orchestrator;
+pub mod presence;
 pub(super) mod runtime_config;
 pub(super) mod status;
 pub(super) mod tick;

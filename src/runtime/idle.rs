@@ -27,11 +27,11 @@ use wayland_protocols::ext::idle_notify::v1::client::{
     ext_idle_notifier_v1::ExtIdleNotifierV1,
 };
 
-/// Raised by the Wayland idle watcher when input resumes after idling; the
-/// daemon loop takes it to open a wake watch. The watcher runs inside the
-/// daemon, so it signals directly instead of spawning `sunreactorctl`.
+/// Set by the Wayland idle watcher while the user is idle. The watcher runs
+/// inside the daemon, so it reports directly instead of spawning
+/// `sunreactorctl`.
 #[cfg(target_os = "linux")]
-static INPUT_RESUMED: AtomicBool = AtomicBool::new(false);
+static USER_IDLE: AtomicBool = AtomicBool::new(false);
 
 // --- From desktop_idle.rs ---
 const STARTUP_WAKE_SYNC_DELAY: Duration = Duration::from_secs(8);
@@ -43,8 +43,10 @@ const XPRINTIDLE_POLL_INTERVAL: Duration = Duration::from_secs(30);
 
 #[cfg(target_os = "linux")]
 const XPRINTIDLE_COMMAND_TIMEOUT: Duration = Duration::from_secs(5);
+/// Without input for this long, the user counts as away. Desktops dim after a
+/// minute at the earliest.
 #[cfg(all(target_os = "linux", feature = "wayland"))]
-const WAYLAND_WAKE_HINT_IDLE_TIMEOUT_MS: u32 = 60_000;
+const WAYLAND_AWAY_TIMEOUT_MS: u32 = 30_000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum IdleSyncAction {
     DelayedSync,
@@ -123,6 +125,18 @@ impl DesktopIdleSync {
         }
     }
 
+    /// No watcher and no deadlines: the scenario simulator plays the desktop.
+    #[cfg(test)]
+    pub(super) fn inert() -> Self {
+        Self::new_with_watcher(
+            false,
+            #[cfg(target_os = "linux")]
+            None,
+            60,
+            0,
+        )
+    }
+
     pub(super) fn update_config(&mut self, enabled: bool, timeout_minutes: u64) {
         if self.enabled != enabled || self.timeout_minutes != timeout_minutes {
             self.enabled = enabled;
@@ -142,26 +156,11 @@ impl DesktopIdleSync {
         #[cfg(target_os = "linux")]
         {
             let watch_timeout = effective_watcher_timeout(self.enabled, self.timeout_minutes);
-            if watch_timeout == 0 {
-                #[cfg(all(target_os = "linux", feature = "wayland"))]
-                if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
-                    let needs_restart = match &self.watcher {
-                        Some(watcher) if watcher.is_wayland_wake_hint() => !watcher.is_alive(),
-                        Some(_) => true,
-                        None => self
-                            .last_spawn_attempt
-                            .is_none_or(|last| last.elapsed() > Duration::from_mins(1)),
-                    };
-                    if needs_restart {
-                        if self.watcher.is_some() {
-                            tracing::info!("idle_watcher_died_restarting");
-                        }
-                        self.last_spawn_attempt = Some(Instant::now());
-                        self.watcher = spawn_wayland_idle(0);
-                    }
-                    return;
-                }
-
+            // Wayland always watches for the user going away; other sessions
+            // only need a watcher for the configured dim.
+            let wayland = cfg!(feature = "wayland")
+                && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
+            if watch_timeout == 0 && !wayland {
                 self.watcher = None;
                 return;
             }
@@ -178,6 +177,11 @@ impl DesktopIdleSync {
                     tracing::info!("idle_watcher_died_restarting");
                 }
                 self.last_spawn_attempt = Some(Instant::now());
+                #[cfg(all(target_os = "linux", feature = "wayland"))]
+                if wayland && watch_timeout == 0 {
+                    self.watcher = spawn_wayland_idle(0);
+                    return;
+                }
                 self.watcher = spawn(socket_path.to_path_buf(), watch_timeout);
             }
         }
@@ -191,11 +195,11 @@ impl DesktopIdleSync {
         self.delayed_sync_at
     }
 
-    /// Whether user input resumed after idling since the last call.
-    pub(super) fn take_input_resume() -> bool {
+    /// Whether the compositor currently reports the user idle.
+    pub(super) fn user_idle() -> bool {
         #[cfg(target_os = "linux")]
         {
-            INPUT_RESUMED.swap(false, Ordering::AcqRel)
+            USER_IDLE.load(Ordering::Acquire)
         }
         #[cfg(not(target_os = "linux"))]
         {
@@ -292,17 +296,9 @@ enum IdleWatcherInner {
     },
     #[cfg(all(target_os = "linux", feature = "wayland"))]
     WaylandThread {
-        mode: WaylandIdleMode,
         shutdown: Arc<AtomicBool>,
         handle: Option<std::thread::JoinHandle<()>>,
     },
-}
-
-#[cfg(all(target_os = "linux", feature = "wayland"))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WaylandIdleMode {
-    WakeHintOnly,
-    IdleDim,
 }
 
 #[cfg(target_os = "linux")]
@@ -328,17 +324,6 @@ impl IdleWatcher {
                     && handle.as_ref().is_some_and(|h| !h.is_finished())
             }
         }
-    }
-
-    #[cfg(all(target_os = "linux", feature = "wayland"))]
-    fn is_wayland_wake_hint(&self) -> bool {
-        matches!(
-            &self.inner,
-            IdleWatcherInner::WaylandThread {
-                mode: WaylandIdleMode::WakeHintOnly,
-                ..
-            }
-        )
     }
 }
 
@@ -416,9 +401,16 @@ pub(super) fn spawn(_socket_path: PathBuf, timeout_minutes: u64) -> Option<IdleW
 
 #[cfg(all(target_os = "linux", feature = "wayland"))]
 struct WaylandIdleState {
-    mode: WaylandIdleMode,
     shutdown: Arc<AtomicBool>,
-    _notification: Option<ExtIdleNotificationV1>,
+}
+
+/// Which of the watcher's two idle timers an event belongs to.
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IdleTimer {
+    Away,
+    /// The configured SunReactor idle dim.
+    Dim,
 }
 
 #[cfg(all(target_os = "linux", feature = "wayland"))]
@@ -465,79 +457,99 @@ impl Dispatch<ExtIdleNotifierV1, ()> for WaylandIdleState {
 }
 
 #[cfg(all(target_os = "linux", feature = "wayland"))]
-#[allow(clippy::ignored_unit_patterns)] // `_: &()` is dictated by the wayland-client Dispatch signature
-impl Dispatch<ExtIdleNotificationV1, ()> for WaylandIdleState {
+impl Dispatch<ExtIdleNotificationV1, IdleTimer> for WaylandIdleState {
     fn event(
-        state: &mut Self,
+        _: &mut Self,
         _: &ExtIdleNotificationV1,
         event: IdleNotificationEvent,
-        _: &(),
+        timer: &IdleTimer,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        match wayland_idle_action(state.mode, &event) {
-            WaylandIdleAction::IdleDim => fire_sunreactorctl("idle-dim"),
-            WaylandIdleAction::IdleWake => fire_sunreactorctl("idle-wake"),
-            WaylandIdleAction::Resumed => {}
-            WaylandIdleAction::Ignore => {}
+        let idle = match event {
+            IdleNotificationEvent::Idled => true,
+            IdleNotificationEvent::Resumed => false,
+            _ => return,
+        };
+        if let Some(command) = report_idle(*timer, idle) {
+            fire_sunreactorctl(command);
         }
     }
 }
 
+/// Takes in one idle timer's state; returns the daemon command it calls for.
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+fn report_idle(timer: IdleTimer, idle: bool) -> Option<&'static str> {
+    match timer {
+        IdleTimer::Away => {
+            USER_IDLE.store(idle, Ordering::Release);
+            None
+        }
+        IdleTimer::Dim => Some(if idle { "idle-dim" } else { "idle-wake" }),
+    }
+}
+
+/// Watches for the user going away and, when `timeout_minutes` is set, runs the
+/// configured idle dim. Both timers honour idle inhibitors, so a playing video
+/// neither counts as absence nor gets dimmed.
 #[cfg(all(target_os = "linux", feature = "wayland"))]
 fn spawn_wayland_idle(timeout_minutes: u64) -> Option<IdleWatcher> {
     let shutdown = Arc::new(AtomicBool::new(false));
     let thread_shutdown = Arc::clone(&shutdown);
-    let (timeout_ms, mode) = wayland_idle_settings(timeout_minutes)?;
+    let dim_timeout_ms = dim_timeout_ms(timeout_minutes);
     let handle = std::thread::Builder::new()
         .name(String::from("wayland-idle-notify"))
         .spawn(move || {
-            let Ok(connection) = Connection::connect_to_env() else {
-                tracing::info!(reason = "connection failed", "wayland_idle_unavailable");
-                return;
-            };
-            let Ok((globals, mut queue)) = registry_queue_init::<WaylandIdleState>(&connection)
-            else {
-                tracing::info!(reason = "registry failed", "wayland_idle_unavailable");
-                return;
-            };
-            let qh = queue.handle();
-            let Ok(seat) = globals.bind::<WlSeat, _, _>(&qh, 1..=9, ()) else {
-                tracing::info!(reason = "seat unavailable", "wayland_idle_unavailable");
-                return;
-            };
-            let Ok(notifier) = globals.bind::<ExtIdleNotifierV1, _, _>(&qh, 1..=2, ()) else {
-                tracing::info!(
-                    reason = "ext-idle-notify unavailable",
-                    "wayland_idle_unavailable"
-                );
-                return;
-            };
-            let notification = notifier.get_input_idle_notification(timeout_ms, &seat, &qh, ());
-            let mut state = WaylandIdleState {
-                mode,
-                shutdown: thread_shutdown,
-                _notification: Some(notification),
-            };
-            while !state.shutdown.load(Ordering::Relaxed) {
-                if !dispatch_wayland_once(&mut queue, &mut state) {
-                    break;
-                }
-            }
+            watch_wayland_idle(dim_timeout_ms, thread_shutdown);
+            // A dead watcher must not leave the user marked as away.
+            USER_IDLE.store(false, Ordering::Release);
         })
         .ok()?;
     tracing::info!(strategy = "wayland_ext_idle_notify", "idle_watcher_started");
     Some(IdleWatcher {
         inner: IdleWatcherInner::WaylandThread {
-            mode,
             shutdown,
             handle: Some(handle),
         },
     })
 }
 
-/// Idle-dim threshold the watcher should use; zero means wake hints only.
-/// Disabled idle sync still keeps the Wayland wake-hint watcher alive.
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+fn watch_wayland_idle(dim_timeout_ms: Option<u32>, shutdown: Arc<AtomicBool>) {
+    let Ok(connection) = Connection::connect_to_env() else {
+        tracing::info!(reason = "connection failed", "wayland_idle_unavailable");
+        return;
+    };
+    let Ok((globals, mut queue)) = registry_queue_init::<WaylandIdleState>(&connection) else {
+        tracing::info!(reason = "registry failed", "wayland_idle_unavailable");
+        return;
+    };
+    let qh = queue.handle();
+    let Ok(seat) = globals.bind::<WlSeat, _, _>(&qh, 1..=9, ()) else {
+        tracing::info!(reason = "seat unavailable", "wayland_idle_unavailable");
+        return;
+    };
+    let Ok(notifier) = globals.bind::<ExtIdleNotifierV1, _, _>(&qh, 1..=2, ()) else {
+        tracing::info!(
+            reason = "ext-idle-notify unavailable",
+            "wayland_idle_unavailable"
+        );
+        return;
+    };
+    let _away =
+        notifier.get_idle_notification(WAYLAND_AWAY_TIMEOUT_MS, &seat, &qh, IdleTimer::Away);
+    let _dim = dim_timeout_ms
+        .map(|timeout_ms| notifier.get_idle_notification(timeout_ms, &seat, &qh, IdleTimer::Dim));
+    let mut state = WaylandIdleState { shutdown };
+    while !state.shutdown.load(Ordering::Relaxed) {
+        if !dispatch_wayland_once(&mut queue, &mut state) {
+            break;
+        }
+    }
+}
+
+/// Idle-dim threshold the watcher should use; zero means no dim. Disabled idle
+/// sync still keeps the Wayland watcher alive.
 #[cfg(target_os = "linux")]
 fn effective_watcher_timeout(enabled: bool, timeout_minutes: u64) -> u64 {
     if enabled {
@@ -547,50 +559,14 @@ fn effective_watcher_timeout(enabled: bool, timeout_minutes: u64) -> u64 {
     }
 }
 
+/// The configured idle dim in milliseconds; `None` when it is off.
 #[cfg(all(target_os = "linux", feature = "wayland"))]
-fn wayland_idle_settings(timeout_minutes: u64) -> Option<(u32, WaylandIdleMode)> {
-    if timeout_minutes == 0 {
-        return Some((
-            WAYLAND_WAKE_HINT_IDLE_TIMEOUT_MS,
-            WaylandIdleMode::WakeHintOnly,
-        ));
-    }
-
-    let timeout_ms = timeout_minutes
-        .checked_mul(60)?
-        .checked_mul(1_000)?
+fn dim_timeout_ms(timeout_minutes: u64) -> Option<u32> {
+    timeout_minutes
+        .checked_mul(60_000)
+        .filter(|ms| *ms > 0)?
         .try_into()
-        .ok()?;
-    Some((timeout_ms, WaylandIdleMode::IdleDim))
-}
-
-#[cfg(all(target_os = "linux", feature = "wayland"))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WaylandIdleAction {
-    IdleDim,
-    /// Input resumed after an idle-dim: clear the dim via `idle-wake`, which
-    /// also requests the wake re-assert.
-    IdleWake,
-    /// Input resumed in wake-hint-only mode: re-assert brightness only.
-    Resumed,
-    Ignore,
-}
-
-#[cfg(all(target_os = "linux", feature = "wayland"))]
-fn wayland_idle_action(mode: WaylandIdleMode, event: &IdleNotificationEvent) -> WaylandIdleAction {
-    match event {
-        IdleNotificationEvent::Idled if mode == WaylandIdleMode::IdleDim => {
-            WaylandIdleAction::IdleDim
-        }
-        IdleNotificationEvent::Resumed if mode == WaylandIdleMode::IdleDim => {
-            WaylandIdleAction::IdleWake
-        }
-        IdleNotificationEvent::Resumed => {
-            INPUT_RESUMED.store(true, Ordering::Release);
-            WaylandIdleAction::Resumed
-        }
-        _ => WaylandIdleAction::Ignore,
-    }
+        .ok()
 }
 
 #[cfg(all(target_os = "linux", feature = "wayland"))]
@@ -1025,62 +1001,25 @@ mod tests {
 
     #[cfg(feature = "wayland")]
     #[test]
-    fn zero_timeout_wayland_watcher_is_wake_hint_only() {
-        let (timeout_ms, mode) = wayland_idle_settings(0).expect("wake hint should be valid");
-        assert_eq!(timeout_ms, WAYLAND_WAKE_HINT_IDLE_TIMEOUT_MS);
-        assert_eq!(mode, WaylandIdleMode::WakeHintOnly);
-        assert_eq!(
-            wayland_idle_action(mode, &IdleNotificationEvent::Idled),
-            WaylandIdleAction::Ignore
-        );
-
-        INPUT_RESUMED.store(false, Ordering::Release);
-        assert_eq!(
-            wayland_idle_action(mode, &IdleNotificationEvent::Resumed),
-            WaylandIdleAction::Resumed
-        );
-        assert!(DesktopIdleSync::take_input_resume());
-        assert!(!DesktopIdleSync::take_input_resume());
-    }
-
-    #[cfg(feature = "wayland")]
-    #[test]
-    fn positive_timeout_wayland_watcher_dims_after_threshold() {
-        let (timeout_ms, mode) = wayland_idle_settings(1).expect("configured timeout should fit");
-        assert_eq!(timeout_ms, 60_000);
-        assert_eq!(mode, WaylandIdleMode::IdleDim);
-        assert_eq!(
-            wayland_idle_action(mode, &IdleNotificationEvent::Idled),
-            WaylandIdleAction::IdleDim
-        );
-        assert_eq!(wayland_idle_settings(u64::MAX), None);
-    }
-
-    #[cfg(feature = "wayland")]
-    #[test]
-    fn disabled_idle_sync_keeps_wayland_wake_hint_watcher() {
-        // Idle dimming off must still watch Wayland input resume so monitors
-        // waking from DPMS get their brightness re-asserted.
-        let timeout = effective_watcher_timeout(false, 15);
-        assert_eq!(timeout, 0);
-        let (timeout_ms, mode) = wayland_idle_settings(timeout).expect("wake hint should be valid");
-        assert_eq!(timeout_ms, WAYLAND_WAKE_HINT_IDLE_TIMEOUT_MS);
-        assert_eq!(mode, WaylandIdleMode::WakeHintOnly);
+    fn the_wayland_watcher_dims_only_with_a_configured_timeout() {
+        // With dimming off the watcher still runs, for the away timer alone.
+        assert_eq!(dim_timeout_ms(0), None);
+        assert_eq!(dim_timeout_ms(1), Some(60_000));
+        assert_eq!(dim_timeout_ms(u64::MAX), None);
+        assert_eq!(effective_watcher_timeout(false, 15), 0);
         assert_eq!(effective_watcher_timeout(true, 15), 15);
         assert_eq!(effective_watcher_timeout(true, 0), 0);
     }
 
     #[cfg(feature = "wayland")]
     #[test]
-    fn idle_dim_wayland_watcher_wakes_on_resume() {
-        let (_, mode) = wayland_idle_settings(5).expect("configured timeout should fit");
-        assert_eq!(mode, WaylandIdleMode::IdleDim);
-        // Resuming after an idle-dim must clear the dim like swayidle's
-        // `resume ... idle-wake`, not merely hint the wake re-assert.
-        assert_eq!(
-            wayland_idle_action(mode, &IdleNotificationEvent::Resumed),
-            WaylandIdleAction::IdleWake
-        );
+    fn the_away_timer_marks_the_user_and_the_dim_timer_commands() {
+        assert_eq!(report_idle(IdleTimer::Away, true), None);
+        assert!(DesktopIdleSync::user_idle());
+        assert_eq!(report_idle(IdleTimer::Away, false), None);
+        assert!(!DesktopIdleSync::user_idle());
+        assert_eq!(report_idle(IdleTimer::Dim, true), Some("idle-dim"));
+        assert_eq!(report_idle(IdleTimer::Dim, false), Some("idle-wake"));
     }
 
     #[test]

@@ -46,6 +46,7 @@ fn rounding_monitor_is_learned_and_not_rewritten_forever() {
                 dry_run: false,
                 external_change_hold: Duration::from_mins(30),
                 recovery_until_epoch_s: None,
+                presence: crate::apply::types::Presence::default(),
             },
             ProbeSinks {
                 state: &mut state,
@@ -87,6 +88,7 @@ fn reset_value_is_never_learned_as_rounding() {
                 dry_run: false,
                 external_change_hold: Duration::from_mins(30),
                 recovery_until_epoch_s: None,
+                presence: crate::apply::types::Presence::default(),
             },
             ProbeSinks {
                 state: &mut state,

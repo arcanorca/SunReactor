@@ -1,5 +1,6 @@
 use crate::platform::{DisplayEventSources, DisplayRecoveryReason};
 use crate::runtime::fade::{self, FadeEngine};
+use crate::runtime::presence::Session;
 use chrono::{DateTime, Utc};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -88,6 +89,12 @@ pub struct DaemonRuntime {
     #[cfg(target_os = "linux")]
     pub(super) instance_lock: Option<ipc::InstanceLock>,
     pub(super) last_deferred_kick: Option<Instant>,
+    /// What logind last said about the seat.
+    pub(super) session: Session,
+    /// Set while the user is idle or the screen is locked.
+    pub(super) away_since: Option<Instant>,
+    /// The desktop changed a monitor during this absence.
+    pub(super) changed_while_away: bool,
     pub(super) clock_watch: crate::runtime::clock::ClockWatch,
     /// True while a clamp has already been logged for the current episode.
     pub(super) clock_warned: bool,
@@ -229,11 +236,14 @@ impl DaemonRuntime {
     /// every in-memory window by it so holds, budget events and backoff keep
     /// their real remaining length.
     pub(super) fn observe_clock(&mut self) {
-        let wall_ms = Utc::now().timestamp_millis();
-        let Some(jump_s) = self
-            .clock_watch
-            .observe(wall_ms, crate::runtime::clock::boottime_ms())
-        else {
+        self.observe_clock_at(
+            Utc::now().timestamp_millis(),
+            crate::runtime::clock::boottime_ms(),
+        );
+    }
+
+    pub(super) fn observe_clock_at(&mut self, wall_ms: i64, monotonic_ms: i64) {
+        let Some(jump_s) = self.clock_watch.observe(wall_ms, monotonic_ms) else {
             return;
         };
         tracing::warn!(jump_s, "wall_clock_jump_detected; windows_shifted");
@@ -301,9 +311,13 @@ impl DaemonRuntime {
     }
 
     pub(super) fn prepare_apply_resync(&mut self, clear_backoff: bool) {
-        for monitor in self.state.monitors.values_mut() {
-            monitor.last_applied_percent = None;
-            monitor.last_applied_at_epoch_s = None;
+        for (logical_id, monitor) in &mut self.state.monitors {
+            // A held monitor keeps what the hold replaced, so that a restore
+            // of exactly that value can end the hold.
+            if !self.external_holds.contains_key(logical_id) {
+                monitor.last_applied_percent = None;
+                monitor.last_applied_at_epoch_s = None;
+            }
             if clear_backoff {
                 monitor.backoff = None;
             }
@@ -377,12 +391,16 @@ impl DaemonRuntime {
             reason,
             WakeReason::WaylandIdleResume
                 | WakeReason::SystemResume
+                | WakeReason::LidOpened
+                | WakeReason::SessionActivated
                 | WakeReason::DrmHotplug
                 | WakeReason::DrmConnectorChange
         ) {
             self.open_recovery_window(state::current_epoch_s());
         }
-        let opened = self.probe_schedule.signal(reason, Instant::now());
+        let opened = self
+            .probe_schedule
+            .signal(reason, crate::runtime::clock::instant_now());
         if opened {
             tracing::info!(reason = ?reason, "probe_fast_window_opened");
         } else {
@@ -441,6 +459,7 @@ impl DaemonRuntime {
                 dry_run: settings.dry_run,
                 external_change_hold: settings.external_change_hold,
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
+                presence: self.presence(),
             },
             apply::ProbeSinks {
                 state: &mut self.state,
@@ -463,6 +482,7 @@ impl DaemonRuntime {
             failed = summary.failed,
             "probe_completed"
         );
+        self.changed_while_away |= summary.left_alone > 0;
         // A probe can open or release a hold without correcting anything.
         let _ = self.persist_state_if_changed();
         ProbeOutcome {
@@ -828,6 +848,9 @@ impl DaemonRuntime {
             #[cfg(target_os = "linux")]
             instance_lock,
             last_deferred_kick: None,
+            session: Session::default(),
+            away_since: None,
+            changed_while_away: false,
             clock_watch: crate::runtime::clock::ClockWatch::new(
                 Utc::now().timestamp_millis(),
                 crate::runtime::clock::boottime_ms(),

@@ -18,7 +18,8 @@ use super::types::{
     CONTESTED_BACKOFF_SECONDS, CONTEST_QUICK_REVERT_SECONDS, CONTEST_THRESHOLD_EVENTS,
     CONTEST_WINDOW_SECONDS, DISCONNECT_MIN_FAILED_READS, DISCONNECT_MIN_SPAN_SECONDS,
     EXTERNAL_CHANGE_THRESHOLD_PCT, MANUAL_MAX_WRITES_PER_WINDOW, MANUAL_MIN_GAP_SECONDS,
-    MANUAL_WINDOW_SECONDS, OWN_WRITE_GRACE_SECONDS, RECOVERY_WINDOW_SECONDS,
+    MANUAL_WINDOW_SECONDS, OWN_WRITE_GRACE_SECONDS, RECOVERY_SETTLED_SECONDS,
+    RECOVERY_WINDOW_SECONDS,
 };
 use crate::config::MonitorConfig;
 use crate::state::CLOCK_SKEW_TOLERANCE_S;
@@ -26,6 +27,13 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Default, Clone)]
 struct MonitorHealth {
+    /// Has answered a probe read since the daemon started.
+    answered: bool,
+    last_known_percent: Option<u8>,
+    /// Since when readbacks have shown what they should.
+    right_since: Option<u64>,
+    /// A correction was accepted by the monitor but did not take.
+    waking: bool,
     failed_reads: u32,
     first_failure_epoch_s: Option<u64>,
     /// The connector was seen powered off, or came back on, and no successful
@@ -86,9 +94,13 @@ pub(crate) fn reset_for_test() {
 /// Whether the kernel reports the monitor's connector disconnected (legacy
 /// `dpms` is ignored, see `backends::ddc::connector_is_powered_off`).
 /// Reads sysfs only, never DDC.
-fn connector_powered_off(monitor: &MonitorConfig) -> bool {
+pub(crate) fn connector_off(monitor: &MonitorConfig) -> bool {
     #[cfg(test)]
     if let Some(value) = POWERED_OFF_OVERRIDE.with(std::cell::Cell::get) {
+        return value;
+    }
+    #[cfg(test)]
+    if let Some(value) = super::bench::unplugged(monitor) {
         return value;
     }
     #[cfg(target_os = "linux")]
@@ -109,7 +121,7 @@ fn connector_powered_off(monitor: &MonitorConfig) -> bool {
 /// least [`DISCONNECT_MIN_FAILED_READS`] consecutive reads failed over
 /// [`DISCONNECT_MIN_SPAN_SECONDS`]. A bare transient error is never evidence.
 pub(crate) fn record_read_failure(monitor: &MonitorConfig, now_epoch_s: u64) -> bool {
-    let off = connector_powered_off(monitor);
+    let off = connector_off(monitor);
     with_monitor(&monitor.logical_id, |health| {
         if off {
             health.last_seen_powered_off = true;
@@ -122,17 +134,95 @@ pub(crate) fn record_read_failure(monitor: &MonitorConfig, now_epoch_s: u64) -> 
     })
 }
 
-pub(crate) fn record_read_success(logical_id: &str) {
+pub(crate) fn record_read_success(logical_id: &str, percent: u8) {
     with_monitor(logical_id, |health| {
+        health.answered = true;
+        health.last_known_percent = Some(percent);
         health.failed_reads = 0;
         health.first_failure_epoch_s = None;
     });
 }
 
 /// A genuine reconnect is also a power event: whatever the monitor shows now
-/// may be a factory value.
-pub(crate) fn mark_power_event(logical_id: &str) {
-    with_monitor(logical_id, |health| health.power_transition_pending = true);
+/// may be a factory value, and the desktop may still write its own saved value
+/// a few seconds later. It therefore opens this monitor's recovery window.
+pub(crate) fn mark_power_event(logical_id: &str, now_epoch_s: u64) {
+    with_monitor(logical_id, |health| {
+        health.power_transition_pending = true;
+        health.right_since = None;
+        health.extend_recovery(now_epoch_s.saturating_add(RECOVERY_WINDOW_SECONDS));
+    });
+}
+
+impl MonitorHealth {
+    fn extend_recovery(&mut self, until_epoch_s: u64) {
+        self.recovery_until_epoch_s = self.recovery_until_epoch_s.max(Some(until_epoch_s));
+    }
+}
+
+/// Records whether a judged readback showed the expected value.
+pub(crate) fn note_readback(logical_id: &str, right: bool, now_epoch_s: u64) {
+    with_monitor(logical_id, |health| {
+        if right {
+            health.right_since.get_or_insert(now_epoch_s);
+            health.waking = false;
+        } else {
+            health.right_since = None;
+        }
+    });
+}
+
+/// The monitor took a command and did not act on it.
+pub(crate) fn note_ignored_write(logical_id: &str) {
+    with_monitor(logical_id, |health| health.waking = true);
+}
+
+/// A monitor that used to answer and now does not: asleep, waking or switched
+/// away. One that never answered is not counted (it may be write-only).
+pub(crate) fn stopped_answering(logical_id: &str) -> bool {
+    with_registry(|registry| {
+        registry
+            .get(logical_id)
+            .is_some_and(|health| health.answered && health.failed_reads > 0)
+    })
+}
+
+/// Why a monitor's brightness cannot be told or set right now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DisplayWait {
+    /// No display may be touched: sleep, another session, or the lid.
+    DisplayOff,
+    /// It stopped answering.
+    NotAnswering,
+    /// It answers, but has not taken the value yet.
+    Waking,
+}
+
+/// A monitor that used to answer and failed more than once in a row: it may
+/// have been power cycled.
+pub(crate) fn interrupted(logical_id: &str) -> bool {
+    with_registry(|registry| {
+        registry
+            .get(logical_id)
+            .is_some_and(|health| health.answered && health.failed_reads >= 2)
+    })
+}
+
+/// The wait state the monitor's own reads and writes imply, and the last value
+/// it reported.
+pub(crate) fn monitor_wait(logical_id: &str) -> (Option<DisplayWait>, Option<u8>) {
+    let stopped = stopped_answering(logical_id);
+    with_registry(|registry| {
+        let health = registry.get(logical_id);
+        let wait = if stopped {
+            Some(DisplayWait::NotAnswering)
+        } else {
+            health
+                .is_some_and(|health| health.waking)
+                .then_some(DisplayWait::Waking)
+        };
+        (wait, health.and_then(|health| health.last_known_percent))
+    })
 }
 
 // ------------------------------------------------------- power evidence ----
@@ -145,6 +235,11 @@ pub(crate) struct HardwareEvidence {
     /// Within [`RECOVERY_WINDOW_SECONDS`] after a recovery window: a reset
     /// looking value (0, 50, 100) is still a reset, not a choice.
     pub(crate) reset_grace: bool,
+    /// This monitor's recovery window is open.
+    pub(crate) recovering: bool,
+    /// It has shown the right value for [`RECOVERY_SETTLED_SECONDS`] of the
+    /// window: recovery is over for it.
+    pub(crate) settled: bool,
 }
 
 /// Observes the connector (sysfs) and returns the evidence for this check.
@@ -153,24 +248,28 @@ pub(crate) fn observe_hardware(
     recovery_until_epoch_s: Option<u64>,
     now_epoch_s: u64,
 ) -> HardwareEvidence {
-    let off = connector_powered_off(monitor);
+    let off = connector_off(monitor);
     with_monitor(&monitor.logical_id, |health| {
         if off || health.last_seen_powered_off != off {
             health.power_transition_pending = true;
         }
         health.last_seen_powered_off = off;
         if let Some(until) = recovery_until_epoch_s {
-            health.recovery_until_epoch_s = Some(
-                health
-                    .recovery_until_epoch_s
-                    .map_or(until, |c| c.max(until)),
-            );
+            health.extend_recovery(until);
         }
+        let window = health.recovery_until_epoch_s;
+        let settled = window
+            .zip(health.right_since)
+            .is_some_and(|(until, since)| {
+                let opened = until.saturating_sub(RECOVERY_WINDOW_SECONDS);
+                now_epoch_s >= since.max(opened).saturating_add(RECOVERY_SETTLED_SECONDS)
+            });
         HardwareEvidence {
             power_transition: health.power_transition_pending,
-            reset_grace: health
-                .recovery_until_epoch_s
+            reset_grace: window
                 .is_some_and(|until| now_epoch_s < until.saturating_add(RECOVERY_WINDOW_SECONDS)),
+            recovering: window.is_some_and(|until| now_epoch_s < until),
+            settled,
         }
     })
 }
@@ -387,6 +486,7 @@ pub fn shift_windows(delta_s: i64) {
     with_registry(|registry| {
         for health in registry.values_mut() {
             health.first_failure_epoch_s.iter_mut().for_each(shift);
+            health.right_since.iter_mut().for_each(shift);
             health.recovery_until_epoch_s.iter_mut().for_each(shift);
             health.contest_events.iter_mut().for_each(shift);
             health.last_contest_write_at.iter_mut().for_each(shift);
@@ -416,6 +516,9 @@ pub fn clamp_future_windows(now_epoch_s: u64) -> usize {
     with_registry(|registry| {
         for health in registry.values_mut() {
             if let Some(at) = health.first_failure_epoch_s.as_mut() {
+                clamped += clamp_past(at);
+            }
+            if let Some(at) = health.right_since.as_mut() {
                 clamped += clamp_past(at);
             }
             if let Some(until) = health.recovery_until_epoch_s.as_mut() {

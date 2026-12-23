@@ -1,15 +1,15 @@
 //! Gates that read hardware: external-change holds and integrity reasserts,
 //! plus the ownership rules shared with the wake probe.
 
+use super::deviation::{Deviation, Readback};
 use super::plan::TargetFacts;
 use super::summary::monitor_record;
 use super::ApplySinks;
 use crate::apply::dispatch::read_monitor_percent;
 use crate::apply::health::{self, HardwareEvidence};
 use crate::apply::types::{
-    ApplyRecord, ApplySettings, ApplyStatus, ExternalHold, BLIND_REASSERT_INTERVAL_SECONDS,
-    EXTERNAL_CHANGE_THRESHOLD_PCT, OWN_WRITE_GRACE_SECONDS, QUANTIZATION_LEARN_MAX_DELTA_PCT,
-    QUANTIZATION_LEARN_WINDOW_SECONDS,
+    ApplyRecord, ApplySettings, ApplyStatus, ExternalHold, Presence,
+    BLIND_REASSERT_INTERVAL_SECONDS, EXTERNAL_CHANGE_THRESHOLD_PCT, OWN_WRITE_GRACE_SECONDS,
 };
 use crate::backends::{BackendObservation, ProcessRunner};
 use crate::state::MonitorRuntimeState;
@@ -31,12 +31,15 @@ pub(super) struct Ownership {
     /// Shortly after a recovery window: reset-looking values (0, 50, 100)
     /// are still resets.
     pub(super) reset_grace: bool,
+    /// Nobody is there: a change is the machine's, never the user's.
+    pub(super) away: bool,
 }
 
 impl Ownership {
     pub(super) fn observe(
         monitor_state: &MonitorRuntimeState,
         recovery_until_epoch_s: Option<u64>,
+        presence: Presence,
         now_epoch_s: u64,
     ) -> Self {
         Self {
@@ -46,15 +49,24 @@ impl Ownership {
             in_recovery: recovery_until_epoch_s.is_some_and(|until| now_epoch_s < until),
             power_transition: false,
             reset_grace: false,
+            away: presence.away,
         }
     }
 
     pub(super) fn with_hardware(self, evidence: HardwareEvidence) -> Self {
         Self {
+            in_recovery: (self.in_recovery || evidence.recovering) && !evidence.settled,
             power_transition: evidence.power_transition,
             reset_grace: evidence.reset_grace,
             ..self
         }
+    }
+
+    /// True while nothing may be written unasked: the user is away, so the
+    /// desktop may have dimmed or blanked the display, and nobody can tell from
+    /// the monitor. A power-cycled monitor is restored all the same.
+    pub(super) fn unattended(self) -> bool {
+        self.away && !self.power_transition
     }
 
     /// True when a power transition, or a reset-looking value right after a
@@ -88,6 +100,7 @@ impl Ownership {
                 .is_some_and(|last| observed.abs_diff(last) > EXTERNAL_CHANGE_THRESHOLD_PCT)
             && !self.own_write_recent
             && !self.in_recovery
+            && !self.away
             && !self.explains_reset(observed)
             && !expired_hold
     }
@@ -302,6 +315,48 @@ pub(super) fn external_hold_gate<R: ProcessRunner>(
     ControlFlow::Continue(true)
 }
 
+/// Holds back writes to a display that may not be listening: its connector is
+/// disconnected, the user is away (the desktop owns a dimmed or blanked
+/// display), or a monitor that used to answer has stopped answering.
+///
+/// Invariant: at most one read, and nothing is sent to a sleeping monitor. An
+/// explicit request skips everything but the connector check.
+pub(super) fn unattended_gate<R: ProcessRunner>(
+    facts: &TargetFacts<'_>,
+    runner: &R,
+    settings: &ApplySettings,
+    sinks: &mut ApplySinks<'_>,
+) -> ControlFlow<ApplyRecord> {
+    let monitor = facts.monitor;
+    let silent = || {
+        health::stopped_answering(&monitor.logical_id)
+            && read_monitor_percent(runner, monitor, settings).is_err()
+    };
+    let detail = if settings.dry_run {
+        return ControlFlow::Continue(());
+    } else if health::connector_off(monitor) {
+        "waiting for the display: disconnected"
+    } else if facts.forced {
+        return ControlFlow::Continue(());
+    } else if facts.ownership.unattended() {
+        "paused while the user is away"
+    } else if silent() {
+        "waiting for the display: it does not answer"
+    } else {
+        return ControlFlow::Continue(());
+    };
+    if let Some(engine) = sinks.fade_engine.as_deref_mut() {
+        engine.active_fades.remove(&monitor.logical_id);
+    }
+    ControlFlow::Break(monitor_record(
+        monitor,
+        facts.requested_percent,
+        facts.requested_percent,
+        ApplyStatus::SkippedHysteresis,
+        String::from(detail),
+    ))
+}
+
 /// Integrity reassert gate.
 ///
 /// Invariant: hardware is read only when a reassert is due *and* the target
@@ -330,7 +385,13 @@ pub(super) fn integrity_gate<R: ProcessRunner>(
             settings.apply_reassert_interval.as_secs(),
         );
 
-    if !(reassert_is_due && monitor_state.last_applied_percent == Some(requested_percent)) {
+    let at_target = monitor_state.last_applied_percent.is_some_and(|last| {
+        last == requested_percent
+            || sinks
+                .state
+                .quantization_accepted(&monitor.logical_id, requested_percent, last)
+    });
+    if !(reassert_is_due && at_target) {
         return ControlFlow::Continue(reassert_is_due);
     }
 
@@ -389,9 +450,8 @@ pub(super) fn integrity_gate<R: ProcessRunner>(
 }
 
 /// A reassert readback that differs from the target: record the check, then
-/// start a confirmed external hold, accept a learned rounding, or leave the
-/// drift to be corrected (`Continue`).
-#[allow(clippy::too_many_lines)] // one linear decision ladder; splitting hides the order
+/// let [`Readback::judge`] say whether the drift is ours to correct
+/// (`Continue`).
 fn integrity_mismatch<R: ProcessRunner>(
     facts: &TargetFacts<'_>,
     runner: &R,
@@ -401,132 +461,76 @@ fn integrity_mismatch<R: ProcessRunner>(
     observation: BackendObservation,
 ) -> ControlFlow<ApplyRecord> {
     let monitor = facts.monitor;
-    let monitor_state = &facts.monitor_state;
     let requested_percent = facts.requested_percent;
-    let now_epoch_s = facts.now_epoch_s;
     sinks
         .state
-        .record_integrity_check(&monitor.logical_id, now_epoch_s);
-    let detection_enabled = sinks.external_holds.is_some();
-    let is_external = |observed: u8| {
-        facts.ownership.is_external_change(
-            detection_enabled,
-            settings.external_change_hold,
-            monitor_state.last_applied_percent,
+        .record_integrity_check(&monitor.logical_id, facts.now_epoch_s);
+    let verdict = Readback {
+        monitor,
+        monitor_state: &facts.monitor_state,
+        ownership: facts.ownership,
+        observed: observation.percent,
+        requested: requested_percent,
+        expired_hold,
+        hold_duration: settings.external_change_hold,
+        forced: facts.forced,
+        dry_run: settings.dry_run,
+        now_epoch_s: facts.now_epoch_s,
+    }
+    .judge(sinks, || {
+        read_monitor_percent(runner, monitor, settings)
+            .ok()
+            .map(|again| again.percent)
+    });
+    let skipped = |attempts, observed, detail: String| ApplyRecord {
+        attempts,
+        ..monitor_record(
+            monitor,
+            requested_percent,
             observed,
-            expired_hold,
+            ApplyStatus::SkippedHysteresis,
+            detail,
         )
     };
-    if is_external(observation.percent) {
-        std::thread::sleep(readback_settle_delay());
-        let second = read_monitor_percent(runner, monitor, settings)
-            .ok()
-            .map(|again| again.percent);
-        match judge_confirmation(observation.percent, second, is_external) {
-            Confirmation::Confirmed(confirmed) => {
-                health::note_contest_event(
-                    &monitor.logical_id,
-                    now_epoch_s,
-                    monitor_state.last_applied_percent,
-                    monitor_state.last_applied_at_epoch_s,
-                    confirmed,
-                );
-                let hold = new_hold(now_epoch_s, settings.external_change_hold, confirmed);
-                if let Some(holds) = sinks.external_holds.as_deref_mut() {
-                    holds.insert(monitor.logical_id.clone(), hold);
-                }
-                tracing::info!(
-                    logical_id = %monitor.logical_id,
-                    observed_percent = confirmed,
-                    until_epoch_s = hold.until_epoch_s,
-                    "external_brightness_change_detected"
-                );
-                return ControlFlow::Break(ApplyRecord {
-                    attempts: 2,
-                    backoff_until_epoch_s: Some(hold.until_epoch_s),
-                    ..monitor_record(
-                        monitor,
-                        requested_percent,
-                        confirmed,
-                        ApplyStatus::SkippedHysteresis,
-                        String::from("external brightness change held"),
-                    )
-                });
-            }
-            Confirmation::Glitch(fresh)
-                if matches_within_quantization(fresh, requested_percent) =>
-            {
-                return ControlFlow::Break(ApplyRecord {
-                    attempts: 2,
-                    ..monitor_record(
-                        monitor,
-                        requested_percent,
-                        fresh,
-                        ApplyStatus::SkippedHysteresis,
-                        format!(
-                            "integrity readback settled at {fresh}%; transient mismatch ignored"
-                        ),
-                    )
-                });
-            }
-            Confirmation::Glitch(_) | Confirmation::Unknown => {
-                tracing::info!(
-                    logical_id = %monitor.logical_id,
-                    observed_percent = observation.percent,
-                    "external_brightness_change_unconfirmed; treating_as_glitch"
-                );
-            }
-        }
-    }
-    if requested_percent.abs_diff(observation.percent) <= QUANTIZATION_LEARN_MAX_DELTA_PCT
-        && sinks.state.note_correction(
-            &monitor.logical_id,
-            requested_percent,
-            observation.percent,
-            now_epoch_s,
-            QUANTIZATION_LEARN_WINDOW_SECONDS,
-        )
-    {
-        tracing::info!(
-            logical_id = %monitor.logical_id,
-            requested_percent,
-            observed_percent = observation.percent,
-            "quantization_learned; accepting_readback"
-        );
-        return ControlFlow::Break(ApplyRecord {
-            attempts: 1,
-            ..monitor_record(
-                monitor,
-                requested_percent,
-                observation.percent,
-                ApplyStatus::SkippedHysteresis,
-                format!(
-                    "monitor rounds {requested_percent}% to {}%; readback accepted",
-                    observation.percent
-                ),
+    ControlFlow::Break(match verdict {
+        Deviation::Held(hold) => ApplyRecord {
+            backoff_until_epoch_s: Some(hold.until_epoch_s),
+            ..skipped(
+                2,
+                hold.observed_percent,
+                String::from("external brightness change held"),
             )
-        });
-    }
-    if !facts.ownership.explains_reset(observation.percent)
-        && !facts.forced
-        && health::note_contest_event(
-            &monitor.logical_id,
-            now_epoch_s,
-            monitor_state.last_applied_percent,
-            monitor_state.last_applied_at_epoch_s,
-            observation.percent,
-        )
-    {
-        let until = health::contested_until(&monitor.logical_id, now_epoch_s);
-        return ControlFlow::Break(contested_record(monitor, requested_percent, until));
-    }
-    tracing::info!(
-        logical_id = %monitor.logical_id,
-        requested_percent,
-        observed_percent = observation.percent,
-        "brightness_drift_detected; correcting_to_current_policy"
-    );
-    ControlFlow::Continue(())
+        },
+        Deviation::Unconfirmed(observed) => skipped(
+            2,
+            observed,
+            String::from("readback could not be confirmed; checking again later"),
+        ),
+        Deviation::Matches(observed) => skipped(
+            2,
+            observed,
+            format!("integrity readback settled at {observed}%; transient mismatch ignored"),
+        ),
+        Deviation::Rounded(observed) => skipped(
+            1,
+            observed,
+            format!("monitor rounds {requested_percent}% to {observed}%; readback accepted"),
+        ),
+        Deviation::Contested => contested_record(
+            monitor,
+            requested_percent,
+            health::contested_until(&monitor.logical_id, facts.now_epoch_s),
+        ),
+        Deviation::Drift(observed) => {
+            tracing::info!(
+                logical_id = %monitor.logical_id,
+                requested_percent,
+                observed_percent = observed,
+                "brightness_drift_detected; correcting_to_current_policy"
+            );
+            return ControlFlow::Continue(());
+        }
+    })
 }
 
 /// Skip record for a monitor another DDC controller is fighting us over.

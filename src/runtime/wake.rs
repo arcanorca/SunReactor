@@ -33,6 +33,10 @@ pub const FIRST_PROBE_DELAY: Duration = Duration::from_millis(500);
 pub enum WakeReason {
     WaylandIdleResume,
     SystemResume,
+    /// The laptop lid was opened.
+    LidOpened,
+    /// This session got the seat back from the login screen or another user.
+    SessionActivated,
     DrmHotplug,
     DrmConnectorChange,
     /// A monitor that was not answering started answering again. This is the

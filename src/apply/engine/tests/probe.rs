@@ -76,6 +76,7 @@ fn wake_probe_rewrites_only_monitors_that_answer_with_the_wrong_value() {
             failed: 0,
             unreachable: 1,
             reconnected: 0,
+            left_alone: 0,
         }
     );
     assert_eq!(
@@ -117,6 +118,7 @@ fn zero_readback_after_reset_is_corrected_not_held() {
             dry_run: false,
             external_change_hold: Duration::from_mins(30),
             recovery_until_epoch_s: None,
+            presence: crate::apply::types::Presence::default(),
         },
         ProbeSinks {
             state: &mut state,
@@ -193,6 +195,7 @@ fn unreadable_confirmation_skips_without_hold_or_write() {
             dry_run: false,
             external_change_hold: Duration::from_mins(30),
             recovery_until_epoch_s: None,
+            presence: crate::apply::types::Presence::default(),
         },
         ProbeSinks {
             state: &mut state,
@@ -288,6 +291,7 @@ fn own_recent_write_with_lagging_readback_is_not_external() {
             dry_run: false,
             external_change_hold: Duration::from_mins(30),
             recovery_until_epoch_s: None,
+            presence: crate::apply::types::Presence::default(),
         },
         ProbeSinks {
             state: &mut state,

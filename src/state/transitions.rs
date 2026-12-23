@@ -384,6 +384,22 @@ impl RuntimeState {
             .is_some_and(|m| m.ledger.accepted_quantization == Some((requested, observed)))
     }
 
+    /// Books a write that succeeded. The baseline is what the hardware took;
+    /// when that is not what was asked for (a coarse panel), reading it back
+    /// counts as the requested value.
+    pub(crate) fn record_write_success(
+        &mut self,
+        logical_id: &str,
+        requested: u8,
+        applied: u8,
+        now_epoch_s: u64,
+    ) {
+        self.record_apply_success(logical_id, applied, now_epoch_s);
+        if requested != applied {
+            self.monitor_mut(logical_id).ledger.accepted_quantization = Some((requested, applied));
+        }
+    }
+
     pub fn record_integrity_check(&mut self, logical_id: &str, now_epoch_s: u64) {
         self.monitor_mut(logical_id).last_integrity_check_at_epoch_s = Some(now_epoch_s);
     }
@@ -696,7 +712,17 @@ impl EffectiveControlState {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Virtual wall clock of the scenario simulator.
+    pub(crate) static TEST_EPOCH_S: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
+}
+
 pub(crate) fn current_epoch_s() -> u64 {
+    #[cfg(test)]
+    if let Some(now) = TEST_EPOCH_S.with(std::cell::Cell::get) {
+        return now;
+    }
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

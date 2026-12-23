@@ -10,12 +10,28 @@
 //! clamped to "now" (see `RuntimeState::clamp_future_timestamps`).
 
 use std::collections::BTreeMap;
+use std::time::Instant;
 
 use crate::apply::ExternalHold;
 use crate::state::CLOCK_SKEW_TOLERANCE_S;
 
 /// Wall-vs-monotonic disagreement that counts as a clock step.
 pub(super) const CLOCK_JUMP_THRESHOLD_MS: i64 = 60_000;
+
+#[cfg(test)]
+thread_local! {
+    /// Virtual monotonic clock of the scenario simulator.
+    pub(crate) static TEST_INSTANT: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// `Instant::now()`, virtual under the scenario simulator.
+pub(super) fn instant_now() -> Instant {
+    #[cfg(test)]
+    if let Some(now) = TEST_INSTANT.with(std::cell::Cell::get) {
+        return now;
+    }
+    Instant::now()
+}
 
 /// Milliseconds on a monotonic clock that keeps counting through suspend.
 #[cfg(target_os = "linux")]
@@ -39,7 +55,6 @@ pub(super) fn boottime_ms() -> i64 {
 
 fn fallback_monotonic_ms() -> i64 {
     use std::sync::OnceLock;
-    use std::time::Instant;
     static BASE: OnceLock<Instant> = OnceLock::new();
     BASE.get_or_init(Instant::now).elapsed().as_millis() as i64
 }
