@@ -1,6 +1,6 @@
 use crate::backends::BackendKind;
 use crate::config::ControlPath;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use super::{
     Config, ConfigError, DaemonConfig, LocationConfig, MonitorConfig, MonitorSelector,
@@ -36,6 +36,45 @@ impl Config {
         } else {
             Err(ConfigError::Validation(errors))
         }
+    }
+
+    /// The monitors, by index, that cannot be used as written, with the reason.
+    /// `None` when something outside them is wrong too, or an id is missing or
+    /// used twice, so that no monitor can be singled out.
+    pub(super) fn invalid_monitors(&self) -> Option<BTreeMap<usize, String>> {
+        let mut outside = Vec::new();
+        validate_daemon(&self.daemon, &mut outside);
+        validate_location(&self.location, &mut outside);
+        validate_solar_policy(&self.solar_policy, &mut outside);
+        validate_weather(&self.weather, &mut outside);
+        if !outside.is_empty() {
+            return None;
+        }
+
+        let mut ids = HashSet::new();
+        let mut enabled_ddc = Vec::new();
+        let mut invalid = BTreeMap::new();
+        for (index, monitor) in self.monitors.iter().enumerate() {
+            let id = monitor.logical_id.trim();
+            if id.is_empty() || !ids.insert(id) {
+                return None;
+            }
+            let mut errors = Vec::new();
+            let mut ddc = Vec::new();
+            validate_monitor(index, monitor, &mut HashSet::new(), &mut ddc, &mut errors);
+            if errors.is_empty() {
+                enabled_ddc.append(&mut ddc);
+            } else {
+                let reasons: Vec<_> = errors.iter().map(ToString::to_string).collect();
+                invalid.insert(index, reasons.join("; "));
+            }
+        }
+        // Which of two overlapping selectors is meant is unknown: leave both.
+        for (left, right, message) in ddc_conflicts(&enabled_ddc) {
+            invalid.insert(left, message.clone());
+            invalid.insert(right, message);
+        }
+        Some(invalid)
     }
 }
 
@@ -344,21 +383,29 @@ fn validate_milestone_adjustments(
 }
 
 fn validate_ddc_disjointness(enabled_ddc: &[EnabledDdc], errors: &mut Vec<ValidationError>) {
+    for (_, right, message) in ddc_conflicts(enabled_ddc) {
+        errors.push(ValidationError::new(
+            format!("monitors[{right}].selector"),
+            message,
+        ));
+    }
+}
+
+/// The pairs of monitor indices whose selectors are not provably different
+/// displays, with the reason.
+fn ddc_conflicts(enabled_ddc: &[EnabledDdc]) -> Vec<(usize, usize, String)> {
+    let mut conflicts = Vec::new();
     for (position, (left_index, left, left_args)) in enabled_ddc.iter().enumerate() {
         for (right_index, right, right_args) in enabled_ddc.iter().skip(position + 1) {
-            match crate::backends::ddc::selector_relation(left, right) {
-                Ok(crate::backends::ddc::DdcSelectorRelation::ProvablyDisjoint) => {}
-                Ok(relation) => errors.push(ValidationError::new(
-                    format!("monitors[{right_index}].selector"),
-                    format!("monitors[{left_index}] and monitors[{right_index}] use DDC selectors that may address the same display ({relation:?}): `{left_args:?}` overlaps `{right_args:?}`; use pairwise disjoint selectors"),
-                )),
-                Err(error) => errors.push(ValidationError::new(
-                    format!("monitors[{right_index}].selector"),
-                    error.to_string(),
-                )),
-            }
+            let message = match crate::backends::ddc::selector_relation(left, right) {
+                Ok(crate::backends::ddc::DdcSelectorRelation::ProvablyDisjoint) => continue,
+                Ok(relation) => format!("monitors[{left_index}] and monitors[{right_index}] use DDC selectors that may address the same display ({relation:?}): `{left_args:?}` overlaps `{right_args:?}`; use pairwise disjoint selectors"),
+                Err(error) => error.to_string(),
+            };
+            conflicts.push((*left_index, *right_index, message));
         }
     }
+    conflicts
 }
 
 fn validate_weather(weather: &WeatherConfig, errors: &mut Vec<ValidationError>) {

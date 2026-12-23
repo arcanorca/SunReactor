@@ -647,6 +647,7 @@ impl DaemonRuntime {
             }
         }
 
+        self.config_problem = None;
         self.weather_engine
             .sync_config(&self.config.weather, &self.config.location);
 

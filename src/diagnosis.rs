@@ -77,6 +77,7 @@ impl Distro {
             }
             ProblemCode::I2cDevMissing => Some(String::from(ACTIVATE)),
             ProblemCode::DisplayNotFound => Some(String::from("sunreactorctl discover")),
+            ProblemCode::ConfigInvalid => Some(String::from("sunreactorctl reload-config")),
             ProblemCode::BacklightNotWritable | ProblemCode::WriteFailed => {
                 Some(String::from("sunreactorctl doctor"))
             }
@@ -106,6 +107,7 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
             ProblemCode::DdcTimeout => "Monitor timed out.",
             ProblemCode::BacklightNotWritable => "Permission denied: backlight.",
             ProblemCode::WriteFailed => "Brightness write failed.",
+            ProblemCode::ConfigInvalid => "config.toml is invalid.",
             ProblemCode::DisplayOff => "The display is off.",
             ProblemCode::DisplayNotAnswering => "Waiting for the display.",
             ProblemCode::DisplayWaking => "The display is waking.",

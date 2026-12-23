@@ -1,5 +1,5 @@
 use crate::backends::BackendKind;
-use crate::config::MonitorConfig;
+use crate::config::{LoadProblem, MonitorConfig};
 use crate::ipc::{self, ProblemCode};
 use crate::runtime::orchestrator::DaemonRuntime;
 use crate::runtime::topology::{self, ReconcileAction};
@@ -98,6 +98,29 @@ impl DaemonRuntime {
         (access || wants_ddc).then_some(code)
     }
 
+    /// The config file's own trouble, for one monitor or, with `None`, for
+    /// the daemon. The way out comes first: the reason may be cut off.
+    fn config_problem(&self, monitor: Option<&str>) -> Option<ipc::DisplayProblem> {
+        let message = match (self.config_problem.as_ref()?, monitor) {
+            (LoadProblem::Monitors(left_alone), Some(id)) => format!(
+                "Left alone until config.toml is fixed and reloaded: {}",
+                left_alone.get(id)?
+            ),
+            (LoadProblem::Monitors(left_alone), None) if !left_alone.is_empty() => format!(
+                "Fix config.toml and reload. Left alone: {}",
+                left_alone.keys().cloned().collect::<Vec<_>>().join(", ")
+            ),
+            (LoadProblem::File(reason), None) => format!(
+                "No display is controlled until config.toml is fixed and reloaded: {reason}"
+            ),
+            _ => return None,
+        };
+        Some(ipc::DisplayProblem {
+            message,
+            ..crate::diagnosis::problem(ProblemCode::ConfigInvalid)
+        })
+    }
+
     #[allow(clippy::too_many_lines)]
     pub(super) fn status_response(&self, now_epoch_s: u64) -> ipc::StatusResponse {
         let control = self.state.effective_control(now_epoch_s);
@@ -165,7 +188,7 @@ impl DaemonRuntime {
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
-                    problem,
+                    problem: self.config_problem(Some(&monitor.logical_id)).or(problem),
                 }
             })
             .collect();
@@ -204,7 +227,9 @@ impl DaemonRuntime {
             theme_warning: self.config.tui_theme_warning.clone(),
             temperature_unit: Some(self.config.tui_temperature_unit),
             location_city: self.config.location_city.clone(),
-            display_problem: self.display_problem().map(crate::diagnosis::problem),
+            display_problem: self
+                .config_problem(None)
+                .or_else(|| self.display_problem().map(crate::diagnosis::problem)),
             location_approximate: self.config.location_approximate,
         }
     }

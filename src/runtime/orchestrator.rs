@@ -60,6 +60,8 @@ pub struct DaemonRuntime {
     pub state_path: PathBuf,
     pub state: RuntimeState,
     pub weather_refresh: WeatherRefreshState,
+    /// What was wrong with the config file at start, until a reload succeeds.
+    pub(super) config_problem: Option<config::LoadProblem>,
     pub persisted_state_snapshot: RuntimeState,
     pub last_solar_elevation: Option<f64>,
     pub fade_engine: fade::FadeEngine,
@@ -812,10 +814,24 @@ impl DaemonRuntime {
     /// Bootstraps the daemon by loading configuration, establishing paths,
     /// and instantiating the runtime.
     pub fn bootstrap() -> Result<Self, RuntimeError> {
-        let config = config::load()?;
+        let config_path = paths::config_file().map_err(config::ConfigError::from)?;
         let state_path = paths::state_file()?;
         let socket_path = paths::runtime_socket_path()?;
-        Self::bootstrap_with_paths(config, state_path, socket_path)
+        Self::bootstrap_from_file(&config_path, state_path, socket_path)
+    }
+
+    /// The long-running daemon starts whatever the config file holds: exiting
+    /// would leave every display uncontrolled with nothing to say why.
+    pub(crate) fn bootstrap_from_file(
+        config_path: &Path,
+        state_path: PathBuf,
+        socket_path: PathBuf,
+    ) -> Result<Self, RuntimeError> {
+        let (config, problem) = config::load_for_daemon(config_path);
+        if let Some(problem) = &problem {
+            tracing::error!(problem = ?problem, "config_invalid_at_start");
+        }
+        Self::bootstrap_with_paths_mode(config, problem, state_path, socket_path, true)
     }
 
     /// Bootstraps one-shot mode without resolving or creating the IPC socket
@@ -825,7 +841,7 @@ impl DaemonRuntime {
         let config = config::load()?;
         let state_path = paths::state_file()?;
         let socket_path = state_path.with_file_name("once-control.sock");
-        Self::bootstrap_with_paths_mode(config, state_path, socket_path, false)
+        Self::bootstrap_with_paths_mode(config, None, state_path, socket_path, false)
     }
 
     #[must_use]
@@ -846,16 +862,18 @@ impl DaemonRuntime {
     }
     /// Performs the internal setup steps, including creating the runtime socket directory,
     /// loading the persistent state file, and normalizing monitor configurations.
+    #[cfg(test)]
     pub(crate) fn bootstrap_with_paths(
         config: ConfigReport,
         state_path: PathBuf,
         socket_path: PathBuf,
     ) -> Result<Self, RuntimeError> {
-        Self::bootstrap_with_paths_mode(config, state_path, socket_path, true)
+        Self::bootstrap_with_paths_mode(config, None, state_path, socket_path, true)
     }
 
     fn bootstrap_with_paths_mode(
         config: ConfigReport,
+        config_problem: Option<config::LoadProblem>,
         state_path: PathBuf,
         socket_path: PathBuf,
         create_socket_dir: bool,
@@ -922,6 +940,7 @@ impl DaemonRuntime {
             ),
             unreachable_monitors: BTreeSet::new(),
             weather_engine,
+            config_problem,
             last_capabilities: None,
             capability_refresh: CapabilityRefreshState::default(),
             probe_schedule,
@@ -950,13 +969,16 @@ impl DaemonRuntime {
         #[cfg(test)]
         runtime.seed_test_capabilities();
 
-        runtime.state.prune_to_configured_monitors(
-            runtime
-                .config
-                .monitors
-                .iter()
-                .map(|monitor| monitor.logical_id.as_str()),
-        );
+        // With an unusable file the monitors are unknown, not removed.
+        if !matches!(runtime.config_problem, Some(config::LoadProblem::File(_))) {
+            runtime.state.prune_to_configured_monitors(
+                runtime
+                    .config
+                    .monitors
+                    .iter()
+                    .map(|monitor| monitor.logical_id.as_str()),
+            );
+        }
         runtime.persist_state_if_changed()?;
 
         Ok(runtime)
