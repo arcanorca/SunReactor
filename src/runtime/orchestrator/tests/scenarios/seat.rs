@@ -198,3 +198,33 @@ fn a_fade_stops_when_the_desktop_takes_the_displays() {
     assert!(!sim.runtime.fade_engine.is_fading());
     detach(&sim);
 }
+
+/// Missing input alone proves nothing: a monitor that shows what was written
+/// keeps following the sun.
+#[test]
+fn the_sun_is_followed_while_nobody_types() {
+    let mut sim = Sim::new(&[DESK]);
+    sim.idle();
+    sim.run(7 * 3600);
+    assert_eq!(sim.value(DESK), sim.target());
+    detach(&sim);
+}
+
+#[test]
+fn a_fade_without_input_does_not_write_a_monitor_that_stopped_answering() {
+    let mut sim = Sim::new(&[DESK]);
+    sim.idle();
+    sim.on(DESK, |d| d.mute = true);
+    let now = state::current_epoch_s();
+    for _ in 0..2 {
+        sim.runtime
+            .state
+            .health
+            .record_read_failure(DESK, false, now);
+    }
+    assert!(sim.runtime.fade_engine.maybe_enqueue(DESK, DAY, NIGHT));
+    let writes = sim.write_count();
+    sim.run(2);
+    assert_eq!(sim.write_count(), writes);
+    detach(&sim);
+}

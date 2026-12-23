@@ -203,6 +203,15 @@ mod tests {
     }
 
     #[test]
+    fn a_probe_with_nothing_to_correct_opens_no_fast_window() {
+        let start = Instant::now();
+        let mut schedule = schedule(start);
+        assert!(probe(&mut schedule, start + STEADY, answered(2)));
+        assert_eq!(schedule.reason(), None);
+        assert_eq!(schedule.next_deadline(), Some(start + STEADY * 2));
+    }
+
+    #[test]
     fn a_sleeping_monitor_is_polled_often_and_answering_again_counts_as_a_wake() {
         let start = Instant::now();
         let mut schedule = schedule(start);
