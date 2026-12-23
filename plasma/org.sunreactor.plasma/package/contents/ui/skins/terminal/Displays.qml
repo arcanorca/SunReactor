@@ -59,12 +59,17 @@ FocusScope {
         theme: root.theme
     }
 
-    // --- cursor, pending values and writes: shared with the other terminal skin ----
+    // --- cursor and keys: shared with the other terminal skin ----
+    // Untyped: the delegate is an inline type.
+    function entryOf(block) {
+        return block.entry;
+    }
+
     DisplaysControl {
         id: ctl
 
         displays: list
-        rowFor: mon => blocks.itemAt(root.showAll ? mon + 1 : mon)["entry"]
+        rowFor: mon => root.entryOf(blocks.itemAt(root.showAll ? mon + 1 : mon))
         scope: root
         showAll: root.showAll
         jumpKeys: true

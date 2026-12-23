@@ -53,11 +53,16 @@ FocusScope {
         displays: list
         index: -1
     }
+    // Untyped: the delegate is an inline type.
+    function entryOf(block) {
+        return block.entry;
+    }
+
     DisplaysControl {
         id: ctl
 
         displays: list
-        rowFor: mon => mon < 0 ? all : blocks.itemAt(mon)["entry"]
+        rowFor: mon => mon < 0 ? all : root.entryOf(blocks.itemAt(mon))
         scope: root
         showAll: root.showAll
         interactive: root.client.isConnected
