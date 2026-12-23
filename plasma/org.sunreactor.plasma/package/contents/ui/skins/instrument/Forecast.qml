@@ -41,7 +41,7 @@ ColumnLayout {
     TextMetrics {
         id: rowMetrics
         font: root.style.legendFont
-        text: "CLOUD"
+        text: i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud").toLocaleUpperCase()
     }
     TextMetrics {
         id: timeMetrics

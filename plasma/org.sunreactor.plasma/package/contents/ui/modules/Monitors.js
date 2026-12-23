@@ -61,12 +61,6 @@ function hasExternalHold(monitor) {
     return externalHoldSeconds(monitor) > 0;
 }
 
-/*! Compact duration label ("<1m" or "Nm") for external-hold badges. */
-function externalHoldAge(seconds) {
-    var s = Math.max(0, Number(seconds) || 0);
-    return s < 60 ? "<1m" : Math.ceil(s / 60) + "m";
-}
-
 /*! True while live or stale cached daemon status is available to display. */
 function hasStatus(client) {
     return client !== null && client !== undefined
@@ -121,7 +115,7 @@ function monitorNotice(monitor, words) {
     if (monitor.writesDeferred === true) {
         return words.deferredNotice;
     }
-    return monitor.pathNote || "";
+    return words.pathNoteText(monitor.pathNote || "");
 }
 
 /*! Short badge tag for compact or slotless skins (problem, "Paused", "Queued",

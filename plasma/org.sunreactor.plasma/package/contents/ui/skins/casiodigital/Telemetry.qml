@@ -53,17 +53,17 @@ Item {
 
             CasioFlag {
                 style: root.style
-                text: "AUTO"
+                text: i18ndc(root.settings.domain, "Watch indicator, very short", "AUTO")
                 lit: root.control.choice === "automatic"
             }
             CasioFlag {
                 style: root.style
-                text: "MAN"
+                text: i18ndc(root.settings.domain, "Watch indicator, very short", "MAN")
                 lit: root.control.choice === "manual"
             }
             CasioFlag {
                 style: root.style
-                text: "PAUSE"
+                text: i18ndc(root.settings.domain, "Watch indicator, very short", "PAUSE")
                 lit: root.control.choice === "paused"
             }
         }

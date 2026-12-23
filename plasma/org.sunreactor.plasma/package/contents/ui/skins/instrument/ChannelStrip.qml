@@ -61,7 +61,7 @@ ColumnLayout {
     TextMetrics {
         id: channelMetrics
         font: root.style.dataSmallFont
-        text: "ALL"
+        text: i18ndc(root.domain, "Channel label of the master fader for every display", "All").toLocaleUpperCase()
     }
 
     readonly property real indent: style.snap(channelMetrics.width + style.gap2)

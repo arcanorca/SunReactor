@@ -118,7 +118,7 @@ Item {
         angle, each in the longest wording; the row takes the first combination
         that fits both sides with a cell between them. The length's label goes
         first, then the noon's, never a cut word. */
-    readonly property string dayLength: Term.duration(client.sunsetEpochS - client.sunriseEpochS)
+    readonly property string dayLength: settings.spanText(client.sunsetEpochS - client.sunriseEpochS)
     readonly property var dayLeftForms: [[i18nd(domain, "Daylight"), dayLength], ["", dayLength]]
     readonly property var dayRightForms: {
         if (showElevation) {

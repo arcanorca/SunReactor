@@ -26,6 +26,48 @@ QtObject {
     readonly property string silentNotice: i18ndc(domain, "Display notice without a reason from the daemon",
                                                   "Not answering. SunReactor retries by itself.")
 
+    /*! "<1m" or "5m": how long ago another app changed a display. */
+    function holdAge(seconds: real): string {
+        const s = Math.max(0, seconds || 0);
+        return s < 60 ? i18ndc(domain, "Compact duration: under a minute", "<1m")
+                      : i18ndc(domain, "Compact duration in minutes", "%1m", Math.ceil(s / 60));
+    }
+
+    /*! "11h 25m" for a span in seconds, "—" when unknown. */
+    function spanText(seconds: real): string {
+        if (!(seconds > 0)) {
+            return "—";
+        }
+        const minutes = Math.round(seconds / 60);
+        return i18ndc(domain, "Compact duration: hours and two-digit minutes", "%1h %2m",
+                      Math.floor(minutes / 60), String(minutes % 60).padStart(2, "0"));
+    }
+
+    /*! The daemon's name for a step of the day curve, translated by its id. */
+    function milestoneText(milestone: var): string {
+        const c = "Name of a step of the day's brightness curve";
+        switch (milestone.id) {
+        case "rise_start": return i18ndc(domain, c, "Rise Start");
+        case "rise_25": return i18ndc(domain, c, "Rise 25%");
+        case "rise_50": return i18ndc(domain, c, "Rise 50%");
+        case "rise_75": return i18ndc(domain, c, "Rise 75%");
+        case "peak": return i18ndc(domain, c, "Peak");
+        case "fall_75": return i18ndc(domain, c, "Fall 75%");
+        case "fall_50": return i18ndc(domain, c, "Fall 50%");
+        case "fall_25": return i18ndc(domain, c, "Fall 25%");
+        case "night_floor": return i18ndc(domain, c, "Night Floor");
+        default: return milestone.label;
+        }
+    }
+
+    /*! Why the KDE slider does not follow; the reason itself is the daemon's. */
+    function pathNoteText(note: string): string {
+        const lead = "KDE slider not synced: ";
+        return note.startsWith(lead)
+            ? i18ndc(domain, "Display notice; %1 is the daemon's reason", "KDE slider not synced: %1", note.slice(lead.length))
+            : note;
+    }
+
     /*! Short label for a daemon problem code. */
     function problemTag(code: string): string {
         const c = "Short label for a display problem";

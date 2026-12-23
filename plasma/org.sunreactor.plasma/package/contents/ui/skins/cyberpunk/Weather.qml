@@ -63,7 +63,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             visible: root.client.locationCity.length > 0
-            text: ("LOC // " + root.client.locationCity.toLocaleUpperCase()).toLocaleUpperCase()
+            text: i18ndc(root.domain, "HUD caption: location", "LOC // %1", root.client.locationCity).toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.style.cyan

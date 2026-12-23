@@ -365,10 +365,6 @@ Item {
             verify(!Monitors.hasExternalHold({ externalHold: { remainingS: 0 } }));
             compare(Monitors.externalHoldSeconds({ externalHold: { remainingS: 95 } }), 95);
             verify(Monitors.hasExternalHold({ externalHold: { remainingS: 95 } }));
-            compare(Monitors.externalHoldAge(0), "<1m");
-            compare(Monitors.externalHoldAge(59), "<1m");
-            compare(Monitors.externalHoldAge(60), "1m");
-            compare(Monitors.externalHoldAge(61), "2m");
         }
 
         function test_ndsSignalBarsMeasureProximityToConfiguredMax() {
@@ -414,7 +410,7 @@ Item {
         function test_monitorNoticesTagsAndValidLimits() {
             const words = {
                 contestedNotice: "P", deferredNotice: "Q", pausedTag: "Paused", queuedTag: "Queued",
-                notSyncedTag: "Not synced",
+                notSyncedTag: "Not synced", pathNoteText: note => note,
                 problemTag: code => ({ display_off: "Display off", display_waking: "Waking", display_not_answering: "Waiting" })[code] || "No access",
                 problemText: (code, text) => text
             };

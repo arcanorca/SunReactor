@@ -68,9 +68,9 @@ ColumnLayout {
         if (!m) {
             return "";
         }
-        let step = m.label;
+        let step = root.settings.milestoneText(m);
         if (m.pct >= 0) {
-            step = i18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", m.label, m.pct);
+            step = i18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", root.settings.milestoneText(m), m.pct);
         }
         return i18ndc(domain, "Time of the next step, then what happens then", "Next %1 · %2",
                       Format.timeText(m.t), step);

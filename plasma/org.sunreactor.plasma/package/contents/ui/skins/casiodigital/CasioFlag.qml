@@ -31,7 +31,7 @@ Item {
     height: implicitHeight
 
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
-    Accessible.name: text + (!interactive && !lit ? " (off)" : "")
+    Accessible.name: !interactive && !lit ? i18ndc("plasma_applet_org.sunreactor.plasma", "Screen reader: an indicator that is not lit", "%1 (off)", text) : text
 
     Rectangle {
         anchors.fill: parent

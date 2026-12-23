@@ -85,15 +85,6 @@ function shortName(logicalId) {
     return head.charAt(0).toUpperCase() + head.slice(1, 8);
 }
 
-/*! "11h 25m" for a span in seconds, "—" when unknown. */
-function duration(seconds) {
-    if (!(seconds > 0)) {
-        return "—";
-    }
-    const minutes = Math.round(seconds / 60);
-    return Math.floor(minutes / 60) + "h " + String(minutes % 60).padStart(2, "0") + "m";
-}
-
 function smoothstep(t) {
     const x = Math.max(0, Math.min(1, t));
     return x * x * (3 - 2 * x);

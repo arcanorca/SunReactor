@@ -45,7 +45,7 @@ QtObject {
                                           : monitor !== null && monitor.hasOverride === true
     /*! Changed outside SunReactor, which holds its own writes for a while. */
     readonly property bool held: monitor !== null && !manual && Monitors.hasExternalHold(monitor)
-    readonly property string holdAge: held ? Monitors.externalHoldAge(Monitors.externalHoldSeconds(monitor)) : ""
+    readonly property string holdAge: held ? displays.settings.holdAge(Monitors.externalHoldSeconds(monitor)) : ""
     /*! Short tag for a problem, a contested or a deferred display, else "". */
     readonly property string tag: monitor ? Monitors.monitorTag(monitor, displays.settings) : ""
     /*! The sentence behind the tag, else "". */

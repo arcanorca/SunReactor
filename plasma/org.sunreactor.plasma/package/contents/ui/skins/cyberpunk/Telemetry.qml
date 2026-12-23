@@ -53,10 +53,11 @@ ColumnLayout {
 
     /*! SYS.LUM, then one readout per display; "--" where nothing is known yet. */
     readonly property var channels: {
-        const out = [{ label: "SYS.LUM", value: client.globalPercent >= 0 ? String(client.globalPercent) : "--" }];
+        const out = [{ label: i18ndc(root.domain, "HUD readout label: system luminance, very short", "SYS.LUM"), value: client.globalPercent >= 0 ? String(client.globalPercent) : "--" }];
         for (const monitor of client.monitors) {
             out.push({
-                label: DayCurve.shortName(monitor.logicalId) + ".LUM",
+                label: i18ndc(root.domain, "HUD readout label: luminance of display %1, very short", "%1.LUM",
+                             DayCurve.shortName(monitor.logicalId)),
                 value: monitor.appliedPercent >= 0 ? String(monitor.appliedPercent) : "--"
             });
         }

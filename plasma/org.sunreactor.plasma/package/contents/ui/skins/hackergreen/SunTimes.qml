@@ -18,7 +18,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../terminal"
-import "../terminal/Term.js" as Term
 import "../../Format.js" as Format
 
 Item {
@@ -63,7 +62,7 @@ Item {
         bracket: true
         metaRuns: [{ t: i18ndc(root.domain, "Length of the day, followed by a duration", "DAYLIGHT") + " ",
                      c: root.theme.textMuted },
-                   { t: Term.duration(root.client.sunsetEpochS - root.client.sunriseEpochS), c: root.theme.fg, b: true }]
+                   { t: root.settings.spanText(root.client.sunsetEpochS - root.client.sunriseEpochS), c: root.theme.fg, b: true }]
         bodyHeight: term.cy(5 + (root.showElevation ? 1 : 0))
         glowing: true
 
