@@ -17,12 +17,13 @@ import "../../components"
 import "../../Format.js" as Format
 import "../../modules/ForecastRules.js" as ForecastRules
 
-PlasmaComponents3.ItemDelegate {
+NativeCard {
     id: root
 
     required property Theme theme
     required property SunReactorClient client
     required property ModuleSettings settings
+    style: theme.nativeStyle
 
     /*! How many intervals to show; five fits the popup at its narrowest. */
     property int slots: 5
@@ -33,11 +34,10 @@ PlasmaComponents3.ItemDelegate {
 
     Layout.fillWidth: true
 
-    background.visible: false
-    hoverEnabled: false
     Accessible.ignored: true
 
-    contentItem: RowLayout {
+    RowLayout {
+        Layout.fillWidth: true
         spacing: root.theme.spacing
 
         Repeater {

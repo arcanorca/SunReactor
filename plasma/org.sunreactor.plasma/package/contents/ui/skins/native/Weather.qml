@@ -19,17 +19,17 @@ import "../../modules"
 import "../../components"
 import "../../Format.js" as Format
 
-ColumnLayout {
+NativeCard {
     id: root
 
     required property Theme theme
+    style: theme.nativeStyle
     required property SunReactorClient client
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.weatherEnabled
 
-    readonly property NativeStyle style: theme.nativeStyle
     readonly property var details: client.weatherDetails
     readonly property string condition: {
         const label = weatherText.conditionLabel(client.weatherCondition);

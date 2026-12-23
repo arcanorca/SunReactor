@@ -34,6 +34,8 @@ Item {
     property real verticalPadding: Math.round(4 * theme.scaleFactor)
     property real grooveHeight: Math.round(6 * theme.scaleFactor)
     property real handleSize: Math.round(20 * theme.scaleFactor)
+    /*! Content inset inside `card`. */
+    property real cardPadding: Math.round(8 * theme.scaleFactor)
 
     // --- colour roles ----------------------------------------------------------
     /*! Secondary text, as Plasma draws it: the text colour at 75 %. */
@@ -118,6 +120,7 @@ Item {
         color: style.theme.mix(style.theme.bg, style.theme.fg, 0.35)
     }
 
-    /*! Behind a group of rows (displays, weather): null draws them flat. */
+    /*! Behind a group of rows (displays, weather, forecast, sun times): null
+        draws them flat. */
     property Component card: null
 }

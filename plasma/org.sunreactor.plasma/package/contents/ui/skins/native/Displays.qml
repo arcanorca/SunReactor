@@ -14,10 +14,11 @@ import "../../engine"
 import "../../modules"
 import "../../modules/Monitors.js" as Monitors
 
-ColumnLayout {
+NativeCard {
     id: root
 
     required property Theme theme
+    style: theme.nativeStyle
     required property SunReactorClient client
     required property ModuleSettings settings
 

@@ -19,6 +19,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
@@ -31,6 +32,7 @@ import "engine"
 import "Format.js" as Format
 import "modules"
 import "modules/Modules.js" as Modules
+import "skins/native"
 
 PlasmaExtras.Representation {
     id: root
@@ -646,6 +648,11 @@ PlasmaExtras.Representation {
 
             interval: 150
             onTriggered: root.gutter = panel.PlasmaComponents3.ScrollBar.vertical.implicitWidth
+        }
+
+        NativeScrollBarParts {
+            control: panel.PlasmaComponents3.ScrollBar.vertical as T.ScrollBar
+            style: root.theme.nativeStyle
         }
 
         // The content column, inset by the same margin on both sides; a scrolling

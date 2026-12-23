@@ -18,12 +18,13 @@ import "../../modules"
 import "../../components"
 import "../../Format.js" as Format
 
-PlasmaComponents3.ItemDelegate {
+NativeCard {
     id: root
 
     required property Theme theme
     required property SunReactorClient client
     required property ModuleSettings settings
+    style: theme.nativeStyle
 
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
@@ -56,11 +57,10 @@ PlasmaComponents3.ItemDelegate {
 
     Layout.fillWidth: true
 
-    background.visible: false
-    hoverEnabled: false
     Accessible.ignored: true
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
+        Layout.fillWidth: true
         spacing: root.theme.spacing
 
         RowLayout {
@@ -100,7 +100,7 @@ PlasmaComponents3.ItemDelegate {
                         font.family: root.theme.digitsFont
                         font.pixelSize: root.theme.fontSizeBody
                         font.weight: entry.isNext ? Font.Bold : Font.Normal
-                        color: entry.isNext ? root.theme.accent : root.theme.fg
+                        color: root.theme.fg
                     }
                 }
             }

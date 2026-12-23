@@ -281,7 +281,7 @@ PlasmaComponents3.ItemDelegate {
                     font.features: ({ "tnum": 1 })
                     font.family: root.theme.digitsFont
                     font.pixelSize: root.theme.fontSizeBody
-                    color: root.hasValue && (slider.pressed || root.activeFocus) ? root.theme.accent : root.theme.fg
+                    color: root.theme.fg
                 }
             }
 
