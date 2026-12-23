@@ -3,6 +3,8 @@ mod app;
 mod caps;
 pub mod cities;
 pub mod command;
+#[cfg(test)]
+mod decision_tests;
 mod form;
 pub mod geometry;
 pub(crate) mod globe;

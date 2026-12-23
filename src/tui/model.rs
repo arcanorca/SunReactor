@@ -29,7 +29,7 @@ pub enum ActiveModal {
     ThemeSelect(ratatui::widgets::ListState, crate::config::ThemeId),
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DaemonConnection {
     Unknown,
     Connected,

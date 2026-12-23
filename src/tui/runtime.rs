@@ -25,12 +25,12 @@ type Screen = Terminal<CrosstermBackend<Stdout>>;
 static KEYBOARD_ENHANCED: AtomicBool = AtomicBool::new(false);
 
 fn enter_terminal() -> io::Result<()> {
+    // Asked once: the query waits for a reply, too slow to repeat on resume.
+    static SUPPORTED: OnceLock<bool> = OnceLock::new();
     enable_raw_mode()?;
     execute!(io::stdout(), EnterAlternateScreen, EnableBracketedPaste)?;
     // Terminals speaking the kitty keyboard protocol can report Ctrl+Tab and
     // Ctrl+Shift+Tab; others keep their usual keys.
-    // Asked once: the query waits for a reply, too slow to repeat on resume.
-    static SUPPORTED: OnceLock<bool> = OnceLock::new();
     let enhanced = *SUPPORTED.get_or_init(|| {
         matches!(
             crossterm::terminal::supports_keyboard_enhancement(),
