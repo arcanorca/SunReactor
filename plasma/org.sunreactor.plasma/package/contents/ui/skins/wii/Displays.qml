@@ -132,13 +132,13 @@ ColumnLayout {
     }
 
     Repeater {
-        model: root.monitors
+        model: root.monitors.length // by count, so a new status does not rebuild the rows
 
         delegate: WiiTile {
             id: strip
 
-            required property var modelData
             required property int index
+            readonly property var modelData: root.monitors[index] || ({ logicalId: "" })
 
             readonly property string logicalId: String(strip.modelData.logicalId)
             readonly property bool unavailable: Monitors.unavailable(strip.modelData)

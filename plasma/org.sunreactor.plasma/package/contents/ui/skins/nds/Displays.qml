@@ -72,7 +72,7 @@ Item {
             spacing: root.gap
 
             Repeater {
-                model: root.rows
+                model: root.rows.length // by count, so a new status does not rebuild the rows
 
                 delegate: DisplayPanel {
                     width: panelsCol.width
@@ -100,8 +100,8 @@ Item {
     component DisplayPanel: NdsPanel {
         id: panel
 
-        required property var modelData
         required property int index
+        readonly property var modelData: root.rows[index] || ({ logicalId: "" })
         readonly property bool expanded: !master && Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
 
         readonly property bool master: modelData.master === true

@@ -277,6 +277,7 @@ if (BUILD_TESTING)
 
     add_executable(test_cyberpunk_layout
         tests/test_cyberpunk_layout.cpp
+        tests/i18nstub.h
     )
 
     target_compile_definitions(test_cyberpunk_layout PRIVATE
@@ -296,6 +297,30 @@ if (BUILD_TESTING)
     add_test(NAME test_cyberpunk_layout COMMAND test_cyberpunk_layout)
     set_tests_properties(test_cyberpunk_layout PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.35;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
+    # Every skin's Displays and LightCycle against a fake daemon.
+    add_executable(test_skins
+        tests/test_skins.cpp
+        tests/i18nstub.h
+    )
+
+    target_compile_definitions(test_skins PRIVATE
+        QML_IMPORT_DIR="${CMAKE_CURRENT_BINARY_DIR}/qml"
+        PLASMA_UI_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/ui"
+    )
+
+    target_link_libraries(test_skins PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Network
+        Qt6::Qml
+        Qt6::Quick
+        Qt6::Test
+    )
+
+    add_test(NAME test_skins COMMAND test_skins)
+    set_tests_properties(test_skins PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
     find_file(SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR
         NAMES qmldir

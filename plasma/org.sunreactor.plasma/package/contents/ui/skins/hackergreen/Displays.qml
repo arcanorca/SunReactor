@@ -105,6 +105,7 @@ FocusScope {
                     onClicked: ctl.select(-1, "value")
                 }
                 HgGauge {
+                    accessibleName: root.settings.allDisplaysLabel
                     tm: term
                     theme: root.theme
                     x: term.cx(15)
@@ -131,13 +132,13 @@ FocusScope {
 
             // --- one block per display (no blank row between them: the Brightness page budget) ---
             Repeater {
-                model: root.monitors
+                model: root.monitors.length // by count, so a new status does not rebuild the rows
 
                 delegate: Column {
                     id: block
 
-                    required property var modelData
                     required property int index
+                    readonly property var modelData: root.monitors[index] || ({ logicalId: "" })
 
                     readonly property var m: modelData
                     readonly property bool canWrite: root.client.isConnected && Monitors.controllable(m)
@@ -167,6 +168,7 @@ FocusScope {
                             onClicked: ctl.select(block.index, "value")
                         }
                         HgGauge {
+                            accessibleName: block.m.logicalId
                             tm: term
                             theme: root.theme
                             x: term.cx(15)
@@ -287,6 +289,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
+                            accessibleName: i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
                             tm: term
                             theme: root.theme
                             x: term.cx(4)

@@ -66,13 +66,13 @@ ColumnLayout {
         }
 
         Repeater {
-            model: root.monitors
+            model: root.monitors.length // by count, so a new status does not rebuild the rows
 
             delegate: DisplayRow {
                 id: row
 
-                required property var modelData
                 required property int index
+                readonly property var modelData: root.monitors[index] || ({ logicalId: "" })
 
                 readonly property bool unavailable: Monitors.unavailable(modelData)
                 readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)

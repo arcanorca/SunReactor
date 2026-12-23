@@ -206,6 +206,7 @@ FocusScope {
 
                     // Lines 2 and 3: the bar, the whole block is its hit area.
                     TermSlider {
+                        accessibleName: block.isAll ? root.settings.allDisplaysLabel : block.m.logicalId
                         tm: term
                         theme: root.theme
                         cells: frame.innerCols
@@ -335,6 +336,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
+                            accessibleName: i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.key)
                             tm: term
                             theme: root.theme
                             x: term.cx(2)
