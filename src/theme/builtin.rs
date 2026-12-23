@@ -4,6 +4,7 @@
 //! (enforced by `theme::tests::builtin_palettes_match_frozen_legacy_table`).
 
 pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
+    ("adwaita", include_str!("builtin/adwaita.toml")),
     ("amber", include_str!("builtin/amber.toml")),
     ("amiga", include_str!("builtin/amiga.toml")),
     ("ayudark", include_str!("builtin/ayudark.toml")),
@@ -29,6 +30,7 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
     ("handheld", include_str!("builtin/handheld.toml")),
     ("kanagawa", include_str!("builtin/kanagawa.toml")),
     ("macos", include_str!("builtin/macos.toml")),
+    ("material", include_str!("builtin/material.toml")),
     ("materialocean", include_str!("builtin/materialocean.toml")),
     ("monokai", include_str!("builtin/monokai.toml")),
     ("nds", include_str!("builtin/nds.toml")),
@@ -54,5 +56,6 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
     ("wii", include_str!("builtin/wii.toml")),
     ("winxp", include_str!("builtin/winxp.toml")),
     ("xbox360", include_str!("builtin/xbox360.toml")),
+    ("yaru", include_str!("builtin/yaru.toml")),
     ("zenburn", include_str!("builtin/zenburn.toml")),
 ];

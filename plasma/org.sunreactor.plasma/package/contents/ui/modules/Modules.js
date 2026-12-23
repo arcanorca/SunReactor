@@ -201,7 +201,11 @@ var NATIVE_DIR = "skins/native/";
  * palette's colours). A theme that redraws parts of it, or wants other metrics,
  * names its own style file here (docs/THEMES.md, "Native themes").
  */
-var NATIVE_STYLES = {};
+var NATIVE_STYLES = {
+    "adwaita": NATIVE_DIR + "AdwaitaStyle.qml",
+    "material": NATIVE_DIR + "MaterialStyle.qml",
+    "yaru": NATIVE_DIR + "YaruStyle.qml"
+};
 
 /*!
  * Native themes that in the "auto" colour mode use the live Plasma colours and
@@ -326,6 +330,20 @@ var OVERLAY = {
     "id:xbox360": "skins/xbox360/Overlay.qml",
     "id:wii": "skins/wii/Overlay.qml"
 };
+
+/*
+ * Top overlays: static art a skin draws over the whole popup, content included
+ * (a CRT's scanlines). Keys as for BACKDROP; the native renderer has no id and
+ * therefore never gets one.
+ */
+var TOP_OVERLAY = {
+    "id:hackergreen": "skins/hackergreen/HgCrtLayer.qml"
+};
+
+/*! Path (relative to ui/) of a theme's top overlay, or "" for none. */
+function topOverlaySource(themeId) {
+    return TOP_OVERLAY["id:" + themeId] || "";
+}
 
 /*! Path (relative to ui/) of a theme's popup overlay, or "" for none. */
 function overlaySource(themeId) {

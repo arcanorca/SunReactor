@@ -321,13 +321,12 @@ A desktop theme is its TOML palettes plus, only where its toolkit looks
 different, a small style file named in `modules/Modules.js`:
 
 ```js
-var NATIVE_STYLES = { adwaita: "skins/adwaita/Style.qml" };
+var NATIVE_STYLES = { "adwaita": NATIVE_DIR + "AdwaitaStyle.qml" };
 ```
 
 ```qml
-// skins/adwaita/Style.qml
+// skins/native/AdwaitaStyle.qml
 import QtQuick
-import "../native"
 
 NativeStyle {
     id: style
@@ -339,7 +338,10 @@ NativeStyle {
 | Property | Replaces |
 |---|---|
 | `radius`, `buttonHeight`, `horizontalPadding`, `verticalPadding`, `grooveHeight`, `handleSize`, `cardPadding` | metrics (logical px) |
-| `secondaryText`, `outline`, `separator`, `controlColor` | colour roles derived from the palette |
+| `secondaryText`, `outline`, `separator`, `trackColor`, `controlColor` | colour roles derived from the palette |
+| `controlWeight` | the text weight of buttons and tabs |
+| `modeSpacing` | the gap between the mode segments (0 joins them) |
+| `rowSeparators` | lines between the rows of a card (a boxed list) |
 | `sliderGroove`, `sliderHandle` | the slider |
 | `modeBackground` | a segment of Automatic, Manual, Paused |
 | `tabHighlight` | the tab indicator |
@@ -356,6 +358,29 @@ A part that draws a control reads it as `parent.host` (`hovered`, `down`,
 colours and controls (`SYSTEM_COLOURS` in `Modules.js`); in the other modes it
 uses the exact BreezeLight and BreezeDark values.
 
+**Contrast.** In Adwaita, Material 3 and Yaru, body, muted and status text
+reach 4.5:1 on the background. Their accent is the original's: 3.5:1 to 4.2:1 in
+Adwaita and Yaru, also where the terminal UI writes a heading in it. Breeze keeps
+KDE's own colours. In light Breeze the accent `#3daee9` on `#eff0f1` is 2.18:1
+(slider fill, focus, checked state), success and warning are about 2.5:1, and
+error and the secondary accent are below 4.5:1 (3.7 and 4.1).
+
+**Light and dark.** "Follow the desktop" follows the Plasma colour scheme, the
+desktop the widget runs in. A GTK setting (`org.gnome.desktop.interface
+color-scheme`) is not read, and the terminal UI always uses the dark palette: it
+cannot tell whether a terminal is light.
+
+### Sources
+
+Only colours and measures are taken; no stylesheet, artwork or screenshot.
+
+| Theme | Source and version | Licence of the source |
+|---|---|---|
+| `breeze` | KDE's BreezeLight and BreezeDark colour schemes, Plasma 6 | LGPL |
+| `adwaita` | libadwaita 1.10.0, the stylesheet built into the library (GNOME 49+ look) | LGPL-2.1-or-later |
+| `yaru` | Ubuntu's Yaru 26.10.3, `gtk/src/default/gtk-4.0` and the compiled package | GPL-3.0, LGPL, CC-BY-SA |
+| `material` | Material Components for Android 1.14.0: baseline scheme, slider, button group, tab and card tokens | Apache-2.0 |
+
 ## 7. Built-in themes and flagship skins
 
 The widget picks its layout by theme id first, then by renderer (the `native`
@@ -370,11 +395,14 @@ renderer always uses its shared skin). Three other cases exist:
 - **Family default**: the theme uses the skin of its renderer (`skins/pixel`,
   `skins/terminal`, or the instrument skin for `vector`).
 
-The registry contains 42 built-in themes, in list order:
+The registry contains the built-in themes below, in list order:
 
 | id | name | group | family | renderer | widget skin |
 |---|---|---|---|---|---|
+| `adwaita` | Adwaita | Desktop | desktop | native | native skin, own style |
 | `breeze` | Breeze | Desktop | desktop | native | native skin |
+| `material` | Material 3 | Desktop | desktop | native | native skin, own style |
+| `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |
@@ -420,7 +448,7 @@ The registry contains 42 built-in themes, in list order:
 Summary: 13 flagship skins (Amiga, Casio Digital, Commodore 64, Cyberpunk, Hacker
 Green, macOS, Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii,
 Windows XP, Xbox 360), 5 instrument flavours (Braun, Nixie, Oscilloscope,
-ThinkPad, VFD Hi-Fi), 1 native theme and 23
+ThinkPad, VFD Hi-Fi), the native desktop themes and 23
 family defaults.
 
 ## 8. Screenshots

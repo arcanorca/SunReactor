@@ -71,9 +71,6 @@ FocusScope {
 
         theme: root.theme
     }
-    HgCrt {
-        theme: root.theme
-    }
 
     function pick(index) {
         root.cursor = index;

@@ -37,9 +37,6 @@ Item {
 
         theme: root.theme
     }
-    HgCrt {
-        theme: root.theme
-    }
 
     readonly property var badge: {
         const t = root.theme;

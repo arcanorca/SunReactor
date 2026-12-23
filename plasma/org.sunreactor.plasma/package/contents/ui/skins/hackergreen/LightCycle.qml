@@ -60,9 +60,6 @@ Item {
 
         theme: root.theme
     }
-    HgCrt {
-        theme: root.theme
-    }
 
     // --- layout in cells ---------------------------------------------------------
     readonly property bool tabs: curves.length > 1

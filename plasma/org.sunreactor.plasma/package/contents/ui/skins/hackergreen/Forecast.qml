@@ -37,10 +37,6 @@ Item {
 
         theme: root.theme
     }
-    HgCrt {
-        theme: root.theme
-    }
-
 
     /*! Slots that fit: each wants nine cells, at most five. */
     readonly property int slots: Math.max(1, Math.min(5, Math.floor(term.cols(root.width) / 9)))

@@ -196,8 +196,9 @@ Item {
     readonly property real radius: isVector ? (available ? (widget.radius !== undefined ? widget.radius : 4)
                                                          : Kirigami.Units.cornerRadius)
                                             : 0
-    readonly property string dither: available ? (widget.dither || "none") : "none"
-    readonly property real glow: available ? (widget.glow || 0) : 0
+    // A normal desktop widget has no screen effects, whatever its palette asks for.
+    readonly property string dither: available && !isNative ? (widget.dither || "none") : "none"
+    readonly property real glow: available && !isNative ? (widget.glow || 0) : 0
     readonly property int pixelScale: {
         const wanted = overrides && overrides.pixelScale ? overrides.pixelScale : 0;
         if (wanted > 0) {

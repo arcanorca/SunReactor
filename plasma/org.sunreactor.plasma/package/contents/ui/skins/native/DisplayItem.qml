@@ -28,6 +28,8 @@ PlasmaComponents3.ItemDelegate {
     property string hint: ""
     /*! False disables the slider: a display that is off, or not responding. */
     property bool controllable: true
+    /*! A line above the row, across the card (NativeStyle.rowSeparators). */
+    property bool divided: false
 
     property int minPct: -1
     property int maxPct: -1
@@ -93,6 +95,15 @@ PlasmaComponents3.ItemDelegate {
     }
 
     Layout.fillWidth: true
+
+    Rectangle {
+        x: -root.style.cardPadding
+        y: -Math.round(root.theme.spacing / 2)
+        width: root.width + 2 * root.style.cardPadding
+        height: root.theme.hairline
+        color: root.style.separator
+        visible: root.divided
+    }
 
     // The row is the slider's Tab stop; an ItemDelegate is none by default.
     focusPolicy: Qt.TabFocus
