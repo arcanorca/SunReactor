@@ -725,7 +725,9 @@ fn builtins_load_cleanly_and_sorted() {
     let mut sorted = ids.clone();
     sorted.sort_unstable();
     assert_eq!(ids, sorted);
-    let added = ["adwaita", "breeze", "macos", "material", "nds", "ps3", "wii", "winxp", "xbox360", "yaru"];
+    let added = [
+        "adwaita", "breeze", "macos", "material", "nds", "ps3", "wii", "winxp", "xbox360", "yaru",
+    ];
     assert_eq!(
         ids.iter()
             .copied()
