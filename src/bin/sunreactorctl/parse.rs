@@ -394,7 +394,6 @@ mod tests {
         parse_command(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>())
     }
 
-    #[cfg(target_os = "linux")]
     #[test]
     fn status_takes_json_and_nothing_else() {
         assert!(matches!(parse(&["status"]), Ok(CliCommand::Status)));
@@ -405,6 +404,7 @@ mod tests {
         assert!(parse(&["status", "--jsn"]).is_err());
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn parses_doctor_flags() {
         use super::DoctorReportDest::{File, Stdout};
