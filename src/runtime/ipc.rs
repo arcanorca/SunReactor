@@ -211,7 +211,7 @@ impl DaemonRuntime {
             // An explicit forced run re-observes the topology first.
             self.capability_refresh.request();
         }
-        self.clear_external_holds(None);
+        // A refresh is not a decision about brightness: holds stay.
         self.mark_pending_apply(force, false);
         (
             ipc::ResponseEnvelope::run_once(queued_run_once_response(), "daemon tick queued"),
