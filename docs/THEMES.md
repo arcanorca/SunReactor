@@ -380,6 +380,9 @@ Oxygen sliders have no filled part, as in the original: the knob and the
 percentage show the value. Its light accent is darkened from KDE's `#43ace8`,
 which is 1.7:1 on the Oxygen window.
 
+Mint-Y keeps its green for sliders, marks and focus (2.9:1 on the light
+background), as the original does.
+
 **Light and dark.** "Follow the desktop" follows the Plasma colour scheme, the
 desktop the widget runs in. A GTK setting (`org.gnome.desktop.interface
 color-scheme`) is not read, and the terminal UI always uses the dark palette: it
@@ -401,6 +404,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `fluent` | WinUI 3 (microsoft-ui-xaml commit b9cfd10, 2026-12-23): Windows 11 common theme resources, Slider and CornerRadius; system accent `#005fb8` / `#60cdff` | MIT |
 | `oxygen` | KDE's plasma/oxygen, commit d7d3b6a (2026-12-17): `Oxygen` and `OxygenDark` colour schemes; measures from the Oxygen 6.8.4 widget style | GPL-2.0-or-later, LGPL |
 | `elementary` | elementary/stylesheet, commit d46c5c6 (2026-12-11), and its 8.2.2 build: `gtk-4.0/gtk.css` and `gtk-dark.css`, Blueberry accent | GPL-3.0 |
+| `mint` | linuxmint/mint-themes 2.4.9 (CachyOS `mint-themes` build), `Mint-Y` and `Mint-Y-Dark` gtk-4.0 | GPL-3.0 |
 
 ## 7. Built-in themes and flagship skins
 
@@ -430,6 +434,7 @@ The registry contains the built-in themes below, in list order:
 | `fluent` | Fluent | Desktop | desktop | native | native skin, own style |
 | `oxygen` | Oxygen | Desktop | desktop | native | native skin, own style |
 | `elementary` | elementary | Desktop | desktop | native | native skin, own style |
+| `mint` | Mint-Y | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |

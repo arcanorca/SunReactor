@@ -15,11 +15,15 @@ NativeStyle {
     function either(light: color, dark: color): color {
         return theme.lightMode ? light : dark;
     }
-    readonly property color blue: "#5294e2"
+    // What MintStyle, built the same way, repaints.
+    property color mark: "#5294e2"
     /*! The checked fill under text: Arc's blue, deep enough for white on it. */
-    readonly property color fill: "#3674c4"
-    readonly property color base: either("#ffffff", "#404552")
-    readonly property color edge: either("#cfd6e6", "#2b2e39")
+    property color fill: "#3674c4"
+    property color fillEdge: fill
+    property color base: either("#ffffff", "#404552")
+    property color edge: either("#cfd6e6", "#2b2e39")
+    property color hover: either("#ffffff", "#505666")
+    property color knobEdge: either(Qt.rgba(0.48, 0.56, 0.73, 0.5), "#262933")
 
     radius: Math.round(3 * theme.scaleFactor)
     buttonHeight: Math.round(28 * theme.scaleFactor)
@@ -46,10 +50,10 @@ NativeStyle {
 
         implicitHeight: arc.buttonHeight
         radius: arc.radius
-        color: active ? arc.fill : hovered ? arc.either("#ffffff", "#505666")
+        color: active ? arc.fill : hovered ? arc.hover
             : bare ? "transparent" : arc.controlColor
-        border.width: host !== null && host.visualFocus ? 2 : (bare || active ? 0 : 1)
-        border.color: host !== null && host.visualFocus ? arc.blue : arc.edge
+        border.width: host !== null && host.visualFocus ? 2 : (bare ? 0 : 1)
+        border.color: host !== null && host.visualFocus ? arc.mark : active ? arc.fillEdge : arc.edge
     }
 
     // Linked toggle buttons: one bar, the checked one blue.
@@ -72,10 +76,10 @@ NativeStyle {
             topRightRadius: linked.last ? arc.radius : 0
             bottomRightRadius: topRightRadius
             color: linked.active ? arc.fill
-                : linked.host !== null && linked.host.hovered ? arc.either("#ffffff", "#505666")
+                : linked.host !== null && linked.host.hovered ? arc.hover
                 : arc.controlColor
             border.width: 1
-            border.color: linked.active ? arc.fill : arc.edge
+            border.color: linked.active ? arc.fillEdge : arc.edge
         }
         Rectangle {
             anchors.fill: parent
@@ -84,7 +88,7 @@ NativeStyle {
             color: "transparent"
             visible: linked.host !== null && linked.host.visualFocus
             border.width: 2
-            border.color: linked.active ? arc.checkedText : arc.blue
+            border.color: linked.active ? arc.checkedText : arc.mark
         }
     }
 
@@ -119,11 +123,11 @@ NativeStyle {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: knob.host !== null && knob.host.pressed ? arc.blue
-                : knob.host !== null && knob.host.hovered ? arc.either("#ffffff", "#505666")
+            color: knob.host !== null && knob.host.pressed ? arc.mark
+                : knob.host !== null && knob.host.hovered ? arc.hover
                 : arc.controlColor
             border.width: 1
-            border.color: arc.either(Qt.rgba(0.48, 0.56, 0.73, 0.5), "#262933")
+            border.color: arc.knobEdge
         }
         Rectangle {
             anchors.fill: parent
@@ -132,7 +136,7 @@ NativeStyle {
             color: "transparent"
             visible: knob.host !== null && knob.host.visualFocus
             border.width: 2
-            border.color: arc.blue
+            border.color: arc.mark
         }
     }
 

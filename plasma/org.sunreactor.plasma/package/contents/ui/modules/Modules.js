@@ -208,6 +208,7 @@ var NATIVE_STYLES = {
     "elementary": NATIVE_DIR + "ElementaryStyle.qml",
     "fluent": NATIVE_DIR + "FluentStyle.qml",
     "material": NATIVE_DIR + "MaterialStyle.qml",
+    "mint": NATIVE_DIR + "MintStyle.qml",
     "oxygen": NATIVE_DIR + "OxygenStyle.qml",
     "sweet": NATIVE_DIR + "SweetStyle.qml",
     "yaru": NATIVE_DIR + "YaruStyle.qml"
