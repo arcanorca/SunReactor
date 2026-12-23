@@ -224,7 +224,7 @@ impl System {
             _ => format!("{sudo}groupadd -f --system i2c && {sudo}usermod -aG i2c \"$USER\""),
         };
         format!(
-            "{}{members} && {I2C_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-i2c.rules && \
+            "{}{members} && {sudo}mkdir -p /etc/udev/rules.d && {I2C_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-i2c.rules && \
              {}  # then log out and back in",
             self.udev_first(),
             self.reload_udev()
@@ -250,7 +250,7 @@ impl System {
             _ => format!("{sudo}usermod -aG video \"$USER\""),
         };
         format!(
-            "{}{member} && {BACKLIGHT_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-backlight.rules \
+            "{}{member} && {sudo}mkdir -p /etc/udev/rules.d && {BACKLIGHT_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-backlight.rules \
              && {sudo}udevadm trigger --subsystem-match=backlight --action=add  # then log out and back in",
             self.udev_first()
         )
