@@ -123,7 +123,8 @@ impl DaemonRuntime {
         }
 
         if leaving {
-            self.absence = Some(Absence::starting(now, known_since));
+            let found = self.all_left_showing(now_epoch_s);
+            self.absence = Some(Absence::starting(now, known_since, found));
             tracing::debug!("user_away");
         }
         if let Some(absence) = self.absence.as_mut() {

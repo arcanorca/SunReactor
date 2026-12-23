@@ -92,8 +92,10 @@ The control socket stays local-only and intentionally small.
   guarantee is made for an individual request or an unbounded arrival stream
 - a hardware command runs on the main loop. When one holds the loop for 5 seconds, a second thread
   takes over the socket: `status` is answered from the last snapshot (at most a second older than
-  the stall), `ping` answers, and every other request gets the `busy` error and is not queued
-  (tested with a `setvcp` that never returns)
+  the stall) and `ping` answers. `idle-dim` and `idle-wake` are sent once by the idle watchers, so
+  the last one is acknowledged, kept and handled as soon as the loop is back, before the socket.
+  Every other request gets the `busy` error and is not queued (tested with a `setvcp` that never
+  returns)
 
 ### Logging
 
@@ -156,6 +158,11 @@ same way) 10 seconds later:
   DDC (sources in `DESKTOPS.md`, checked 2026-12-23). An idle script that dims one with `ddcutil`
   restores within the 10 seconds, and the hold is dropped.
 
+Going back to what the monitor showed when the user left is a restore, not a choice: a desktop that
+dimmed before SunReactor did saves that value and puts it back over SunReactor's dim. A value
+nobody chose becomes the baseline, so a correction that has to wait (write budget) is not taken for
+the user's change later.
+
 Never after a lock, blank or sleep, never for the built-in panel after its lid was closed (other
 monitors of a docked laptop count), never for a monitor that stopped answering meanwhile, and never
 for 0, 50 or 100. Nothing is held either after an absence the daemon started into (it began within a
@@ -200,7 +207,7 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 | Evidence | Source |
 |---|---|
-| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind), polled every second |
+| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind): `PrepareForSleep` and `PropertiesChanged` signals, read once a minute anyway; `LidClosed` every 5 seconds on a machine with a lid |
 | Lock, idle, seat | logind session `LockedHint`, `IdleHint` (graphical sessions), `Active` |
 | No input | Wayland `ext-idle-notify-v1`, 30 seconds, honouring idle inhibitors |
 | Screens off | KDE `org_kde_kwin_dpms`, all outputs off |
@@ -208,6 +215,12 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 No privileges are needed. GNOME has no `ext-idle-notify`: a dim there is first seen as a change by
 the user, and rule 4's restore release undoes that hold when GNOME restores the value.
+
+The daemon loop sleeps until a client, one of these sources, a shutdown signal, a jump of the
+wall clock (set, or moved on over a suspend: a `CLOCK_REALTIME` timerfd with
+`TFD_TIMER_CANCEL_ON_SET`, so a resume is seen without logind) or its next deadline (tick, probe,
+hold, parked fade) wakes it. On a desktop at rest that is about 80 thread
+wake-ups a minute, probes included; a lid adds about 170 for the `LidClosed` reads.
 
 ### Probe Schedule
 
@@ -248,10 +261,12 @@ is still reported as such.
 `runtime/orchestrator/tests/scenarios.rs` runs these against virtual monitors with firmware quirks,
 a virtual clock and the real decision code (`cargo test --lib scenario_table -- --nocapture`).
 `scenarios/random.rs` runs the same simulator with events in random order from fixed seeds and
-checks four rules: after calm the monitor shows the target or a value a person chose, no hold
+checks five rules: after calm the monitor shows the target or a value a person chose, no hold
 without a person, no write to a dark or disconnected display, at most 90 writes per monitor per
-hour. A failure is shrunk to the shortest event list; `SUNREACTOR_SIM_SEEDS=3000 cargo test --lib
-random_runs` runs longer.
+hour (a fade counts as one), and nothing stays dimmed after a wake. The events include a hardware
+call that hangs while the user leaves or returns, and SunReactor's own idle dim. A failure is shrunk
+to the shortest event list; `SUNREACTOR_SIM_SEEDS=3000 cargo test --lib random_runs` runs longer
+(`1000..2000` splits it over processes).
 "Before" is the behaviour ahead of these rules.
 
 | Scenario | Before | Now |
@@ -286,6 +301,7 @@ random_runs` runs longer.
 | Panel with 7 raw levels across sunset | 256 writes | 37 writes |
 | Panel with 15 raw levels across sunset | 121 writes | 34 writes |
 | SunReactor's own idle dim, then wake | dimmed to 0% | dims to `min_pct` |
+| Desktop dims before SunReactor's dim and restores first | held at the restored value | ok |
 | User change, then "Update Now" | overwritten | held |
 | User change, then lock, dim, blank, unlock | not measured | held |
 | Lid close and open, laptop alone | not measured | ok |

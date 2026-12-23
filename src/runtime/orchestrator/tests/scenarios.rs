@@ -1374,6 +1374,26 @@ fn buttons_during_own_dim() -> Row {
     sim.finish("monitor buttons during own dim", kept(&[(DESK, 75)], 75))
 }
 
+/// The desktop dims first and saves what it saw, our dim comes second, and the
+/// desktop puts its value back before the daemon hears of the input.
+fn desktop_dimmed_before_own_dim() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.run(60);
+    let found = sim.value(DESK);
+    sim.idle();
+    sim.run(270);
+    show(&sim, 25);
+    sim.ipc(Request::IdleDim);
+    sim.run(60);
+    show(&sim, found);
+    own_wake(&mut sim);
+    sim.run(90);
+    sim.finish(
+        "desktop dimmed before our idle dim",
+        unhurried(&[(DESK, DAY)]),
+    )
+}
+
 /// The daemon restarts before the value found on return has proved itself.
 fn restart_right_after_return() -> Row {
     let mut sim = Sim::new(&[DESK]);
@@ -1873,6 +1893,7 @@ fn scenario_table() {
         suspend_during_own_dim,
         own_dim_turned_off,
         buttons_during_own_dim,
+        desktop_dimmed_before_own_dim,
         restart_right_after_return,
         script_restores_after_restart,
         script_restores_before_the_return,

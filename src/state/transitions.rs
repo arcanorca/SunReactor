@@ -351,6 +351,12 @@ impl RuntimeState {
         seen_before
     }
 
+    /// The correction just noted was never written: seeing the same value
+    /// again teaches nothing about the monitor.
+    pub fn forget_correction(&mut self, logical_id: &str) {
+        self.monitor_mut(logical_id).ledger.correction_streak = None;
+    }
+
     /// True when `observed` is a learned rounding of `requested`.
     pub fn quantization_accepted(&self, logical_id: &str, requested: u8, observed: u8) -> bool {
         self.monitor(logical_id)
@@ -371,6 +377,13 @@ impl RuntimeState {
         if requested != applied {
             self.monitor_mut(logical_id).ledger.accepted_quantization = Some((requested, applied));
         }
+    }
+
+    /// The monitor shows `percent` and nobody chose it. It becomes the
+    /// baseline, so that a correction which has to wait (write budget) is not
+    /// later taken for the user's own change.
+    pub fn note_unchosen(&mut self, logical_id: &str, percent: u8) {
+        self.monitor_mut(logical_id).last_applied_percent = Some(percent.min(100));
     }
 
     pub fn record_integrity_check(&mut self, logical_id: &str, now_epoch_s: u64) {
