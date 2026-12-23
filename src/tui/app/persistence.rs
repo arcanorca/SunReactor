@@ -5,6 +5,7 @@ use crate::ipc::Request;
 use crate::tui::globe::{rotation_duration, GlobeCenter};
 use crate::tui::model::{
     ActionKind, ActionState, ActiveModal, DaemonConnection, ErrorCategory, InputMode, Model,
+    WAITING_FOR_DISPLAY,
 };
 use crate::tui::worker::IpcCommand;
 
@@ -18,6 +19,16 @@ impl Model {
             request,
         });
         command_id
+    }
+
+    /// Whether this action was sent and is still expected to be answered at
+    /// once. One waiting for a display may be sent again with a new value.
+    fn in_flight(&self, action: ActionKind) -> bool {
+        matches!(
+            &self.action_state,
+            ActionState::Pending { action: pending, description, .. }
+                if *pending == action && description != WAITING_FOR_DISPLAY
+        )
     }
 
     pub fn check_debounced_save(&mut self) {
@@ -58,9 +69,15 @@ impl Model {
                 command_id,
                 started_at,
                 action,
-                ..
+                description,
             } => {
-                if now.duration_since(*started_at) >= Duration::from_secs(8) {
+                // The worker reports the end of a wait itself.
+                let limit = if description == WAITING_FOR_DISPLAY {
+                    Duration::from_secs(75)
+                } else {
+                    Duration::from_secs(8)
+                };
+                if now.duration_since(*started_at) >= limit {
                     let timed_out_action = *action;
                     if timed_out_action == ActionKind::SaveConfig {
                         tracing::warn!(
@@ -102,6 +119,16 @@ impl Model {
     /// Quits, saving a pending edit first. An edit that cannot be saved is
     /// reported once; asking again quits without it.
     pub(crate) fn request_quit(&mut self) {
+        if self.reload_waiting && !self.quit_refused {
+            self.quit_refused = true;
+            self.action_state = ActionState::Warning {
+                action: ActionKind::SaveConfig,
+                category: ErrorCategory::Busy,
+                message: String::from("Daemon not told yet · quit again to leave"),
+                completed_at: Instant::now(),
+            };
+            return;
+        }
         if !self.config_dirty || self.quit_refused || self.save_config() {
             self.should_quit = true;
             return;
@@ -248,13 +275,7 @@ impl Model {
     }
 
     pub fn suspend_writes(&mut self) {
-        if matches!(
-            self.action_state,
-            ActionState::Pending {
-                action: ActionKind::Suspend,
-                ..
-            }
-        ) {
+        if self.in_flight(ActionKind::Suspend) {
             return;
         }
 
@@ -285,13 +306,7 @@ impl Model {
     }
 
     pub fn resume_writes(&mut self) {
-        if matches!(
-            self.action_state,
-            ActionState::Pending {
-                action: ActionKind::Resume,
-                ..
-            }
-        ) {
+        if self.in_flight(ActionKind::Resume) {
             return;
         }
 
@@ -305,13 +320,7 @@ impl Model {
     }
 
     pub fn retry_weather(&mut self) {
-        if matches!(
-            self.action_state,
-            ActionState::Pending {
-                action: ActionKind::RefreshWeather,
-                ..
-            }
-        ) {
+        if self.in_flight(ActionKind::RefreshWeather) {
             return;
         }
 
@@ -335,7 +344,12 @@ impl Model {
             return false;
         }
 
-        let previous = self.config.weather.cloud_dimming_percent();
+        // With a change still unanswered, the rollback target stays the value
+        // the daemon last had.
+        let previous = self.pending_cloud_dimming.map_or_else(
+            || self.config.weather.cloud_dimming_percent(),
+            |(_, previous)| previous,
+        );
         if self.daemon_connection == DaemonConnection::Connected
             && self
                 .status

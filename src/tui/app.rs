@@ -363,6 +363,17 @@ impl Model {
         self.help_scroll = max_scroll;
     }
 
+    /// The frame rate in force while something animates.
+    #[must_use]
+    pub(crate) fn animation_fps(&self) -> u32 {
+        self.config.tui.fps.clamp(24, 60)
+    }
+
+    /// Why the daemon is showing another theme than the configured one.
+    pub(crate) fn theme_warning(&self) -> Option<&str> {
+        self.status.as_ref()?.theme_warning.as_deref()
+    }
+
     pub fn update_cell_metrics(&mut self) {
         self.cell_metrics = super::geometry::detect_terminal_cell_metrics();
     }

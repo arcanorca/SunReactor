@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The terminal is restored after a crash, `kill` and `Ctrl+Z`.
 - Adapts to `NO_COLOR`, 256 and 16 colour terminals, and terminals without UTF-8; theme text reaches 4.5:1.
 - Shows the daemon's reason and fix for every display, setup and connection problem.
+- While a display hangs, changes are sent again for a minute instead of being dropped.
+- Fixed: tomorrow's next milestone showed today's time; an absurd temperature could hang the forecast; theme fallbacks went unsaid; the list's detail glyph was a box in common fonts.
 - Fixed: a monitor missing from the config could get another monitor's range edited; `Enter` on the empty API key field removed the key; a delayed save could overwrite a value being typed; changes made by the widget or CLI stayed invisible until restart.
 
 ## [0.14.3] - 2026-11-28

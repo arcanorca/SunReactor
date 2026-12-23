@@ -128,7 +128,7 @@ fn setting_groups(app: &Model) -> Vec<Group> {
         Row::editable(
             setting::REFRESH_RATE,
             "Animation rate",
-            format!("{} fps", app.config.tui.fps),
+            format!("{} fps", app.animation_fps()),
             FieldKind::Text,
         ),
         Row::editable(
@@ -348,7 +348,10 @@ fn render_about(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles
 
     let cloud_dimming = app.config.weather.cloud_dimming_percent();
     let description = match app.active_setting {
-        setting::THEME => String::from("Colour palette for every screen. Enter opens the list."),
+        setting::THEME => app.theme_warning().map_or_else(
+            || String::from("Colour palette for every screen. Enter opens the list."),
+            str::to_owned,
+        ),
         setting::EFFECTS => String::from(
             "Full adds transitions and live feedback. Reduced keeps small confirmations. Off removes motion.",
         ),
@@ -356,7 +359,7 @@ fn render_about(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles
             String::from("Shows the SunReactor wordmark when the terminal is at least 76×32.")
         }
         setting::REFRESH_RATE => String::from(
-            "Frame rate while an animation runs, used between 24 and 60. Idle screens redraw once per second.",
+            "Frame rate while an animation runs, from 24 to 60. Idle screens redraw once per second.",
         ),
         setting::TIME_FORMAT => String::from("Clock and schedule times."),
         setting::TEMPERATURE_UNIT => String::from("Weather temperatures."),

@@ -562,7 +562,6 @@ fn glyphs_become_readable_ascii() {
         ("✻", "*"),
         ("○", "o"),
         ("°", "o"),
-        ("⎿", "`"),
         ("✓", "+"),
         ("✕", "x"),
         ("×", "x"),
@@ -632,6 +631,7 @@ fn the_worker_reports_what_the_daemon_answers() {
     let target = WorkerTarget {
         socket_override: Some(ControlSocket { path }),
         hardware_discovery: false,
+        busy_retry: super::worker::BusyRetry::default(),
     };
     let (tx, rx) = spawn_ipc_worker(Duration::from_millis(200), target);
     let next = || rx.recv_timeout(Duration::from_secs(5)).expect("an event");
@@ -1571,4 +1571,548 @@ fn losing_the_daemon_keeps_a_save_as_a_warning_and_fails_the_rest() {
             !warning
         );
     }
+}
+
+/// A daemon that is busy for the first `busy` commands of each name, then
+/// takes them. Returns the worker and the commands the daemon accepted.
+#[cfg(target_os = "linux")]
+fn busy_daemon(
+    busy: usize,
+    retry: super::worker::BusyRetry,
+) -> (
+    tempfile::TempDir,
+    mpsc::SyncSender<IpcCommand>,
+    mpsc::Receiver<super::worker::IpcEvent>,
+    mpsc::Receiver<crate::ipc::Request>,
+) {
+    use std::io::{BufRead, BufReader, Write};
+
+    use super::worker::{spawn_ipc_worker, WorkerTarget};
+    use crate::ipc::{
+        ControlSocket, ErrorCode, Request, RequestEnvelope, Response, ResponseEnvelope,
+        PROTOCOL_VERSION,
+    };
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("busy.sock");
+    let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
+    let (taken_tx, taken) = mpsc::sync_channel(64);
+    std::thread::spawn(move || {
+        let mut refused = std::collections::HashMap::new();
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut line = String::new();
+            BufReader::new(&stream).read_line(&mut line).unwrap();
+            let request = serde_json::from_str::<RequestEnvelope>(&line)
+                .unwrap()
+                .request;
+            let response = if request == Request::Status {
+                Response::Status {
+                    status: dummy_status(1),
+                }
+            } else {
+                let count = refused.entry(request.name()).or_insert(0);
+                if *count < busy {
+                    *count += 1;
+                    Response::Error {
+                        code: ErrorCode::Busy,
+                        message: "busy".into(),
+                    }
+                } else {
+                    taken_tx.send(request).unwrap();
+                    Response::Ack {
+                        message: "done".into(),
+                    }
+                }
+            };
+            let envelope = ResponseEnvelope {
+                version: PROTOCOL_VERSION,
+                response,
+            };
+            writeln!(stream, "{}", serde_json::to_string(&envelope).unwrap()).unwrap();
+        }
+    });
+    let (tx, rx) = spawn_ipc_worker(
+        Duration::from_millis(20),
+        WorkerTarget {
+            socket_override: Some(ControlSocket { path }),
+            hardware_discovery: false,
+            busy_retry: retry,
+        },
+    );
+    (dir, tx, rx, taken)
+}
+
+#[cfg(target_os = "linux")]
+fn send(
+    tx: &mpsc::SyncSender<IpcCommand>,
+    command_id: u64,
+    action: ActionKind,
+    request: crate::ipc::Request,
+) {
+    tx.send(IpcCommand::Send {
+        command_id,
+        action,
+        request,
+    })
+    .unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_busy_daemon_gets_the_last_value_again_until_it_takes_it() {
+    use super::worker::{BusyRetry, IpcEvent};
+    use crate::ipc::Request;
+
+    let retry = BusyRetry {
+        every: Duration::from_millis(100),
+        give_up: Duration::from_secs(20),
+    };
+    let (_dir, tx, rx, taken) = busy_daemon(3, retry);
+    let asked = Instant::now();
+    let cloud = |percent| Request::SetCloudDimming { percent };
+    send(&tx, 1, ActionKind::SetCloudDimming, cloud(10));
+    send(&tx, 2, ActionKind::SaveConfig, Request::ReloadConfig);
+    send(&tx, 3, ActionKind::SetCloudDimming, cloud(20));
+
+    let (mut waiting, mut done, mut statuses) = (Vec::new(), Vec::new(), 0);
+    while done.len() < 2 {
+        match rx.recv_timeout(Duration::from_secs(5)).expect("an event") {
+            IpcEvent::CommandWaiting { command_id, .. } => waiting.push(command_id),
+            IpcEvent::CommandSucceeded { command_id, .. } => done.push(command_id),
+            IpcEvent::Status(_) if !waiting.is_empty() => statuses += 1,
+            IpcEvent::CommandFailed { message, .. } => panic!("{message}"),
+            _ => {}
+        }
+    }
+    assert!(asked.elapsed() >= 3 * retry.every, "retries are spaced");
+    done.sort_unstable();
+    assert_eq!(done, [2, 3], "the replaced value is never reported");
+    assert!(statuses > 0, "status keeps updating");
+    let accepted: Vec<Request> = taken.try_iter().collect();
+    assert!(accepted.contains(&Request::ReloadConfig));
+    assert!(accepted.contains(&cloud(20)));
+    assert!(!accepted.contains(&cloud(10)));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_daemon_busy_for_too_long_is_a_failure() {
+    use super::model::ErrorCategory;
+    use super::worker::{BusyRetry, IpcEvent};
+
+    let retry = BusyRetry {
+        every: Duration::from_millis(30),
+        give_up: Duration::from_millis(200),
+    };
+    let (_dir, tx, rx, taken) = busy_daemon(usize::MAX, retry);
+    send(&tx, 1, ActionKind::Resume, crate::ipc::Request::Resume);
+    let mut waits = 0;
+    let category = loop {
+        match rx.recv_timeout(Duration::from_secs(5)).expect("an event") {
+            IpcEvent::CommandWaiting { .. } => waits += 1,
+            IpcEvent::CommandFailed { error_category, .. } => break error_category,
+            _ => {}
+        }
+    };
+    assert_eq!(category, ErrorCategory::Busy);
+    assert!(waits > 1);
+    assert!(taken.try_recv().is_err());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn quitting_makes_one_last_attempt() {
+    use super::worker::{BusyRetry, IpcEvent};
+    use crate::ipc::Request;
+
+    let retry = BusyRetry {
+        every: Duration::from_mins(1),
+        give_up: Duration::from_mins(1),
+    };
+    let (_dir, tx, rx, taken) = busy_daemon(1, retry);
+    send(&tx, 1, ActionKind::SaveConfig, Request::ReloadConfig);
+    while !matches!(
+        rx.recv_timeout(Duration::from_secs(5)).expect("an event"),
+        IpcEvent::CommandWaiting { .. }
+    ) {}
+    tx.send(IpcCommand::Shutdown).unwrap();
+    assert_eq!(
+        taken.recv_timeout(Duration::from_secs(5)),
+        Ok(Request::ReloadConfig)
+    );
+}
+
+fn refused_busy(model: &mut Model) -> u64 {
+    let ActionState::Pending {
+        command_id, action, ..
+    } = model.action_state
+    else {
+        panic!("nothing sent");
+    };
+    update::update(
+        model,
+        Message::Ipc(super::worker::IpcEvent::CommandWaiting { command_id, action }),
+    );
+    command_id
+}
+
+#[test]
+fn waiting_is_shown_outlasts_the_timeout_and_allows_a_new_value() {
+    let mut model = two_monitor_model();
+    model.resume_writes();
+    let first = refused_busy(&mut model);
+    let shown = |model: &Model| match &model.action_state {
+        ActionState::Pending { description, .. } => description.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(shown(&model), super::model::WAITING_FOR_DISPLAY);
+    let age = |model: &mut Model, seconds| {
+        if let ActionState::Pending { started_at, .. } = &mut model.action_state {
+            *started_at = Instant::now()
+                .checked_sub(Duration::from_secs(seconds))
+                .unwrap();
+        }
+        model.check_action_state_expiration();
+    };
+    age(&mut model, 30);
+    assert_eq!(shown(&model), super::model::WAITING_FOR_DISPLAY);
+    model.resume_writes();
+    assert_ne!(shown(&model), super::model::WAITING_FOR_DISPLAY);
+    assert_ne!(model.next_command_id, first);
+    refused_busy(&mut model);
+    age(&mut model, 90);
+    assert!(matches!(model.action_state, ActionState::Error { .. }));
+}
+
+#[test]
+fn quitting_with_an_unloaded_save_is_said_once() {
+    let mut model = two_monitor_model();
+    model.config_dirty = true;
+    assert!(model.save_config());
+    refused_busy(&mut model);
+    key(&mut model, KeyCode::Char('q'));
+    assert!(!model.should_quit);
+    assert!(matches!(model.action_state, ActionState::Warning { .. }));
+    key(&mut model, KeyCode::Char('q'));
+    assert!(model.should_quit);
+}
+
+#[test]
+fn a_second_cloud_change_rolls_back_to_what_the_daemon_had() {
+    let mut model = on(Tab::Settings, setting::CLOUD_DIMMING);
+    let before = model.config.weather.cloud_dimming_percent();
+    model.step_cloud_dimming(1);
+    model.step_cloud_dimming(1);
+    let (command_id, previous) = model.pending_cloud_dimming.expect("sent");
+    assert_eq!(previous, before);
+    update::update(
+        &mut model,
+        Message::Ipc(super::worker::IpcEvent::CommandFailed {
+            command_id,
+            action: ActionKind::SetCloudDimming,
+            error_category: super::model::ErrorCategory::Busy,
+            message: "busy".into(),
+        }),
+    );
+    assert_eq!(model.config.weather.cloud_dimming_percent(), before);
+}
+
+fn event(model: &mut Model, event: super::worker::IpcEvent) {
+    update::update(model, Message::Ipc(event));
+}
+
+fn failed_busy(model: &mut Model) -> String {
+    let ActionState::Pending {
+        command_id, action, ..
+    } = model.action_state
+    else {
+        panic!("nothing sent");
+    };
+    event(
+        model,
+        super::worker::IpcEvent::CommandFailed {
+            command_id,
+            action,
+            error_category: super::model::ErrorCategory::Busy,
+            message: "busy".into(),
+        },
+    );
+    match &model.action_state {
+        ActionState::Warning { message, .. } | ActionState::Error { message, .. } => {
+            message.clone()
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_busy_failure_says_a_display_hangs() {
+    let mut model = two_monitor_model();
+    model.resume_writes();
+    assert!(failed_busy(&mut model).ends_with("a display is not answering"));
+    model.config_dirty = true;
+    assert!(model.save_config());
+    assert_eq!(
+        failed_busy(&mut model),
+        "Saved; a display hangs — save again"
+    );
+}
+
+#[test]
+fn only_the_saves_own_answer_ends_the_wait_for_a_reload() {
+    use super::worker::IpcEvent;
+    for succeeds in [true, false] {
+        let mut model = two_monitor_model();
+        model.config_dirty = true;
+        assert!(model.save_config());
+        let save = refused_busy(&mut model);
+        let answer = |model: &mut Model, command_id, action| {
+            event(
+                model,
+                if succeeds {
+                    IpcEvent::CommandSucceeded {
+                        command_id,
+                        action,
+                        message: "done".into(),
+                    }
+                } else {
+                    IpcEvent::CommandFailed {
+                        command_id,
+                        action,
+                        error_category: super::model::ErrorCategory::Busy,
+                        message: "busy".into(),
+                    }
+                },
+            );
+        };
+        answer(&mut model, save + 100, ActionKind::Resume);
+        assert!(model.reload_waiting, "{succeeds}");
+        answer(&mut model, save, ActionKind::SaveConfig);
+        assert!(!model.reload_waiting, "{succeeds}");
+    }
+}
+
+#[test]
+fn a_replaced_requests_wait_does_not_relabel_the_new_one() {
+    let mut model = two_monitor_model();
+    model.resume_writes();
+    let ActionState::Pending { command_id, .. } = model.action_state else {
+        panic!("nothing sent");
+    };
+    event(
+        &mut model,
+        super::worker::IpcEvent::CommandWaiting {
+            command_id: command_id + 100,
+            action: ActionKind::Resume,
+        },
+    );
+    assert!(matches!(
+        &model.action_state,
+        ActionState::Pending { description, .. } if description != super::model::WAITING_FOR_DISPLAY
+    ));
+}
+
+#[test]
+fn tomorrows_first_milestone_has_tomorrows_time() {
+    let mut model = two_monitor_model();
+    model.config.location.city = String::new();
+    model.config.location.latitude = 59.9;
+    model.config.location.longitude = 10.7;
+    model.config.location.timezone = "UTC".into();
+    model.refresh_monitor_milestones();
+    let today = model.monitor_milestones[0].milestones[0].clone();
+    let tomorrow = model.tomorrow_milestones[0].milestones[0].clone();
+    assert_eq!(
+        Some(tomorrow.base_time_local.date_naive()),
+        today.base_time_local.date_naive().succ_opt()
+    );
+    // Far enough from today's that the two cannot be confused.
+    model.tomorrow_milestones[0].milestones[0].adjusted_time_local += chrono::Duration::minutes(17);
+    let tomorrow = model.tomorrow_milestones[0].milestones[0].clone();
+    let last = model.monitor_milestones[0]
+        .milestones
+        .last()
+        .expect("a schedule")
+        .adjusted_time_local;
+    let next = model.next_automation_milestone(&last).expect("tomorrow");
+    assert!(next.is_tomorrow);
+    assert_eq!(
+        next.time_str,
+        tomorrow.adjusted_time_local.format("%H:%M").to_string()
+    );
+    // A shifted milestone moves tomorrow too.
+    model.active_tab = Tab::Limits;
+    super::actions::adjust_selected_monitor_milestone(&mut model, 5);
+    let shifted = &model.tomorrow_milestones[0].milestones[0];
+    assert_eq!(shifted.minutes_offset, 5);
+}
+
+#[test]
+fn an_empty_workspace_offers_only_what_works() {
+    let labels = |model: &Model| {
+        super::command::commands_for_footer(model)
+            .current_commands
+            .iter()
+            .map(|command| command.footer_label)
+            .collect::<Vec<_>>()
+    };
+    let mut model = Model::new();
+    model.config.monitors.clear();
+    model.status = None;
+    assert_eq!(model.monitors_count(), 0);
+    model.tabs_focused = false;
+    for tab in [Tab::Monitors, Tab::Limits] {
+        model.active_tab = tab;
+        assert!(labels(&model).is_empty(), "{tab:?}");
+    }
+    model.status = Some(dummy_status(0));
+    model.monitor_discovery = MonitorDiscoveryState::Complete(Box::new(empty_report()));
+    assert_eq!(labels(&model), ["Scan"]);
+    let mut report = empty_report();
+    report
+        .backlight_devices
+        .push(crate::discovery::BacklightDeviceDiscovery {
+            stable_id: "backlight:panel".into(),
+            device_name: "panel".into(),
+            class: "backlight".into(),
+            max_brightness: Some(100),
+            backlight_type: Some("raw".into()),
+            probe_source: "fixture".into(),
+            sysfs_path: "/sys/class/backlight/panel".into(),
+            ddcci_connector: None,
+            backend_viable: true,
+            note: None,
+        });
+    model.monitor_discovery = MonitorDiscoveryState::Complete(Box::new(report));
+    assert_eq!(labels(&model), ["Add"]);
+}
+
+fn empty_report() -> crate::discovery::DiscoveryReport {
+    use crate::discovery::{
+        BackendStatus, BackendStatusKind, DiscoveryBackends, DiscoveryReport, DiscoverySummary,
+    };
+    let backend = BackendStatus {
+        backend: String::from("fixture"),
+        status: BackendStatusKind::Ok,
+        available: true,
+        message: String::new(),
+        guidance: None,
+    };
+    DiscoveryReport {
+        ddc_problem: None,
+        summary: DiscoverySummary {
+            ddc_monitors: 0,
+            backlight_devices: 0,
+            viable_targets: 0,
+        },
+        backends: DiscoveryBackends {
+            ddcutil: backend.clone(),
+            brightnessctl: backend.clone(),
+            sysfs: backend,
+        },
+        ddc_observation_complete: true,
+        ddc_monitors: Vec::new(),
+        backlight_devices: Vec::new(),
+        windows_displays: Vec::new(),
+        notes: Vec::new(),
+        config_snippet: String::new(),
+    }
+}
+
+#[test]
+fn settings_shows_the_rate_in_force_and_why_the_theme_differs() {
+    let mut model = on(Tab::Settings, setting::REFRESH_RATE);
+    model.config.tui.fps = 1;
+    assert_eq!(model.animation_fps(), 24);
+    model.config.tui.fps = 200;
+    assert_eq!(model.animation_fps(), 60);
+    model.config.tui.fps = 1;
+    let mut status = dummy_status(2);
+    status.theme_warning = Some("unknown theme zzz".into());
+    model.status = Some(status);
+    model.tabs_focused = false;
+    let screen = |model: &mut Model| {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+        terminal.draw(|f| super::ui::ui(f, model)).unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(ratatui::buffer::Cell::symbol)
+            .collect::<String>()
+    };
+    let shown = screen(&mut model);
+    assert!(shown.contains("24 fps") && !shown.contains(" 1 fps"));
+    model.active_setting = setting::THEME;
+    assert!(screen(&mut model).contains("unknown theme zzz"));
+}
+
+#[test]
+fn weather_that_is_off_shows_neither_age_nor_green() {
+    use super::test_support::dummy_weather_status;
+    let mut model = two_monitor_model();
+    model.config.weather.enabled = false;
+    let mut status = dummy_status(2);
+    let mut weather = dummy_weather_status(false, true, false, Some(1), Some(1.0), 0);
+    weather.fetched_at_epoch_s = Some(status.now_epoch_s);
+    status.weather = Some(weather);
+    model.status = Some(status);
+    let view = super::ui::weather_model::weather_view_model(&model);
+    assert!(!view.status_detail.contains("updated"));
+    assert!(!view.status_detail.contains('·'));
+}
+
+fn weather_screen(model: &mut Model, width: u16, height: u16) -> String {
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+    terminal.draw(|f| super::ui::ui(f, model)).unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(ratatui::buffer::Cell::symbol)
+        .collect()
+}
+
+#[test]
+fn absurd_weather_and_a_huge_place_name_still_draw() {
+    use super::test_support::dummy_weather_status;
+    let mut model = on(Tab::Weather, 0);
+    model.config.weather.enabled = true;
+    model.config.location.city = "Llanfair ".repeat(40);
+    let mut status = dummy_status(2);
+    let mut weather = dummy_weather_status(true, true, false, Some(1), Some(1.0), 8);
+    weather.temperature = Some(1e30);
+    for point in &mut weather.forecast {
+        point.temperature = -1e30;
+    }
+    status.weather = Some(weather);
+    model.status = Some(status);
+    weather_screen(&mut model, 90, 30);
+    for (width, height) in [(140, 40), (200, 60)] {
+        assert!(weather_screen(&mut model, width, height).contains("Sunrise"));
+    }
+}
+
+#[test]
+fn the_small_automation_view_keeps_the_clock_setting() {
+    let mut model = two_monitor_model();
+    model.active_tab = Tab::Limits;
+    model.config.tui.use_12h_time = true;
+    model.refresh_monitor_milestones();
+    let shown = (40..100)
+        .flat_map(|width| (12..24).map(move |height| (width, height)))
+        .map(|(width, height)| weather_screen(&mut model, width, height))
+        .find_map(|screen| {
+            screen
+                .split_once("Solar noon ")
+                .map(|(_, rest)| rest.chars().take(8).collect::<String>())
+                .filter(|rest| rest.contains(':') && screen.contains("· peak"))
+        })
+        .expect("a size that shows the small cycle");
+    assert!(shown.ends_with('M'), "{shown}");
 }
