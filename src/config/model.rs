@@ -347,11 +347,6 @@ impl Config {
     /// cosmetic, so the daemon loads such configs, falls back to a built-in
     /// theme and reports the problem in `status.theme_warning` instead of
     /// refusing to run automatic brightness.
-    pub fn validate_theme(&self) -> Result<(), super::ValidationError> {
-        self.validate_theme_with(&crate::theme::registry())
-    }
-
-    /// [`Self::validate_theme`] against an explicit registry.
     pub fn validate_theme_with(
         &self,
         registry: &crate::theme::Registry,

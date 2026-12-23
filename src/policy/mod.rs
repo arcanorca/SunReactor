@@ -354,13 +354,13 @@ mod tests {
         let location =
             Location::from_timezone_name(40.8, 29.2, "Europe/Istanbul").expect("valid location");
         let date = NaiveDate::from_ymd_opt(2026, 3, 5).expect("valid test date");
-        let noon_local = solar::local_datetime(
+        let noon_local = solar::resolve_local_datetime(
             date.and_hms_opt(12, 0, 0).expect("valid noon local time"),
             &location,
         )
         .expect("local noon should resolve")
         .with_timezone(&Utc);
-        let afternoon_local = solar::local_datetime(
+        let afternoon_local = solar::resolve_local_datetime(
             date.and_hms_opt(15, 0, 0)
                 .expect("valid afternoon local time"),
             &location,

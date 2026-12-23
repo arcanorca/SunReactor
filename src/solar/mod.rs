@@ -41,18 +41,6 @@ pub fn get_solar_elevation(
     ))
 }
 
-/// Resolves a local civil datetime in `location.timezone`.
-///
-/// This is the timezone-safe companion to `local_datetime_at_utc()`. It keeps
-/// DST ambiguity and nonexistent-local-time handling explicit for higher-level
-/// scheduling logic that stores human-readable local times.
-pub fn local_datetime(
-    datetime: NaiveDateTime,
-    location: &Location,
-) -> Result<DateTime<FixedOffset>, SolarError> {
-    Ok(resolve_local_datetime(datetime, location)?.fixed_offset())
-}
-
 /// The sun's elevation at a UTC instant, without guessing the host timezone.
 pub fn sample_at_utc(
     datetime: DateTime<Utc>,
@@ -326,6 +314,13 @@ mod tests {
             .with_timezone(&Utc)
     }
 
+    fn wall_time(
+        datetime: NaiveDateTime,
+        location: &Location,
+    ) -> Result<DateTime<FixedOffset>, SolarError> {
+        Ok(resolve_local_datetime(datetime, location)?.fixed_offset())
+    }
+
     #[test]
     fn day_boundary_survives_dst_that_skips_local_midnight() {
         // Cairo, Santiago and Havana jump 00:00 -> 01:00: the day starts at 01:00.
@@ -362,7 +357,7 @@ mod tests {
             .and_hms_opt(0, 30, 0)
             .unwrap();
         assert!(matches!(
-            local_datetime(skipped, &cairo),
+            wall_time(skipped, &cairo),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
     }
@@ -483,11 +478,11 @@ mod tests {
             .and_hms_opt(2, 30, 0)
             .unwrap();
         assert!(matches!(
-            local_datetime(gap, &berlin),
+            wall_time(gap, &berlin),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
         assert!(matches!(
-            local_datetime(fold, &berlin),
+            wall_time(fold, &berlin),
             Err(SolarError::AmbiguousLocalTime { .. })
         ));
     }
@@ -500,7 +495,7 @@ mod tests {
             .unwrap()
             .and_hms_opt(12, 0, 0)
             .unwrap();
-        let resolved = local_datetime(ordinary, &new_york).expect("ordinary time should resolve");
+        let resolved = wall_time(ordinary, &new_york).expect("ordinary time should resolve");
         assert_eq!(resolved.offset().local_minus_utc(), -4 * 60 * 60);
     }
 
@@ -517,11 +512,11 @@ mod tests {
             .and_hms_opt(1, 30, 0)
             .unwrap();
         assert!(matches!(
-            local_datetime(gap, &new_york),
+            wall_time(gap, &new_york),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
         assert!(matches!(
-            local_datetime(fold, &new_york),
+            wall_time(fold, &new_york),
             Err(SolarError::AmbiguousLocalTime { .. })
         ));
 
@@ -531,7 +526,7 @@ mod tests {
             .and_hms_opt(2, 30, 0)
             .unwrap();
         assert_eq!(
-            local_datetime(ordinary, &utc)
+            wall_time(ordinary, &utc)
                 .expect("UTC local time should be unique")
                 .offset()
                 .local_minus_utc(),
@@ -564,11 +559,11 @@ mod tests {
             .unwrap();
 
         assert!(matches!(
-            local_datetime(spring_gap, &lord_howe),
+            wall_time(spring_gap, &lord_howe),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
         assert!(matches!(
-            local_datetime(autumn_fold, &lord_howe),
+            wall_time(autumn_fold, &lord_howe),
             Err(SolarError::AmbiguousLocalTime { .. })
         ));
     }
