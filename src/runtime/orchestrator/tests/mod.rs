@@ -19,6 +19,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 mod bootstrap;
+#[cfg(target_os = "linux")]
+mod desktop;
 mod fade_budget;
 mod ipc_characterization;
 mod ipc_mutations;
