@@ -38,9 +38,8 @@ Item {
 
     readonly property bool known: value >= 0
     readonly property bool live: interactive && known && enabled
-    property bool editing: false
-    property int localValue: 0
-    readonly property int shown: editing ? localValue : Math.max(0, value)
+    readonly property bool editing: held.editing
+    readonly property int shown: held.shown
     readonly property int lit: shown <= 0 ? 0 : Math.round(shown * cells / 100)
 
     signal committed(int value)
@@ -61,34 +60,10 @@ Item {
     Accessible.onIncreaseAction: nudge(1)
     Accessible.onDecreaseAction: nudge(-1)
 
-    function setLocal(v, fromKey) {
-        const clamped = Math.max(from, Math.min(to, Math.round(v)));
-        if (!editing) {
-            editing = true;
-            localValue = Math.max(0, value);
-        }
-        if (clamped === localValue && (editing || throttle.pending)) {
-            return;
-        }
-        localValue = clamped;
-        if (fromKey) {
-            throttle.nudge(clamped);
-            settle.restart();
-        } else {
-            throttle.schedule(clamped);
-        }
-    }
-
     function nudge(delta) {
-        if (!live) {
-            return;
+        if (live) {
+            held.step(delta);
         }
-        setLocal((editing ? localValue : value) + delta, true);
-    }
-
-    function finish() {
-        throttle.release(editing ? localValue : undefined);
-        settle.restart();
     }
 
     function valueAtX(x) {
@@ -99,23 +74,14 @@ Item {
         return Math.max(from, Math.min(to, Math.round((cell + 1) * 100 / cells)));
     }
 
-    // While the daemon catches up, keep showing what the user picked.
-    CommitThrottle {
-        id: throttle
+    SliderValue {
+        id: held
 
-        reportedValue: root.value
+        value: root.value
+        from: root.from
+        to: root.to
+        pressed: pointer.pressed
         onCommitted: val => root.committed(val)
-    }
-
-    Timer {
-        id: settle
-
-        interval: 1500
-        onTriggered: {
-            if (!pointer.pressed && !throttle.pending) {
-                root.editing = false;
-            }
-        }
     }
 
     Keys.onPressed: event => {
@@ -198,15 +164,15 @@ Item {
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressed: mouse => {
             root.forceActiveFocus(Qt.MouseFocusReason);
-            root.setLocal(root.valueAtX(mouse.x));
+            held.drag(root.valueAtX(mouse.x));
         }
         onPositionChanged: mouse => {
             if (pressed) {
-                root.setLocal(root.valueAtX(mouse.x));
+                held.drag(root.valueAtX(mouse.x));
             }
         }
-        onReleased: root.finish()
-        onCanceled: root.finish()
+        onReleased: held.finish()
+        onCanceled: held.finish()
     }
 
     // Keyboard focus: a backlit frame around the whole bar.

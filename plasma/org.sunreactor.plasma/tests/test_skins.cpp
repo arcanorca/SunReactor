@@ -265,17 +265,18 @@ QString dragThroughStatuses(Stage &stage, QQuickItem *slider, const QString &req
     return QString();
 }
 
-/*! Opens DP-3's limits, however this skin keeps that state. */
+/*! Opens DP-3's limits, wherever this skin keeps that state. */
 void openLimits(QQuickItem *module)
 {
     const QVariantMap open{{QStringLiteral("DP-3"), true}};
     if (module->property("expandedLimits").isValid()) {
         module->setProperty("expandedLimits", open);
-        return;
     }
     const auto children = module->findChildren<QObject *>();
     for (QObject *child : children) {
-        if (child->property("pendingLimits").isValid()) {
+        if (child->property("expandedLimits").isValid()) {
+            child->setProperty("expandedLimits", open);
+        } else if (child->property("pendingLimits").isValid()) {
             child->setProperty("expanded", open);
         }
     }

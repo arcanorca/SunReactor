@@ -207,6 +207,18 @@ private:
     int m_m1Percent = 55;
 };
 
+// The open limits live on a Displays module itself (native, pixel) or on its
+// DisplaysModel.
+static QVariantMap expandedLimits(const QObject *displays)
+{
+    QVariant open = displays->property("expandedLimits");
+    const auto children = displays->findChildren<QObject *>();
+    for (int i = 0; i < children.size() && !open.isValid(); ++i) {
+        open = children.at(i)->property("expandedLimits");
+    }
+    return open.toMap();
+}
+
 class TestCyberpunkLayout : public QObject
 {
     Q_OBJECT
@@ -1411,7 +1423,7 @@ void TestCyberpunkLayout::rangeDrawerPersistsAcrossMonitorsChanged()
         pump(10);
 
         QTRY_VERIFY2_WITH_TIMEOUT(
-            displays->property("expandedLimits").toMap().value(QStringLiteral("DP-3")).toBool(),
+            expandedLimits(displays).value(QStringLiteral("DP-3")).toBool(),
             qPrintable(QStringLiteral("Clicking range toggle did not open DP-3 drawer on %1").arg(QLatin1String(skin.id))),
             1500);
 
@@ -1422,7 +1434,7 @@ void TestCyberpunkLayout::rangeDrawerPersistsAcrossMonitorsChanged()
         QVERIFY2(monitorsSpy.wait(3000), qPrintable(QStringLiteral("monitorsChanged not emitted on %1").arg(QLatin1String(skin.id))));
         pump(15);
 
-        QVERIFY2(displays->property("expandedLimits").toMap().value(QStringLiteral("DP-3")).toBool(),
+        QVERIFY2(expandedLimits(displays).value(QStringLiteral("DP-3")).toBool(),
                  qPrintable(QStringLiteral("DP-3 expandedLimits dropped across monitorsChanged on %1").arg(QLatin1String(skin.id))));
 
         bool delegateStillOpen = false;

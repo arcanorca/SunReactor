@@ -29,10 +29,7 @@ Item {
     readonly property real grooveH: root.style.snap(root.style.sizeBody * 0.8)
     /*! Distance the thumb's centre travels. */
     readonly property real travel: Math.max(0, width - thumbW)
-    /*! -1 while the pointer is not dragging; otherwise the value under it. */
-    property int dragValue: -1
-    readonly property int shown: dragValue >= 0 ? dragValue
-        : (throttle.pending ? throttle.pendingValue : Math.max(from, Math.min(to, value)))
+    readonly property int shown: held.shown
     readonly property real fillLength: shown / 100 * travel
 
     signal requested(int value)
@@ -44,12 +41,6 @@ Item {
 
     Accessible.role: Accessible.Slider
     Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Brightness")
-
-    onValueChanged: {
-        if (!pointer.pressed && !throttle.pending) {
-            dragValue = -1;
-        }
-    }
 
     // The groove and the blocks.
     Rectangle {
@@ -122,33 +113,20 @@ Item {
         return Math.max(root.from, Math.min(root.to, Math.round(v)));
     }
 
-    function drag(px) {
-        root.dragValue = root.valueFromX(px);
-        throttle.schedule(root.dragValue);
-    }
+    SliderValue {
+        id: held
 
-    function finish() {
-        throttle.release(root.dragValue >= 0 ? root.dragValue : undefined);
-        if (!throttle.pending) {
-            root.dragValue = -1;
-        }
-    }
-
-    CommitThrottle {
-        id: throttle
-
-        reportedValue: root.value
+        value: root.value
+        from: root.from
+        to: root.to
+        pressed: pointer.pressed
         onCommitted: val => root.requested(val)
     }
 
     function nudge(delta) {
-        if (!root.controllable) {
-            return;
+        if (root.controllable) {
+            held.step(delta);
         }
-        const base = throttle.pending ? throttle.pendingValue : root.shown;
-        const next = Math.max(root.from, Math.min(root.to, base + delta));
-        root.dragValue = next;
-        throttle.nudge(next);
     }
 
     Keys.onLeftPressed: root.nudge(-5)
@@ -192,14 +170,14 @@ Item {
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressed: mouse => {
             root.forceActiveFocus(Qt.MouseFocusReason);
-            root.drag(mouse.x);
+            held.drag(root.valueFromX(mouse.x));
         }
         onPositionChanged: mouse => {
             if (pressed) {
-                root.drag(mouse.x);
+                held.drag(root.valueFromX(mouse.x));
             }
         }
-        onReleased: root.finish()
-        onCanceled: root.finish()
+        onReleased: held.finish()
+        onCanceled: held.finish()
     }
 }
