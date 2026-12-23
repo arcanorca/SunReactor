@@ -113,18 +113,32 @@ The daemon reads monitors back and has to decide, for every value that differs f
 wrote, whether a person, the desktop or the monitor itself did it. Four rules settle that.
 
 **1. A display that is off is neither read nor written.** That is: the machine is going to sleep,
-another session (login screen, other user, other VT) owns the seat, or the lid is closed and the
-monitor is the built-in panel. Not even explicit requests reach it; the value is applied when it is
-back.
+another session (login screen, other user, other VT) owns the seat, the compositor has powered the
+screens off, or the lid is closed and the monitor is the built-in panel. Not even explicit requests
+reach it; the value is applied when it is back.
 
-**2. While the user is away, the desktop owns the display.** Away means no input for 30 seconds, a
-locked screen, or logind's idle hint. Nothing is written on the daemon's own initiative, nothing is
-held, and no existing hold is moved or ended. The one exception is a monitor that was power cycled
-in the meantime, which is restored. Explicit requests, including SunReactor's own idle dim (which
-goes down to each monitor's `min_pct`), still write.
+**2. The daemon stops writing on evidence, not on silence.** Someone reading or on a call touches
+nothing for minutes, so missing input is never a reason to stop following the sun.
 
-Consequence: brightness does not follow the sun while nobody touches the computer and no
-application inhibits idling. It catches up on the first input.
+- **No input** (30 seconds): a scheduled write still happens, in the usual small steps, when a read
+  just before it shows the value last written. If the monitor shows something else, the desktop
+  dimmed it: nothing is written, held, or moved until input returns.
+- **Lock screen or `IdleHint`:** the desktop has the display and nothing is written unasked.
+  Plasma sets `LockedHint` and never `IdleHint`. GNOME sets `IdleHint` when `idle-delay` passes or
+  the screensaver activates, which is as it blanks (its dim comes earlier, at half that delay), so
+  it counts like a locked screen, not like mere absence of input.
+- A monitor that was power cycled meanwhile has lost its value and is restored. Explicit requests,
+  including SunReactor's own idle dim (which goes down to each monitor's `min_pct`), still write.
+
+A dim that lands between the read and the write is overwritten once; DDC has no atomic
+compare-and-set. No hold results, and the value is right when the user returns.
+
+**Coming back.** After following the sun there is nothing to jump to. A correction that brightens or
+dims only slightly fades when `smooth_transition` is on; undoing a dim or a reset is written at once.
+
+**Monitor buttons while idle.** Nothing dims upwards, so a value made brighter while idle (other
+than a factory 50 or 100), on a monitor that stayed reachable and with no lock or blank meanwhile,
+is taken as a candidate. It is held on the user's return and, if still there 10 seconds later, kept.
 
 **3. Silence is not a choice.** A monitor that stops answering is not written for up to 15 minutes
 (after that it is treated as a monitor that only takes writes). A disconnected connector that does
@@ -132,7 +146,7 @@ not answer is not written at all. A monitor that comes back with a factory value
 reconnects, gets its own recovery window.
 
 **4. Otherwise, a change is the user's.** A readback more than two percentage points from the last
-write, confirmed by a second read, places the monitor in an in-memory **external hold** for
+write, confirmed by a second read, places the monitor in an **external hold** for
 `daemon.external_change_hold_minutes` (30 by default, 0 through 1440; 0 means always correct).
 It is not a hold when:
 
@@ -145,7 +159,7 @@ It is not a hold when:
 While held, ticks and fade steps skip the monitor. A later change moves the hold to the new value.
 When it expires, SunReactor fades from the current value to the automatic target. `set`,
 `override`, `clear-override`, `clear-external-hold`, `resume` and a configuration reload end holds;
-`run-once` (the "Update Now" buttons) does not. Holds are memory-only; status clients get an
+`run-once` (the "Update Now" buttons) does not. Holds survive a daemon restart; status clients get an
 optional `external_hold` object with the remaining seconds and observed percentage.
 
 A **recovery window** lasts 120 seconds and corrects drift instead of holding it. It opens at daemon
@@ -166,10 +180,11 @@ All of it is optional. With none of it, the user counts as present and the displ
 | Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind), polled every second |
 | Lock, idle, seat | logind session `LockedHint`, `IdleHint` (graphical sessions), `Active` |
 | No input | Wayland `ext-idle-notify-v1`, 30 seconds, honouring idle inhibitors |
-| Connector | DRM `status` under `/sys/class/drm`. `dpms` is **not** used: it reports wrong values on amdgpu with KWin |
+| Screens off | KDE `org_kde_kwin_dpms`, all outputs off |
+| Connector | DRM `status` under `/sys/class/drm`. The sysfs `dpms` file is **not** used: it reports wrong values on amdgpu with KWin |
 
-No privileges are needed. A desktop without `ext-idle-notify` (GNOME) reports idleness through
-`IdleHint`, usually after the dim; rule 4's restore release covers that gap.
+No privileges are needed. GNOME has no `ext-idle-notify`: a dim there is first seen as a change by
+the user, and rule 4's restore release undoes that hold when GNOME restores the value.
 
 ### Probe Schedule
 
@@ -188,13 +203,17 @@ Monitors without a verifiable connector cannot be probed cheaply and are left to
 the periodic integrity deadline (`apply_reassert_minutes`), which reads before it writes and follows
 the rules above.
 
-While a value cannot be told or set, the runtime reports why (display off, not answering, waking)
-together with the last value read, so clients need not show "unknown".
+While a value cannot be told or set, status reports `display_off`, `display_not_answering` (silent for
+less than 15 minutes) or `display_waking` with the last value read. These are not failures: no fix
+command, no blocked or unavailable state. An access problem (permissions, missing module or tool)
+is still reported as such.
 
 ### Known Limits
 
-- A change made with the monitor's own buttons after 30 seconds without keyboard or pointer input,
-  with nothing inhibiting idle, is taken for the desktop's doing and corrected on the next input.
+- A monitor made **darker** with its own buttons while there is no input looks exactly like a dim
+  the desktop failed to undo, and is corrected on the next input.
+- Screen power is only reported by KDE. Elsewhere, a blanked monitor that keeps answering DDC can
+  receive the sun's steps while nobody is there.
 - A change made within about 30 seconds of a wake is corrected.
 - A monitor that stores brightness per input looks like a user change when the input is switched.
 - A lid sensor stuck on "closed" stops control of the built-in panel.
@@ -241,6 +260,13 @@ a virtual clock and the real decision code (`cargo test --lib scenario_table -- 
 | User change, then lock, dim, blank, unlock | not measured | held |
 | Lid close and open, laptop alone | not measured | ok |
 | Monitor stops answering reads but takes writes | not measured | follows the target |
+| 40 minutes of reading at sunset, no input | not measured | follows the curve, no jump |
+| The same, desktop dims half way | not measured | left dimmed, no jump on return |
+| The same, dim lands between read and write | not measured | one write over the dim, no hold |
+| Monitor buttons brighter while idle | not measured | held |
+| Monitor buttons darker while idle | not measured | corrected (known limit) |
+| Brighter while idle, undone on the first input | not measured | follows the target |
+| User change just before locking | not measured | held |
 
 DRM events are filtered to display connector events; unrelated uevents are ignored. Logind and DRM
 listener failure is non-fatal, and periodic capability observation and integrity reconciliation
