@@ -61,9 +61,9 @@ Item {
             const head = String(monitor.logicalId).split(/[-_ .]/)[0] || String(monitor.logicalId);
             parts.push(monitor.appliedPercent >= 0
                 ? i18ndc(domain, "Short display name, then its applied brightness", "%1 %2%",
-                         head.slice(0, 4).toUpperCase(), monitor.appliedPercent)
+                         head.slice(0, 4).toLocaleUpperCase(), monitor.appliedPercent)
                 : i18ndc(domain, "Short display name whose brightness is unknown", "%1 —",
-                         head.slice(0, 4).toUpperCase()));
+                         head.slice(0, 4).toLocaleUpperCase()));
         }
         if (client.hasTemperature) {
             parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));

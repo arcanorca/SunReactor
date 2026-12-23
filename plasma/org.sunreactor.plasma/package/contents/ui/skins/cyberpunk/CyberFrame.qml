@@ -103,7 +103,7 @@ Item {
 
             x: root.style.pad
             anchors.verticalCenter: parent.verticalCenter
-            text: root.title
+            text: root.title.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.tabFont
             color: root.style.onYellow

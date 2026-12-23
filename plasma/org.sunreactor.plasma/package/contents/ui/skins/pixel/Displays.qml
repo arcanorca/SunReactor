@@ -46,7 +46,6 @@ Item {
     }
 
     /*! The guide above the pages already shows the fix when every display is blocked. */
-    readonly property bool guideShowsFix: Monitors.blockingProblem(list.monitors) !== null
 
     /*! The clipboard, for the fix command. */
     TextEdit {
@@ -100,23 +99,13 @@ Item {
                             displays: list
                             index: row.index - (list.showAll ? 1 : 0)
                         }
-                        readonly property bool hidden: entry.unavailable && reason.length > 0
+                        // A sleeping or broken display has a reason and no slider.
+                        readonly property bool hidden: entry.unavailable && !!entry.monitor.problemText
                         readonly property bool expanded: entry.hasLimits && entry.limitsOpen
-                        /*! Why the daemon cannot drive it, in the daemon's words, and the command that fixes it. */
-                        readonly property string reason: !entry.monitor || entry.off ? "" : (entry.monitor.problemText || "")
-                        readonly property string fix: reason.length > 0 ? (entry.monitor.problemFix || "") : ""
-                        readonly property string hint: {
-                            if (entry.off) {
-                                return i18ndc(root.domain, "This display is excluded from automation", "Off");
-                            }
-                            if (reason.length > 0) {
-                                return "";
-                            }
-                            if (entry.unavailable) {
-                                return i18ndc(root.domain, "This display is not answering, compact", "N/A");
-                            }
-                            return entry.tag;
-                        }
+                        readonly property string reason: entry.reason
+                        readonly property string fix: entry.fix
+                        readonly property string hint: reason.length > 0 ? ""
+                            : (entry.off || entry.unavailable ? entry.stateShort : entry.tag)
 
                         width: column.width
                         spacing: pstyle.c64 ? 3 : 2
@@ -196,7 +185,7 @@ Item {
                             maximumLines: 4
                         }
                         Column {
-                            visible: row.fix.length > 0 && !root.guideShowsFix
+                            visible: row.fix.length > 0 && !list.guideShowsFix
                             width: row.width
                             spacing: 2
 

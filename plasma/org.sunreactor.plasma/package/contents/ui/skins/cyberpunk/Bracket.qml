@@ -32,19 +32,19 @@ Item {
         spacing: 0
 
         Text {
-            text: "["
+            text: ("[").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.font
             color: root.bracketColor
         }
         Text {
-            text: root.value
+            text: root.value.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.font
             color: root.color
         }
         Text {
-            text: "]"
+            text: ("]").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.font
             color: root.bracketColor

@@ -2,6 +2,7 @@
 
 #include "glyphtables.h"
 
+#include <QLocale>
 #include <QChar>
 #include <QGuiApplication>
 #include <QQuickWindow>
@@ -45,7 +46,9 @@ char32_t upperCase(char32_t c)
     if (c > 0xFFFF) {
         return c;
     }
-    return QChar(static_cast<char16_t>(c)).toUpper().unicode();
+    // With the user's locale: a Turkish i has İ for its capital.
+    const QString upper = QLocale().toUpper(QString(QChar(static_cast<char16_t>(c))));
+    return upper.size() == 1 ? upper.at(0).unicode() : c;
 }
 
 const Glyph *findGlyph(const Face &face, char32_t c)

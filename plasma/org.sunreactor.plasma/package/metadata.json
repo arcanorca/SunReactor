@@ -9,6 +9,7 @@
         "BugReportUrl": "https://github.com/arcanorca/SunReactor/issues",
         "Category": "System Information",
         "Description": "Screen brightness that follows the sun and the weather",
+        "Description[tr]": "Güneşi ve hava durumunu izleyen ekran parlaklığı",
         "EnabledByDefault": true,
         "FormFactors": [
             "desktop"

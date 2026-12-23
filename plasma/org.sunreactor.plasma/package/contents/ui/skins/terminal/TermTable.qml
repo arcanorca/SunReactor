@@ -32,8 +32,6 @@ Item {
     property bool focused: false
     property color currentColor: theme.secondaryAccent
 
-    signal activated(int index)
-
     readonly property int gutter: 3
     readonly property var widths: {
         let fixed = 0;
@@ -144,11 +142,6 @@ Item {
                         return row.modelData.muted === true ? root.theme.textMuted : root.theme.fg;
                     }
                 }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.activated(row.index)
             }
         }
     }

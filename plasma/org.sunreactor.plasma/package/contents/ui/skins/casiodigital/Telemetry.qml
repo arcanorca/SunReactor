@@ -53,17 +53,17 @@ Item {
 
             CasioFlag {
                 style: root.style
-                text: "AUTO"
+                text: i18ndc(root.settings.domain, "Watch indicator, very short", "AUTO")
                 lit: root.control.choice === "automatic"
             }
             CasioFlag {
                 style: root.style
-                text: "MAN"
+                text: i18ndc(root.settings.domain, "Watch indicator, very short", "MAN")
                 lit: root.control.choice === "manual"
             }
             CasioFlag {
                 style: root.style
-                text: "PAUSE"
+                text: i18ndc(root.settings.domain, "Watch indicator, very short", "PAUSE")
                 lit: root.control.choice === "paused"
             }
         }
@@ -81,7 +81,7 @@ Item {
             Text {
                 Layout.alignment: Qt.AlignBottom
                 visible: root.clock.suffix.length > 0
-                text: root.clock.suffix
+                text: root.clock.suffix.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap)
                 color: root.style.inkMuted
@@ -98,7 +98,7 @@ Item {
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
-                text: Format.tempUnit(root.client.isFahrenheit)
+                text: (Format.tempUnit(root.client.isFahrenheit)).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap)
                 color: root.style.inkMuted

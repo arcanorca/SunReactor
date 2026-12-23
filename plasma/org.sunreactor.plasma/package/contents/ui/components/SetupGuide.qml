@@ -44,7 +44,9 @@ Item {
         }
         implicitHeight: layout.implicitHeight + 2 * Kirigami.Units.largeSpacing
         radius: Kirigami.Units.cornerRadius * 2
-        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.72)
+        // Opaque, and its ink is the pair of this colour: the skin behind it may
+        // be light where the desktop is dark, or the other way round.
+        color: Kirigami.Theme.backgroundColor
         border.width: 1
         border.color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
 
@@ -89,7 +91,7 @@ Item {
                             : root.tr("This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:")
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont
-                        color: Kirigami.Theme.disabledTextColor
+                        color: Kirigami.Theme.textColor
                         wrapMode: Text.WordWrap
                     }
                 }
@@ -191,7 +193,7 @@ Item {
                     text: root.tr("Uninstall anytime with uninstall.sh (pass --purge to remove config).")
                     textFormat: Text.PlainText
                     font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
+                    color: Kirigami.Theme.textColor
                     wrapMode: Text.WordWrap
                 }
 

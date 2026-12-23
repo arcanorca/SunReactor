@@ -87,7 +87,7 @@ ColumnLayout {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: i18ndc(root.domain, "Short legend: the sun's height above the horizon", "ELEV")
+                text: i18ndc(root.domain, "Short legend: the sun's height above the horizon", "ELEV").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.labelFont
                 color: root.style.muted

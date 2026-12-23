@@ -163,7 +163,7 @@ ColumnLayout {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: cell.modelData.label
+                            text: cell.modelData.label.toLocaleUpperCase()
                             textFormat: Text.PlainText
                             font: root.style.legendFont
                             color: cell.ink
@@ -230,7 +230,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: root.control.primaryText
+            text: root.control.primaryText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.control.hinting ? root.style.warning : root.style.ink
@@ -254,7 +254,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             visible: text.length > 0
-            text: root.control.note
+            text: root.control.note.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted

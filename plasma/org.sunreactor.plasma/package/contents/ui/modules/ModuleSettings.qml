@@ -22,4 +22,110 @@ QtObject {
                                                     "Queued, applying shortly")
     readonly property string pausedTag: i18ndc(domain, "Compact tag when another app is changing this display", "Paused")
     readonly property string queuedTag: i18ndc(domain, "Compact tag when a write is queued", "Queued")
+    readonly property string notSyncedTag: i18ndc(domain, "Compact tag: the KDE slider does not follow", "Not synced")
+    readonly property string silentNotice: i18ndc(domain, "Display notice without a reason from the daemon",
+                                                  "Not answering. SunReactor retries by itself.")
+
+    /*! "<1m" or "5m": how long ago another app changed a display. */
+    function holdAge(seconds: real): string {
+        const s = Math.max(0, seconds || 0);
+        return s < 60 ? i18ndc(domain, "Compact duration: under a minute", "<1m")
+                      : i18ndc(domain, "Compact duration in minutes", "%1m", Math.ceil(s / 60));
+    }
+
+    /*! "11h 25m" for a span in seconds, "—" when unknown. */
+    function spanText(seconds: real): string {
+        if (!(seconds > 0)) {
+            return "—";
+        }
+        const minutes = Math.round(seconds / 60);
+        return i18ndc(domain, "Compact duration: hours and two-digit minutes", "%1h %2m",
+                      Math.floor(minutes / 60), String(minutes % 60).padStart(2, "0"));
+    }
+
+    /*! The daemon's name for a step of the day curve, translated by its id. */
+    function milestoneText(milestone: var): string {
+        switch (milestone.id) {
+        case "rise_start": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise Start");
+        case "rise_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise %1%", 25);
+        case "rise_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise %1%", 50);
+        case "rise_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise %1%", 75);
+        case "peak": return i18ndc(domain, "Name of a step of the day's brightness curve", "Peak");
+        case "fall_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall %1%", 75);
+        case "fall_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall %1%", 50);
+        case "fall_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall %1%", 25);
+        case "night_floor": return i18ndc(domain, "Name of a step of the day's brightness curve", "Night Floor");
+        default: return milestone.label;
+        }
+    }
+
+    /*! Why the KDE slider does not follow; the reason itself is the daemon's. */
+    function pathNoteText(note: string): string {
+        const lead = "KDE slider not synced: ";
+        return note.startsWith(lead)
+            ? i18ndc(domain, "Display notice; %1 is the daemon's reason", "KDE slider not synced: %1", note.slice(lead.length))
+            : note;
+    }
+
+    /*! A failed command in the user's language, by the client's error code. */
+    function commandError(code: string, clientText: string): string {
+        switch (code) {
+        case "gave_up":
+            return i18ndc(domain, "Command error", "The daemon stayed busy; the change was not applied");
+        case "dropped":
+            return i18ndc(domain, "Command error", "The change was not sent: the background service is offline");
+        case "rejected":
+            return i18ndc(domain, "Command error; %1 is the daemon's reason",
+                          "SunReactor refused the change: %1", clientText);
+        case "no_terminal":
+            return i18ndc(domain, "Command error",
+                          "No terminal found. Run this yourself: %1", "sunreactorctl tui");
+        default:
+            return clientText;
+        }
+    }
+
+    /*! Short label for a daemon problem code. */
+    function problemTag(code: string): string {
+        switch (code) {
+        case "ddcutil_missing": return i18ndc(domain, "Short label for a display problem", "No ddcutil");
+        case "i2c_dev_missing": return i18ndc(domain, "Short label for a display problem", "No i2c-dev");
+        case "i2c_permission_denied": return i18ndc(domain, "Short label for a display problem", "No access");
+        case "display_not_found": return i18ndc(domain, "Short label for a display problem", "Not found");
+        case "ddc_not_responding": return i18ndc(domain, "Short label for a display problem", "No DDC/CI");
+        case "ddc_timeout": return i18ndc(domain, "Short label for a display problem", "Timeout");
+        case "backlight_not_writable": return i18ndc(domain, "Short label for a display problem", "Read-only");
+        case "write_failed": return i18ndc(domain, "Short label for a display problem", "Failed");
+        case "config_invalid":
+            return i18ndc(domain, "Short label for a display problem", "Config error");
+        case "display_off": return i18ndc(domain, "Short label for a display problem", "Display off");
+        case "display_not_answering": return i18ndc(domain, "Short label for a display problem", "Waiting");
+        case "display_waking": return i18ndc(domain, "Short label for a display problem", "Waking");
+        default: return i18ndc(domain, "Short label for a display problem", "Error");
+        }
+    }
+
+    /*! The daemon's sentence for a monitor's problem, translated by its code; a
+        code this widget does not know keeps the daemon's own words. */
+    function problemText(code: string, daemonText: string): string {
+        let sentence = "";
+        switch (code) {
+        case "ddcutil_missing": sentence = i18nd(domain, "ddcutil is not installed."); break;
+        case "i2c_dev_missing": sentence = i18nd(domain, "i2c-dev module not loaded."); break;
+        case "i2c_permission_denied": sentence = i18nd(domain, "Permission denied: /dev/i2c bus."); break;
+        case "display_not_found": sentence = i18nd(domain, "Display not found."); break;
+        case "ddc_not_responding":
+            sentence = i18nd(domain, "No DDC/CI answer. Enable DDC/CI in the monitor's menu.");
+            break;
+        case "ddc_timeout": sentence = i18nd(domain, "Monitor timed out."); break;
+        case "backlight_not_writable": sentence = i18nd(domain, "Permission denied: backlight."); break;
+        case "write_failed": sentence = i18nd(domain, "Brightness write failed."); break;
+        case "display_off": sentence = i18nd(domain, "The display is off."); break;
+        case "display_not_answering": sentence = i18nd(domain, "Waiting for the display."); break;
+        case "display_waking": sentence = i18nd(domain, "The display is waking."); break;
+        default: return daemonText;
+        }
+        const last = /Last known brightness: (\d+)%/.exec(daemonText);
+        return last ? sentence + " " + i18nd(domain, "Last known brightness: %1%.", last[1]) : sentence;
+    }
 }

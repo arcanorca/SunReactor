@@ -97,9 +97,11 @@ QQC2.AbstractButton {
         ? i18nd(domain, "Pinned for this widget. Activate to choose another theme.")
         : i18nd(domain, "Follows the terminal app. Activate to choose a theme.")
 
-    QQC2.ToolTip.visible: hovered && !picker.opened
-    QQC2.ToolTip.text: root.warned ? root.stateText + "\n" + root.client.themeWarning : root.stateText
-    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+    Tip {
+        theme: root.theme
+        show: root.hovered && !picker.opened
+        text: root.warned ? root.stateText + "\n" + root.client.themeWarning : root.stateText
+    }
 
     // The one toggle: a press outside the picker never closes it on the button.
     onClicked: picker.toggle()

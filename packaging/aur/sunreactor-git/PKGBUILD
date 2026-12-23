@@ -85,7 +85,7 @@ package_plasma6-applets-sunreactor-git() {
   pkgdesc='Plasma 6 widget for SunReactor adaptive brightness'
   provides=(plasma6-applets-sunreactor)
   conflicts=(plasma6-applets-sunreactor)
-  depends=(sunreactor qt6-base qt6-declarative libplasma kirigami kcmutils)
+  depends=(sunreactor qt6-base qt6-declarative libplasma kirigami kcmutils hicolor-icon-theme)
 
   cd "$(_srcdir)"
   DESTDIR="$pkgdir" cmake --install build-plasma

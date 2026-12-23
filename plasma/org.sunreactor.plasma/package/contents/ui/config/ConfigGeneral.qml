@@ -14,6 +14,7 @@ import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
+import "../modules"
 import "../modules/Modules.js" as Modules
 import "../components"
 import "../components/weathericons"
@@ -480,6 +481,49 @@ KCM.SimpleKCM {
                 opacity: 0.75
             }
 
+            // Location and weather live in the terminal interface; this opens it.
+            QQC2.Button {
+                Kirigami.FormData.label: i18nd(root.domain, "Location and weather:")
+                text: i18ndc(root.domain, "@action:button", "Open in terminal")
+                icon.name: "utilities-terminal"
+                onClicked: {
+                    terminalError.text = "";
+                    preview.openTerminal();
+                }
+            }
+
+            QQC2.Label {
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 18
+                text: i18nd(root.domain, "Set them on the Location and Weather tabs.")
+                wrapMode: Text.WordWrap
+                font: Kirigami.Theme.smallFont
+                opacity: 0.75
+            }
+
+            QQC2.Label {
+                id: terminalError
+
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 18
+                visible: text.length > 0
+                wrapMode: Text.WordWrap
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.neutralTextColor
+
+                ModuleSettings {
+                    id: words
+                }
+
+                Connections {
+                    target: preview
+
+                    function onErrorOccurred(message: string): void {
+                        if (preview.lastErrorCode === "no_terminal") {
+                            terminalError.text = words.commandError(preview.lastErrorCode, message);
+                        }
+                    }
+                }
+            }
+
             Item {
                 Kirigami.FormData.isSection: true
                 Kirigami.FormData.label: i18nd(root.domain, "Look")
@@ -650,7 +694,7 @@ KCM.SimpleKCM {
                 model: [
                     { value: 0, label: i18ndc(root.domain, "Scale option", "Automatic (screen-based)") },
                     { value: 85, label: "85%" },
-                    { value: 100, label: i18ndc(root.domain, "Scale option", "100% (Standard)") },
+                    { value: 100, label: i18ndc(root.domain, "Scale option", "%1% (Standard)", 100) },
                     { value: 115, label: "115%" },
                     { value: 125, label: "125%" },
                     { value: 135, label: "135%" },

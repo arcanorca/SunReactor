@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a display cannot be driven, the widget, the TUI and `sunreactorctl status` say why and give the command that fixes it for your distribution. `sunreactorctl doctor` does the same per check.
 - The widget installs without a compiler on x86_64 and aarch64 when your Qt is new enough; the installer ends by showing the displays it found, or why there are none.
 - The manual change hold can be edited in the TUI's Settings.
+- `sunreactorctl status --json`, and a Waybar module with keyboard-shortcut recipes for desktops without Plasma ([contrib/waybar](contrib/waybar/README.md)).
+- Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
 
 ### Changed
 - **Mornings:** brightness now starts to rise at dawn (`twilight_elevation_start`, -6° by default) instead of jumping part of the way up at sunrise. Milestone times and the day curve show the same.
@@ -29,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The daemon no longer crashes on a POSIX timezone with a 24-hour offset, or stalls on weather after the clock is set back.
 - The moon shows as first quarter around its first quarter, not only after it.
 - Updated dependencies with published security advisories.
+- Uninstalling without a systemd user manager stops the running daemon, and upgrading restarts it on the new version.
+- Fix commands for Alpine, Void and eudev systems run as printed.
+- Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.
 
 ### Brightness defaults
 - A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.

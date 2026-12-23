@@ -1,0 +1,2503 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "General"
+msgstr "Genel"
+
+msgctxt "Tab title: the weather page"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "Tab title: the brightness page"
+msgid "Brightness"
+msgstr "Parlaklık"
+
+msgid "Permission denied"
+msgstr "Erişim reddedildi"
+
+msgid "Version mismatch"
+msgstr "Sürüm uyuşmazlığı"
+
+msgid "Connection timed out"
+msgstr "Bağlantı zaman aşımına uğradı"
+
+msgid "Protocol error"
+msgstr "Protokol hatası"
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
+msgstr "sunreactord denetim soketine erişilemiyor. Soket izinlerini ve kullanıcı oturumunuzu denetleyin."
+
+msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
+msgstr "Plasma bileşeni ile sunreactord uyumsuz protokol sürümleri kullanıyor. Bileşeni ve artalan sürecini güncelleyin."
+
+msgid "sunreactord did not answer in time. Check its status or restart it with:"
+msgstr "sunreactord zamanında yanıt vermedi. Durumunu denetleyin ya da şununla yeniden başlatın:"
+
+msgid "Received an unexpected or malformed response from sunreactord."
+msgstr "sunreactord’dan beklenmeyen ya da bozuk bir yanıt alındı."
+
+msgid "The background service is not answering. Start it with:"
+msgstr "Arka plan hizmeti yanıt vermiyor. Şununla başlatın:"
+
+msgid "Copy command"
+msgstr "Komutu kopyala"
+
+msgid "Copied"
+msgstr "Kopyalandı"
+
+msgid "Displays cannot be controlled"
+msgstr "Ekranlar denetlenemiyor"
+
+msgid "Your displays can't be reached yet"
+msgstr "Ekranlarınıza henüz erişilemiyor"
+
+msgid "No displays configured yet"
+msgstr "Henüz yapılandırılmış ekran yok"
+
+msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
+msgstr "SunReactor denetleyebildiği ekranları kendisi ekler. Ne gördüğünü denetlemek, şehrinizi seçmek ve parlaklık sınırlarını ayarlamak için kurulumu açın:"
+
+msgid "Run this; SunReactor retries by itself:"
+msgstr "Şunu çalıştırın; SunReactor kendisi yeniden dener:"
+
+msgid "Interactive setup (displays, city & schedule):"
+msgstr "Etkileşimli kurulum (ekranlar, şehir ve zamanlama):"
+
+msgid "Or auto-detect displays directly:"
+msgstr "Ya da ekranları doğrudan otomatik algılayın:"
+
+msgid "Reporting a problem? Copy a diagnosis to paste into it."
+msgstr "Sorun mu bildireceksiniz? İçine yapıştırmak için bir tanı raporu kopyalayın."
+
+msgid "Copy report"
+msgstr "Raporu kopyala"
+
+msgid "Collecting the report…"
+msgstr "Rapor toplanıyor…"
+
+msgid "Report copied."
+msgstr "Rapor kopyalandı."
+
+msgid "Could not run it here; the command was copied."
+msgstr "Burada çalıştırılamadı; komut kopyalandı."
+
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 30 Minutes"
+msgstr "30 Dakika"
+
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 1 Hour"
+msgstr "1 Saat"
+
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 2 Hours"
+msgstr "2 Saat"
+
+msgctxt "@action:inmenu"
+msgid "Until I Resume"
+msgstr "Ben Sürdürene Kadar"
+
+msgid "Install SunReactor Service"
+msgstr "SunReactor Hizmetini Kur"
+
+msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
+msgstr "Bu KDE Store paketi SunReactor artalan süreci ile C++ Plasma eklentisine gerek duyar. Her şeyi otomatik kurmak için tek komut çalıştırın:"
+
+msgid "Start background service:"
+msgstr "Arka plan hizmetini başlatın:"
+
+msgid "1. Install daemon and native plugin:"
+msgstr "1. Artalan sürecini ve yerel eklentiyi kurun:"
+
+msgid "Not installed yet? Single-shot setup:"
+msgstr "Henüz kurulmadı mı? Tek adımda kurulum:"
+
+msgid "2. Reload Plasma:"
+msgstr "2. Plasma’yı yeniden yükleyin:"
+
+msgid "Still stuck? This report helps with a bug report:"
+msgstr "Hâlâ sorun mu var? Bu rapor hata bildiriminde işe yarar:"
+
+msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
+msgstr "İstediğiniz zaman uninstall.sh ile kaldırın (yapılandırmayı da silmek için --purge)."
+
+msgctxt "Daemon state in the status line"
+msgid "OFFLINE"
+msgstr "ÇEVRİMDIŞI"
+
+msgctxt "Daemon state in the status line"
+msgid "PAUSED"
+msgstr "DURAKLATILDI"
+
+msgctxt "Daemon state in the status line"
+msgid "MANUAL"
+msgstr "ELLE"
+
+msgctxt "Daemon state in the status line"
+msgid "IDLE"
+msgstr "BOŞTA"
+
+msgctxt "Daemon state in the status line"
+msgid "LIVE"
+msgstr "CANLI"
+
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgid "Set by hand"
+msgstr "Elle ayarlandı"
+
+msgid "Dimmed while idle"
+msgstr "Boştayken kısıldı"
+
+msgid "Following the sun"
+msgstr "Güneşi izliyor"
+
+msgid "Plasma colours"
+msgstr "Plasma renkleri"
+
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · pinned"
+msgstr "Tema: %1 · sabitlendi"
+
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · follows the terminal"
+msgstr "Tema: %1 · uçbirimi izliyor"
+
+msgctxt "Accessible name; placeholder is a theme name"
+msgid "Theme: %1"
+msgstr "Tema: %1"
+
+msgid "Pinned for this widget. Activate to choose another theme."
+msgstr "Bu bileşen için sabitlendi. Başka tema seçmek için etkinleştirin."
+
+msgid "Follows the terminal app. Activate to choose a theme."
+msgstr "Uçbirim uygulamasını izliyor. Tema seçmek için etkinleştirin."
+
+msgid "Themes unavailable"
+msgstr "Temalar kullanılamıyor"
+
+msgid "Loading themes…"
+msgstr "Temalar yükleniyor…"
+
+msgctxt "Theme group"
+msgid "Desktop"
+msgstr "Masaüstü"
+
+msgctxt "Theme group"
+msgid "Editor palettes"
+msgstr "Düzenleyici paletleri"
+
+msgctxt "Theme group"
+msgid "Retro"
+msgstr "Retro"
+
+msgctxt "Theme group"
+msgid "Hardware"
+msgstr "Donanım"
+
+msgctxt "Placeholder is the theme name"
+msgid "Follow SunReactor (%1)"
+msgstr "SunReactor’ı izle (%1)"
+
+msgid "Follow SunReactor"
+msgstr "SunReactor’ı izle"
+
+msgctxt "Placeholder is a theme name"
+msgid "Terminal theme: %1"
+msgstr "Uçbirim teması: %1"
+
+msgctxt "Theme name, then its group"
+msgid "Pin %1 (%2)"
+msgstr "%1 temasını sabitle (%2)"
+
+msgctxt "Weather condition"
+msgid "Clear"
+msgstr "Açık"
+
+msgctxt "Weather condition"
+msgid "Partly cloudy"
+msgstr "Parçalı bulutlu"
+
+msgctxt "Weather condition"
+msgid "Cloudy"
+msgstr "Bulutlu"
+
+msgctxt "Weather condition"
+msgid "Drizzle"
+msgstr "Çisenti"
+
+msgctxt "Weather condition"
+msgid "Rain"
+msgstr "Yağmur"
+
+msgctxt "Weather condition"
+msgid "Heavy rain"
+msgstr "Kuvvetli yağmur"
+
+msgctxt "Weather condition"
+msgid "Thunderstorm"
+msgstr "Fırtına"
+
+msgctxt "Weather condition"
+msgid "Snow"
+msgstr "Kar"
+
+msgctxt "Weather condition"
+msgid "Mist"
+msgstr "Pus"
+
+msgctxt "Weather condition"
+msgid "Fog"
+msgstr "Sis"
+
+msgctxt "Weather condition"
+msgid "Hazy"
+msgstr "Puslu"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLEAR"
+msgstr "AÇIK"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Clear"
+msgstr "Açık"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.CLDY"
+msgstr "AZ BLT"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.cloudy"
+msgstr "Az blt."
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLOUDY"
+msgstr "BULUTLU"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Cloudy"
+msgstr "Bulutlu"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "DRIZZLE"
+msgstr "ÇİSENTİ"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Drizzle"
+msgstr "Çisenti"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "RAIN"
+msgstr "YAĞMUR"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Rain"
+msgstr "Yağmur"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.RAIN"
+msgstr "K.YAĞM."
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.rain"
+msgstr "K.yağm."
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "STORM"
+msgstr "FIRTINA"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Storm"
+msgstr "Fırtına"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "SNOW"
+msgstr "KAR"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Snow"
+msgstr "Kar"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "MIST"
+msgstr "PUS"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Mist"
+msgstr "Pus"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "FOG"
+msgstr "SİS"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Fog"
+msgstr "Sis"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "HAZE"
+msgstr "DUMAN"
+
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Haze"
+msgstr "Duman"
+
+msgid "No API key is configured"
+msgstr "API anahtarı yapılandırılmamış"
+
+msgid "Looking up the current conditions…"
+msgstr "Güncel koşullar alınıyor…"
+
+msgid "The weather provider rejected the API key"
+msgstr "Hava durumu sağlayıcısı API anahtarını reddetti"
+
+msgid "The weather provider is rate limiting requests"
+msgstr "Hava durumu sağlayıcısı istekleri sınırlıyor"
+
+msgid "The weather provider could not be reached"
+msgstr "Hava durumu sağlayıcısına ulaşılamadı"
+
+msgid "No reading yet"
+msgstr "Henüz ölçüm yok"
+
+msgid "No API key"
+msgstr "API anahtarı yok"
+
+msgid "Looking up conditions…"
+msgstr "Koşullar alınıyor…"
+
+msgid "Looking up…"
+msgstr "Alınıyor…"
+
+msgid "API key rejected"
+msgstr "API anahtarı reddedildi"
+
+msgid "Rate limited"
+msgstr "İstek sınırı"
+
+msgid "Provider unreachable"
+msgstr "Sağlayıcıya ulaşılamıyor"
+
+msgid "Last reading is out of date"
+msgstr "Son ölçüm eski"
+
+msgid "Reading out of date"
+msgstr "Ölçüm eski"
+
+msgctxt "Placeholder is a percentage"
+msgid "Dimming displays by %1%"
+msgstr "Ekranlar %%1 kısılıyor"
+
+msgctxt "Placeholder is a percentage"
+msgid "Dimming by %1%"
+msgstr "%%1 kısılıyor"
+
+msgctxt "Placeholder is a percentage"
+msgid "Dim %1%"
+msgstr "%%1 kıs"
+
+msgctxt "Placeholder is a percentage"
+msgid "Brightening displays by %1%"
+msgstr "Ekranlar %%1 açılıyor"
+
+msgctxt "Placeholder is a percentage"
+msgid "Brightening by %1%"
+msgstr "%%1 açılıyor"
+
+msgctxt "Placeholder is a percentage"
+msgid "Brighter %1%"
+msgstr "%%1 parlak"
+
+msgid "No change"
+msgstr "Değişiklik yok"
+
+msgid "Not changing brightness right now"
+msgstr "Şu an parlaklığı değiştirmiyor"
+
+msgctxt "Short legend: apparent temperature"
+msgid "FEELS"
+msgstr "HİSS."
+
+msgctxt "Short legend: apparent temperature"
+msgid "Feels"
+msgstr "Hissed."
+
+msgctxt "Weather details: apparent temperature"
+msgid "Feels like"
+msgstr "Hissedilen"
+
+msgctxt "Temperature in degrees, compact"
+msgid "%1°"
+msgstr "%1°"
+
+msgctxt "Short legend: relative humidity"
+msgid "RH"
+msgstr "NEM"
+
+msgctxt "Weather details: relative humidity"
+msgid "Humidity"
+msgstr "Nem"
+
+msgctxt "Percentage"
+msgid "%1%"
+msgstr "%1%"
+
+msgctxt "Short legend: wind speed"
+msgid "WIND"
+msgstr "RÜZGÂR"
+
+msgctxt "Short legend: wind speed"
+msgid "Wind"
+msgstr "Rüzgâr"
+
+msgctxt "Weather details: wind speed"
+msgid "Wind"
+msgstr "Rüzgâr"
+
+msgctxt "Wind speed in metres per second"
+msgid "%1 m/s"
+msgstr "%1 m/sn"
+
+msgctxt "Short legend: US EPA air quality index"
+msgid "AQI"
+msgstr "HKİ"
+
+msgctxt "Weather details: US EPA air quality index"
+msgid "Air quality"
+msgstr "Hava kalitesi"
+
+msgctxt "Temperature in degrees Fahrenheit"
+msgid "%1 °F"
+msgstr "%1 °F"
+
+msgctxt "Temperature in degrees Celsius"
+msgid "%1 °C"
+msgstr "%1 °C"
+
+msgctxt "Temperature, then sky condition"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+msgctxt "@action:button"
+msgid "Update Now"
+msgstr "Şimdi Güncelle"
+
+msgid "Re-read the sun position and weather, then apply the result"
+msgstr "Güneş konumunu ve hava durumunu yeniden oku, sonucu uygula"
+
+msgid "Switch Braun skin to Dark mode"
+msgstr "Braun görünümünü koyu kipe geçir"
+
+msgid "Switch Braun skin to Light mode"
+msgstr "Braun görünümünü açık kipe geçir"
+
+msgid "Switch to Matte Black Panel"
+msgstr "Mat Siyah Panele geç"
+
+msgid "Switch to Warm Cream Panel"
+msgstr "Sıcak Krem Panele geç"
+
+msgid "Pages"
+msgstr "Sayfalar"
+
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 dakika"
+msgstr[1] "%1 dakika"
+
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] "%1 saat"
+msgstr[1] "%1 saat"
+
+msgid "Until I undo it"
+msgstr "Ben geri alana kadar"
+
+msgctxt "Popup section"
+msgid "Light cycle"
+msgstr "Işık döngüsü"
+
+msgctxt "Popup section"
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Popup section"
+msgid "Automation"
+msgstr "Otomasyon"
+
+msgctxt "Popup section"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "Popup section"
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "Popup section"
+msgid "Sun times"
+msgstr "Güneş saatleri"
+
+msgctxt "Temperature in degrees, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+msgctxt "No value is known yet"
+msgid "—"
+msgstr "—"
+
+msgctxt "Sun height above the horizon, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+msgid "How the widget looks in the panel right now"
+msgstr "Bileşen şu anda panelde böyle görünüyor"
+
+msgid "Preview — the background service is not answering"
+msgstr "Önizleme — arka plan hizmeti yanıt vermiyor"
+
+msgid "In the panel"
+msgstr "Panelde"
+
+msgid "Show:"
+msgstr "Göster:"
+
+msgctxt "Panel item"
+msgid "Weather picture"
+msgstr "Hava durumu resmi"
+
+msgctxt "Panel item"
+msgid "Brightness number"
+msgstr "Parlaklık sayısı"
+
+msgctxt "Panel item"
+msgid "Today's brightness curve"
+msgstr "Bugünün parlaklık eğrisi"
+
+msgctxt "Panel item"
+msgid "Brightness ring"
+msgstr "Parlaklık halkası"
+
+msgid "Display:"
+msgstr "Ekran:"
+
+msgid "All displays together"
+msgstr "Tüm ekranlar birlikte"
+
+msgid "Also show:"
+msgstr "Ayrıca göster:"
+
+msgid "The outside temperature"
+msgstr "Dış sıcaklık"
+
+msgid "How high the sun stands"
+msgstr "Güneşin yüksekliği"
+
+msgid "How long your changes last"
+msgstr "Değişiklikleriniz ne kadar sürer"
+
+msgid "Brightness you set by hand:"
+msgstr "Elle ayarladığınız parlaklık:"
+
+msgid "When the time is up, brightness follows the sun again."
+msgstr "Süre dolunca parlaklık yeniden güneşi izler."
+
+msgid "Pausing:"
+msgstr "Duraklatma:"
+
+msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
+msgstr "Duraklat düğmesi ve panel simgesine orta tık bunu kullanır. Açılır pencerede gün doğumuna ya da gün batımına kadar da duraklatabilirsiniz."
+
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgid "Maximum cloud dimming:"
+msgstr "En çok bulut kısması:"
+
+msgctxt "Cloud dimming percentage"
+msgid "%1 %"
+msgstr "%%1"
+
+msgid "Daemon offline"
+msgstr "Artalan süreci çevrimdışı"
+
+msgid "Applied to the daemon immediately"
+msgstr "Artalan sürecine hemen uygulanır"
+
+msgid "Location and weather:"
+msgstr "Konum ve hava durumu:"
+
+msgctxt "@action:button"
+msgid "Open in terminal"
+msgstr "Uçbirimde aç"
+
+msgid "Set them on the Location and Weather tabs."
+msgstr "Uçbirimde Location ve Weather sekmelerinden ayarlayın."
+
+msgid "Look"
+msgstr "Görünüm"
+
+msgid "Theme:"
+msgstr "Tema:"
+
+msgid "Pick one for this widget"
+msgstr "Bu bileşen için bir tema seçin"
+
+msgid "Selected"
+msgstr "Seçili"
+
+msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
+msgstr "Arka plan hizmeti başka tema sunamayacak kadar eski; bileşen uçbirim uygulamasının temasını izlemeyi sürdürüyor."
+
+msgid "The theme list appears once the background service answers."
+msgstr "Arka plan hizmeti yanıt verince tema listesi görünür."
+
+msgid "Accent colour:"
+msgstr "Vurgu rengi:"
+
+msgid "Theme default, or #rrggbb"
+msgstr "Tema varsayılanı ya da #rrggbb"
+
+msgid "Use the theme's accent"
+msgstr "Temanın vurgu rengini kullan"
+
+msgid "Density:"
+msgstr "Yoğunluk:"
+
+msgid "Theme default"
+msgstr "Tema varsayılanı"
+
+msgid "Compact"
+msgstr "Sıkışık"
+
+msgid "Comfortable"
+msgstr "Rahat"
+
+msgid "Interface scale:"
+msgstr "Arayüz ölçeği:"
+
+msgctxt "Scale option"
+msgid "Automatic (screen-based)"
+msgstr "Otomatik (ekrana göre)"
+
+msgctxt "Scale option"
+msgid "%1% (Standard)"
+msgstr "%%1 (Standart)"
+
+msgid "Fine scale adjustment:"
+msgstr "İnce ölçek ayarı:"
+
+msgctxt "Scale status"
+msgid "Auto (%1%)"
+msgstr "Otomatik (%%1)"
+
+msgctxt "Percentage scale"
+msgid "%1%"
+msgstr "%1%"
+
+msgid "Reset to automatic scale"
+msgstr "Otomatik ölçeğe dön"
+
+msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
+msgstr "Tüm temalarda metni, simgeleri ve yerleşimi ölçekler. Otomatik, ekran çözünürlüğünüze ve yoğunluğunuza en uygun boyutu seçer."
+
+msgid "Drawing style:"
+msgstr "Çizim biçemi:"
+
+msgctxt "Drawing style"
+msgid "Pixel art"
+msgstr "Piksel sanatı"
+
+msgctxt "Drawing style"
+msgid "Instrument panel"
+msgstr "Gösterge paneli"
+
+msgctxt "Drawing style"
+msgid "Terminal text"
+msgstr "Uçbirim metni"
+
+msgctxt "Drawing style"
+msgid "Normal desktop widget"
+msgstr "Olağan masaüstü bileşeni"
+
+msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
+msgstr "“Olağan masaüstü bileşeni”, Nord ya da Dracula gibi her temanın renklerini olağan masaüstü denetimleri ve sistem yazı tipinizle gösterir."
+
+msgid "Light or dark:"
+msgstr "Açık ya da koyu:"
+
+msgctxt "Colour mode"
+msgid "Follow the system colours"
+msgstr "Sistem renklerini izle"
+
+msgctxt "Colour mode"
+msgid "Always light"
+msgstr "Her zaman açık"
+
+msgctxt "Colour mode"
+msgid "Always dark"
+msgstr "Her zaman koyu"
+
+msgctxt "Colour mode"
+msgid "Light by day, dark at night"
+msgstr "Gündüz açık, gece koyu"
+
+msgid "This theme has a single palette."
+msgstr "Bu temanın tek paleti var."
+
+msgid "Pixel size:"
+msgstr "Piksel boyutu:"
+
+msgctxt "Pixel size chosen from the screen scale"
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgid "%1 pixel"
+msgid_plural "%1 pixels"
+msgstr[0] "%1 piksel"
+msgstr[1] "%1 piksel"
+
+msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
+msgstr "Piksel temaları her sanat pikselini tam bir ekran pikseli bloğu olarak çizer; böylece her ekran ölçeğinde keskin kalır."
+
+msgid "Weather icons:"
+msgstr "Hava durumu simgeleri:"
+
+msgctxt "Weather icon style"
+msgid "Match the theme"
+msgstr "Temaya uy"
+
+msgctxt "Weather icon style"
+msgid "Modern (colour)"
+msgstr "Modern (renkli)"
+
+msgctxt "Weather icon style"
+msgid "Outline"
+msgstr "Ana hatlı"
+
+msgctxt "Weather icon style"
+msgid "Filled"
+msgstr "Dolu"
+
+msgctxt "Weather icon style"
+msgid "Pixel art"
+msgstr "Piksel sanatı"
+
+msgid "Popup sections"
+msgstr "Açılır pencere bölümleri"
+
+msgid "Status line:"
+msgstr "Durum satırı:"
+
+msgid "Show the status line at the top of the popup"
+msgstr "Açılır pencerenin üstünde durum satırını göster"
+
+msgid "Show and arrange:"
+msgstr "Göster ve sırala:"
+
+msgid "Move up"
+msgstr "Yukarı taşı"
+
+msgid "Move %1 up"
+msgstr "%1 bölümünü yukarı taşı"
+
+msgid "Move down"
+msgstr "Aşağı taşı"
+
+msgid "Move %1 down"
+msgstr "%1 bölümünü aşağı taşı"
+
+msgid "Use the theme's sections"
+msgstr "Temanın bölümlerini kullan"
+
+msgid "Your own themes"
+msgstr "Kendi temalarınız"
+
+msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
+msgstr "Kendi temalarınız ev dizininizdeki bir klasörde duran metin dosyalarıdır; her tema bir dosyadır. Kendinizinkini yapmak için yerleşik bir temayı oraya kopyalayıp renklerini değiştirin; arka plan hizmeti ayarlarını yeniden yükleyince listede görünür."
+
+msgid "Open themes folder"
+msgstr "Tema klasörünü aç"
+
+msgid "The themes folder could not be opened."
+msgstr "Tema klasörü açılamadı."
+
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+msgid "Service socket:"
+msgstr "Hizmet soketi:"
+
+msgid "Leave empty to use the default location"
+msgstr "Varsayılan konum için boş bırakın"
+
+msgid "SunReactor setup needed"
+msgstr "SunReactor kurulumu gerekli"
+
+msgctxt "Placeholder is a percentage"
+msgid "Screen brightness at %1%"
+msgstr "Ekran parlaklığı %%1"
+
+msgid "Screen brightness is not known yet"
+msgstr "Ekran parlaklığı henüz bilinmiyor"
+
+msgctxt "Display name, then its brightness percentage"
+msgid "%1 at %2%"
+msgstr "%1: %%2"
+
+msgctxt "Placeholder is a display name"
+msgid "%1 is not known yet"
+msgstr "%1 henüz bilinmiyor"
+
+msgid "No displays are configured"
+msgstr "Yapılandırılmış ekran yok"
+
+msgid "Open the widget to copy the one-command installer"
+msgstr "Tek komutluk kurucuyu kopyalamak için bileşeni açın"
+
+msgid "The background service is not answering"
+msgstr "Arka plan hizmeti yanıt vermiyor"
+
+msgid "Middle-click to resume"
+msgstr "Sürdürmek için orta tıklayın"
+
+msgid "Middle-click to pause"
+msgstr "Duraklatmak için orta tıklayın"
+
+msgctxt "@action:inmenu"
+msgid "Resume Automatic Brightness"
+msgstr "Otomatik Parlaklığı Sürdür"
+
+msgctxt "@action:inmenu"
+msgid "Pause Automatic Brightness"
+msgstr "Otomatik Parlaklığı Duraklat"
+
+msgctxt "@action:inmenu"
+msgid "Switch Back to Automatic"
+msgstr "Otomatiğe Geri Dön"
+
+msgctxt "@action:inmenu"
+msgid "Update Now"
+msgstr "Şimdi Güncelle"
+
+msgctxt "@action:inmenu"
+msgid "Fetch Weather Again"
+msgstr "Hava Durumunu Yeniden Al"
+
+msgctxt "@action:inmenu"
+msgid "Reload Service Configuration"
+msgstr "Hizmet Yapılandırmasını Yeniden Yükle"
+
+msgctxt "@action:inmenu"
+msgid "Open in Terminal…"
+msgstr "Uçbirimde Aç…"
+
+msgctxt "Display state: excluded from automation"
+msgid "Off"
+msgstr "Kapalı"
+
+msgctxt "Display state: not answering"
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+msgctxt "Display state: set by hand"
+msgid "Manual"
+msgstr "Elle"
+
+msgctxt "Display state: changed outside SunReactor"
+msgid "Held · %1"
+msgstr "Beklemede · %1"
+
+msgctxt "Display state, short: excluded from automation"
+msgid "Off"
+msgstr "Kapalı"
+
+msgctxt "Display state, short: not answering"
+msgid "N/A"
+msgstr "Yok"
+
+msgctxt "Display state, short: set by hand"
+msgid "Man"
+msgstr "Elle"
+
+msgctxt "Display state, short: changed outside SunReactor"
+msgid "Held"
+msgstr "Bekl."
+
+msgctxt "@action:button Mode: follow the sun again"
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgid "Back to automatic brightness: resumes and drops every setting made by hand"
+msgstr "Otomatik parlaklığa dön: sürdürür ve elle yapılan tüm ayarları bırakır"
+
+msgctxt "@action:button Mode: set brightness by hand"
+msgid "Manual"
+msgstr "Elle"
+
+msgid "Set brightness by hand: drag a display's slider"
+msgstr "Parlaklığı elle ayarla: bir ekranın sürgüsünü sürükleyin"
+
+msgctxt "@action:button Mode: stop adjusting for a while"
+msgid "Paused"
+msgstr "Duraklat"
+
+msgid "Stop adjusting brightness for a while. The arrow offers other durations"
+msgstr "Parlaklık ayarını bir süre durdur. Ok, başka süreler sunar"
+
+msgctxt "Milestone name, then the brightness it targets"
+msgid "%1 → %2%"
+msgstr "%1 → %%2"
+
+msgctxt "Time of the next step, then what happens then"
+msgid "Next %1 · %2"
+msgstr "Sıradaki %1 · %2"
+
+msgctxt "Time left, whole hours"
+msgid "%1 h left"
+msgstr "%1 sa kaldı"
+
+msgctxt "Time left, hours and minutes"
+msgid "%1 h %2 min left"
+msgstr "%1 sa %2 dk kaldı"
+
+msgctxt "Time left, minutes"
+msgid "%1 min left"
+msgstr "%1 dk kaldı"
+
+msgctxt "Placeholder is a time of day"
+msgid "Paused · resumes %1"
+msgstr "Duraklatıldı · %1’de sürer"
+
+msgid "Paused · until you resume it"
+msgstr "Duraklatıldı · siz sürdürene kadar"
+
+msgctxt "Placeholder is a time of day"
+msgid "Set by hand · until %1"
+msgstr "Elle ayarlandı · %1’e kadar"
+
+msgid "Set by hand · until you switch back"
+msgstr "Elle ayarlandı · siz geri dönene kadar"
+
+msgid "Following the sun and the weather"
+msgstr "Güneşi ve hava durumunu izliyor"
+
+msgid "Nothing more today"
+msgstr "Bugün başka adım yok"
+
+msgid "Drag a slider to take over"
+msgstr "Devralmak için bir sürgüyü sürükleyin"
+
+msgid "Change a display to take over"
+msgstr "Devralmak için bir ekranı değiştirin"
+
+msgid "All displays"
+msgstr "Tüm ekranlar"
+
+msgctxt "Display notice when another app owns DDC"
+msgid "Paused: another app is changing this display"
+msgstr "Duraklatıldı: bu ekranı başka bir uygulama değiştiriyor"
+
+msgctxt "Display notice when a write is queued"
+msgid "Queued, applying shortly"
+msgstr "Sırada, birazdan uygulanacak"
+
+msgctxt "Compact tag when another app is changing this display"
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgctxt "Compact tag when a write is queued"
+msgid "Queued"
+msgstr "Sırada"
+
+msgctxt "Compact tag: the KDE slider does not follow"
+msgid "Not synced"
+msgstr "Eşlenmedi"
+
+msgctxt "Display notice without a reason from the daemon"
+msgid "Not answering. SunReactor retries by itself."
+msgstr "Yanıt vermiyor. SunReactor kendisi yeniden dener."
+
+msgctxt "Compact duration: under a minute"
+msgid "<1m"
+msgstr "<1dk"
+
+msgctxt "Compact duration in minutes"
+msgid "%1m"
+msgstr "%1dk"
+
+msgctxt "Compact duration: hours and two-digit minutes"
+msgid "%1h %2m"
+msgstr "%1sa %2dk"
+
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise Start"
+msgstr "Yükseliş başı"
+
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise %1%"
+msgstr "Yükseliş %%1"
+
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Peak"
+msgstr "Doruk"
+
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall %1%"
+msgstr "İniş %%1"
+
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Night Floor"
+msgstr "Gece tabanı"
+
+msgctxt "Display notice; %1 is the daemon's reason"
+msgid "KDE slider not synced: %1"
+msgstr "KDE sürgüsü eşlenmiyor: %1"
+
+msgctxt "Command error"
+msgid "The daemon stayed busy; the change was not applied"
+msgstr "Artalan süreci meşgul kaldı; değişiklik uygulanmadı"
+
+msgctxt "Command error"
+msgid "The change was not sent: the background service is offline"
+msgstr "Değişiklik gönderilmedi: arka plan hizmeti çevrimdışı"
+
+msgctxt "Command error; %1 is the daemon's reason"
+msgid "SunReactor refused the change: %1"
+msgstr "SunReactor değişikliği reddetti: %1"
+
+msgctxt "Command error"
+msgid "No terminal found. Run this yourself: %1"
+msgstr "Uçbirim bulunamadı. Bunu kendiniz çalıştırın: %1"
+
+msgctxt "Short label for a display problem"
+msgid "No ddcutil"
+msgstr "ddcutil yok"
+
+msgctxt "Short label for a display problem"
+msgid "No i2c-dev"
+msgstr "i2c-dev yok"
+
+msgctxt "Short label for a display problem"
+msgid "No access"
+msgstr "Erişim yok"
+
+msgctxt "Short label for a display problem"
+msgid "Not found"
+msgstr "Bulunamadı"
+
+msgctxt "Short label for a display problem"
+msgid "No DDC/CI"
+msgstr "DDC/CI yok"
+
+msgctxt "Short label for a display problem"
+msgid "Timeout"
+msgstr "Süre aşımı"
+
+msgctxt "Short label for a display problem"
+msgid "Read-only"
+msgstr "Salt okunur"
+
+msgctxt "Short label for a display problem"
+msgid "Failed"
+msgstr "Başarısız"
+
+msgctxt "Short label for a display problem"
+msgid "Config error"
+msgstr "Ayar hatası"
+
+msgctxt "Short label for a display problem"
+msgid "Display off"
+msgstr "Ekran kapalı"
+
+msgctxt "Short label for a display problem"
+msgid "Waiting"
+msgstr "Bekliyor"
+
+msgctxt "Short label for a display problem"
+msgid "Waking"
+msgstr "Uyanıyor"
+
+msgctxt "Short label for a display problem"
+msgid "Error"
+msgstr "Hata"
+
+msgid "ddcutil is not installed."
+msgstr "ddcutil kurulu değil."
+
+msgid "i2c-dev module not loaded."
+msgstr "i2c-dev modülü yüklü değil."
+
+msgid "Permission denied: /dev/i2c bus."
+msgstr "Erişim reddedildi: /dev/i2c veri yolu."
+
+msgid "Display not found."
+msgstr "Ekran bulunamadı."
+
+msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
+msgstr "DDC/CI yanıtı yok. Ekranın menüsünden DDC/CI’yi açın."
+
+msgid "Monitor timed out."
+msgstr "Ekran zaman aşımına uğradı."
+
+msgid "Permission denied: backlight."
+msgstr "Erişim reddedildi: arka ışık."
+
+msgid "Brightness write failed."
+msgstr "Parlaklık yazılamadı."
+
+msgid "The display is off."
+msgstr "Ekran kapalı."
+
+msgid "Waiting for the display."
+msgstr "Ekran bekleniyor."
+
+msgid "The display is waking."
+msgstr "Ekran uyanıyor."
+
+msgid "Last known brightness: %1%."
+msgstr "Bilinen son parlaklık: %%1."
+
+msgctxt "Percent sign after a brightness value in the panel"
+msgid "%"
+msgstr "%"
+
+msgctxt "Automation mode, printed on the case"
+msgid "Mode"
+msgstr "Kip"
+
+msgctxt "Screen reader: an indicator that is not lit"
+msgid "%1 (off)"
+msgstr "%1 (sönük)"
+
+msgctxt "@action:button"
+msgid "Automatic brightness for %1"
+msgstr "%1 için otomatik parlaklık"
+
+msgctxt "@action:button"
+msgid "Limits for %1: %2%–%3%"
+msgstr "%1 sınırları: %%2–%%3"
+
+msgctxt "Night minimum boundary, compact"
+msgid "MIN"
+msgstr "MİN"
+
+msgctxt "Night minimum boundary"
+msgid "Night minimum"
+msgstr "Gece en azı"
+
+msgctxt "Day maximum boundary, compact"
+msgid "MAX"
+msgstr "MAKS"
+
+msgctxt "Day maximum boundary"
+msgid "Day maximum"
+msgstr "Gündüz en çoğu"
+
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Number of display channels"
+msgid "%1 CH"
+msgstr "%1 KNL"
+
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "Forecast horizon in hours"
+msgid "%1 H"
+msgstr "%1 SA"
+
+msgid "Light cycle"
+msgstr "Işık döngüsü"
+
+msgid "Today"
+msgstr "Bugün"
+
+msgctxt "@action:button"
+msgid "Show the curve of %1"
+msgstr "%1 eğrisini göster"
+
+msgid "Brightness the curve targets now"
+msgstr "Eğrinin şu an hedeflediği parlaklık"
+
+msgid "Target now"
+msgstr "Şu anki hedef"
+
+msgid "Applied %1%"
+msgstr "Uygulanan %%1"
+
+msgid "Applied: unknown"
+msgstr "Uygulanan: bilinmiyor"
+
+msgid "Today's brightness curve"
+msgstr "Bugünün parlaklık eğrisi"
+
+msgid "Sun"
+msgstr "Güneş"
+
+msgid "Day"
+msgstr "Gündüz"
+
+msgid "Night"
+msgstr "Gece"
+
+msgid "Rise"
+msgstr "Doğuş"
+
+msgid "Noon"
+msgstr "Öğle"
+
+msgid "Set"
+msgstr "Batış"
+
+msgid "Where the sun is between sunrise and sunset"
+msgstr "Güneşin gün doğumu ile gün batımı arasındaki yeri"
+
+msgctxt "Watch indicator, very short"
+msgid "AUTO"
+msgstr "OTO"
+
+msgctxt "Watch indicator, very short"
+msgid "MAN"
+msgstr "ELLE"
+
+msgctxt "Watch indicator, very short"
+msgid "PAUSE"
+msgstr "DUR"
+
+msgctxt "Tag: the weather reading is out of date"
+msgid "STALE"
+msgstr "ESKİ"
+
+msgid "No weather reading"
+msgstr "Hava ölçümü yok"
+
+msgctxt "Legend: weather is dimming the displays"
+msgid "DIM"
+msgstr "KIS"
+
+msgctxt "Legend: weather is brightening the displays"
+msgid "BOOST"
+msgstr "ARTIR"
+
+msgctxt "Legend: weather has no effect now"
+msgid "NO EFFECT"
+msgstr "ETKİ YOK"
+
+msgctxt "Panel title: automation mode"
+msgid "Automation"
+msgstr "Otomasyon"
+
+msgctxt "Label before the automatic target value"
+msgid "TARGET"
+msgstr "HEDEF"
+
+msgctxt "Label before the automatic minimum and maximum"
+msgid "RANGE"
+msgstr "ARALIK"
+
+msgctxt "Panel title: the display channels"
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Panel title: the weather forecast"
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "Number of forecast columns"
+msgid "%1 SLOTS"
+msgstr "%1 DİLİM"
+
+msgctxt "Display name, then the brightness the curve targets now"
+msgid "%1: %2% now"
+msgstr "%1: şu an %%2"
+
+msgctxt "Panel title: today's brightness curve"
+msgid "Light cycle"
+msgstr "Işık döngüsü"
+
+msgctxt "Plot window in hours"
+msgid "%1 H WINDOW"
+msgstr "%1 SA PENCERE"
+
+msgctxt "Readout caption, then the time under the pointer"
+msgid "CURSOR · %1"
+msgstr "İMLEÇ · %1"
+
+msgctxt "Readout caption: every display is plotted"
+msgid "TODAY · ALL DISPLAYS"
+msgstr "BUGÜN · TÜM EKRANLAR"
+
+msgctxt "Readout caption: what the curve targets right now"
+msgid "TARGET · NOW"
+msgstr "HEDEF · ŞİMDİ"
+
+msgctxt "Channel chip: every display"
+msgid "ALL"
+msgstr "TÜMÜ"
+
+msgctxt "Readout: target with a clear sky"
+msgid "CLEAR SKY"
+msgstr "AÇIK HAVA"
+
+msgctxt "Readout: brightness the daemon last applied"
+msgid "APPLIED"
+msgstr "UYGULANAN"
+
+msgctxt "Readout: brightness the weather takes away"
+msgid "WEATHER"
+msgstr "HAVA"
+
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "RANGE"
+msgstr "ARALIK"
+
+msgctxt "Cursor tag: the current time"
+msgid "NOW %1"
+msgstr "ŞİMDİ %1"
+
+msgctxt "Accessible name of the automation mode switch"
+msgid "Automation mode"
+msgstr "Otomasyon kipi"
+
+msgctxt "Short legend: sunrise"
+msgid "RISE"
+msgstr "DOĞUŞ"
+
+msgctxt "Short legend: solar noon"
+msgid "NOON"
+msgstr "ÖĞLE"
+
+msgctxt "Short legend: sunset"
+msgid "SET"
+msgstr "BATIŞ"
+
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "ELEV"
+msgstr "YÜKS"
+
+msgctxt "Panel title: sunrise and sunset"
+msgid "Sun times"
+msgstr "Güneş saatleri"
+
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "DAY %1H %2M"
+msgstr "GÜNDÜZ %1SA %2DK"
+
+msgctxt "HUD readout label: system luminance, very short"
+msgid "SYS.LUM"
+msgstr "SİS.PARL"
+
+msgctxt "HUD readout label: luminance of display %1, very short"
+msgid "%1.LUM"
+msgstr "%1.PARL"
+
+msgctxt "Panel title: the weather reading"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "HUD caption: location"
+msgid "LOC // %1"
+msgstr "KONUM // %1"
+
+msgctxt "Short mode button: follow the sun again"
+msgid "AUTO"
+msgstr "OTO"
+
+msgctxt "Short mode button: set brightness by hand"
+msgid "MAN"
+msgstr "ELLE"
+
+msgctxt "Short mode button: stop adjusting for a while"
+msgid "PAUSE"
+msgstr "DUR"
+
+msgctxt "Daemon state in the status line"
+msgid "OK"
+msgstr "TAMAM"
+
+msgctxt "Section title of the automation mode"
+msgid "MODE"
+msgstr "KİP"
+
+msgctxt "Key hint for the automation mode switch"
+msgid "← → choose · ⏎ select · ↓ durations"
+msgstr "← → seç · ⏎ onayla · ↓ süreler"
+
+msgctxt "Section title of the displays"
+msgid "DISPLAYS"
+msgstr "EKRANLAR"
+
+msgctxt "Position of the selected display in the list"
+msgid "%1 of %2"
+msgstr "%1 / %2"
+
+msgctxt "Display is not answering; seconds until the next try"
+msgid "[ RETRY %1s ]"
+msgstr "[ YENİDEN %1sn ]"
+
+msgctxt "Brightness follows the automatic curve"
+msgid "AUTO"
+msgstr "OTO"
+
+msgctxt "Brightness range limits"
+msgid "range %1–%2%"
+msgstr "aralık %%1–%%2"
+
+msgctxt "Key hint: back to automatic brightness"
+msgid "auto"
+msgstr "oto"
+
+msgctxt "Placeholder is the brightness the curve targets now"
+msgid "target %1%"
+msgstr "hedef %%1"
+
+msgctxt "@info accessible name"
+msgid "Brightness limits of %1"
+msgstr "%1 parlaklık sınırları"
+
+msgctxt "Night minimum boundary"
+msgid "minimum"
+msgstr "en az"
+
+msgctxt "Day maximum boundary"
+msgid "maximum"
+msgstr "en çok"
+
+msgctxt "Section title of the forecast"
+msgid "FORECAST"
+msgstr "TAHMİN"
+
+msgid "next hour"
+msgid_plural "next %1 h"
+msgstr[0] "sonraki saat"
+msgstr[1] "sonraki %1 sa"
+
+msgctxt "Every display on the chart"
+msgid "all displays"
+msgstr "tüm ekranlar"
+
+msgctxt "Brightness target now"
+msgid "target now"
+msgstr "şu anki hedef"
+
+msgctxt "Target at the time under the pointer"
+msgid "target "
+msgstr "hedef "
+
+msgctxt "Brightness the weather is taking away right now"
+msgid "weather −%1%"
+msgstr "hava −%%1"
+
+msgctxt "The weather takes nothing away right now"
+msgid "no weather cost"
+msgstr "hava etkisi yok"
+
+msgctxt "Phase of the day"
+msgid "DAWN"
+msgstr "ŞAFAK"
+
+msgctxt "Phase of the day"
+msgid "NIGHT"
+msgstr "GECE"
+
+msgctxt "Phase of the day"
+msgid "AFTERNOON"
+msgstr "ÖĞLEDEN SONRA"
+
+msgctxt "Phase of the day"
+msgid "MORNING"
+msgstr "SABAH"
+
+msgctxt "Phase of the day"
+msgid "DUSK"
+msgstr "AKŞAM"
+
+msgctxt "Show the curves of every display"
+msgid "All"
+msgstr "Tümü"
+
+msgctxt "Section title of the light cycle"
+msgid "BRIGHTNESS"
+msgstr "PARLAKLIK"
+
+msgctxt "The current time on the chart"
+msgid "NOW %1"
+msgstr "ŞİMDİ %1"
+
+msgid "Sunrise"
+msgstr "Gün doğumu"
+
+msgid "Solar noon"
+msgstr "Öğle vakti"
+
+msgid "Sunset"
+msgstr "Gün batımı"
+
+msgctxt "Section title of the sun times"
+msgid "SUN"
+msgstr "GÜNEŞ"
+
+msgctxt "Length of the day, followed by a duration"
+msgid "DAYLIGHT"
+msgstr "GÜN IŞIĞI"
+
+msgctxt "Column title: the sun event"
+msgid "EVENT"
+msgstr "OLAY"
+
+msgctxt "Column title: the time of the sun event"
+msgid "TIME"
+msgstr "SAAT"
+
+msgctxt "Label before the sun's elevation angle"
+msgid "sun now"
+msgstr "güneş şimdi"
+
+msgid "above the horizon"
+msgstr "ufkun üstünde"
+
+msgid "below the horizon"
+msgstr "ufkun altında"
+
+msgctxt "Brightness percentage"
+msgid "%1%"
+msgstr "%1%"
+
+msgctxt "Apparent temperature"
+msgid "Feels"
+msgstr "Hissed."
+
+msgctxt "Relative humidity"
+msgid "Humidity"
+msgstr "Nem"
+
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "Bulut"
+
+msgctxt "Wind speed"
+msgid "Wind"
+msgstr "Rüzgâr"
+
+msgctxt "US EPA air quality index"
+msgid "AQI"
+msgstr "HKİ"
+
+msgctxt "Section title of the weather"
+msgid "WEATHER"
+msgstr "HAVA"
+
+msgctxt "Weather reading state"
+msgid "NO READING"
+msgstr "ÖLÇÜM YOK"
+
+msgctxt "Weather reading state"
+msgid "STALE"
+msgstr "ESKİ"
+
+msgctxt "Weather reading state"
+msgid "OK"
+msgstr "TAMAM"
+
+msgctxt "Instrument legend over the automation state"
+msgid "Automation"
+msgstr "Otomasyon"
+
+msgctxt "Channel label of the master fader for every display"
+msgid "All"
+msgstr "Tümü"
+
+msgctxt "Placeholder is a time of day"
+msgid "Until %1"
+msgstr "%1’e kadar"
+
+msgctxt "Return to automatic solar tracking"
+msgid "Auto"
+msgstr "Oto"
+
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target"
+msgstr "Hedef"
+
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied"
+msgstr "Uygulanan"
+
+msgctxt "Strip legend: the display has not reported a value"
+msgid "No reading"
+msgstr "Ölçüm yok"
+
+msgctxt "Strip control: automatic range, opens the limit faders"
+msgid "Range %1–%2 %3"
+msgstr "Aralık %1–%2 %3"
+
+msgctxt "Range limits"
+msgid "%1%–%2%"
+msgstr "%%1–%%2"
+
+msgctxt "Day maximum boundary"
+msgid "Day max"
+msgstr "Gün. en çok"
+
+msgctxt "Night minimum boundary"
+msgid "Night min"
+msgstr "Gece en az"
+
+msgctxt "Instrument legend over the brightness faders"
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Number of display channels"
+msgid "%1 ch"
+msgstr "%1 knl"
+
+msgctxt "Forecast row legend: cloud cover"
+msgid "Cloud"
+msgstr "Bulut"
+
+msgctxt "Instrument legend over the weather forecast"
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "Forecast row legend"
+msgid "Time"
+msgstr "Saat"
+
+msgctxt "Forecast row legend"
+msgid "Temp"
+msgstr "Sıc."
+
+msgctxt "Forecast row legend"
+msgid "Sky"
+msgstr "Gök"
+
+msgctxt "Instrument legend over today's brightness curve"
+msgid "Light cycle"
+msgstr "Işık döngüsü"
+
+msgctxt "Readout caption: every display is plotted"
+msgid "Today · all displays"
+msgstr "Bugün · tüm ekranlar"
+
+msgctxt "Readout caption, then the time under the pointer"
+msgid "Cursor · %1"
+msgstr "İmleç · %1"
+
+msgctxt "Readout caption: what the curve targets right now"
+msgid "Target · now"
+msgstr "Hedef · şimdi"
+
+msgctxt "Readout: target with a clear sky"
+msgid "Clear sky"
+msgstr "Açık hava"
+
+msgctxt "Readout: brightness the daemon last applied"
+msgid "Applied"
+msgstr "Uygulanan"
+
+msgctxt "Readout: brightness the weather takes away"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "−%1"
+msgstr "−%1"
+
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "Range"
+msgstr "Aralık"
+
+msgctxt "Minimum to maximum percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+msgctxt "Plot label: automatic maximum"
+msgid "Max"
+msgstr "Maks"
+
+msgctxt "Plot label: automatic minimum"
+msgid "Min"
+msgstr "Min"
+
+msgctxt "Scope readout: every channel"
+msgid "ALL CH"
+msgstr "TÜM KNL"
+
+msgctxt "Scope readout: channel number and display"
+msgid "CH%1 %2"
+msgstr "KNL%1 %2"
+
+msgctxt "Scope readout: vertical scale"
+msgid "12.5%/DIV"
+msgstr "12,5%/BÖL"
+
+msgctxt "Scope readout: horizontal scale in hours"
+msgid "%1H/DIV"
+msgstr "%1SA/BÖL"
+
+msgctxt "Short legend: sunrise"
+msgid "Rise"
+msgstr "Doğuş"
+
+msgctxt "Short legend: solar noon"
+msgid "Noon"
+msgstr "Öğle"
+
+msgctxt "Short legend: sunset"
+msgid "Set"
+msgstr "Batış"
+
+msgctxt "Instrument legend over sunrise and sunset"
+msgid "Sun"
+msgstr "Güneş"
+
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "Day %1 h %2"
+msgstr "Gündüz %1 sa %2"
+
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "Elev"
+msgstr "Yüks."
+
+msgctxt "Angle in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+msgctxt "Instrument legend over the weather reading"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "Tag: the weather reading is out of date"
+msgid "Stale"
+msgstr "Eski"
+
+msgctxt "Legend: weather is dimming the displays"
+msgid "Dim"
+msgstr "Kıs"
+
+msgctxt "Legend: weather is brightening the displays"
+msgid "Boost"
+msgstr "Artır"
+
+msgctxt "Legend: weather has no effect now"
+msgid "No effect"
+msgstr "Etki yok"
+
+msgctxt "Percent points removed"
+msgid "−%1%"
+msgstr "−%%1"
+
+msgctxt "Percent points added"
+msgid "+%1%"
+msgstr "+%%1"
+
+msgctxt "Range button: the automatic minimum and maximum"
+msgid "Range %1–%2"
+msgstr "Aralık %1–%2"
+
+msgctxt "Accessible name of the brightness list"
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Accessible name of the hourly forecast"
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "Accessible name of the daylight curve card"
+msgid "Daylight"
+msgstr "Gün ışığı"
+
+msgid "Daylight"
+msgstr "Gün ışığı"
+
+msgctxt "Brightness the daemon last applied"
+msgid "Applied %1"
+msgstr "Uygulanan %1"
+
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "Weather %1"
+msgstr "Hava %1"
+
+msgctxt "Length of the day, hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 sa %2 dk"
+
+msgctxt "Accessible name of the sun times"
+msgid "Sun"
+msgstr "Güneş"
+
+msgctxt "Sunrise time"
+msgid "Rise %1"
+msgstr "Doğuş %1"
+
+msgctxt "Solar elevation in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+msgctxt "Sunset time"
+msgid "Set %1"
+msgstr "Batış %1"
+
+msgid "Switch macOS skin to Dark mode"
+msgstr "macOS görünümünü koyu kipe geçir"
+
+msgid "Switch macOS skin to Light mode"
+msgstr "macOS görünümünü açık kipe geçir"
+
+msgid "Switch to Dark Appearance"
+msgstr "Koyu Görünüme Geç"
+
+msgid "Switch to Light Appearance"
+msgstr "Açık Görünüme Geç"
+
+msgctxt "Daemon state in the status line"
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+msgctxt "Daemon state in the status line"
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgctxt "Daemon state in the status line"
+msgid "Manual"
+msgstr "Elle"
+
+msgctxt "Daemon state in the status line"
+msgid "Idle"
+msgstr "Boşta"
+
+msgctxt "Daemon state in the status line"
+msgid "Live"
+msgstr "Canlı"
+
+msgctxt "Weather tile: apparent temperature"
+msgid "Feels like"
+msgstr "Hissedilen"
+
+msgctxt "Weather tile: relative humidity"
+msgid "Humidity"
+msgstr "Nem"
+
+msgctxt "Weather tile: wind speed"
+msgid "Wind"
+msgstr "Rüzgâr"
+
+msgctxt "Weather tile: how much the weather dims the displays"
+msgid "Dimming"
+msgstr "Kısma"
+
+msgctxt "No dimming"
+msgid "None"
+msgstr "Yok"
+
+msgctxt "Accessible name of the weather reading"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgid "Old reading"
+msgstr "Eski ölçüm"
+
+msgctxt "Today's high and low temperature"
+msgid "H %1°  L %2°"
+msgstr "Y %1°  D %2°"
+
+msgctxt "Accessible name of the automation mode buttons"
+msgid "Automation mode"
+msgstr "Otomasyon kipi"
+
+msgctxt "Accessible name of the pause durations arrow"
+msgid "Pause durations"
+msgstr "Duraklatma süreleri"
+
+msgctxt "External brightness hold badge"
+msgid "Held · %1"
+msgstr "Beklemede · %1"
+
+msgctxt "External brightness hold tooltip"
+msgid "Brightness was changed outside SunReactor; auto resumes in %1"
+msgstr "Parlaklık SunReactor dışından değiştirildi; otomatik %1 sonra sürer"
+
+msgid "Cancel external brightness hold"
+msgstr "Dış parlaklık beklemesini iptal et"
+
+msgid "Return this display to automatic"
+msgstr "Bu ekranı otomatiğe döndür"
+
+msgctxt "Time of day, then the brightness the curve targets then"
+msgid "%1 · %2%"
+msgstr "%1 · %%2"
+
+msgctxt "Brightness the curve targets now"
+msgid "Now %1%"
+msgstr "Şimdi %%1"
+
+msgctxt "Brightness the weather is taking away right now"
+msgid "Weather −%1%"
+msgstr "Hava −%%1"
+
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "Güneş ufkun %1° üstünde"
+
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "Güneş ufkun %1° altında"
+
+msgctxt "Short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 %%2"
+
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+msgctxt "Apparent temperature, compact"
+msgid "Feels like %1°"
+msgstr "Hissedilen %1°"
+
+msgid "Temperature"
+msgstr "Sıcaklık"
+
+msgctxt "Weather reading: its name, then its value"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+msgctxt "Night minimum boundary, compact"
+msgid "Min"
+msgstr "Min"
+
+msgctxt "Day maximum boundary, compact"
+msgid "Max"
+msgstr "Maks"
+
+msgid "Brightness"
+msgstr "Parlaklık"
+
+msgid "Reading"
+msgstr "Ölçüm"
+
+msgid "No key"
+msgstr "Anahtar yok"
+
+msgid "None yet"
+msgstr "Henüz yok"
+
+msgid "Live"
+msgstr "Canlı"
+
+msgid "Out of date"
+msgstr "Eski"
+
+msgctxt "Title of the forecast panel"
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "@action:button"
+msgid "Show the next display's curve"
+msgstr "Sonraki ekranın eğrisini göster"
+
+msgctxt "The curve's brightness right now"
+msgid "Now"
+msgstr "Şimdi"
+
+msgctxt "Brightness the display has right now"
+msgid "Set %1%"
+msgstr "Ayarlı %%1"
+
+msgctxt "Mode segment, compact: follow the sun again"
+msgid "Auto"
+msgstr "Oto"
+
+msgctxt "Mode segment, compact: set brightness by hand"
+msgid "Manual"
+msgstr "Elle"
+
+msgctxt "Mode segment, compact: stop adjusting for a while"
+msgid "Pause"
+msgstr "Duraklat"
+
+msgctxt "Daemon state in the status bar"
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+msgctxt "Daemon state in the status bar"
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgctxt "Daemon state in the status bar"
+msgid "Manual"
+msgstr "Elle"
+
+msgctxt "Daemon state in the status bar"
+msgid "Idle"
+msgstr "Boşta"
+
+msgctxt "Daemon state in the status bar"
+msgid "Live"
+msgstr "Canlı"
+
+msgctxt "Sunrise, compact"
+msgid "Rise"
+msgstr "Doğuş"
+
+msgctxt "Solar noon, compact"
+msgid "Noon"
+msgstr "Öğle"
+
+msgctxt "Sunset, compact"
+msgid "Set"
+msgstr "Batış"
+
+msgctxt "Section label of the automation card"
+msgid "Automation"
+msgstr "Otomasyon"
+
+msgctxt "Range limits"
+msgid "RANGE %1–%2"
+msgstr "ARALIK %1–%2"
+
+msgid "Open brightness range limits"
+msgstr "Parlaklık aralığı sınırlarını aç"
+
+msgctxt "Return to automatic solar tracking"
+msgid "AUTO"
+msgstr "OTO"
+
+msgid "Return this display to automatic brightness"
+msgstr "Bu ekranı otomatik parlaklığa döndür"
+
+msgctxt "Override badge: set by hand until a time of day"
+msgid "Manual until %1"
+msgstr "%1’e kadar elle"
+
+msgctxt "Target of a display, in small caps"
+msgid "TARGET %1"
+msgstr "HEDEF %1"
+
+msgctxt "Caption over the plot when every display is plotted"
+msgid "Today"
+msgstr "Bugün"
+
+msgctxt "Caption: the time under the pointer"
+msgid "Target · %1"
+msgstr "Hedef · %1"
+
+msgctxt "Caption: what the curve targets right now"
+msgid "Target"
+msgstr "Hedef"
+
+msgctxt "Display selector: every display"
+msgid "ALL"
+msgstr "TÜMÜ"
+
+msgctxt "Readout: target with a clear sky, under the pointer"
+msgid "CLEAR SKY"
+msgstr "AÇIK HAVA"
+
+msgid "Sun times"
+msgstr "Güneş saatleri"
+
+msgid "Switch Nothing skin to Dark mode"
+msgstr "Nothing görünümünü koyu kipe geçir"
+
+msgid "Switch Nothing skin to Light mode"
+msgstr "Nothing görünümünü açık kipe geçir"
+
+msgid "Switch to OLED Dark"
+msgstr "OLED Koyuya geç"
+
+msgid "Switch to Ceramic Light"
+msgstr "Seramik Açığa geç"
+
+msgctxt "Title of the automation panel"
+msgid "Mode"
+msgstr "Kip"
+
+msgctxt "Accessible name of the drop-down next to Paused"
+msgid "Pause for"
+msgstr "Duraklatma süresi"
+
+msgctxt "Title of the displays panel"
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Range limits, compact"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+msgctxt "Night minimum boundary, compact"
+msgid "Night"
+msgstr "Gece"
+
+msgctxt "Day maximum boundary, compact"
+msgid "Day"
+msgstr "Gündüz"
+
+msgctxt "Title of the day curve panel"
+msgid "Today"
+msgstr "Bugün"
+
+msgctxt "Brightness the weather takes away"
+msgid "Weather −%1%"
+msgstr "Hava −%%1"
+
+msgctxt "Title of the sun times panel"
+msgid "Sun"
+msgstr "Güneş"
+
+msgctxt "How much of the day has passed"
+msgid "Daylight"
+msgstr "Gün ışığı"
+
+msgctxt "Title of the weather panel"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "Readout caption: the brightness applied now"
+msgid "Applied"
+msgstr "Uygulanan"
+
+msgctxt "@action:button"
+msgid "Open the menu of %1"
+msgstr "%1 menüsünü aç"
+
+msgctxt "Accessible name of the display faders"
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Range limits"
+msgid "%1–%2%"
+msgstr "%%1–%%2"
+
+msgctxt "Button: drop the brightness set by hand"
+msgid "Auto"
+msgstr "Oto"
+
+msgctxt "Synthwave heading of the forecast"
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "Synthwave heading of the brightness curve"
+msgid "Daylight"
+msgstr "Gün ışığı"
+
+msgctxt "Label above the hero percentage: the brightness right now"
+msgid "Now"
+msgstr "Şimdi"
+
+msgctxt "Synthwave heading of the sun times"
+msgid "Sun times"
+msgstr "Güneş saatleri"
+
+msgctxt "Short legend: relative humidity"
+msgid "Humidity"
+msgstr "Nem"
+
+msgctxt "Synthwave heading of the weather page"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "Daemon state in the status line"
+msgid "Attention"
+msgstr "Dikkat"
+
+msgid "Automation"
+msgstr "Otomasyon"
+
+msgctxt "Key hint"
+msgid "select"
+msgstr "seç"
+
+msgctxt "Key hint"
+msgid "adjust"
+msgstr "ayarla"
+
+msgctxt "Key hint"
+msgid "range"
+msgstr "aralık"
+
+msgctxt "Brightness follows the automatic curve"
+msgid "Auto"
+msgstr "Oto"
+
+msgctxt "Applies to every display at once"
+msgid "every display"
+msgstr "tüm ekranlar"
+
+msgctxt "Display is not answering; seconds until the next try"
+msgid "Retrying in %1s"
+msgstr "%1sn sonra yeniden"
+
+msgctxt "Placeholder is a time of day"
+msgid "until %1"
+msgstr "%1’e kadar"
+
+msgctxt "Night minimum boundary"
+msgid "Minimum"
+msgstr "En az"
+
+msgctxt "Day maximum boundary"
+msgid "Maximum"
+msgstr "En çok"
+
+msgid "Today's light cycle"
+msgstr "Bugünün ışık döngüsü"
+
+msgctxt "Brightness the curve targets at the time under the pointer"
+msgid "target"
+msgstr "hedef"
+
+msgid "Brightness target"
+msgstr "Parlaklık hedefi"
+
+msgctxt "The current time on the chart"
+msgid "Now %1"
+msgstr "Şimdi %1"
+
+msgid "Sun times are not known yet"
+msgstr "Güneş saatleri henüz bilinmiyor"
+
+msgid "Sun now"
+msgstr "Güneş şimdi"
+
+msgctxt "Daemon state in the status line"
+msgid "Suspended"
+msgstr "Askıda"
+
+msgctxt "Daemon state in the status line"
+msgid "Idle dimmed"
+msgstr "Boşta kısıldı"
+
+msgctxt "Short label: apparent temperature"
+msgid "Feels"
+msgstr "Hissed."
+
+msgctxt "Short label: relative humidity"
+msgid "RH"
+msgstr "NEM"
+
+msgctxt "City weather section title"
+msgid "Weather · %1"
+msgstr "Hava · %1"
+
+msgid "Current conditions"
+msgstr "Güncel koşullar"
+
+msgctxt "Weather reading state"
+msgid "No reading"
+msgstr "Ölçüm yok"
+
+msgctxt "Weather reading state"
+msgid "Out of date"
+msgstr "Eski"
+
+msgctxt "Weather reading state"
+msgid "Up to date"
+msgstr "Güncel"
+
+msgctxt "Channel badge for master brightness row"
+msgid "ALL"
+msgstr "TÜMÜ"
+
+msgctxt "Automatic range of a display, as min–max percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+msgctxt "Strip control: automatic range, opens the limit sliders"
+msgid "Range %1–%2"
+msgstr "Aralık %1–%2"
+
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target %1"
+msgstr "Hedef %1"
+
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied %1"
+msgstr "Uygulanan %1"
+
+msgctxt "Brightness the curve targets at the current time"
+msgid "Target now"
+msgstr "Şu anki hedef"
+
+msgctxt "What the daemon last wrote, in percent"
+msgid "Applied %1"
+msgstr "Uygulanan %1"
+
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "Doğuş %1"
+
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "Öğle %1"
+
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "Batış %1"
+
+msgctxt "Daemon state in the status line"
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgctxt "Tag: the weather reading is out of date"
+msgid "Out of date"
+msgstr "Eski"
+
+msgctxt "Short: the weather dims the displays by a percentage"
+msgid "Dims %1%"
+msgstr "%%1 kısar"
+
+msgctxt "Short: the weather brightens the displays by a percentage"
+msgid "Brightens %1%"
+msgstr "%%1 artırır"
+
+msgctxt "Short legend: US EPA air quality index"
+msgid "Air"
+msgstr "Hava"
+
+msgctxt "Window title of the automation mode"
+msgid "Automation"
+msgstr "Otomasyon"
+
+msgctxt "Group box caption over the mode radio buttons"
+msgid "Mode"
+msgstr "Kip"
+
+msgctxt "Window title of the display brightness"
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgctxt "Range trackbar: the automatic minimum"
+msgid "Min"
+msgstr "Min"
+
+msgctxt "Range trackbar: the automatic maximum"
+msgid "Max"
+msgstr "Maks"
+
+msgctxt "Group box caption over the display rows"
+msgid "Brightness"
+msgstr "Parlaklık"
+
+msgctxt "Window title of the weather forecast"
+msgid "Forecast"
+msgstr "Tahmin"
+
+msgctxt "Forecast column: time of the interval"
+msgid "Time"
+msgstr "Saat"
+
+msgctxt "Forecast column: sky condition"
+msgid "Sky"
+msgstr "Gök"
+
+msgctxt "Forecast column: temperature"
+msgid "Temp"
+msgstr "Sıc."
+
+msgctxt "Forecast column: cloud cover"
+msgid "Cloud"
+msgstr "Bulut"
+
+msgctxt "Window title of the light cycle chart"
+msgid "Light cycle"
+msgstr "Işık döngüsü"
+
+msgctxt "Light cycle selector: every display"
+msgid "All"
+msgstr "Tümü"
+
+msgctxt "Light cycle caption: the brightness the curve targets now"
+msgid "Target now %1%"
+msgstr "Şu anki hedef %%1"
+
+msgctxt "Sun times: sunrise"
+msgid "Rise"
+msgstr "Doğuş"
+
+msgctxt "Sun times: solar noon"
+msgid "Noon"
+msgstr "Öğle"
+
+msgctxt "Sun times: sunset"
+msgid "Set"
+msgstr "Batış"
+
+msgctxt "Sun times: solar elevation"
+msgid "Elev"
+msgstr "Yüks."
+
+msgctxt "Window title of the sun times"
+msgid "Sun"
+msgstr "Güneş"
+
+msgctxt "Daemon state in the taskbar start pill"
+msgid "OFFLINE"
+msgstr "ÇEVRİMDIŞI"
+
+msgctxt "Daemon state in the taskbar start pill"
+msgid "PAUSED"
+msgstr "DURAKLATILDI"
+
+msgctxt "Daemon state in the taskbar start pill"
+msgid "MANUAL"
+msgstr "ELLE"
+
+msgctxt "Daemon state in the taskbar start pill"
+msgid "IDLE"
+msgstr "BOŞTA"
+
+msgctxt "Daemon state in the taskbar start pill"
+msgid "LIVE"
+msgstr "CANLI"
+
+msgctxt "Taskbar: short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 %%2"
+
+msgctxt "Taskbar: short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+msgctxt "Window title of the weather reading"
+msgid "Weather"
+msgstr "Hava durumu"
+
+msgctxt "Weather effect: the displays are dimmed"
+msgid "Dimming"
+msgstr "Kısma"
+
+msgctxt "Weather effect: the displays are brightened"
+msgid "Boosting"
+msgstr "Artırma"
+
+msgctxt "Weather effect: none"
+msgid "No effect"
+msgstr "Etki yok"
+
+msgctxt "Weather reading is out of date"
+msgid "Out of date"
+msgstr "Eski"
+
+msgid "Switch Xbox 360 skin to Light Blades"
+msgstr "Xbox 360 görünümünü açık Blades’e geçir"
+
+msgid "Switch Xbox 360 skin to Carbon Dark Blades"
+msgstr "Xbox 360 görünümünü koyu karbon Blades’e geçir"
+
+msgid "Switch to Light Blades"
+msgstr "Açık Blades’e geç"
+
+msgid "Switch to Carbon Dark Blades"
+msgstr "Koyu Karbon Blades’e geç"

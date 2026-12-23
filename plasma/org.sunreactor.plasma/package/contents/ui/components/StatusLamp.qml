@@ -14,8 +14,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as QQC2
-import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
 import "../engine"
@@ -81,7 +79,9 @@ Item {
         id: hover
     }
 
-    QQC2.ToolTip.visible: hover.hovered
-    QQC2.ToolTip.text: root.stateText
-    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+    Tip {
+        theme: root.theme
+        show: hover.hovered
+        text: root.stateText
+    }
 }

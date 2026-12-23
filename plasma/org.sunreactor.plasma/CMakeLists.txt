@@ -18,6 +18,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Network)
 # Plasma is only needed to install the package; the plugin, its tests and the
 # screenshot harness build without it (e.g. while KDE Frameworks are mid-update).
 find_package(Plasma CONFIG QUIET)
+# ki18n only compiles and installs the translations; without it the widget is English.
+find_package(KF6I18n CONFIG QUIET)
 
 qt_policy(SET QTP0001 NEW)
 
@@ -39,6 +41,12 @@ if (Plasma_FOUND)
     )
 else()
     message(WARNING "Plasma not found: the plasmoid package will not be installed")
+endif()
+
+if (KF6I18n_FOUND)
+    ki18n_install(po)
+else()
+    message(WARNING "KF6I18n not found: translations will not be installed")
 endif()
 
 # QML C++ Backend Plugin

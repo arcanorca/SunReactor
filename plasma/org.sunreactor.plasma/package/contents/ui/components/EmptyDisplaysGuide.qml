@@ -13,6 +13,7 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
 import "../engine"
+import "../modules"
 import "../modules/Monitors.js" as Monitors
 
 Item {
@@ -26,6 +27,10 @@ Item {
     /*! Shown with nothing configured, or when no configured display can be driven. */
     readonly property bool wanted: !root.configured || Monitors.blockingProblem(root.client.monitors) !== null
     /*! { code, message, fix }; empty when nothing is wrong. */
+    ModuleSettings {
+        id: words
+    }
+
     readonly property var problem: root.configured ? Monitors.blockingProblem(root.client.monitors)
         : (root.client ? root.client.displayProblem : null)
     readonly property bool blocked: root.problem !== null && root.problem !== undefined && root.problem.code !== undefined
@@ -119,7 +124,7 @@ Item {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
-                        text: root.blocked ? root.problem.message
+                        text: root.blocked ? words.problemText(root.problem.code, root.problem.message || "")
                             : root.tr("SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:")
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont

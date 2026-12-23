@@ -1,0 +1,15 @@
+// Add "custom/sunreactor" to one of your bar's module lists and merge this
+// block into ~/.config/waybar/config.jsonc. The script is expected next to it.
+{
+    "modules-right": ["custom/sunreactor"],
+    "custom/sunreactor": {
+        "exec": "~/.config/waybar/sunreactor.sh",
+        "return-type": "json",
+        "interval": 5,
+        "format": "☀ {text}",
+        "on-scroll-up": "~/.config/waybar/sunreactor.sh up",
+        "on-scroll-down": "~/.config/waybar/sunreactor.sh down",
+        "on-click": "~/.config/waybar/sunreactor.sh toggle",
+        "on-click-right": "~/.config/waybar/sunreactor.sh auto"
+    }
+}

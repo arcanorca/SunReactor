@@ -82,12 +82,12 @@ ColumnLayout {
             Text {
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: day.showAll ? implicitWidth : Math.ceil(Math.max(implicitWidth, captionMetrics.width))
-                text: day.showAll
+                text: (day.showAll
                     ? i18ndc(root.domain, "Readout caption: every display is plotted", "TODAY · ALL DISPLAYS")
                     : (day.scrubbing
                         ? i18ndc(root.domain, "Readout caption, then the time under the pointer", "CURSOR · %1",
                                  Format.timeText(day.readTime))
-                        : i18ndc(root.domain, "Readout caption: what the curve targets right now", "TARGET · NOW"))
+                        : i18ndc(root.domain, "Readout caption: what the curve targets right now", "TARGET · NOW"))).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.labelFont
                 color: day.scrubbing ? root.style.ink : root.style.muted

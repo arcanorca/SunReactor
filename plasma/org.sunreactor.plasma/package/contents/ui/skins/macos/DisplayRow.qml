@@ -13,6 +13,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import "../../components"
 import "../../modules"
 import org.kde.kirigami as Kirigami
 
@@ -205,6 +206,16 @@ Item {
                     color: root.style.ink
                 }
             }
+        }
+
+        ProblemNote {
+            Layout.fillWidth: true
+            entry: root.entry
+            ink: root.style.ink
+            tone: root.style.inkSecondary
+            family: root.style.caption.family
+            pixelSize: root.style.caption.pixelSize
+            radius: root.style.snap(6)
         }
     }
 

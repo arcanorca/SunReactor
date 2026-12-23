@@ -80,25 +80,7 @@ ColumnLayout {
                 ruled: root.showAll || index > 0
                 hasOverride: entry.manual
                 canClear: entry.manual || entry.held
-                stateText: {
-                    if (entry.off) {
-                        return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
-                    }
-                    if (entry.unavailable) {
-                        return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
-                    }
-                    if (entry.tag.length > 0) {
-                        return entry.tag;
-                    }
-                    if (entry.manual) {
-                        return i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN");
-                    }
-                    if (entry.held) {
-                        return i18ndc(root.domain, "External brightness hold badge, compact", "EXT %1",
-                                      entry.holdAge);
-                    }
-                    return "";
-                }
+                stateText: entry.stateShort.toLocaleUpperCase()
                 stateTone: entry.off ? root.style.faint
                     : ((entry.held || entry.tag.length > 0) ? root.style.yellow : root.style.red)
             }

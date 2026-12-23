@@ -13,6 +13,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 
@@ -157,22 +158,7 @@ ColumnLayout {
             readonly property bool hasLimits: strip.entry.hasLimits
             readonly property real target: strip.entry.target
             readonly property int applied: strip.entry.applied !== undefined ? strip.entry.applied : -1
-            readonly property string stateText: {
-                if (strip.entry.off) {
-                    return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
-                }
-                if (strip.entry.unavailable) {
-                    return i18ndc(root.domain, "Tag: this display is not answering", "No link");
-                }
-                if (strip.entry.manual) {
-                    return i18ndc(root.domain, "Tag: this brightness was set by hand", "By hand");
-                }
-                if (strip.entry.held) {
-                    return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                  strip.entry.holdAge);
-                }
-                return "";
-            }
+            readonly property string stateText: strip.entry.stateText
             readonly property color stateTone: strip.entry.off ? root.style.inkSoft
                 : (strip.entry.unavailable ? root.style.dangerInk : root.style.accentInk)
             readonly property bool limitsOpen: strip.entry.limitsOpen
@@ -294,7 +280,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: {
                         const parts = [];
-                        if (strip.entry.notice.length > 0) {
+                        if (strip.entry.notice.length > 0 && strip.entry.reason.length === 0) {
                             parts.push(strip.entry.notice);
                         }
                         if (strip.target >= 0) {
@@ -315,6 +301,15 @@ ColumnLayout {
                     font: root.style.captionFont
                     color: strip.entry.notice.length > 0 ? root.style.accentInk : root.style.inkSoft
                     elide: Text.ElideRight
+                }
+
+                ProblemNote {
+                    Layout.fillWidth: true
+                    entry: strip.entry
+                    ink: root.style.ink
+                    family: root.style.captionFont.family
+                    pixelSize: root.style.captionFont.pixelSize
+                    radius: root.style.gap
                 }
 
                 // The limits: the day maximum and the night minimum.

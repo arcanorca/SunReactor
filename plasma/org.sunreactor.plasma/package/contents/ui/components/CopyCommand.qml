@@ -47,7 +47,8 @@ RowLayout {
         rightPadding: Kirigami.Units.largeSpacing
         topPadding: Kirigami.Units.smallSpacing
         bottomPadding: Kirigami.Units.smallSpacing
-        font: Kirigami.Theme.fixedWidthFont
+        // Kirigami.Theme.fixedWidthFont is undefined with Plasma 6.3.
+        font.family: "monospace"
         color: root.fgColor
         selectionColor: Kirigami.Theme.highlightColor
         selectedTextColor: Kirigami.Theme.highlightedTextColor

@@ -109,7 +109,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
-            text: reading.caption
+            text: reading.caption.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.label
             color: root.style.muted
@@ -140,7 +140,7 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: root.caption
+                text: root.caption.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.heading
                 color: root.style.ink
@@ -267,7 +267,7 @@ Rectangle {
 
                     x: Math.max(0, Math.min(plot.width - implicitWidth,
                                             modelData.f * plot.width - implicitWidth / 2))
-                    text: modelData.label
+                    text: modelData.label.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted

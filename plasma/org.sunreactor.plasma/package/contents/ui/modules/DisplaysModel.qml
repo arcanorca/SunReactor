@@ -24,6 +24,8 @@ QtObject {
     /*! An "All displays" row only earns its place once there is more than one. */
     readonly property bool showAll: count > 1
     readonly property bool available: Monitors.hasDisplayData(client)
+    /*! Every display is blocked the same way: the guide above the rows shows the fix. */
+    readonly property bool guideShowsFix: Monitors.blockingProblem(monitors) !== null
     /*! logicalId -> true while that display's limits are open. */
     property var expandedLimits: ({})
 
