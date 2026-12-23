@@ -390,6 +390,8 @@ pub(crate) struct Runner {
     /// How long `kscreen-doctor` takes.
     pub(crate) kscreen_delay: Duration,
     pub(crate) buses: BTreeMap<String, Hardware>,
+    /// A program that exits 1.
+    pub(crate) broken: &'static str,
     commands: Mutex<Vec<String>>,
 }
 
@@ -400,6 +402,7 @@ impl Runner {
             outputs: Mutex::new(outputs.to_owned()),
             kscreen_delay: Duration::ZERO,
             buses: BTreeMap::new(),
+            broken: "",
             commands: Mutex::default(),
         }
     }
@@ -453,6 +456,8 @@ impl ProcessRunner for Runner {
                 Some(0),
                 format!("{{\"outputs\":[{}]}}", lock(&self.outputs)),
             )
+        } else if program == self.broken {
+            (Some(1), String::new())
         } else if program == "ddcutil" {
             self.ddc(args)
         } else {

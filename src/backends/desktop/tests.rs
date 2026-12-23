@@ -395,3 +395,21 @@ fn kde_restoring_its_value_finds_ours() {
     assert_eq!(panel.percent, 40);
     assert_eq!(panel.desktop_writes, 0, "PowerDevil skips an equal value");
 }
+
+#[test]
+fn a_failed_write_names_the_path_it_was_tried_on() {
+    let machine = Machine::new();
+    let mut runner = Runner::new(machine.link(NOWHERE, NOWHERE), "");
+    runner.broken = "brightnessctl";
+    let used = || runner.link.path_of("panel").expect("a path").path;
+
+    let mut monitor = panel("intel_backlight");
+    apply(&runner, &monitor, 50, SHORT, SHORT).expect_err("nothing to write to");
+    assert_eq!(used(), "sysfs");
+    assert_eq!(explain(&runner, &monitor).0, "sysfs");
+
+    monitor.control_path = Some(ControlPath::Brightnessctl);
+    apply(&runner, &monitor, 50, SHORT, SHORT).expect_err("brightnessctl fails");
+    assert_eq!(used(), "brightnessctl");
+    assert_eq!(explain(&runner, &monitor).0, "brightnessctl");
+}
