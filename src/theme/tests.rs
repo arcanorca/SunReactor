@@ -1342,3 +1342,127 @@ fn light_palettes_and_groups_come_from_theme_data() {
     assert_eq!(registry.get("amber").unwrap().group, Group::Retro);
     assert_eq!(registry.get("braun").unwrap().group, Group::Hardware);
 }
+
+/// A scratch directory that is removed again.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("sr-theme-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        Self(dir)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_fifo_among_the_themes_is_turned_away_without_waiting_for_a_writer() {
+    let scratch = Scratch::new("fifo");
+    let made = std::process::Command::new("mkfifo")
+        .arg(scratch.0.join("pipe.toml"))
+        .status()
+        .expect("mkfifo");
+    assert!(made.success());
+
+    let (send, receive) = std::sync::mpsc::channel();
+    let dir = scratch.0.clone();
+    std::thread::spawn(move || send.send(Registry::load_dir(&dir).diagnostics().to_vec()));
+    let diagnostics = receive
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("loading must not wait on the FIFO");
+    assert!(diagnostics[0].to_string().contains("not a regular file"));
+}
+
+fn diagnostic_for(text: String) -> String {
+    let registry = Registry::with_user_sources(vec![UserThemeSource {
+        stem: String::from("x"),
+        path: PathBuf::from("x.toml"),
+        text: Ok(text),
+    }]);
+    registry.diagnostics()[0].to_string()
+}
+
+#[test]
+fn a_hostile_file_cannot_flood_or_drive_the_terminal() {
+    let escape = diagnostic_for(String::from(
+        "id = \"x\"\nname = \"x\"\nfamily = \"\\u001b]0;owned\\u0007\"",
+    ));
+    assert!(escape.contains("\\u{1b}]0;owned\\u{7}"), "{escape}");
+    assert!(!escape.chars().any(|ch| ch.is_control() && ch != '\n'));
+
+    let modules = vec!["\"q\""; 15_000].join(",");
+    let many = diagnostic_for(format!(
+        "id=\"x\"\nname=\"x\"\nfamily=\"pixel\"\n[widget]\nmodules=[{modules}]"
+    ));
+    assert!(many.len() < 4_000, "{} bytes", many.len());
+    assert!(many.ends_with("more"), "{many}");
+
+    let long = diagnostic_for(format!("{} = 1", "k".repeat(60_000)));
+    assert!(long.len() < 1_000, "{} bytes", long.len());
+    assert!(long.contains('…'));
+
+    let unknown = Registry::builtin()
+        .resolve(&"breeze".repeat(100_000))
+        .expect_err("no such theme");
+    assert_eq!(unknown.suggestions, Vec::<String>::new());
+    assert!(unknown.to_string().len() < 300);
+}
+
+/// Parsing stops at the TOML parser's nesting limit instead of running out of
+/// stack.
+#[test]
+fn deeply_nested_files_are_refused() {
+    let depth = 30_000;
+    for text in [
+        format!("x = {}", "[".repeat(depth)),
+        format!("x = {}", "{a=".repeat(depth)),
+        format!("{}a = 1", "a.".repeat(depth)),
+        format!("[{}a]", "a.".repeat(depth)),
+    ] {
+        assert!(diagnostic_for(text).contains("recursion limit"));
+    }
+}
+
+#[test]
+fn the_theme_directory_reports_what_it_leaves_out() {
+    let scratch = Scratch::new("many");
+    let theme = |id: &str| format!("id = \"{id}\"\nname = \"{id}\"\nextends = \"dracula\"\n");
+    for index in 0..300 {
+        let id = format!("t{index:03}");
+        std::fs::write(scratch.0.join(format!("{id}.toml")), theme(&id)).expect("write");
+    }
+
+    let registry = Registry::load_dir(&scratch.0);
+    assert!(registry.get("t255").is_some() && registry.get("t256").is_none());
+    let message = registry.diagnostics()[0].to_string();
+    assert!(
+        message.contains("`300` is invalid; expected at most 256"),
+        "{message}"
+    );
+
+    // A file outside the full directory is still the one that gets checked.
+    let other = Scratch::new("extra");
+    let path = other.0.join("zz.toml");
+    std::fs::write(&path, theme("zz")).expect("write");
+    assert_eq!(
+        validate_file(&path, Some(&scratch.0)).expect("valid").id,
+        "zz"
+    );
+
+    // Something that is not a directory is not an empty theme directory.
+    let registry = Registry::load_dir(&path);
+    assert!(registry.diagnostics()[0]
+        .to_string()
+        .contains("cannot read file"));
+    assert_eq!(
+        Registry::load_dir(&scratch.0.join("absent")).diagnostics(),
+        []
+    );
+}

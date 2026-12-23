@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use super::builtin::BUILTIN_THEMES;
 use super::file::{
-    is_valid_id, resolve, write_suggestions, RawTheme, ThemeError, ThemeFileError,
-    MAX_THEME_FILE_BYTES,
+    is_valid_id, resolve, shown, write_suggestions, RawTheme, ThemeError, ThemeFileError,
+    MAX_ID_CHARS, MAX_THEME_FILE_BYTES,
 };
 use super::{Theme, ThemeSource};
 
@@ -39,7 +39,7 @@ pub struct UnknownTheme {
 
 impl fmt::Display for UnknownTheme {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "unknown theme `{}`", self.name)?;
+        write!(f, "unknown theme `{}`", shown(&self.name))?;
         write_suggestions(f, &self.suggestions)?;
         if let Some(invalid) = &self.invalid_file {
             write!(f, " ({invalid})")?;
@@ -116,7 +116,7 @@ impl Registry {
         // Parse user files; a parse/read failure removes the file from play.
         let mut user_raw: BTreeMap<String, (PathBuf, RawTheme)> = BTreeMap::new();
         let mut user_paths: HashMap<String, PathBuf> = HashMap::new();
-        for source in sources.into_iter().take(MAX_USER_THEME_FILES) {
+        for source in sources {
             let parsed = source.text.and_then(|text| RawTheme::parse(&text));
             match parsed {
                 Ok(raw) => {
@@ -321,31 +321,7 @@ impl Registry {
     /// aliases, plus substring matches).
     #[must_use]
     pub fn suggestions(&self, name: &str) -> Vec<String> {
-        let key = normalize(name);
-        if key.is_empty() {
-            return Vec::new();
-        }
-        let threshold = (key.chars().count() / 3).max(2);
-        let mut scored: Vec<(usize, &str)> = Vec::new();
-        for (candidate, id) in self.names() {
-            let distance = levenshtein(&key, candidate);
-            let contains = key.len() >= 3 && (candidate.contains(&key) || key.contains(candidate));
-            let score = if contains { distance.min(1) } else { distance };
-            if score <= threshold || contains {
-                scored.push((score, id));
-            }
-        }
-        scored.sort_unstable();
-        let mut out: Vec<String> = Vec::new();
-        for (_, id) in scored {
-            if !out.iter().any(|existing| existing == id) {
-                out.push(id.to_owned());
-            }
-            if out.len() == MAX_SUGGESTIONS {
-                break;
-            }
-        }
-        out
+        closest(&normalize(name), self.names())
     }
 
     /// `(name, owning id)` for every id and alias.
@@ -406,16 +382,19 @@ impl RawLookup<'_> {
         if let Some(base) = builtin_id.and_then(|id| self.builtin.get(id)) {
             return Ok(raw.clone().merged_over(base));
         }
-        let mut suggestions = Registry::builtin().suggestions(base_name);
-        for id in self.user.keys() {
-            if id != stem && levenshtein(&key, id) <= 2 && !suggestions.contains(id) {
-                suggestions.push(id.clone());
-            }
-        }
-        suggestions.truncate(MAX_SUGGESTIONS);
+        let names = self
+            .builtin
+            .keys()
+            .chain(self.user.keys().filter(|id| *id != stem))
+            .map(|id| (id.as_str(), id.as_str()))
+            .chain(
+                self.builtin_aliases
+                    .iter()
+                    .map(|(alias, id)| (alias.as_str(), id.as_str())),
+            );
         Err(vec![ThemeError::UnknownExtends {
             extends: base_name.to_owned(),
-            suggestions,
+            suggestions: closest(&key, names),
         }])
     }
 }
@@ -468,12 +447,58 @@ pub fn validate_file(path: &Path, user_dir: Option<&Path>) -> Result<Theme, Them
         })
 }
 
+/// Up to [`MAX_SUGGESTIONS`] ids whose name or alias in `names` is close to
+/// `key`.
+fn closest<'a>(key: &str, names: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<String> {
+    // Nothing this long is a typo of a theme name, and comparing it would take
+    // time in proportion to its length.
+    if key.is_empty() || key.len() > 2 * MAX_ID_CHARS {
+        return Vec::new();
+    }
+    let threshold = (key.chars().count() / 3).max(2);
+    let mut scored: Vec<(usize, &str)> = Vec::new();
+    for (candidate, id) in names {
+        let distance = levenshtein(key, candidate);
+        let contains = key.len() >= 3 && (candidate.contains(key) || key.contains(candidate));
+        let score = if contains { distance.min(1) } else { distance };
+        if score <= threshold || contains {
+            scored.push((score, id));
+        }
+    }
+    scored.sort_unstable();
+    let mut out: Vec<String> = Vec::new();
+    for (_, id) in scored {
+        if !out.iter().any(|existing| existing == id) {
+            out.push(id.to_owned());
+        }
+        if out.len() == MAX_SUGGESTIONS {
+            break;
+        }
+    }
+    out
+}
+
+/// The `*.toml` files of the user theme directory, and what could not be read
+/// of it. A directory that does not exist holds no themes.
 fn read_user_dir(dir: &Path) -> (Vec<UserThemeSource>, Vec<ThemeFileError>) {
     let mut sources = Vec::new();
     let mut diagnostics = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        // Missing or unreadable directory: no user themes.
-        return (sources, diagnostics);
+    let problem = |path: &Path, stem: &str, error| ThemeFileError {
+        path: Some(path.to_path_buf()),
+        stem: stem.to_owned(),
+        errors: vec![error],
+    };
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) => {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                let error = ThemeError::Io {
+                    message: error.to_string(),
+                };
+                diagnostics.push(problem(dir, "", error));
+            }
+            return (sources, diagnostics);
+        }
     };
     let mut paths: Vec<PathBuf> = entries
         .filter_map(Result::ok)
@@ -481,27 +506,30 @@ fn read_user_dir(dir: &Path) -> (Vec<UserThemeSource>, Vec<ThemeFileError>) {
         .filter(|path| path.extension().is_some_and(|ext| ext == "toml"))
         .collect();
     paths.sort();
-    for path in paths.into_iter().take(MAX_USER_THEME_FILES) {
-        let Some(stem) = path
-            .file_stem()
-            .and_then(|stem| stem.to_str())
-            .map(str::to_owned)
-        else {
-            continue;
+    if paths.len() > MAX_USER_THEME_FILES {
+        let error = ThemeError::InvalidValue {
+            field: String::from("theme files"),
+            value: paths.len().to_string(),
+            expected: format!("at most {MAX_USER_THEME_FILES}; the rest are ignored"),
         };
-        if !is_valid_id(&stem) {
-            diagnostics.push(ThemeFileError {
-                path: Some(path.clone()),
-                stem: stem.clone(),
-                errors: vec![ThemeError::InvalidId {
-                    field: String::from("file name"),
-                    value: stem,
-                }],
+        diagnostics.push(problem(dir, "", error));
+        paths.truncate(MAX_USER_THEME_FILES);
+    }
+    for path in paths {
+        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+        if is_valid_id(&stem) {
+            sources.push(UserThemeSource {
+                stem: stem.into_owned(),
+                text: read_theme_file(&path),
+                path,
             });
-            continue;
+        } else {
+            let error = ThemeError::InvalidId {
+                field: String::from("file name"),
+                value: stem.clone().into_owned(),
+            };
+            diagnostics.push(problem(&path, &stem, error));
         }
-        let text = read_theme_file(&path);
-        sources.push(UserThemeSource { stem, path, text });
     }
     (sources, diagnostics)
 }
@@ -510,7 +538,16 @@ fn read_user_dir(dir: &Path) -> (Vec<UserThemeSource>, Vec<ThemeFileError>) {
 pub fn read_theme_file(path: &Path) -> Result<String, ThemeError> {
     use std::io::Read;
 
-    let file = std::fs::File::open(path).map_err(|error| ThemeError::Io {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    // Opening a FIFO waits for a writer; this returns at once and the
+    // regular-file check below turns it away.
+    #[cfg(target_os = "linux")]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(
+        &mut options,
+        libc::O_NONBLOCK | libc::O_NOCTTY,
+    );
+    let file = options.open(path).map_err(|error| ThemeError::Io {
         message: error.to_string(),
     })?;
     let metadata = file.metadata().map_err(|error| ThemeError::Io {

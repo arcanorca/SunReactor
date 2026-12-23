@@ -15,7 +15,30 @@ use super::{
 pub(super) const MAX_THEME_FILE_BYTES: u64 = 64 * 1024;
 const MAX_NAME_CHARS: usize = 64;
 const MAX_ALIASES: usize = 16;
-const MAX_ID_CHARS: usize = 48;
+pub(super) const MAX_ID_CHARS: usize = 48;
+/// Problems listed per file; the rest are counted.
+const MAX_SHOWN_ERRORS: usize = 12;
+/// Longest piece of a file's own text repeated in a message.
+const MAX_SHOWN_CHARS: usize = 200;
+
+/// Text that came from outside (a theme file, a file name, a theme name) made
+/// safe to print: bounded, and with control characters spelled out so that a
+/// file cannot drive the terminal it is reported in.
+pub(super) fn shown(text: &str) -> String {
+    let mut out = String::new();
+    for (index, ch) in text.chars().enumerate() {
+        if index == MAX_SHOWN_CHARS {
+            out.push('…');
+            break;
+        }
+        if ch.is_control() {
+            out.extend(ch.escape_unicode());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
 
 /// One validation problem in a theme file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,7 +57,7 @@ pub enum ThemeError {
     IdMismatch { id: String, file_stem: String },
     /// A colour is not `#rrggbb`.
     BadHex { field: String, value: String },
-    /// `family` is not pixel | instrument | terminal.
+    /// `family` names no [`Family`].
     UnknownFamily { value: String },
     /// A `[palette]` or `[palette_light]` key is missing (after `extends` is applied).
     MissingPaletteKey { key: String },
@@ -58,25 +81,30 @@ pub enum ThemeError {
 impl fmt::Display for ThemeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Parse { message } => write!(f, "invalid TOML: {message}"),
+            Self::Parse { message } => write!(f, "invalid TOML: {}", shown(message)),
             Self::Io { message } => write!(f, "cannot read file: {message}"),
             Self::TooLarge { bytes, limit } => {
                 write!(f, "file is {bytes} bytes; theme files are limited to {limit} bytes")
             }
             Self::MissingField { field } => write!(f, "{field}: required key is missing"),
             Self::InvalidId { field, value } => {
-                write!(f, "{field}: `{value}` must match [a-z0-9_]+ (max {MAX_ID_CHARS} chars)")
+                write!(
+                    f,
+                    "{field}: `{}` must match [a-z0-9_]+ (max {MAX_ID_CHARS} chars)",
+                    shown(value)
+                )
             }
             Self::IdMismatch { id, file_stem } => write!(
                 f,
                 "id: `{id}` must equal the file name stem `{file_stem}` (rename the file to {id}.toml or change id)"
             ),
             Self::BadHex { field, value } => {
-                write!(f, "{field}: `{value}` is not a #rrggbb colour")
+                write!(f, "{field}: `{}` is not a #rrggbb colour", shown(value))
             }
             Self::UnknownFamily { value } => write!(
                 f,
-                "family: unknown family `{value}`; expected {}",
+                "family: unknown family `{}`; expected {}",
+                shown(value),
                 Family::expected()
             ),
             Self::MissingPaletteKey { key } => {
@@ -86,16 +114,24 @@ impl fmt::Display for ThemeError {
                 field,
                 value,
                 expected,
-            } => write!(f, "{field}: `{value}` is invalid; expected {expected}"),
+            } => write!(
+                f,
+                "{field}: `{}` is invalid; expected {expected}",
+                shown(value)
+            ),
             Self::UnknownExtends {
                 extends,
                 suggestions,
             } => {
-                write!(f, "extends: unknown theme `{extends}`")?;
+                write!(f, "extends: unknown theme `{}`", shown(extends))?;
                 write_suggestions(f, suggestions)
             }
             Self::ExtendsCycle { chain } => {
-                write!(f, "extends: cycle or chain too deep: {}", chain.join(" -> "))
+                write!(
+                    f,
+                    "extends: cycle or chain too deep: {}",
+                    shown(&chain.join(" -> "))
+                )
             }
             Self::AliasConflict { alias, owner } => {
                 write!(f, "aliases: `{alias}` is already used by theme `{owner}`")
@@ -129,12 +165,15 @@ pub struct ThemeFileError {
 impl fmt::Display for ThemeFileError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.path {
-            Some(path) => write!(f, "theme file {}", path.display())?,
-            None => write!(f, "theme `{}`", self.stem)?,
+            Some(path) => write!(f, "theme file {}", shown(&path.display().to_string()))?,
+            None => write!(f, "theme `{}`", shown(&self.stem))?,
         }
         write!(f, " is invalid:")?;
-        for error in &self.errors {
+        for error in self.errors.iter().take(MAX_SHOWN_ERRORS) {
             write!(f, "\n  - {error}")?;
+        }
+        if let Some(more @ 1..) = self.errors.len().checked_sub(MAX_SHOWN_ERRORS) {
+            write!(f, "\n  - and {more} more")?;
         }
         Ok(())
     }
