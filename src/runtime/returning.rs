@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use crate::apply::{
     self, is_reset_shaped, ExternalHold, Presence, AWAY_RESTORE_SECONDS,
-    EXTERNAL_CHANGE_THRESHOLD_PCT,
+    EXTERNAL_CHANGE_THRESHOLD_PCT, QUANTIZATION_LEARN_MAX_DELTA_PCT,
 };
 use crate::backends::{BackendKind, ProcessRunner};
 use crate::config::MonitorConfig;
@@ -208,8 +208,14 @@ impl DaemonRuntime {
                 changed = true;
                 continue;
             };
-            if shows.abs_diff(left) <= EXTERNAL_CHANGE_THRESHOLD_PCT
-                || self.state.quantization_accepted(id, left, shows)
+            // A value we wrote comes back rounded to the monitor's own grid;
+            // a person's value was read, not written.
+            let rounding = if previous.is_some() {
+                EXTERNAL_CHANGE_THRESHOLD_PCT
+            } else {
+                QUANTIZATION_LEARN_MAX_DELTA_PCT
+            };
+            if shows.abs_diff(left) <= rounding || self.state.quantization_accepted(id, left, shows)
             {
                 continue;
             }

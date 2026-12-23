@@ -11,6 +11,7 @@ use crate::apply::decision::{
 };
 use crate::apply::types::{
     ExternalHold, Presence, DIM_DIFFERENCE_PCT, EXTERNAL_CHANGE_THRESHOLD_PCT,
+    QUANTIZATION_LEARN_MAX_DELTA_PCT,
 };
 use crate::backends::{BackendError, BackendObservation, BackendWrite};
 use crate::config::MonitorConfig;
@@ -472,23 +473,33 @@ fn correct_drift(
             }
         }
     }
-    write_correction(monitor, target, requested, env, sinks, read, write)
+    write_correction(monitor, target, observed, env, sinks, read, write)
 }
 
 /// Issues the one correction write of this probe and verifies it with a read.
-/// A write the monitor ignored is not recorded as applied.
+/// A write the monitor ignored is not recorded as applied; one it rounded is
+/// recorded as what it shows.
 fn write_correction(
     monitor: &MonitorConfig,
     target: &PerMonitorTarget,
-    requested: u8,
+    before: u8,
     env: &ProbeEnv,
     sinks: &mut ApplySinks<'_>,
     read: &impl Fn(&MonitorConfig) -> Result<Option<BackendObservation>, BackendError>,
     write: &impl Fn(&MonitorConfig, &PerMonitorTarget, u8) -> Result<BackendWrite, BackendError>,
 ) -> Correction {
-    let outcome = write(monitor, target, requested);
-    if let Ok(done) = &outcome {
-        if write_was_ignored(monitor, done.applied_percent, read) {
+    let requested = target.percent.min(100);
+    let mut outcome = write(monitor, target, requested);
+    if let Ok(done) = &mut outcome {
+        let shown = shown_after_write(monitor, read)
+            .filter(|&shown| !matches_within_quantization(shown, done.applied_percent));
+        // It moved, to the step of its own grid next to what was written.
+        if let Some(step) = shown.filter(|&shown| {
+            !matches_within_quantization(shown, before)
+                && shown.abs_diff(done.applied_percent) <= QUANTIZATION_LEARN_MAX_DELTA_PCT
+        }) {
+            done.applied_percent = step;
+        } else if shown.is_some() {
             // The monitor accepted the command but did not change (still
             // waking). The write counts, but the baseline stays as it was and
             // the next probe retries.
@@ -528,19 +539,17 @@ fn write_correction(
     }
 }
 
-/// After a correction write, reads back once (where the backend supports a
-/// cheap read) and reports whether the value clearly did not take. A failed or
-/// unsupported read counts as "cannot tell", i.e. not ignored.
-fn write_was_ignored(
+/// After a correction write, reads back once, where the backend supports a
+/// cheap read. `None` is "cannot tell": the write is taken to have landed.
+fn shown_after_write(
     monitor: &MonitorConfig,
-    expected: u8,
     read: &impl Fn(&MonitorConfig) -> Result<Option<BackendObservation>, BackendError>,
-) -> bool {
+) -> Option<u8> {
     std::thread::sleep(readback_settle_delay());
-    matches!(
-        read(monitor),
-        Ok(Some(observation)) if !matches_within_quantization(observation.percent, expected)
-    )
+    read(monitor)
+        .ok()
+        .flatten()
+        .map(|observed| observed.percent)
 }
 
 /// Back to exactly what it showed before the held change: a dim was undone,
