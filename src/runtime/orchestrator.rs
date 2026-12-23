@@ -1,6 +1,7 @@
 use crate::platform::{DisplayEventSources, DisplayRecoveryReason};
 use crate::runtime::fade::{self, FadeEngine};
-use crate::runtime::presence::{Absence, Session, Settling};
+use crate::runtime::presence::Session;
+use crate::runtime::returning::{Absence, Settling};
 use chrono::{DateTime, Utc};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -564,7 +565,7 @@ impl DaemonRuntime {
             failed = summary.failed,
             "probe_completed"
         );
-        self.note_while_away(&summary.left_alone, &summary.silent);
+        self.note_silent_while_away(&summary.silent);
         // A probe can open or release a hold without correcting anything.
         let _ = self.persist_state_if_changed();
         ProbeOutcome {

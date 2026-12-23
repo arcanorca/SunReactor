@@ -1284,12 +1284,152 @@ fn brighter_by_buttons_while_idle() -> Row {
 }
 
 fn darker_by_buttons_while_idle() -> Row {
-    // A known limit: indistinguishable from a dim the desktop failed to undo.
     buttons_while_idle(
-        "monitor buttons darker while idle (corrected, known limit)",
+        "monitor buttons darker while idle",
         35,
         true,
-        auto(DESK_DAY),
+        kept(&[(DESK, 35)], 35),
+    )
+}
+
+/// An idle script dims the external monitor with `ddcutil` and restores it a
+/// few seconds after input returns.
+fn idle_script_dim_restored() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.idle();
+    sim.run(300);
+    show(&sim, 15);
+    sim.run(60);
+    sim.active();
+    sim.run(5);
+    show(&sim, DAY);
+    sim.mark(DAY);
+    sim.run(90);
+    sim.finish("idle script dims by ddcutil, restores", auto(DESK_DAY))
+}
+
+/// The button is pressed and the mouse touched before any probe could see it.
+fn button_press_just_before_return() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.idle();
+    sim.run(300);
+    show(&sim, 35);
+    sim.active();
+    sim.run(90);
+    sim.finish(
+        "button press just before input returns",
+        kept(&[(DESK, 35)], 35),
+    )
+}
+
+fn second_press_after_return() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.idle();
+    sim.run(300);
+    show(&sim, 45);
+    sim.active();
+    sim.run(4);
+    show(&sim, 35);
+    sim.run(90);
+    sim.finish(
+        "two presses, the second after return",
+        kept(&[(DESK, 35)], 35),
+    )
+}
+
+/// A panel has no buttons; darker there is the desktop's dim.
+fn panel_darker_while_idle() -> Row {
+    let mut sim = Sim::new(&[PANEL]);
+    sim.idle();
+    sim.run(300);
+    show(&sim, 35);
+    sim.run(60);
+    sim.active();
+    sim.run(90);
+    sim.finish("panel darker while idle is restored", auto(PANEL_DAY))
+}
+
+fn docked_lid_closed_buttons(name: &'static str, percent: u8) -> Row {
+    let mut sim = Sim::new(&[DESK, PANEL]);
+    sim.session(Change::Lid(true));
+    sim.on(PANEL, |d| d.dark = true);
+    sim.guard_one(PANEL);
+    sim.idle();
+    sim.run(300);
+    sim.on(DESK, |d| d.set(percent));
+    sim.run(60);
+    sim.active();
+    sim.run(90);
+    sim.unguard();
+    sim.finish(
+        name,
+        Want {
+            values: &[],
+            hold: Some(percent),
+            max_writes: None,
+        },
+    )
+}
+
+fn docked_darker() -> Row {
+    docked_lid_closed_buttons("docked, lid closed, monitor buttons darker", 35)
+}
+
+fn docked_brighter() -> Row {
+    docked_lid_closed_buttons("docked, lid closed, monitor buttons brighter", 80)
+}
+
+/// The hold the user already had is replaced by what they chose while idle.
+fn held_value_changed_while_idle() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    show(&sim, 80);
+    sim.run(60);
+    sim.idle();
+    sim.run(120);
+    show(&sim, 40);
+    sim.run(30);
+    sim.active();
+    sim.run(90);
+    sim.finish(
+        "held value changed again while idle",
+        kept(&[(DESK, 40)], 40),
+    )
+}
+
+/// A script that dims a held monitor restores the held value.
+fn held_value_dimmed_by_script() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    show(&sim, 80);
+    sim.run(60);
+    sim.idle();
+    sim.run(120);
+    show(&sim, 15);
+    sim.run(30);
+    sim.active();
+    sim.run(2);
+    show(&sim, 80);
+    sim.run(90);
+    sim.finish(
+        "held value dimmed by a script and restored",
+        kept(&[(DESK, 80)], 80),
+    )
+}
+
+/// Locking seconds after returning, before the script has restored.
+fn lock_right_after_return() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.idle();
+    sim.run(300);
+    show(&sim, 35);
+    sim.active();
+    sim.run(3);
+    sim.session(Change::Locked(true));
+    sim.run(120);
+    sim.session(Change::Locked(false));
+    sim.run(90);
+    sim.finish(
+        "button press, return, lock at once",
+        kept(&[(DESK, 35)], 35),
     )
 }
 
@@ -1410,6 +1550,15 @@ fn scenario_table() {
         darker_by_buttons_while_idle,
         brighter_while_idle_then_undone,
         user_change_just_before_locking,
+        idle_script_dim_restored,
+        button_press_just_before_return,
+        second_press_after_return,
+        panel_darker_while_idle,
+        docked_darker,
+        docked_brighter,
+        held_value_changed_while_idle,
+        held_value_dimmed_by_script,
+        lock_right_after_return,
     ];
     let mut table = String::from(
         "| scenario | final | on target after | writes | dimmed/dark writes | hold | result |\n\

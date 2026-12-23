@@ -194,7 +194,7 @@ pub(super) fn is_reset_readback(observed: u8) -> bool {
 /// Values a monitor commonly wakes with after a power cycle: 0, its factory
 /// 50, or its maximum (100%). Only ever a reset when a recovery or power
 /// event explains it.
-pub(super) fn is_reset_shaped(observed: u8) -> bool {
+pub(crate) fn is_reset_shaped(observed: u8) -> bool {
     matches!(observed, 0 | 50 | 100)
 }
 

@@ -27,6 +27,7 @@ mod tests;
 mod write;
 
 pub(crate) use fade_step::{apply_fade_step, FadeInputs};
+pub(crate) use gate::is_reset_shaped;
 #[cfg(test)]
 use probe::probe_and_correct_with;
 pub(crate) use probe::{probe_and_correct_with_external_state, ProbeInputs, ProbeSinks};

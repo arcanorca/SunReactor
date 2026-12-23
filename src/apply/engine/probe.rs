@@ -56,8 +56,6 @@ pub(crate) struct ProbeSummary {
     pub(crate) unreachable: usize,
     /// Monitors that answered again after having been unreachable.
     pub(crate) reconnected: usize,
-    /// Monitors changed while the user is away, with what they show.
-    pub(crate) left_alone: Vec<(String, u8)>,
     /// Monitors that did not answer.
     pub(crate) silent: Vec<String>,
 }
@@ -212,9 +210,6 @@ pub(crate) fn probe_and_correct_with_external_state(
             Correction::None => {}
             Correction::Corrected => summary.corrected += 1,
             Correction::Failed => summary.failed += 1,
-            Correction::LeftAlone(shows) => {
-                summary.left_alone.push((monitor.logical_id.clone(), shows));
-            }
         }
     }
     summary
@@ -274,8 +269,6 @@ enum Correction {
     None,
     Corrected,
     Failed,
-    /// Changed while the user is away (to this); neither held nor written.
-    LeftAlone(u8),
 }
 
 /// Decides what to do with one readback: respect or extend holds, start a
@@ -368,14 +361,13 @@ fn judge_observation(
             .state
             .quantization_accepted(&monitor.logical_id, requested, observed);
     if ownership.unattended(left_here || shows(requested)) {
-        // Neither held nor written; remembered for the user's return.
+        // Neither held nor written; judged again when the user returns.
         if !left_here && monitor_state.last_applied_percent.is_some() {
             tracing::debug!(
                 logical_id = %monitor.logical_id,
                 observed_percent = observed,
                 "changed_while_user_away; left_as_is"
             );
-            return Correction::LeftAlone(observed);
         }
         return Correction::None;
     }
