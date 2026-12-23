@@ -358,10 +358,12 @@ A part that draws a control reads it as `parent.host` (`hovered`, `down`,
 colours and controls (`SYSTEM_COLOURS` in `Modules.js`); in the other modes it
 uses the exact BreezeLight and BreezeDark values.
 
-**Contrast.** Text in every desktop theme reaches 4.5:1. Marks that are not text
-(slider fill, focus, checked state) are kept as the original draws them, also
-where that is below 3:1: stock light Breeze's `#3daee9` on `#eff0f1` is 2.18:1,
-its success and warning colours about 2.5:1.
+**Contrast.** In Adwaita, Material 3 and Yaru, body, muted and status text
+reach 4.5:1 on the background. Their accent is the original's: 3.5:1 to 4.2:1 in
+Adwaita and Yaru, also where the terminal UI writes a heading in it. Breeze keeps
+KDE's own colours. In light Breeze the accent `#3daee9` on `#eff0f1` is 2.18:1
+(slider fill, focus, checked state), success and warning are about 2.5:1, and
+error and the secondary accent are below 4.5:1 (3.7 and 4.1).
 
 **Light and dark.** "Follow the desktop" follows the Plasma colour scheme, the
 desktop the widget runs in. A GTK setting (`org.gnome.desktop.interface
