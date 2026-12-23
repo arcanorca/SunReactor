@@ -143,6 +143,8 @@ The runtime is built around failure isolation and non-blocking hardware access, 
 
 ### 4. Fail-Safe Configuration & State Pruning
 - A config reload is validated first; if it fails, the previous configuration stays active.
+- At daemon start, a monitor entry with an invalid value is left alone while the other displays run. If the file cannot be used at all (a syntax error, a wrong value outside the monitor entries, duplicate ids), no display is touched and stored state is kept.
+- In both cases status shows the reason; fix the file and run `sunreactorctl reload-config`.
 - State left over from displays removed from `config.toml` is cleared on reload.
 
 ---
