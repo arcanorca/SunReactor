@@ -42,6 +42,12 @@ QtObject {
         },
         Binding {
             target: parts.control
+            property: "font.weight"
+            value: parts.style.controlWeight
+            when: parts.style.drawn
+        },
+        Binding {
+            target: parts.control
             property: "horizontalPadding"
             value: parts.style.horizontalPadding
             when: parts.style.drawn

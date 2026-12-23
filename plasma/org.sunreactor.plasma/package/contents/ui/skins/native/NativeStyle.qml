@@ -37,12 +37,20 @@ Item {
     property real handleSize: Math.round(20 * theme.scaleFactor)
     /*! Content inset inside `card`. */
     property real cardPadding: Math.round(8 * theme.scaleFactor)
+    /*! Text weight of buttons and tabs. */
+    property int controlWeight: Font.Normal
+    /*! Gap between the automation mode segments; 0 joins them into one control. */
+    property real modeSpacing: theme.spacing
+    /*! A line between the rows of a card (a boxed list). */
+    property bool rowSeparators: false
 
     // --- colour roles ----------------------------------------------------------
     /*! Secondary text, as Plasma draws it: the text colour at 75 %. */
     property color secondaryText: theme.mix(theme.bg, theme.fg, 0.75)
     property color outline: theme.mix(theme.bg, theme.fg, 0.22)
     property color separator: theme.mix(theme.bg, theme.fg, 0.14)
+    /*! The unfilled part of a slider. */
+    property color trackColor: separator
     /*! A raised control's fill. */
     property color controlColor: theme.luminance(theme.bg) > 0.4
         ? theme.mix(theme.bg, Qt.rgba(1, 1, 1, 1), 0.8) : theme.mix(theme.bg, theme.fg, 0.05)
@@ -88,7 +96,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: style.separator
+            color: style.trackColor
         }
         Rectangle {
             readonly property real position: groove.host !== null ? groove.host.position : 0

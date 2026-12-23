@@ -201,7 +201,9 @@ var NATIVE_DIR = "skins/native/";
  * palette's colours). A theme that redraws parts of it, or wants other metrics,
  * names its own style file here (docs/THEMES.md, "Native themes").
  */
-var NATIVE_STYLES = {};
+var NATIVE_STYLES = {
+    "adwaita": NATIVE_DIR + "AdwaitaStyle.qml"
+};
 
 /*!
  * Native themes that in the "auto" colour mode use the live Plasma colours and

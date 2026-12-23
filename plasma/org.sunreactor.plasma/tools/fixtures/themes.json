@@ -1,5 +1,66 @@
 {
- "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 42 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
+ "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 43 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
+ "adwaita": {
+  "name": "Adwaita",
+  "accent": "#3584e4",
+  "secondary_accent": "#81d0ff",
+  "bg": "#222226",
+  "fg": "#ffffff",
+  "text_muted": "#a4a4a5",
+  "id": "adwaita",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#222226",
+   "fg": "#ffffff",
+   "accent": "#3584e4",
+   "secondary_accent": "#81d0ff",
+   "border_active": "#3584e4",
+   "border_inactive": "#434347",
+   "text_muted": "#a4a4a5",
+   "success": "#78e9ab",
+   "warning": "#ffc252",
+   "error": "#ff938c"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#222226",
+    "#434347",
+    "#a4a4a5",
+    "#ffffff"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 9,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#fafafb",
+   "fg": "#323237",
+   "accent": "#3584e4",
+   "secondary_accent": "#0461be",
+   "border_active": "#3584e4",
+   "border_inactive": "#d5d5d6",
+   "text_muted": "#6e6e72",
+   "success": "#007c3d",
+   "warning": "#905400",
+   "error": "#c30000"
+  }
+ },
  "amber": {
   "name": "Amber",
   "accent": "#ffb000",

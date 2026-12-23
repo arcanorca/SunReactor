@@ -61,6 +61,13 @@ PlasmaComponents3.TabBar {
             Accessible.name: modelData.text
             Accessible.description: modelData.hint || ""
 
+            Binding {
+                target: tab
+                property: "font.weight"
+                value: root.style.controlWeight
+                when: root.style.drawn
+            }
+
             // Plasma's label takes the system's text colour, which is unreadable
             // on a palette that differs from the system's.
             Binding {

@@ -4,6 +4,7 @@
 //! (enforced by `theme::tests::builtin_palettes_match_frozen_legacy_table`).
 
 pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
+    ("adwaita", include_str!("builtin/adwaita.toml")),
     ("amber", include_str!("builtin/amber.toml")),
     ("amiga", include_str!("builtin/amiga.toml")),
     ("ayudark", include_str!("builtin/ayudark.toml")),

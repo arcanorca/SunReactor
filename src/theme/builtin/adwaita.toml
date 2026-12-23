@@ -1,0 +1,37 @@
+id = "adwaita"
+name = "Adwaita"
+aliases = ["libadwaita", "gnome"]
+family = "desktop"
+
+# libadwaita 1.10's named colours; its translucent ones are composited on the
+# background they sit on (docs/THEMES.md, "Native themes").
+[palette]
+bg = "#222226"
+fg = "#ffffff"
+accent = "#3584e4"
+secondary_accent = "#81d0ff"
+border_active = "#3584e4"
+border_inactive = "#434347"
+text_muted = "#a4a4a5"
+success = "#78e9ab"
+warning = "#ffc252"
+error = "#ff938c"
+
+[palette_light]
+bg = "#fafafb"
+fg = "#323237"
+accent = "#3584e4"
+secondary_accent = "#0461be"
+border_active = "#3584e4"
+border_inactive = "#d5d5d6"
+# Darker than libadwaita's 55 % dimmed text, to read at 4.5:1.
+text_muted = "#6e6e72"
+success = "#007c3d"
+warning = "#905400"
+error = "#c30000"
+
+[widget]
+radius = 9
+
+[tui]
+glyph_style = "rounded"
