@@ -16,7 +16,8 @@ use crossterm::{
 };
 use ratatui::{backend::CrosstermBackend, Terminal};
 
-use super::worker::IpcCommand;
+use super::model::ActionKind;
+use super::worker::{IpcCommand, IpcEvent};
 use super::{ui, update, DaemonConnection, Model};
 
 type Screen = Terminal<CrosstermBackend<Stdout>>;
@@ -139,11 +140,42 @@ pub fn run() -> Result<String, Box<dyn Error>> {
     app.terminal_caps = super::caps::TerminalCaps::detect();
     let result = run_app(&mut terminal, &mut app, &signals);
 
-    let _ = app.ipc_tx.try_send(IpcCommand::Shutdown);
+    let unloaded = stop_worker(&app);
     drop(guard);
     result?;
+    if unloaded {
+        return Ok(String::from(
+            "Saved, but the daemon is busy and has not loaded it. \
+             Run `sunreactorctl reload` when the display answers.",
+        ));
+    }
 
     Ok(String::from("TUI exited successfully."))
+}
+
+/// Waits briefly for queued commands to leave; `true` when a saved file is
+/// still unread by the daemon.
+fn stop_worker(app: &Model) -> bool {
+    let _ = app.ipc_tx.try_send(IpcCommand::Shutdown);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut unloaded = app.reload_waiting;
+    while let Ok(event) = app
+        .ipc_rx
+        .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+    {
+        match event {
+            IpcEvent::CommandWaiting {
+                action: ActionKind::SaveConfig,
+                ..
+            } => unloaded = true,
+            IpcEvent::CommandSucceeded {
+                action: ActionKind::SaveConfig,
+                ..
+            } => unloaded = false,
+            _ => {}
+        }
+    }
+    unloaded
 }
 
 fn run_app(terminal: &mut Screen, app: &mut Model, signals: &Signals) -> io::Result<()> {
@@ -193,7 +225,7 @@ fn run_app(terminal: &mut Screen, app: &mut Model, signals: &Signals) -> io::Res
 
         // Transients are short, so they get a smooth cadence regardless of the
         // idle refresh preference; idle frames stay at one per second.
-        let fps = app.config.tui.fps.clamp(24, 60);
+        let fps = app.animation_fps();
         let poll_timeout = if app.daemon_connection == DaemonConnection::Unknown {
             Duration::from_millis(10) // fast poll until connected
         } else if animating {

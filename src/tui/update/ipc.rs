@@ -1,7 +1,9 @@
 use std::time::Instant;
 
 use crate::ipc::StatusResponse;
-use crate::tui::model::{ActionKind, ActionState, ErrorCategory, MonitorDiscoveryState};
+use crate::tui::model::{
+    ActionKind, ActionState, ErrorCategory, MonitorDiscoveryState, WAITING_FOR_DISPLAY,
+};
 use crate::tui::worker::IpcEvent;
 use crate::tui::{DaemonConnection, Model};
 
@@ -52,6 +54,9 @@ pub(super) fn handle_ipc(event: IpcEvent, model: &mut Model) {
             action,
             message,
         } => command_succeeded(model, command_id, action, &message),
+        IpcEvent::CommandWaiting { command_id, action } => {
+            command_waiting(model, command_id, action);
+        }
         IpcEvent::CommandFailed {
             command_id,
             action,
@@ -160,7 +165,24 @@ fn apply_status(status: StatusResponse, model: &mut Model) {
     model.request_monitor_discovery_if_needed();
 }
 
+fn command_waiting(model: &mut Model, command_id: u64, action: ActionKind) {
+    model.reload_waiting |= action == ActionKind::SaveConfig;
+    if let ActionState::Pending {
+        command_id: pending,
+        description,
+        started_at,
+        ..
+    } = &mut model.action_state
+    {
+        if *pending == command_id && description != WAITING_FOR_DISPLAY {
+            *description = String::from(WAITING_FOR_DISPLAY);
+            *started_at = Instant::now();
+        }
+    }
+}
+
 fn command_succeeded(model: &mut Model, command_id: u64, action: ActionKind, message: &str) {
+    model.reload_waiting &= action != ActionKind::SaveConfig;
     settle_cloud_dimming(model, command_id, true);
     if !is_pending(model, command_id) {
         tracing::info!(
@@ -205,6 +227,7 @@ fn command_failed(
     error_category: ErrorCategory,
     message: String,
 ) {
+    model.reload_waiting &= action != ActionKind::SaveConfig;
     settle_cloud_dimming(model, command_id, false);
     if !is_pending(model, command_id) {
         tracing::info!(
@@ -233,6 +256,7 @@ fn command_failed(
             ErrorCategory::DaemonRejected => {
                 format!("Saved; daemon reload failed: {message}")
             }
+            ErrorCategory::Busy => String::from("Saved; a display hangs — save again"),
             ErrorCategory::Timeout => String::from("Saved — daemon did not respond"),
             _ => format!("Saved; reload error: {message}"),
         };
@@ -256,6 +280,9 @@ fn command_failed(
                 format!("{}: daemon is offline", action.label())
             }
             ErrorCategory::DaemonRejected => format!("{}: {message}", action.label()),
+            ErrorCategory::Busy => {
+                format!("{}: a display is not answering", action.label())
+            }
             ErrorCategory::Timeout => format!("{}: daemon timed out", action.label()),
             ErrorCategory::Transport => {
                 format!("{}: transport error ({message})", action.label())

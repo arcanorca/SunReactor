@@ -103,6 +103,7 @@ pub(crate) fn render_footer(f: &mut Frame, app: &Model, area: Rect, styles: &Sem
                     ErrorCategory::ConfigWrite => "Save failed: ",
                     ErrorCategory::DaemonUnavailable => "Offline: ",
                     ErrorCategory::DaemonRejected => "Rejected: ",
+                    ErrorCategory::Busy => "Busy: ",
                     ErrorCategory::Timeout => "Timeout: ",
                     ErrorCategory::Transport => "IPC error: ",
                 };

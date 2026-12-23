@@ -20,6 +20,7 @@ pub(crate) struct PreviewInputs {
 pub(crate) struct PreviewOutcome {
     pub(crate) generation: u64,
     pub(crate) milestones: Result<Vec<MonitorMilestoneSchedule>, String>,
+    pub(crate) tomorrow: Vec<MonitorMilestoneSchedule>,
     pub(crate) previews: Result<PolicyPreviews, String>,
 }
 
@@ -104,6 +105,7 @@ impl Model {
 
     fn apply_preview_outcome(&mut self, outcome: PreviewOutcome) {
         let curve_changed = self.apply_policy_previews(outcome.previews);
+        self.tomorrow_milestones = outcome.tomorrow;
         match outcome.milestones {
             Ok(milestones) => {
                 self.monitor_milestone_error = None;
@@ -186,6 +188,11 @@ fn compute_preview_outcome(inputs: &PreviewInputs) -> PreviewOutcome {
             inputs.weather_multiplier,
         ),
         milestones: super::milestones::build_monitor_milestones(&inputs.config, inputs.now_utc),
+        tomorrow: super::milestones::build_monitor_milestones(
+            &inputs.config,
+            inputs.now_utc + chrono::Duration::days(1),
+        )
+        .unwrap_or_default(),
     }
 }
 

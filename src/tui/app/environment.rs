@@ -33,6 +33,7 @@ impl ModelEnvironment {
             worker: WorkerTarget {
                 socket_override: None,
                 hardware_discovery: true,
+                busy_retry: crate::tui::worker::BusyRetry::default(),
             },
         })
     }
@@ -73,6 +74,7 @@ impl ModelEnvironment {
             worker: WorkerTarget {
                 socket_override: Some(socket_override),
                 hardware_discovery: false,
+                busy_retry: crate::tui::worker::BusyRetry::default(),
             },
         }
     }
@@ -90,6 +92,7 @@ impl Model {
             worker: WorkerTarget {
                 socket_override: None,
                 hardware_discovery: true,
+                busy_retry: crate::tui::worker::BusyRetry::default(),
             },
         });
         Self::with_environment(environment)
@@ -146,6 +149,7 @@ impl Model {
             automation_focus: crate::tui::model::AutomationRegionFocus::Curve,
             selected_monitor_milestone: 0,
             monitor_milestones: Vec::new(),
+            tomorrow_milestones: Vec::new(),
             monitor_milestone_error: None,
             last_milestone_refresh_minute: None,
             monitor_milestones_dirty: false,
@@ -158,6 +162,7 @@ impl Model {
             discovery_problem: None,
             secret_edited: false,
             quit_refused: false,
+            reload_waiting: false,
             too_small: false,
             terminal_caps: crate::tui::caps::TerminalCaps::default(),
             last_config_mutation: None,
