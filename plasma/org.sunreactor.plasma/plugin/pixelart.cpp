@@ -16,7 +16,6 @@ using namespace GlyphTables;
 
 namespace
 {
-constexpr int kMaxArtDimension = 4096;
 constexpr int kMaxAtlasDimension = 4096;
 constexpr qsizetype kMaxGlyphTextCodeUnits = 16 * 1024;
 constexpr qsizetype kMaxCurveSamples = 4096;
@@ -186,6 +185,32 @@ int PixelGlyphs::advance(char32_t c) const
     return (w + m_letterSpacing) * m_pitch;
 }
 
+int PixelGlyphs::trailingGap() const
+{
+    return m_face == QLatin1String("seg") ? m_letterSpacing * m_segWidth + 1 : m_letterSpacing * m_pitch;
+}
+
+qsizetype PixelGlyphs::fitting(const QString &text, int reserved) const
+{
+    int width = reserved - trailingGap();
+    qsizetype length = 0;
+    while (length < text.size()) {
+        const QChar first = text.at(length);
+        char32_t codepoint = first.unicode();
+        qsizetype step = 1;
+        if (first.isHighSurrogate() && length + 1 < text.size() && text.at(length + 1).isLowSurrogate()) {
+            codepoint = QChar::surrogateToUcs4(first, text.at(length + 1));
+            step = 2;
+        }
+        width += advance(codepoint);
+        if (width > m_maxWidth) {
+            break;
+        }
+        length += step;
+    }
+    return length;
+}
+
 int PixelGlyphs::lineWidth(const QString &text) const
 {
     int w = 0;
@@ -194,7 +219,7 @@ int PixelGlyphs::lineWidth(const QString &text) const
     }
     // No trailing gap after the last glyph.
     if (w > 0) {
-        w -= m_face == QLatin1String("seg") ? (m_letterSpacing * m_segWidth + 1) : m_letterSpacing * m_pitch;
+        w -= trailingGap();
     }
     return std::clamp(w, 0, kMaxArtDimension);
 }
@@ -215,29 +240,7 @@ std::vector<PixelGlyphs::Line> PixelGlyphs::layout(bool *elided) const
             return s;
         }
         *elided = true;
-        const int trailingGap = m_face == QLatin1String("seg")
-            ? (m_letterSpacing * m_segWidth + 1)
-            : m_letterSpacing * m_pitch;
-        const int dotsWidth = advance(U'\u2026');
-        int prefixAdvance = 0;
-        qsizetype prefixLength = 0;
-        for (qsizetype i = 0; i < s.size();) {
-            const QChar first = s.at(i);
-            char32_t codepoint = first.unicode();
-            qsizetype step = 1;
-            if (first.isHighSurrogate() && i + 1 < s.size() && s.at(i + 1).isLowSurrogate()) {
-                codepoint = QChar::surrogateToUcs4(first, s.at(i + 1));
-                step = 2;
-            }
-            const int candidate = prefixAdvance + advance(codepoint) + dotsWidth - trailingGap;
-            if (candidate > m_maxWidth) {
-                break;
-            }
-            prefixAdvance += advance(codepoint);
-            prefixLength = i + step;
-            i += step;
-        }
-        s.truncate(prefixLength);
+        s.truncate(fitting(s, advance(U'\u2026')));
         while (s.endsWith(QLatin1Char(' '))) {
             s.chop(1);
         }
@@ -263,11 +266,9 @@ std::vector<PixelGlyphs::Line> PixelGlyphs::layout(bool *elided) const
             continue;
         }
         if (current.isEmpty()) {
-            // Hard break inside the word.
-            QString part = word;
-            while (part.size() > 1 && lineWidth(part) > m_maxWidth) {
-                part.chop(1);
-            }
+            // Hard break inside the word; a line takes at least one character.
+            const qsizetype least = word.at(0).isHighSurrogate() ? 2 : 1;
+            const QString part = word.left(std::max(least, fitting(word, 0)));
             current = part;
             if (static_cast<int>(lines.size()) == m_maxLines - 1) {
                 break;
@@ -522,24 +523,12 @@ void PixelCurve::setRoundMarkers(bool v) { assign(m_roundMarkers, v); }
 
 int PixelCurve::artW() const
 {
-    const qreal scale = finiteOr(artScale(), 1.0);
-    const qreal logical = std::max<qreal>(0.0, width());
-    const qreal value = logical / scale;
-    if (!std::isfinite(value) || value >= kMaxArtDimension) {
-        return kMaxArtDimension;
-    }
-    return std::max(0, static_cast<int>(std::floor(value + 1e-6)));
+    return artCells(width());
 }
 
 int PixelCurve::artH() const
 {
-    const qreal scale = finiteOr(artScale(), 1.0);
-    const qreal logical = std::max<qreal>(0.0, height());
-    const qreal value = logical / scale;
-    if (!std::isfinite(value) || value >= kMaxArtDimension) {
-        return kMaxArtDimension;
-    }
-    return std::max(0, static_cast<int>(std::floor(value + 1e-6)));
+    return artCells(height());
 }
 
 qreal PixelCurve::start() const
@@ -660,6 +649,9 @@ QImage PixelCurve::render() const
         return {};
     }
     QImage img(w, h, QImage::Format_ARGB32_Premultiplied);
+    if (img.isNull()) {
+        return {}; // out of memory
+    }
     img.fill(m_paper.isValid() ? qPremultiply(m_paper.rgba()) : 0);
 
     const QRgb line = premul(m_line);

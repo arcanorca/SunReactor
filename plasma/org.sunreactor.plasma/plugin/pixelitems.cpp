@@ -122,6 +122,15 @@ void PixelRaster::setArtScale(qreal scale)
     invalidate();
 }
 
+int PixelRaster::artCells(qreal logical) const
+{
+    const qreal cells = logical / m_artScale;
+    if (!(cells > 0.0)) {
+        return 0; // also not a number
+    }
+    return cells >= kMaxArtDimension ? kMaxArtDimension : static_cast<int>(cells + 1e-6);
+}
+
 void PixelRaster::invalidate()
 {
     m_imageDirty = true;
@@ -218,7 +227,7 @@ namespace
 {
 constexpr qsizetype kMaxPixelTextCodeUnits = 16 * 1024;
 constexpr int kMaxPixelTextSize = 512;
-constexpr int kMaxPixelTextDimension = 4096;
+constexpr int kMaxPixelTextSpacing = 64;
 } // namespace
 
 void PixelText::setText(const QString &text)
@@ -265,7 +274,7 @@ void PixelText::setPixelSize(int size)
 
 void PixelText::setMaximumArtWidth(int width)
 {
-    width = std::clamp(width, 0, kMaxPixelTextDimension);
+    width = std::clamp(width, 0, kMaxArtDimension);
     if (m_maximumArtWidth == width) {
         return;
     }
@@ -276,6 +285,7 @@ void PixelText::setMaximumArtWidth(int width)
 
 void PixelText::setLetterSpacing(int spacing)
 {
+    spacing = std::clamp(spacing, -kMaxPixelTextSpacing, kMaxPixelTextSpacing);
     if (m_letterSpacing == spacing) {
         return;
     }
@@ -304,8 +314,8 @@ QImage PixelText::render() const
     const QString shown = m_maximumArtWidth > 0
         ? metrics.elidedText(m_text, Qt::ElideRight, m_maximumArtWidth)
         : m_text;
-    const int width = std::clamp(metrics.horizontalAdvance(shown), 1, kMaxPixelTextDimension);
-    const int height = std::clamp(metrics.height(), 1, kMaxPixelTextDimension);
+    const int width = std::clamp(metrics.horizontalAdvance(shown), 1, kMaxArtDimension);
+    const int height = std::clamp(metrics.height(), 1, kMaxArtDimension);
 
     QImage image(width, height, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
@@ -408,14 +418,16 @@ QRgb PixelDither::pick(qreal level, int x, int y, const QList<QRgb> &ramp) const
     if (n == 1) {
         return ramp.first();
     }
-    const qreal v = std::clamp(level, 0.0, 1.0) * static_cast<qreal>(n - 1);
-    const int base = std::min(static_cast<int>(std::floor(v)), static_cast<int>(n - 1));
+    // Not a number is the bottom of the ramp.
+    const qreal v = (level > 0.0 ? std::min(level, 1.0) : 0.0) * static_cast<qreal>(n - 1);
+    const int base = static_cast<int>(v);
     if (base >= n - 1) {
         return ramp.last();
     }
     const qreal frac = v - base;
-    const int px = ((x + m_phaseX) % 4 + 4) % 4;
-    const int py = ((y + m_phaseY) % 4 + 4) % 4;
+    // Reduced before adding: any int is a valid position and phase.
+    const int px = (x % 4 + m_phaseX % 4 + 8) % 4;
+    const int py = (y % 4 + m_phaseY % 4 + 8) % 4;
     qreal threshold = 0.5;
     if (m_pattern == QLatin1String("bayer4")) {
         threshold = (kBayer4[py][px] + 0.5) / 16.0;
@@ -425,33 +437,39 @@ QRgb PixelDither::pick(qreal level, int x, int y, const QList<QRgb> &ramp) const
     return frac > threshold ? ramp.at(base + 1) : ramp.at(base);
 }
 
+QList<QRgb> PixelDither::ramp() const
+{
+    QList<QRgb> out;
+    for (const QVariant &c : m_colors) {
+        const QColor colour = c.value<QColor>();
+        if (colour.isValid()) {
+            out.append(colour.rgba());
+        }
+    }
+    return out;
+}
+
 QColor PixelDither::colorAt(qreal level, int x, int y) const
 {
-    QList<QRgb> ramp;
-    for (const QVariant &c : m_colors) {
-        ramp.append(c.value<QColor>().rgba());
-    }
-    if (ramp.isEmpty()) {
-        return {};
-    }
-    return QColor::fromRgba(pick(level, x, y, ramp));
+    const QList<QRgb> colours = ramp();
+    return colours.isEmpty() ? QColor() : QColor::fromRgba(pick(level, x, y, colours));
 }
 
 QImage PixelDither::render() const
 {
-    QList<QRgb> ramp;
-    for (const QVariant &c : m_colors) {
-        const QColor colour = c.value<QColor>();
-        if (colour.isValid()) {
-            ramp.append(qPremultiply(colour.rgba()));
-        }
+    QList<QRgb> colours = ramp();
+    for (QRgb &colour : colours) {
+        colour = qPremultiply(colour);
     }
-    const int w = static_cast<int>(std::floor(width() / artScale() + 1e-6));
-    const int h = static_cast<int>(std::floor(height() / artScale() + 1e-6));
-    if (ramp.isEmpty() || w <= 0 || h <= 0) {
+    const int w = artCells(width());
+    const int h = artCells(height());
+    if (colours.isEmpty() || w <= 0 || h <= 0) {
         return {};
     }
     QImage image(w, h, QImage::Format_ARGB32_Premultiplied);
+    if (image.isNull()) {
+        return {}; // out of memory
+    }
     const bool gradient = m_levelTo >= 0.0;
     for (int y = 0; y < h; ++y) {
         auto *line = reinterpret_cast<QRgb *>(image.scanLine(y));
@@ -462,7 +480,7 @@ QImage PixelDither::render() const
                                                                 : (h > 1 ? qreal(y) / (h - 1) : 0.0);
                 level = m_level + (m_levelTo - m_level) * t;
             }
-            line[x] = pick(level, x, y, ramp);
+            line[x] = pick(level, x, y, colours);
         }
     }
     return image;

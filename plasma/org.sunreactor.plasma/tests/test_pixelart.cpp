@@ -17,6 +17,8 @@ class TestPixelArt : public QObject
 
 private Q_SLOTS:
     void longElisionIsLinearEnough();
+    void aLongWordWrapsInLinearTime();
+    void ditherSurvivesHostileInputs();
     void hostileInputsStayBounded();
     void pixelTextOversizedInputsStayBounded();
     void tileLettersHaveThinStrokes();
@@ -38,6 +40,17 @@ class TestCurve : public PixelCurve
 {
 public:
     using PixelCurve::PixelCurve;
+
+    QImage renderForTest() const
+    {
+        return render();
+    }
+};
+
+class TestDither : public PixelDither
+{
+public:
+    using PixelDither::PixelDither;
 
     QImage renderForTest() const
     {
@@ -70,6 +83,55 @@ void TestPixelArt::longElisionIsLinearEnough()
     QVERIFY(!image.isNull());
     QVERIFY(image.width() <= 64);
     QVERIFY2(ms < 50, qPrintable(QStringLiteral("layout took %1 ms").arg(ms)));
+}
+
+void TestPixelArt::aLongWordWrapsInLinearTime()
+{
+    TestGlyphs glyphs;
+    glyphs.setMaximumArtWidth(64);
+    glyphs.setMaximumLines(8);
+    glyphs.setText(QString(16000, QLatin1Char('A')));
+
+    const std::clock_t start = std::clock();
+    const QImage image = glyphs.renderForTest();
+    const double ms = 1000.0 * double(std::clock() - start) / CLOCKS_PER_SEC;
+
+    QCOMPARE(glyphs.lineCount(), 8);
+    QVERIFY(glyphs.elided());
+    QVERIFY(image.width() <= 64);
+    // Quadratic took minutes here; the margin is for sanitiser builds.
+    QVERIFY2(ms < 1000, qPrintable(QStringLiteral("layout took %1 ms").arg(ms)));
+}
+
+void TestPixelArt::ditherSurvivesHostileInputs()
+{
+    const qreal nan = std::numeric_limits<qreal>::quiet_NaN();
+    TestDither dither;
+    dither.setColors({QVariant(), QColor(Qt::black), QColor(Qt::white)});
+
+    dither.setWidth(1e9);
+    dither.setHeight(4);
+    QCOMPARE(dither.renderForTest().size(), QSize(4096, 4));
+
+    // colorAt and the image come from the same ramp: the invalid entry is skipped.
+    dither.setWidth(4);
+    dither.setPhaseX(INT_MAX);
+    dither.setPhaseY(INT_MIN);
+    const QImage image = dither.renderForTest();
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 0; x < 4; ++x) {
+            QCOMPARE(image.pixelColor(x, y), dither.colorAt(0.5, x, y));
+        }
+    }
+    QVERIFY(dither.colorAt(0.5, INT_MAX, INT_MIN).isValid());
+
+    // Not a number is the bottom of the ramp.
+    dither.setLevel(nan);
+    QCOMPARE(dither.renderForTest().pixelColor(3, 3), QColor(Qt::black));
+    QCOMPARE(dither.colorAt(nan, 0, 0), QColor(Qt::black));
+    dither.setLevel(0.0);
+    dither.setLevelTo(std::numeric_limits<qreal>::infinity());
+    QCOMPARE(dither.renderForTest().pixelColor(0, 0), QColor(Qt::black));
 }
 
 void TestPixelArt::hostileInputsStayBounded()

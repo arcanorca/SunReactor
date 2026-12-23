@@ -145,7 +145,7 @@ Item {
     readonly property color warning: pick("warning", Kirigami.Theme.neutralTextColor)
     readonly property color error: pick("error", Kirigami.Theme.negativeTextColor)
 
-    /*! The pixel ramp, dark to light. From the theme when it sends 2..8
+    /*! The pixel ramp, dark to light. From the theme when it sends 2..16
         colours; otherwise derived from the palette by luminance, so every shade
         is a palette colour and the conformance check stays meaningful. */
     readonly property var shades: {

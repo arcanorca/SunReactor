@@ -1645,6 +1645,17 @@ void TestSunReactorClient::testMalformedThemeFallsBackToDefaults()
     QVERIFY(widget.value(QStringLiteral("shades")).toList().isEmpty());
     QCOMPARE(widget.value(QStringLiteral("modules")).toStringList(), moduleIds());
 
+    // A ramp is passed on whole at the daemon's limits, 2..16 colours.
+    for (const int count : {1, 2, 16, 17}) {
+        QJsonArray ramp;
+        for (int i = 0; i < count; ++i) {
+            ramp.append(QStringLiteral("#000000"));
+        }
+        theme[QStringLiteral("widget")] = QJsonObject{{QStringLiteral("shades"), ramp}};
+        const QVariantMap got = normalizeTheme(theme).value(QStringLiteral("widget")).toMap();
+        QCOMPARE(got.value(QStringLiteral("shades")).toList().size(), count >= 2 && count <= 16 ? count : 0);
+    }
+
     // Without a background or foreground there is no theme at all.
     QJsonObject broken = fullTheme(QStringLiteral("broken"));
     broken.remove(QStringLiteral("bg"));

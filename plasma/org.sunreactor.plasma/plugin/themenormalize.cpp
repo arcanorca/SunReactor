@@ -299,7 +299,7 @@ QVariantMap normalizeTheme(const QJsonObject &theme)
         }
         shades.append(c);
     }
-    if (shades.size() < 2 || shades.size() > 8) {
+    if (shades.size() < 2 || shades.size() > 16) { // the daemon's MIN_SHADES..MAX_SHADES
         shades.clear();
     }
     w[QStringLiteral("shades")] = shades;
