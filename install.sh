@@ -98,7 +98,7 @@ Options:
       --uninstall  Remove the installed binaries and service integration.
       --purge      With --uninstall, also remove configuration and state data.
       --no-service Install files without configuring or starting a service.
-      --with-plasma Try to build and install the KDE Plasma widget.
+      --with-plasma Install the KDE Plasma widget even if Plasma is not detected.
       --no-plasma  Skip the KDE Plasma widget.
       --dry-run    Print the Plasma widget installation plan without changing files.
 EOF
