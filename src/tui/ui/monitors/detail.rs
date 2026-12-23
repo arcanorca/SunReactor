@@ -150,6 +150,25 @@ fn wrapped(text: &str, width: u16, style: ratatui::style::Style) -> Vec<Line<'st
         .collect()
 }
 
+/// `Path` and its value, wrapped under its own column.
+fn path_lines(path: &str, width: u16, styles: &SemanticStyles) -> Vec<Line<'static>> {
+    let column = kit::BLANK_CURSOR.chars().count() + LABEL_WIDTH + 4;
+    let room = width.saturating_sub(column as u16);
+    wrapped(path, room, styles.text_muted)
+        .into_iter()
+        .enumerate()
+        .map(|(row, mut line)| {
+            let value = line.spans.split_off(1);
+            if row == 0 {
+                return kit::data_line("Path", LABEL_WIDTH, value, styles);
+            }
+            let mut spans = vec![Span::raw(" ".repeat(column))];
+            spans.extend(value);
+            Line::from(spans)
+        })
+        .collect()
+}
+
 /// Returns only a physically meaningful applied brightness value. Runtime
 /// state bounds normal writes, but a malformed or older IPC peer must not make
 /// an impossible percentage look plausible.
@@ -263,6 +282,12 @@ pub(crate) fn render_monitor_detail(
         vec![mode_span(app, monitor, styles)],
         styles,
     ));
+    if let Some(path) = &monitor.control_path {
+        brightness.extend(path_lines(path, width, styles));
+    }
+    if let Some(note) = &monitor.control_path_note {
+        brightness.extend(wrapped(note, width, styles.status_warning));
+    }
 
     // ── Range ─────────────────────────────────────────────────────────────
     let min_focused = detail_focused && app.monitor_control_index == 0;

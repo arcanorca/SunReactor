@@ -120,9 +120,11 @@ power-profile switches, and changes without a sender (values KWin restores or
 observes, including the System Settings slider, which the regular probe still
 notices). [source]
 
-`status` adds a note, and `doctor` a check, when KDE's slider only dims the
-picture (`SR-KDE-PICTURE-ONLY`) or the display cannot be matched
-(`SR-KDE-NOT-IN-STEP`).
+`doctor` reports this per monitor (`SR-KDE-IN-STEP`, `SR-KDE-PICTURE-ONLY`,
+`SR-KDE-NOT-IN-STEP`). The `path=` of `status` and the TUI's monitor detail says
+when KDE's slider only dims the picture. Only when the display cannot be matched
+does the widget say anything: it tags the display "Not synced" and gives the
+reason.
 
 Limits:
 

@@ -417,6 +417,10 @@ Item {
             compare(Monitors.monitorNotice({ contested: false, writesDeferred: false }, "P", "Q"), "");
             compare(Monitors.monitorNotice({ contested: true, writesDeferred: true }, "P", "Q"), "P");
             compare(Monitors.monitorNotice({ contested: false, writesDeferred: true }, "P", "Q"), "Q");
+            compare(Monitors.monitorNotice({ pathNote: "N" }, "P", "Q"), "N");
+            compare(Monitors.monitorNotice({ contested: true, pathNote: "N" }, "P", "Q"), "P");
+            compare(Monitors.monitorTag({ pathNote: "N" }, "P", "Q"), "Not synced");
+            compare(Monitors.monitorTag({ pathNote: "N", hasOverride: true }, "P", "Q"), "");
             compare(Monitors.monitorTag({ contested: true, writesDeferred: false }, "Paused", "Queued"), "Paused");
             const denied = { enabled: true, problemCode: "i2c_permission_denied", problemText: "No.", problemFix: "x" };
             const off = { enabled: false, problemCode: "" };

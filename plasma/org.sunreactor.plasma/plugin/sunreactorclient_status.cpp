@@ -392,6 +392,8 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
         map[QStringLiteral("problemCode")] = problem.value(QStringLiteral("code")).toString();
         map[QStringLiteral("problemText")] = problem.value(QStringLiteral("message")).toString();
         map[QStringLiteral("problemFix")] = problem.value(QStringLiteral("fix")).toString();
+        map[QStringLiteral("pathNote")] =
+            monitor.value(QStringLiteral("control_path_note")).toString().left(200);
 
         const QJsonValue writesValue = monitor.value(QStringLiteral("writes"));
         if (writesValue.isObject()) {

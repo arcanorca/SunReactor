@@ -130,7 +130,7 @@ impl DaemonRuntime {
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
-                    control_path: control_path_of(&monitor.logical_id),
+                    control_path: control_path_of(monitor),
                     control_path_note: control_path_note(monitor),
                     manual_deferred_until_epoch_s: crate::apply::deferred_manual_until(
                         &monitor.logical_id,
@@ -382,39 +382,48 @@ impl DaemonRuntime {
     }
 }
 
-/// The path the last write took, with why a better one was passed over.
-fn control_path_of(logical_id: &str) -> Option<String> {
+/// The path the last write took, with what qualifies it: a better path passed
+/// over, a pin, or a desktop slider that does something else.
+fn control_path_of(monitor: &crate::config::MonitorConfig) -> Option<String> {
     #[cfg(target_os = "linux")]
     {
-        let report = crate::backends::desktop::link()?.path_of(logical_id)?;
-        Some(if report.why.is_empty() {
+        use crate::backends::desktop::Mirror;
+        let link = crate::backends::desktop::link()?;
+        let report = link.path_of(&monitor.logical_id)?;
+        let mut why = Vec::new();
+        if !report.why.is_empty() {
+            why.push(report.why);
+        }
+        if monitor.control_path.is_some() {
+            why.push(String::from("pinned by control_path"));
+        } else if matches!(
+            link.mirror_of(&monitor.logical_id),
+            Some(Mirror::PictureOnly(_))
+        ) {
+            why.push(String::from("KDE's slider only dims the picture"));
+        }
+        Some(if why.is_empty() {
             report.path.to_owned()
         } else {
-            format!("{} ({})", report.path, report.why)
+            format!("{} ({})", report.path, why.join("; "))
         })
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = logical_id;
+        let _ = monitor;
         None
     }
 }
 
-/// What the user would want to know about that path: it was pinned, or the
-/// desktop's own slider does something else than SunReactor.
+/// Only what the user would want to be told unasked: KDE's slider drives this
+/// display too, but cannot be kept in step with it.
 fn control_path_note(monitor: &crate::config::MonitorConfig) -> Option<String> {
     #[cfg(target_os = "linux")]
     {
         use crate::backends::desktop::Mirror;
-        if monitor.control_path.is_some() {
-            return Some(String::from("The path is pinned by control_path."));
-        }
         match crate::backends::desktop::link()?.mirror_of(&monitor.logical_id)? {
-            Mirror::PictureOnly(_) => Some(String::from(
-                "KDE's brightness slider only dims the picture on this display.",
-            )),
-            Mirror::Ambiguous(why) => Some(format!("KDE is not kept in step: {why}.")),
-            Mirror::InStep | Mirror::Failed(_) => None,
+            Mirror::Ambiguous(why) => Some(format!("KDE slider not synced: {why}.")),
+            Mirror::InStep | Mirror::PictureOnly(_) | Mirror::Failed(_) => None,
         }
     }
     #[cfg(not(target_os = "linux"))]

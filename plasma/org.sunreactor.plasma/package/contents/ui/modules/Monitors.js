@@ -130,7 +130,8 @@ function blockingProblem(monitors) {
     return first;
 }
 
-/*! Why the display cannot be driven, else the contested or deferred notice, or "". */
+/*! Why the display cannot be driven, else the contested or deferred notice, else
+    what the daemon says about its brightness path, or "". */
 function monitorNotice(monitor, contestedText, deferredText) {
     if (!monitor) {
         return "";
@@ -148,10 +149,11 @@ function monitorNotice(monitor, contestedText, deferredText) {
             ? deferredText
             : qsTr("Queued, applying shortly");
     }
-    return "";
+    return monitor.pathNote || "";
 }
 
-/*! Short badge tag for compact or slotless skins (problem, "Paused", "Queued"), or "". */
+/*! Short badge tag for compact or slotless skins (problem, "Paused", "Queued",
+    "Not synced"), or "". A path note never hides a manual or external value. */
 function monitorTag(monitor, pausedText, queuedText) {
     if (!monitor) {
         return "";
@@ -164,6 +166,9 @@ function monitorTag(monitor, pausedText, queuedText) {
     }
     if (monitor.writesDeferred === true) {
         return queuedText !== undefined ? queuedText : qsTr("Queued");
+    }
+    if (monitor.pathNote && monitor.hasOverride !== true && !hasExternalHold(monitor)) {
+        return qsTr("Not synced");
     }
     return "";
 }
