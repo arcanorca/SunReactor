@@ -107,66 +107,141 @@ Per-monitor failure logs are emitted on actual apply failures, but not on every 
 tick. Repeated failures are only re-logged on early counts and power-of-two counts to keep logs
 readable on flaky hardware.
 
-### Integrity Reconciliation
+### Who Changed the Brightness
 
-The configured reassert interval is an integrity deadline, not permission to blindly overwrite
-another controller. `daemon.external_change_hold_minutes` (30 by default, valid from 0 through
-1440) controls the ownership hand-off. When a probe or due reassert reads a value more than two
-percentage points away from the last value SunReactor wrote, the daemon leaves it untouched and
-places that monitor in an in-memory external hold. A write by SunReactor in the previous five
-seconds suppresses detection so DDC readback lag cannot create a hold. Setting the hold to `0`
-restores the legacy always-correct behaviour.
+The daemon reads monitors back and has to decide, for every value that differs from what it last
+wrote, whether a person, the desktop or the monitor itself did it. Four rules settle that.
 
-While held, scheduled ticks and fade steps skip the monitor. A later external change refreshes the
-observed value and extends the hold from that observation. When the hold expires, SunReactor reads
-the current value and starts the normal smooth fade engine toward the current automatic target.
-Explicit `set`, `clear-override`, `run-once`, and `resume` commands clear the affected hold(s) and
-win immediately. Holds are memory-only and disappear when the daemon restarts; status clients get
-an optional `external_hold` object with the remaining seconds and observed percentage.
+**1. A display that is off is neither read nor written.** That is: the machine is going to sleep,
+another session (login screen, other user, other VT) owns the seat, or the lid is closed and the
+monitor is the built-in panel. Not even explicit requests reach it; the value is applied when it is
+back.
 
-Correction remains authoritative during the 120-second recovery window after daemon start, config
-reload, logind resume, an INPUT_RESUMED hint, or a DRM/topology change. The window exists so monitor
-reset and wake recovery are not mistaken for a user's brightness choice. The existing
-`ExternalBrightnessChange` IPC notification now runs the same readback and hold decision across
-configured monitors rather than blindly reapplying policy.
+**2. While the user is away, the desktop owns the display.** Away means no input for 30 seconds, a
+locked screen, or logind's idle hint. Nothing is written on the daemon's own initiative, nothing is
+held, and no existing hold is moved or ended. The one exception is a monitor that was power cycled
+in the meantime, which is restored. Explicit requests, including SunReactor's own idle dim (which
+goes down to each monitor's `min_pct`), still write.
 
-### Linux Lifecycle Recovery
+Consequence: brightness does not follow the sun while nobody touches the computer and no
+application inhibits idling. It catches up on the first input.
 
-Brightness can be changed behind the daemon's back: desktop compositors such as KWin keep their
-own saved DDC/CI value and write it when a display wakes, and a monitor that has just powered on
-may come back at its own stored level. Wake signals are not dependable for this. DRM uevents,
-logind `PrepareForSleep(false)`, and idle-resume exist only on some systems, and a DPMS transition
-does not have to produce any of them, so a session can pass without a single hint.
+**3. Silence is not a choice.** A monitor that stops answering is not written for up to 15 minutes
+(after that it is treated as a monitor that only takes writes). A disconnected connector that does
+not answer is not written at all. A monitor that comes back with a factory value (0, 50, 100), or
+reconnects, gets its own recovery window.
 
-The daemon therefore treats the hardware as the source of truth and runs a **probe schedule**
-(`runtime/wake.rs`) that does not depend on any signal:
+**4. Otherwise, a change is the user's.** A readback more than two percentage points from the last
+write, confirmed by a second read, places the monitor in an in-memory **external hold** for
+`daemon.external_change_hold_minutes` (30 by default, 0 through 1440; 0 means always correct).
+It is not a hold when:
 
-- Every `daemon.probe_seconds` (15 by default, `0` disables it) each enabled monitor is read back:
-  DDC monitors over their EDID-verified connector bus (about 40 ms, no identity search), backlights
-  through sysfs. A matching value produces no write; a different value enters the external-change
-  hold policy above unless recovery is active or a recent SunReactor write explains the difference.
-- Before any DDC read, the connector's kernel power state (`status` and `dpms` under
-  `/sys/class/drm`) is checked. A display the kernel reports as off or disconnected is counted as
-  unreachable without any monitor traffic. This works the same on X11, Wayland, and a bare console.
-- While a monitor is unreachable, probes pulse every two seconds. Those pulses are just kernel
-  attribute reads, so waiting for a display to wake costs effectively nothing.
-- When an unreachable monitor answers again, that **is** the wake, whatever the desktop is. It
-  opens a one-minute fast window with probes every two seconds, which catches the value a
-  compositor writes a few seconds after the display returns.
-- A correction opens the same fast window, because whatever wrote once may write again.
-- Wake signals, when a system does provide them, only open that window sooner. They are an
-  accelerator, never a requirement.
+- SunReactor wrote within the last five seconds (DDC readback lag);
+- it is 0%, a readback that means the device lost its state;
+- a recovery window is open (below), or the value is a factory value just after one;
+- the monitor later shows exactly its previous value again: that releases the hold, because a dim
+  was undone rather than a choice made.
+
+While held, ticks and fade steps skip the monitor. A later change moves the hold to the new value.
+When it expires, SunReactor fades from the current value to the automatic target. `set`,
+`override`, `clear-override`, `clear-external-hold`, `resume` and a configuration reload end holds;
+`run-once` (the "Update Now" buttons) does not. Holds are memory-only; status clients get an
+optional `external_hold` object with the remaining seconds and observed percentage.
+
+A **recovery window** lasts 120 seconds and corrects drift instead of holding it. It opens at daemon
+start, on configuration reload, resume, lid opening, the session regaining the seat, the user
+returning after at least 30 seconds away (or after the desktop changed a monitor), a DRM or
+connector change, and a monitor reconnecting. For each monitor it closes early once the monitor has
+shown the right value for 30 seconds, so that a change made after that is the user's.
+
+Repeated corrections of the same monitor within minutes mark it as contested by another controller
+and pause automatic correction; corrections inside a recovery window do not count.
+
+### Where the Evidence Comes From
+
+All of it is optional. With none of it, the user counts as present and the displays as lit.
+
+| Evidence | Source |
+|---|---|
+| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind), polled every second |
+| Lock, idle, seat | logind session `LockedHint`, `IdleHint` (graphical sessions), `Active` |
+| No input | Wayland `ext-idle-notify-v1`, 30 seconds, honouring idle inhibitors |
+| Connector | DRM `status` under `/sys/class/drm`. `dpms` is **not** used: it reports wrong values on amdgpu with KWin |
+
+No privileges are needed. A desktop without `ext-idle-notify` (GNOME) reports idleness through
+`IdleHint`, usually after the dim; rule 4's restore release covers that gap.
+
+### Probe Schedule
+
+Wake signals are not dependable: a DPMS transition need not produce any of them, and compositors
+such as KWin write their own saved value when a display wakes. The hardware is therefore the source
+of truth (`runtime/wake.rs`):
+
+- Every `daemon.probe_seconds` (15 by default, `0` disables it) each enabled monitor that may be
+  read is read back: DDC monitors over their EDID-verified connector bus, backlights through sysfs.
+  A matching value produces no write.
+- While a monitor is unreachable, probes pulse every two seconds. When it answers again, that is
+  the wake, whatever the desktop is.
+- A wake signal or a correction opens a one-minute fast window with two-second probes.
 
 Monitors without a verifiable connector cannot be probed cheaply and are left to regular ticks and
-the periodic integrity deadline.
+the periodic integrity deadline (`apply_reassert_minutes`), which reads before it writes and follows
+the rules above.
+
+While a value cannot be told or set, the runtime reports why (display off, not answering, waking)
+together with the last value read, so clients need not show "unknown".
+
+### Known Limits
+
+- A change made with the monitor's own buttons after 30 seconds without keyboard or pointer input,
+  with nothing inhibiting idle, is taken for the desktop's doing and corrected on the next input.
+- A change made within about 30 seconds of a wake is corrected.
+- A monitor that stores brightness per input looks like a user change when the input is switched.
+- A lid sensor stuck on "closed" stops control of the built-in panel.
+
+### Scenario Table
+
+`runtime/orchestrator/tests/scenarios.rs` runs these against virtual monitors with firmware quirks,
+a virtual clock and the real decision code (`cargo test --lib scenario_table -- --nocapture`).
+"Before" is the behaviour ahead of these rules.
+
+| Scenario | Before | Now |
+|---|---|---|
+| Idle dim, then activity | held at the dim | ok |
+| GNOME-style dim, only logind `IdleHint`, late | held at the dim | ok |
+| Dim, display off, wake, desktop writes a stale value | ok | ok |
+| Display off for hours across sunset | 100 writes to a dark display | ok |
+| Same, monitor keeps answering DDC while off | 40 writes to a dark display | ok |
+| Lock screen dims and blanks, unlock | held at the dim | ok |
+| Lid close and open with an external display | panel held at the dim | ok |
+| Lid close that suspends | ok | ok |
+| Suspend, monitor unplugged while asleep, replug | wrote to the missing monitor | ok |
+| Undock and dock, desktop restores its value | ok | ok |
+| Monitor power button, 5 minutes | ok | ok |
+| Monitor power button, 12 seconds, back at 50% | held at 50% | ok |
+| Input switch and back | ok | ok |
+| KVM away 10 minutes | wrote while away | ok |
+| Resume with the wall clock jumped 8 hours | ok | ok |
+| Two monitors, one never answers | ok | ok |
+| User change 45 seconds after a wake | overwritten | held |
+| User change just before going idle | overwritten | held |
+| Full-screen video, user presses monitor buttons | held | held |
+| User change, hold expires after 30 minutes | ok | ok |
+| Daemon restart while dimmed | held at the dim | ok |
+| Daemon restart while dimmed, no idle signal | held at the dim | ok |
+| Switch to the login screen and back | held at the dim | ok |
+| TTY without a compositor, monitor off and on | ok | ok |
+| Waking monitor: 15%, then 0%, ignores a write, NULL responses | ok | ok |
+| Coarse step grid (5%) across sunset | ok | ok |
+| Four idle cycles in 8 minutes, desktop restores a stale value | marked contested | ok |
+| Panel with 7 raw levels across sunset | 256 writes | 37 writes |
+| Panel with 15 raw levels across sunset | 121 writes | 34 writes |
+| SunReactor's own idle dim, then wake | dimmed to 0% | dims to `min_pct` |
+| User change, then "Update Now" | overwritten | held |
+| User change, then lock, dim, blank, unlock | not measured | held |
+| Lid close and open, laptop alone | not measured | ok |
+| Monitor stops answering reads but takes writes | not measured | follows the target |
 
 DRM events are filtered to display connector events; unrelated uevents are ignored. Logind and DRM
-listener failure is non-fatal, and periodic capability observation/integrity reconciliation remains
-the final safety net. A physical monitor DPMS transition does not necessarily generate a DRM hotplug
-event, so the generic event sources do not claim complete detection of every monitor power-state
-change. Existing idle/wake handling and periodic fallback cover that residual case where available.
-
-The periodic integrity deadline remains the observation point for the active SunReactor policy. It
-reads hardware, skips a matching value, and applies the external-change hold policy to a differing
-value. It does not adopt arbitrary external brightness as persistent ownership. Explicit SunReactor
-overrides remain authoritative through their existing control path.
+listener failure is non-fatal, and periodic capability observation and integrity reconciliation
+remain the final safety net.
