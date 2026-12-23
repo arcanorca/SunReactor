@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Brightness defaults
+- A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.
+- 0% no longer switches a built-in panel off: it is the lowest level that is lit.
+
 ### Terminal interface
 - The terminal is restored after a crash, `kill` and `Ctrl+Z`.
 - Adapts to `NO_COLOR`, 256 and 16 colour terminals, and terminals without UTF-8; theme text reaches 4.5:1.
