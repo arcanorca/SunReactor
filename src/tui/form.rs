@@ -218,7 +218,9 @@ impl FormState {
             &self.api_key_original_value,
         );
         if let Ok(percent) = self.cloud_dimming_input.value().trim().parse::<u8>() {
-            let _ = config.weather.set_cloud_dimming_percent(percent);
+            if percent != config.weather.cloud_dimming_percent() {
+                let _ = config.weather.set_cloud_dimming_percent(percent);
+            }
         }
     }
 
@@ -418,7 +420,15 @@ fn apply_form_values_to_config(
     if !tz.is_empty() {
         config.location.timezone = tz.to_string();
     }
-    if let Ok(minutes) = desktop_idle_timeout_minutes.trim().parse::<u64>() {
+    // A field still showing the configured value is not an edit: writing it
+    // back would turn off desktop_idle_sync or round a hand-written gamma.
+    let shown_idle_minutes = if config.daemon.desktop_idle_sync {
+        config.daemon.desktop_idle_timeout_minutes
+    } else {
+        0
+    };
+    let idle_minutes = desktop_idle_timeout_minutes.trim().parse::<u64>().ok();
+    if let Some(minutes) = idle_minutes.filter(|minutes| *minutes != shown_idle_minutes) {
         if minutes == 0 {
             config.daemon.desktop_idle_sync = false;
         } else {
@@ -443,6 +453,9 @@ fn apply_form_values_to_config(
     }
     for (index, curve) in monitor_curves.iter().enumerate() {
         if let Some(monitor) = config.monitors.get_mut(index) {
+            if curve.trim() == format!("{:.2}", monitor.transition_gamma) {
+                continue;
+            }
             if let Ok(val) = curve.trim().parse::<f64>() {
                 if val.is_finite() && val > 0.0 && val <= crate::config::MAX_TRANSITION_GAMMA {
                     monitor.transition_gamma = (val * 100.0).round() / 100.0;

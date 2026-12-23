@@ -327,6 +327,7 @@ impl Model {
 mod tests {
     use std::time::{Duration, Instant};
 
+    use crate::config as app_config;
     use crate::tui::model::{ActionKind, ActionState, ErrorCategory};
     use crate::tui::update::{self, Message};
     use crate::tui::worker::IpcEvent;
@@ -582,5 +583,21 @@ mod tests {
         std::fs::write(&path, "[tui]\nfps = 8\n").unwrap();
         assert!(model.save_config());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "[tui]\nfps = 30\n");
+    }
+
+    #[test]
+    fn test_save_without_an_edit_leaves_the_file_byte_for_byte() {
+        let raw = format!(
+            "{}\n[[monitors]]\nlogical_id = \"panel\"\nbackend = \"backlight\"\n\
+             sysfs_path = \"/sys/class/backlight/x\"\ntransition_gamma = 0.625\n",
+            app_config::DEFAULT_CONFIG_TEMPLATE
+                .replace("min_multiplier = 0.75", "min_multiplier = 0.57")
+        );
+        let (mut model, path, _dir) = model_on_file(&raw);
+
+        assert!(model.save_config());
+
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
+        assert!(model.config.daemon.desktop_idle_sync);
     }
 }

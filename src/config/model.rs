@@ -216,7 +216,8 @@ impl WeatherConfig {
         if percent > 50 {
             return Err(String::from("cloud dimming percent must be within 0..=50"));
         }
-        self.min_multiplier = 1.0 - f64::from(percent) / 100.0;
+        // Divide last, so 43% is stored as 0.57 and not 0.5700000000000001.
+        self.min_multiplier = f64::from(100 - percent) / 100.0;
         Ok(())
     }
 }
