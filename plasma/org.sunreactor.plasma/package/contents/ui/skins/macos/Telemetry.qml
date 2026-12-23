@@ -54,7 +54,7 @@ RowLayout {
         const parts = [];
         for (const monitor of client.monitors) {
             parts.push(DayCurve.shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? monitor.appliedPercent + "%" : "—"));
+                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
         }
         return parts.join("  ·  ");
     }

@@ -78,6 +78,7 @@ struct Signals {
 }
 
 impl Signals {
+    #[cfg_attr(not(unix), allow(clippy::unnecessary_wraps))]
     fn register() -> io::Result<Self> {
         let signals = Self::default();
         #[cfg(unix)]

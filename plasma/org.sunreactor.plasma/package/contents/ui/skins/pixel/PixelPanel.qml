@@ -53,7 +53,8 @@ Item {
                 return 6;
             }
         }
-        y: root.pads.ty
+        // Lower where a mark would leave the caption's tab.
+        y: Math.max(root.pads.ty, rise)
         text: root.title
         capitals: root.style.c64 || root.style.dmg || root.style.kind === "plain"
         maximumArtWidth: Math.max(8, root.width - (root.style.amiga ? 64 : 48))

@@ -1,15 +1,42 @@
 use std::path::Path;
-use tz::TimeZone;
+use tz::timezone::TransitionRule;
+use tz::{LocalTimeType, TimeZone};
 
 pub(crate) fn resolve_timezone(timezone_name: &str) -> Option<TimeZone> {
     let timezone_name = timezone_name.trim();
 
     from_system_zoneinfo(timezone_name)
         .or_else(|| from_embedded_iana(timezone_name))
-        .or_else(|| TimeZone::from_posix_tz(timezone_name).ok())
+        // `from_posix_tz` reads files itself for anything that is not a rule.
+        .or_else(|| {
+            is_zone_path(timezone_name)
+                .then(|| TimeZone::from_posix_tz(timezone_name).ok())
+                .flatten()
+        })
+        .filter(has_clock_offsets)
+}
+
+/// A name that stays inside the zoneinfo directory.
+fn is_zone_path(name: &str) -> bool {
+    !name.starts_with(['/', ':']) && !name.split('/').any(|part| part == "..")
+}
+
+/// A POSIX rule may name offsets of a day or more, which no calendar holds.
+fn has_clock_offsets(zone: &TimeZone) -> bool {
+    let zone = zone.as_ref();
+    let usable = |kind: &LocalTimeType| kind.ut_offset().unsigned_abs() < 86_400;
+    zone.local_time_types().iter().all(usable)
+        && match zone.extra_rule() {
+            Some(TransitionRule::Fixed(kind)) => usable(kind),
+            Some(TransitionRule::Alternate(both)) => usable(both.std()) && usable(both.dst()),
+            None => true,
+        }
 }
 
 fn from_system_zoneinfo(timezone_name: &str) -> Option<TimeZone> {
+    if !is_zone_path(timezone_name) {
+        return None;
+    }
     let path = Path::new("/usr/share/zoneinfo").join(timezone_name);
     std::fs::read(path)
         .ok()
@@ -72,7 +99,32 @@ fn parse_iso6709(value: &str) -> Option<(f64, f64)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{from_embedded_iana, system_timezone_name, zone_coordinates};
+    use super::from_embedded_iana;
+    #[cfg(unix)]
+    use super::{system_timezone_name, zone_coordinates};
+
+    #[test]
+    fn names_that_read_other_files_or_break_the_calendar_are_refused() {
+        for name in [
+            "/dev/zero",
+            "/etc/passwd",
+            "../../../etc/localtime",
+            ":/dev/zero",
+            "AAA24",
+            "AAA-24",
+            "AAA3BBB-24,M3.5.0,M10.5.0",
+        ] {
+            assert!(super::resolve_timezone(name).is_none(), "{name}");
+        }
+        for name in [
+            "UTC",
+            "America/Argentina/Ushuaia",
+            "<+14>-14",
+            "CET-1CEST,M3.5.0,M10.5.0/3",
+        ] {
+            assert!(super::resolve_timezone(name).is_some(), "{name}");
+        }
+    }
 
     #[cfg(unix)]
     #[test]

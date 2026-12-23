@@ -1,40 +1,42 @@
-//! One local day's sun schedule, and the brightness curve read from it.
+//! The sun-driven brightness curve. Tick targets, milestones and the day curve
+//! all read it from here.
 //!
-//! Tick targets, milestones, the day curve and status all come from here.
-//! Building a schedule never fails for a valid location: a missing twilight, a
-//! skipped midnight or a polar day leaves the event `None`, and the curve falls
-//! back to the plain sun-elevation curve.
+//! The curve is one continuous function of time. A day takes over from the one
+//! before where its own value is zero: the sun climbing past
+//! `twilight_elevation_start`. It then follows the sun until sunset and ramps
+//! down to zero, at the latest when the next day takes over. Where the sun
+//! never gets that dark (white nights, polar day) there is no ramp, and the
+//! plain sun curve runs through the night.
 
 use std::cell::{OnceCell, RefCell};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use chrono::{DateTime, Duration, FixedOffset, NaiveDate, Timelike, Utc};
+use chrono::{DateTime, Duration, FixedOffset, NaiveDate, Utc};
 
 use crate::config::SolarPolicyConfig;
 use crate::policy::compute_smoothstep_daylight_factor;
+use crate::solar::ephemeris::solar_elevation_utc;
 use crate::solar::{self, Location, SafeSunEvents, SolarError};
 
 /// Brightness reaches the minimum this long after sunset...
-pub(crate) const MINIMUM_AFTER_SUNSET_MINUTES: i64 = 90;
+const MINIMUM_AFTER_SUNSET_MINUTES: i64 = 90;
 /// ...and no earlier than this long after civil dusk.
-pub(crate) const MINIMUM_AFTER_DUSK_MINUTES: i64 = 30;
-/// Room for yesterday, today, tomorrow of two configurations.
-const CACHE_SLOTS: usize = 8;
+const MINIMUM_AFTER_DUSK_MINUTES: i64 = 30;
 
 pub(crate) type LocalTime = DateTime<FixedOffset>;
 
+/// What one local date contributes to the curve.
 pub(crate) struct DaySchedule {
     pub(crate) date: NaiveDate,
-    /// Sun elevation at which this date is at full daylight.
-    pub(crate) plateau_deg: f64,
     pub(crate) sun: SafeSunEvents,
+    /// Sun elevation at which this date is at full daylight.
+    plateau_deg: f64,
+    /// The sun climbing past `twilight_elevation_start` before this noon;
+    /// `None` after a night that does not get that dark.
+    rise: Option<LocalTime>,
     /// Unadjusted milestone times, filled by `milestones::base_milestones`.
     pub(crate) milestones: OnceCell<Option<[LocalTime; 9]>>,
-    rise_start: OnceCell<LocalTime>,
-    location: Location,
-    twilight_deg: f64,
-    day_full_deg: f64,
-    adaptive: bool,
 }
 
 impl DaySchedule {
@@ -44,242 +46,261 @@ impl DaySchedule {
         config: &SolarPolicyConfig,
     ) -> Result<Self, SolarError> {
         let sun = solar::safe_get_sun_events(date, location)?;
-        let twilight_deg = config.twilight_elevation_start;
-        let configured = config.day_elevation_full.max(twilight_deg + 0.001);
+        let twilight = config.twilight_elevation_start;
         // Adaptive: full brightness is reached at this day's solar noon.
-        let plateau_deg = if config.use_adaptive_zenith {
-            let noon = elevation_deg(sun.noon.with_timezone(&Utc), location, config)?;
-            if noon.is_finite() {
-                noon.max(twilight_deg + 0.1)
-            } else {
-                configured
-            }
+        let full = if config.use_adaptive_zenith {
+            elevation_at(sun.noon, location)
         } else {
-            configured
+            config.day_elevation_full
         };
+        let noon = sun.noon.with_timezone(&Utc);
+        let rise = solar::rising_crossing(noon - Duration::hours(12), noon, location, twilight)
+            .map(|at| solar::local_datetime_at_utc(at, location))
+            .transpose()?;
         Ok(Self {
             date,
-            plateau_deg,
+            plateau_deg: full.max(twilight + 0.1),
             sun,
+            rise,
             milestones: OnceCell::new(),
-            rise_start: OnceCell::new(),
-            location: location.clone(),
-            twilight_deg,
-            day_full_deg: config.day_elevation_full,
-            adaptive: config.use_adaptive_zenith,
         })
     }
 
-    fn matches(&self, date: NaiveDate, location: &Location, config: &SolarPolicyConfig) -> bool {
-        self.date == date
-            && self.location == *location
-            && self.twilight_deg.to_bits() == config.twilight_elevation_start.to_bits()
-            && self.day_full_deg.to_bits() == config.day_elevation_full.to_bits()
-            && self.adaptive == config.use_adaptive_zenith
+    /// From this instant on this date's curve applies: its dawn, or the solar
+    /// midnight before its noon after a night that does not get dark.
+    pub(crate) fn takeover(&self) -> LocalTime {
+        self.rise.unwrap_or(self.sun.noon - Duration::hours(12))
     }
+}
 
-    /// When this date's cycle takes over from the previous one: sunrise, or
-    /// the solar midnight before its noon when the sun does not rise.
-    pub(crate) fn start(&self) -> LocalTime {
-        self.sun
-            .sunrise
-            .unwrap_or(self.sun.noon - Duration::hours(12))
-    }
+/// The days one evaluation needs, each built once.
+pub(crate) struct Calendar<'a> {
+    pub(crate) location: &'a Location,
+    pub(crate) config: &'a SolarPolicyConfig,
+    days: RefCell<BTreeMap<NaiveDate, Rc<DaySchedule>>>,
+}
 
-    /// The first whole minute of this date's milestone cycle: the sun climbing
-    /// past `twilight_elevation_start`. Where it never gets that dark the cycle
-    /// starts at sunrise.
-    pub(crate) fn rise_start(&self) -> LocalTime {
-        *self.rise_start.get_or_init(|| {
-            let midnight = whole_minute(self.sun.noon - Duration::hours(12));
-            let is_light = |at: LocalTime| {
-                elevation_at(at.with_timezone(&Utc), &self.location) >= self.twilight_deg
-            };
-            if is_light(midnight) {
-                return whole_minute(self.start() + Duration::seconds(59));
-            }
-            let mut at = midnight;
-            while at < self.sun.noon && !is_light(at) {
-                at += Duration::minutes(1);
-            }
-            if is_light(at) {
-                at
-            } else {
-                midnight
-            }
-        })
-    }
-
-    /// When the evening should be down to minimum brightness.
-    pub(crate) fn minimum_start(&self) -> Option<LocalTime> {
-        let after_sunset = self.sun.sunset? + Duration::minutes(MINIMUM_AFTER_SUNSET_MINUTES);
-        Some(self.sun.dusk.map_or(after_sunset, |dusk| {
-            after_sunset.max(dusk + Duration::minutes(MINIMUM_AFTER_DUSK_MINUTES))
-        }))
-    }
-
-    /// The evening ramp from the sunset level down to zero. `None` while the
-    /// plain curve applies: before sunset, or on a day without a sunrise, a
-    /// sunset or a civil dusk.
-    fn evening_factor(&self, at: LocalTime, gamma: f64) -> Option<f64> {
-        let sunset = self.sun.sunset?;
-        if self.sun.sunrise.is_none() || self.sun.dusk.is_none() || at < sunset {
-            return None;
+impl<'a> Calendar<'a> {
+    pub(crate) fn new(location: &'a Location, config: &'a SolarPolicyConfig) -> Self {
+        Self {
+            location,
+            config,
+            days: RefCell::new(BTreeMap::new()),
         }
-        let end = self.minimum_start()?;
-        if at >= end {
-            return Some(0.0);
+    }
+
+    pub(crate) fn day(&self, date: NaiveDate) -> Result<Rc<DaySchedule>, SolarError> {
+        if let Some(day) = self.days.borrow().get(&date) {
+            return Ok(Rc::clone(day));
         }
-        let total = (end - sunset).num_seconds();
-        let elapsed = (at - sunset).num_seconds().clamp(0, total);
-        let at_sunset = self.plain_factor(
-            elevation_at(sunset.with_timezone(&Utc), &self.location),
-            self.plateau_deg,
+        let day = Rc::new(DaySchedule::build(date, self.location, self.config)?);
+        self.days.borrow_mut().insert(date, Rc::clone(&day));
+        Ok(day)
+    }
+
+    /// The day whose curve applies at `at`.
+    pub(crate) fn cycle_at(&self, at: LocalTime) -> Result<Rc<DaySchedule>, SolarError> {
+        let date = at.date_naive();
+        // The solar midnight before tomorrow's noon can fall on today's date.
+        if let Some(tomorrow) = date.succ_opt() {
+            let tomorrow = self.day(tomorrow)?;
+            if tomorrow.takeover() <= at {
+                return Ok(tomorrow);
+            }
+        }
+        let today = self.day(date)?;
+        if today.takeover() <= at {
+            return Ok(today);
+        }
+        self.day(date.pred_opt().ok_or(SolarError::DateOutOfRange)?)
+    }
+
+    /// The evening ramp of `day`, from sunset to the instant it reaches zero.
+    /// `None` without a sunrise, a sunset or a civil dusk, and where the night
+    /// after does not get dark enough for the next day to start from zero.
+    pub(crate) fn evening_ramp(&self, day: &DaySchedule) -> Option<(LocalTime, LocalTime)> {
+        day.sun.sunrise?;
+        let sunset = day.sun.sunset?;
+        let dusk = day.sun.dusk?;
+        let next_dawn = self.day(day.date.succ_opt()?).ok()?.rise?;
+        let minimum = (sunset + Duration::minutes(MINIMUM_AFTER_SUNSET_MINUTES))
+            .max(dusk + Duration::minutes(MINIMUM_AFTER_DUSK_MINUTES));
+        Some((sunset, minimum.min(next_dawn)))
+    }
+
+    /// Daylight factor at `at` for a monitor with `gamma`, before weather and
+    /// range.
+    pub(crate) fn factor(&self, at: LocalTime, gamma: f64) -> f64 {
+        let ramp = self
+            .cycle_at(at)
+            .ok()
+            .and_then(|day| self.evening_ramp(&day));
+        match ramp {
+            Some((sunset, end)) if at >= sunset => {
+                if at >= end {
+                    return 0.0;
+                }
+                let share = (at - sunset).num_milliseconds() as f64
+                    / (end - sunset).num_milliseconds() as f64;
+                self.sun_curve(sunset, gamma) * (1.0 - share)
+            }
+            _ => self.sun_curve(at, gamma),
+        }
+    }
+
+    /// The curve of the sun's elevation alone.
+    fn sun_curve(&self, at: LocalTime, gamma: f64) -> f64 {
+        compute_smoothstep_daylight_factor(
+            elevation_at(at, self.location),
+            self.plateau_at(at),
+            self.config.twilight_elevation_start,
             gamma,
-        );
-        Some((at_sunset * (1.0 - elapsed as f64 / total as f64)).clamp(0.0, 1.0))
+        )
     }
 
-    fn plain_factor(&self, elevation_deg: f64, plateau_deg: f64, gamma: f64) -> f64 {
-        plain_factor(elevation_deg, self.twilight_deg, plateau_deg, gamma)
-    }
-}
-
-fn whole_minute(at: LocalTime) -> LocalTime {
-    let into_minute = i64::from(at.second()) * 1_000_000_000 + i64::from(at.nanosecond());
-    at - Duration::nanoseconds(into_minute)
-}
-
-/// The schedule of `date`, built once and shared by every consumer.
-pub(crate) fn day_schedule(
-    date: NaiveDate,
-    location: &Location,
-    config: &SolarPolicyConfig,
-) -> Result<Rc<DaySchedule>, SolarError> {
-    thread_local! {
-        static CACHE: RefCell<Vec<Rc<DaySchedule>>> = const { RefCell::new(Vec::new()) };
-    }
-    let hit = CACHE.with(|cache| {
-        cache
-            .borrow()
-            .iter()
-            .find(|day| day.matches(date, location, config))
-            .map(Rc::clone)
-    });
-    if let Some(day) = hit {
-        return Ok(day);
-    }
-    let day = Rc::new(DaySchedule::build(date, location, config)?);
-    CACHE.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        if cache.len() == CACHE_SLOTS {
-            cache.remove(0);
+    /// Full-daylight elevation at `at`: each noon has its own, blended linearly
+    /// from one noon to the next so that it never steps.
+    fn plateau_at(&self, at: LocalTime) -> f64 {
+        let configured = self.config.day_elevation_full;
+        if !self.config.use_adaptive_zenith {
+            return configured;
         }
-        cache.push(Rc::clone(&day));
-    });
-    Ok(day)
+        match self.noons_around(at) {
+            Ok((from, to)) => {
+                let share = (at - from.sun.noon).num_milliseconds() as f64
+                    / (to.sun.noon - from.sun.noon).num_milliseconds() as f64;
+                from.plateau_deg + (to.plateau_deg - from.plateau_deg) * share.clamp(0.0, 1.0)
+            }
+            Err(_) => configured,
+        }
+    }
+
+    /// The two consecutive days whose solar noons enclose `at`.
+    fn noons_around(
+        &self,
+        at: LocalTime,
+    ) -> Result<(Rc<DaySchedule>, Rc<DaySchedule>), SolarError> {
+        let step = |date: NaiveDate, forward: bool| {
+            let next = if forward {
+                date.succ_opt()
+            } else {
+                date.pred_opt()
+            };
+            self.day(next.ok_or(SolarError::DateOutOfRange)?)
+        };
+        let mut from = self.day(at.date_naive())?;
+        // A noon is within a day of its date, so this takes a step or two.
+        while at < from.sun.noon {
+            from = step(from.date, false)?;
+        }
+        let mut to = step(from.date, true)?;
+        while at >= to.sun.noon {
+            from = to;
+            to = step(from.date, true)?;
+        }
+        Ok((from, to))
+    }
 }
 
-/// Daylight factor of one instant for a monitor with `gamma`, before weather
-/// and range. `elevation_deg` and `plateau_deg` describe the plain curve that
-/// applies until the evening ramp of the latest sunrise takes over.
-pub(crate) fn curve_factor(
-    at: LocalTime,
-    location: &Location,
-    config: &SolarPolicyConfig,
-    elevation_deg: f64,
-    plateau_deg: f64,
-    gamma: f64,
-) -> f64 {
-    let date = at.date_naive();
-    // Tomorrow first: a clock far off the sun can put its sunrise on today.
-    [date.succ_opt(), Some(date), date.pred_opt()]
-        .into_iter()
-        .flatten()
-        .filter_map(|date| day_schedule(date, location, config).ok())
-        .find(|day| day.start() <= at)
-        .and_then(|day| day.evening_factor(at, gamma))
-        .unwrap_or_else(|| {
-            plain_factor(
-                elevation_deg,
-                config.twilight_elevation_start,
-                plateau_deg,
-                gamma,
-            )
-        })
-}
-
-/// [`curve_factor`] of an instant, sampling the sun there.
-pub(crate) fn factor_at(
-    at: LocalTime,
-    location: &Location,
-    config: &SolarPolicyConfig,
-    gamma: f64,
-) -> f64 {
-    let plateau = day_schedule(at.date_naive(), location, config)
-        .map_or(config.day_elevation_full, |day| day.plateau_deg);
-    let elevation = elevation_at(at.with_timezone(&Utc), location);
-    curve_factor(at, location, config, elevation, plateau, gamma)
-}
-
-fn plain_factor(elevation_deg: f64, twilight_deg: f64, plateau_deg: f64, gamma: f64) -> f64 {
-    compute_smoothstep_daylight_factor(
-        elevation_deg,
-        plateau_deg.max(twilight_deg + 0.1),
-        twilight_deg,
-        gamma,
+fn elevation_at(at: LocalTime, location: &Location) -> f64 {
+    solar_elevation_utc(
+        at.with_timezone(&Utc),
+        location.latitude,
+        location.longitude,
     )
-}
-
-/// Sun elevation at the precision the brightness curve has always used.
-fn elevation_at(at: DateTime<Utc>, location: &Location) -> f64 {
-    // The thresholds only classify the phase, which is not read here.
-    solar::sample_at_utc(at, location, -6.0, 0.0)
-        .map_or(-90.0, |sample| f64::from(sample.elevation_deg))
-}
-
-fn elevation_deg(
-    at: DateTime<Utc>,
-    location: &Location,
-    config: &SolarPolicyConfig,
-) -> Result<f64, SolarError> {
-    let sample = solar::sample_at_utc(
-        at,
-        location,
-        config.twilight_elevation_start,
-        config.day_elevation_full,
-    )?;
-    Ok(f64::from(sample.elevation_deg))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
+
+    fn location(latitude: f64) -> Location {
+        Location::from_timezone_name(latitude, 19.0, "Europe/Oslo").expect("timezone")
+    }
+
+    fn config(adaptive: bool) -> SolarPolicyConfig {
+        SolarPolicyConfig {
+            use_adaptive_zenith: adaptive,
+            ..SolarPolicyConfig::default()
+        }
+    }
+
+    fn date(month: u32, day: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, month, day).expect("date")
+    }
 
     #[test]
-    fn cached_schedule_matches_a_fresh_one_whenever_inputs_change() {
-        let kazan = Location::from_timezone_name(55.79, 49.12, "Europe/Moscow").unwrap();
-        let sydney = Location::from_timezone_name(-33.87, 151.21, "Australia/Sydney").unwrap();
-        let start = Utc.with_ymd_and_hms(2026, 3, 20, 21, 30, 0).unwrap();
-        for step in 0..12 {
-            let date = (start + Duration::hours(step * 5)).date_naive();
-            for location in [&kazan, &sydney, &kazan] {
-                for (day_full, twilight, adaptive) in
-                    [(40.0, -6.0, true), (30.0, -4.0, true), (30.0, -4.0, false)]
-                {
-                    let config = SolarPolicyConfig {
-                        day_elevation_full: day_full,
-                        twilight_elevation_start: twilight,
-                        use_adaptive_zenith: adaptive,
-                        ..SolarPolicyConfig::default()
-                    };
-                    let fresh = DaySchedule::build(date, location, &config).unwrap();
-                    let cached = day_schedule(date, location, &config).unwrap();
-                    assert_eq!(cached.plateau_deg.to_bits(), fresh.plateau_deg.to_bits());
-                    assert_eq!(cached.sun, fresh.sun);
-                }
+    fn the_minimum_waits_for_both_sunset_and_dusk() {
+        let config = config(true);
+        // Civil twilight is short at 41° north and over an hour at 58°.
+        for (latitude, dusk_decides) in [(41.0, false), (58.0, true)] {
+            let location = location(latitude);
+            let calendar = Calendar::new(&location, &config);
+            let day = calendar.day(date(6, 1)).expect("day");
+            let sunset = day.sun.sunset.expect("sunset");
+            let after_sunset = sunset + Duration::minutes(90);
+            let after_dusk = day.sun.dusk.expect("dusk") + Duration::minutes(30);
+            assert_eq!(after_dusk > after_sunset, dusk_decides);
+
+            let end = if dusk_decides {
+                after_dusk
+            } else {
+                after_sunset
+            };
+            assert_eq!(calendar.evening_ramp(&day), Some((sunset, end)));
+        }
+    }
+
+    #[test]
+    fn a_day_after_a_white_night_takes_over_at_the_solar_midnight_before_it() {
+        let location = location(65.0);
+        let config = config(true);
+        let calendar = Calendar::new(&location, &config);
+        let day = calendar.day(date(6, 21)).expect("day");
+        let midnight = day.sun.noon - Duration::hours(12);
+
+        assert_eq!(day.takeover(), midnight);
+        let cycle = calendar.cycle_at(midnight).expect("cycle");
+        assert_eq!(cycle.date, date(6, 21));
+    }
+
+    #[test]
+    fn the_adaptive_plateau_runs_straight_from_one_noon_to_the_next() {
+        let location = location(52.0);
+        let config = config(true);
+        let calendar = Calendar::new(&location, &config);
+        let days = [19, 20, 21].map(|day| calendar.day(date(3, day)).expect("day"));
+
+        for pair in days.windows(2) {
+            let (from, to) = (&pair[0], &pair[1]);
+            assert!(to.plateau_deg - from.plateau_deg > 0.3);
+            assert!((calendar.plateau_at(from.sun.noon) - from.plateau_deg).abs() < 1e-6);
+            for quarter in 1..4 {
+                let at = from.sun.noon + (to.sun.noon - from.sun.noon) * quarter / 4;
+                let expected = from.plateau_deg
+                    + (to.plateau_deg - from.plateau_deg) * f64::from(quarter) / 4.0;
+                assert!((calendar.plateau_at(at) - expected).abs() < 1e-6);
             }
         }
+    }
+
+    #[test]
+    fn a_dim_polar_noon_is_full_daylight_and_a_dark_one_is_not() {
+        let config = config(true);
+        let december = date(12, 21);
+
+        // The noon sun stays below the horizon but above the night threshold.
+        let dim = location(70.0);
+        let calendar = Calendar::new(&dim, &config);
+        let day = calendar.day(december).expect("day");
+        assert!((day.plateau_deg - elevation_at(day.sun.noon, &dim)).abs() < 1e-9);
+        assert!(calendar.factor(day.sun.noon, 1.0) > 0.999);
+
+        // Here it never gets above the threshold at all.
+        let dark = location(75.0);
+        let calendar = Calendar::new(&dark, &config);
+        let day = calendar.day(december).expect("day");
+        assert!(day.plateau_deg > config.twilight_elevation_start);
+        assert!(calendar.factor(day.sun.noon, 1.0) < 0.001);
     }
 }

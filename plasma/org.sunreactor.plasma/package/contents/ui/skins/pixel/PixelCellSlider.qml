@@ -18,6 +18,7 @@ import org.sunreactor.plasma
 import "../../components"
 import "../../engine"
 import "PixelChrome.js" as Chrome
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -61,7 +62,7 @@ Item {
 
     Accessible.role: gauge ? Accessible.ProgressBar : Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.description: known ? shown + "%" : ""
+    Accessible.description: known ? Format.percent(shown) : ""
     Accessible.focusable: live
     Accessible.onIncreaseAction: step(1)
     Accessible.onDecreaseAction: step(-1)

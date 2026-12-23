@@ -166,6 +166,10 @@ ColumnLayout {
                                 font: cell.index === 1 ? root.ui.bodyFont : root.ui.figureFont
                                 color: root.ui.ink
                                 elide: Text.ElideRight
+
+                                ElideTip {
+                                    theme: root.theme
+                                }
                             }
                             Rectangle {
                                 visible: cell.index > 0

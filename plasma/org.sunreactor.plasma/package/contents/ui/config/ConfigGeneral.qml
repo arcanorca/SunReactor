@@ -465,7 +465,7 @@ KCM.SimpleKCM {
 
                 QQC2.Label {
                     text: preview.cloudDimmingPercent >= 0
-                        ? i18ndc(root.domain, "Cloud dimming percentage", "%1 %", Math.round(cloudDimmingSlider.value))
+                        ? Format.percent(cloudDimmingSlider.value)
                         : i18nd(root.domain, "Daemon offline")
                     font: Kirigami.Theme.smallFont
                 }
@@ -693,14 +693,14 @@ KCM.SimpleKCM {
                 configValue: root.cfg_uiScale
                 model: [
                     { value: 0, label: i18ndc(root.domain, "Scale option", "Automatic (screen-based)") },
-                    { value: 85, label: "85%" },
+                    { value: 85, label: Format.percent(85) },
                     { value: 100, label: i18ndc(root.domain, "Scale option", "%1% (Standard)", 100) },
-                    { value: 115, label: "115%" },
-                    { value: 125, label: "125%" },
-                    { value: 135, label: "135%" },
-                    { value: 150, label: "150%" },
-                    { value: 175, label: "175%" },
-                    { value: 200, label: "200%" },
+                    { value: 115, label: Format.percent(115) },
+                    { value: 125, label: Format.percent(125) },
+                    { value: 135, label: Format.percent(135) },
+                    { value: 150, label: Format.percent(150) },
+                    { value: 175, label: Format.percent(175) },
+                    { value: 200, label: Format.percent(200) },
                 ]
                 onValueSelected: value => root.cfg_uiScale = value
             }

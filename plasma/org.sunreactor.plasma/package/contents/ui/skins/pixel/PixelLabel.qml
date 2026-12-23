@@ -26,15 +26,22 @@ Item {
     property int maximumArtWidth: 0
     property int maximumLines: 1
 
-    readonly property string plain: text.replace(/[\u00a0\u2009\u202f]/g, " ")
+    readonly property string plain: text.replace(/[\u2009\u202f]/g, " ")
     readonly property string shownText: capitals ? plain.toLocaleUpperCase() : plain
     readonly property bool builtin: glyphs.covers(shownText, face)
     readonly property int artWidth: builtin ? glyphs.artWidth : bitmap.artWidth
     /*! Width of the whole text on one line, before any elision or wrap. */
     readonly property int naturalWidth: builtin && face.length > 0 ? glyphs.measure(shownText) : artWidth
     readonly property int artHeight: builtin ? glyphs.artHeight : bitmap.artHeight
+    /*! Ink above the label's box: a mark over a capital. */
+    readonly property int rise: builtin ? glyphs.rise : 0
     readonly property int capHeight: builtin ? glyphs.capHeight : 8 * pitch
     readonly property bool elided: builtin && glyphs.elided
+
+    /*! Width of one line of `words` as the face draws them; 0 where it cannot. */
+    function measure(words) {
+        return builtin ? glyphs.measure(capitals ? words.toLocaleUpperCase() : words) : 0;
+    }
 
     implicitWidth: artWidth
     implicitHeight: artHeight

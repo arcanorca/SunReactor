@@ -73,14 +73,13 @@ fn check_year(latitude: f64, longitude: f64, zone: &str) {
         }
         let noon = sun.noon.with_timezone(&Utc);
 
-        for half_hour in -24..24 {
-            let at = noon + Duration::minutes(half_hour * 30);
-            let targets = percents(&location, &monitors, at);
-            assert_eq!(targets[0], targets[1], "{zone} {at}: zero offset differs");
-        }
+        let curves = inputs
+            .sample_curves(noon - Duration::hours(12), 30, 49, None)
+            .unwrap_or_else(|error| panic!("{zone} {date}: {error}"));
+        assert_eq!(curves[0], curves[1], "{zone} {date}: zero offset differs");
         // Adaptive: noon is the brightest point of its day, unless the sun
         // stays below twilight altogether.
-        let at_noon = percents(&location, &monitors, noon)[0];
+        let at_noon = curves[0][24];
         assert!(
             at_noon == 100 || (latitude > 66.0 && at_noon == 5),
             "{zone} {date}: {at_noon}% at solar noon"

@@ -17,6 +17,7 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.sunreactor.plasma
 
 import "../engine"
+import "../Format.js" as Format
 
 Item {
     id: root
@@ -34,7 +35,7 @@ Item {
     readonly property bool dotted: view.dotted
     /*! Vertical panels are narrow: the face goes tiny and the sign goes, so the digits fit the thickness. */
     readonly property string dotFace: view.vertical ? "tiny" : "small"
-    readonly property string dotText: known ? (view.vertical ? digits : digits + "%") : "—"
+    readonly property string dotText: known ? (view.vertical ? digits : Format.percent(view.percent)) : "—"
     readonly property real dotPitch: view.vertical
         ? Math.max(3, Math.floor(view.thickness * view.dpr * 0.9 / 11)) / view.dpr
         : Math.max(3, Math.floor(view.graphicSize * view.dpr * 0.6 / 7)) / view.dpr
@@ -57,8 +58,8 @@ Item {
             { mag: 1, border: 0, pct: false },
         ];
         for (const o of options) {
-            const text = known && o.pct ? digits + "%" : digits;
-            const chars = known ? text.length : 1;
+            const text = known && o.pct ? Format.percent(view.percent) : digits;
+            const chars = known ? text.replace(/[\u200e\u2066\u2069]/g, "").length : 1;
             // border, 1 px padding, glyphs, 1 px gap, 1 px bar, 1 px padding, border
             const w = chars * glyphW * o.mag + 2 + 2 * o.border;
             const h = glyphH * o.mag + 4 + 2 * o.border;
@@ -179,6 +180,8 @@ Item {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 0
+            // Where the language writes the sign first (%39), so does the panel.
+            layoutDirection: Format.percent(0).startsWith("%") ? Qt.RightToLeft : Qt.LeftToRight
 
             PlasmaComponents3.Label {
                 id: number

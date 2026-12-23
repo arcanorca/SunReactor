@@ -1,6 +1,7 @@
 #include "sunreactorclient_private.h"
 
 #include <QDateTime>
+#include <QFileInfo>
 #include <QJsonArray>
 
 #include "themenormalize.h"
@@ -25,6 +26,15 @@ QVariantMap displayProblemMap(const QJsonValue &value)
         {QStringLiteral("fix"), fix.size() <= 300 ? fix : QString()},
     };
 }
+}
+
+// The daemon's own two cases (diagnosis::System::start_daemon_command): with no
+// daemon to ask, the plugin has to tell them apart itself.
+QString SunReactorClient::startDaemonCommand()
+{
+    return QFileInfo::exists(QStringLiteral("/run/systemd/system"))
+        ? QStringLiteral("systemctl --user enable --now sunreactord")
+        : QStringLiteral("sunreactord &");
 }
 
 void SunReactorClient::parseStatus(const QJsonObject &statusObj)
@@ -99,6 +109,8 @@ void SunReactorClient::parseStatus(const QJsonObject &statusObj)
 
     parseWeather(statusObj);
     m_displayProblem = displayProblemMap(statusObj.value(QStringLiteral("display_problem")));
+    const QVariantMap previousBlockingProblem = m_blockingProblem;
+    m_blockingProblem = displayProblemMap(statusObj.value(QStringLiteral("blocking_problem")));
     parseMonitors(statusObj);
 
     if (previousNow != m_nowEpochS) {
@@ -118,7 +130,7 @@ void SunReactorClient::parseStatus(const QJsonObject &statusObj)
         || previousHasTemperature != m_hasTemperature || previousTemperature != m_temperatureC
         || previousTemperatureUnit != m_temperatureUnit
         || previousLocationCity != m_locationCity
-        || previousDisplayProblem != m_displayProblem
+        || previousDisplayProblem != m_displayProblem || previousBlockingProblem != m_blockingProblem
         || previousWeatherMultiplier != m_weatherMultiplier || previousThemeName != m_themeName
         || previousThemeAccent != m_themeAccent || previousThemeSecondaryAccent != m_themeSecondaryAccent
         || previousThemeBg != m_themeBg || previousThemeFg != m_themeFg
@@ -409,6 +421,22 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
             map[QStringLiteral("writesTotal")] = static_cast<qint64>(0);
         }
 
+        // The daemon's verdict. An older one sends none: then its own fields
+        // say as much as they did before.
+        const bool gone = unreachable
+            || map.value(QStringLiteral("topology")).toString() == QLatin1String("temporarily_unavailable");
+        QString state = displayString(monitor.value(QStringLiteral("state")));
+        if (state.isEmpty()) {
+            state = !enabled ? QStringLiteral("off")
+                : gone ? QStringLiteral("unavailable")
+                : map.value(QStringLiteral("contested")).toBool() ? QStringLiteral("contested")
+                : map.value(QStringLiteral("writesDeferred")).toBool() ? QStringLiteral("deferred")
+                                                                      : QString();
+        }
+        map[QStringLiteral("state")] = state;
+        map[QStringLiteral("drivable")] = monitor.value(QStringLiteral("drivable")).toBool(enabled && !gone);
+        map[QStringLiteral("targetPercent")] = optionalPercent(monitor, "target_percent");
+
         const QJsonValue externalHoldValue = monitor.value(QStringLiteral("external_hold"));
         if (externalHoldValue.isObject()) {
             const QJsonObject externalHold = externalHoldValue.toObject();
@@ -545,6 +573,7 @@ void SunReactorClient::clearStatus()
     const QString previousTemperatureUnit = m_temperatureUnit;
     const QString previousLocationCity = m_locationCity;
     const QVariantMap previousDisplayProblem = m_displayProblem;
+    const QVariantMap previousBlockingProblem = m_blockingProblem;
     const double previousWeatherMultiplier = m_weatherMultiplier;
     const QVariantList previousForecast = m_forecast;
     const QVariantMap previousDetails = m_weatherDetails;
@@ -586,6 +615,7 @@ void SunReactorClient::clearStatus()
     m_temperatureUnit = QStringLiteral("celsius");
     m_locationCity.clear();
     m_displayProblem.clear();
+    m_blockingProblem.clear();
     m_weatherMultiplier = 1.0;
     m_forecast.clear();
     m_weatherDetails.clear();
@@ -623,7 +653,7 @@ void SunReactorClient::clearStatus()
         || previousHasTemperature != m_hasTemperature || previousTemperature != m_temperatureC
         || previousTemperatureUnit != m_temperatureUnit
         || previousLocationCity != m_locationCity
-        || previousDisplayProblem != m_displayProblem
+        || previousDisplayProblem != m_displayProblem || previousBlockingProblem != m_blockingProblem
         || previousWeatherMultiplier != m_weatherMultiplier || previousThemeName != m_themeName
         || previousThemeAccent != m_themeAccent || previousThemeSecondaryAccent != m_themeSecondaryAccent
         || previousThemeBg != m_themeBg || previousThemeFg != m_themeFg

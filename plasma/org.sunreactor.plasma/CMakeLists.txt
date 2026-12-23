@@ -18,8 +18,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Network)
 # Plasma is only needed to install the package; the plugin, its tests and the
 # screenshot harness build without it (e.g. while KDE Frameworks are mid-update).
 find_package(Plasma CONFIG QUIET)
-# ki18n only compiles and installs the translations; without it the widget is English.
-find_package(KF6I18n CONFIG QUIET)
+# Compiles the translations; without it the widget is English.
+find_package(Gettext QUIET)
 
 qt_policy(SET QTP0001 NEW)
 
@@ -43,14 +43,40 @@ else()
     message(WARNING "Plasma not found: the plasmoid package will not be installed")
 endif()
 
-if (KF6I18n_FOUND)
-    ki18n_install(po)
-else()
-    message(WARNING "KF6I18n not found: translations will not be installed")
-endif()
-
 # QML C++ Backend Plugin
 add_library(sunreactorplugin SHARED)
+
+# Plasma reads a package's own contents/locale. The catalogs are built into the
+# source package, which every installer copies: cmake --install, install.sh, the
+# prebuilt widget and the distribution packages. Not committed. In the source
+# tree because install.sh copies package/ from there; a build with a read-only
+# source (the release container) names another folder.
+set(SUNREACTOR_LOCALE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale
+    CACHE PATH "Where the compiled translations are written")
+if (Plasma_FOUND AND NOT SUNREACTOR_LOCALE_DIR STREQUAL ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale)
+    install(DIRECTORY ${SUNREACTOR_LOCALE_DIR}/
+        DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.sunreactor.plasma/contents/locale)
+endif()
+if (Gettext_FOUND)
+    set(domain plasma_applet_org.sunreactor.plasma)
+    file(GLOB catalogs CONFIGURE_DEPENDS po/*/${domain}.po)
+    set(compiled)
+    foreach(catalog ${catalogs})
+        get_filename_component(language ${catalog} DIRECTORY)
+        get_filename_component(language ${language} NAME)
+        set(folder ${SUNREACTOR_LOCALE_DIR}/${language}/LC_MESSAGES)
+        add_custom_command(OUTPUT ${folder}/${domain}.mo
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${folder}
+            COMMAND ${GETTEXT_MSGFMT_EXECUTABLE} -o ${folder}/${domain}.mo ${catalog}
+            DEPENDS ${catalog}
+            VERBATIM)
+        list(APPEND compiled ${folder}/${domain}.mo)
+    endforeach()
+    add_custom_target(translations DEPENDS ${compiled})
+    add_dependencies(sunreactorplugin translations)
+else()
+    message(WARNING "msgfmt not found (gettext): the widget will be English only")
+endif()
 
 target_sources(sunreactorplugin PRIVATE
     plugin/sunreactorclient.cpp
@@ -147,6 +173,13 @@ if (BUILD_TESTING)
                     ${CMAKE_CURRENT_SOURCE_DIR}/tools/build_shaders.sh --check)
     endif()
 
+    # Every language: complete, same placeholders, right plural forms.
+    find_package(Python3 COMPONENTS Interpreter)
+    if (Python3_FOUND)
+        add_test(NAME test_translations
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
+    endif()
+
     add_executable(test_sunreactorclient
         tests/test_sunreactorclient.cpp
         plugin/sunreactorclient.cpp
@@ -186,6 +219,10 @@ if (BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/plugin
     )
 
+    target_compile_definitions(test_dotmatrix PRIVATE
+        FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/fonts"
+    )
+
     target_link_libraries(test_dotmatrix PRIVATE
         Qt6::Core
         Qt6::Gui
@@ -196,7 +233,7 @@ if (BUILD_TESTING)
 
     add_test(NAME test_dotmatrix COMMAND test_dotmatrix)
     set_tests_properties(test_dotmatrix PROPERTIES
-        ENVIRONMENT "XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
     # Pixel glyph layout regression: a daemon-controlled long label must not make
     # elision rescan the whole string once per character.

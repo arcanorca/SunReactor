@@ -112,15 +112,15 @@ QtObject {
     function stateNote(state) {
         switch (state) {
         case "no_api_key":
-            return i18nd(root.domain, "No API key is configured");
+            return i18nd(root.domain, "No API key: add one in sunreactorctl tui");
         case "loading":
             return i18nd(root.domain, "Looking up the current conditions…");
         case "unauthorized":
-            return i18nd(root.domain, "The weather provider rejected the API key");
+            return i18nd(root.domain, "API key rejected: check it in sunreactorctl tui");
         case "rate_limited":
-            return i18nd(root.domain, "The weather provider is rate limiting requests");
+            return i18nd(root.domain, "Request quota used up: retrying later");
         case "network_error":
-            return i18nd(root.domain, "The weather provider could not be reached");
+            return i18nd(root.domain, "Offline: check your internet connection");
         default:
             return i18nd(root.domain, "No reading yet");
         }
@@ -132,19 +132,19 @@ QtObject {
         if (!client.hasWeatherReading) {
             switch (client.weatherState) {
             case "no_api_key":
-                return [i18nd(root.domain, "No API key is configured"), i18nd(root.domain, "No API key")];
+                return [i18nd(root.domain, "No API key: add one in sunreactorctl tui"), i18nd(root.domain, "No API key")];
             case "loading":
                 return [i18nd(root.domain, "Looking up the current conditions…"),
                         i18nd(root.domain, "Looking up conditions…"),
                         i18nd(root.domain, "Looking up…")];
             case "unauthorized":
-                return [i18nd(root.domain, "The weather provider rejected the API key"),
+                return [i18nd(root.domain, "API key rejected: check it in sunreactorctl tui"),
                         i18nd(root.domain, "API key rejected")];
             case "rate_limited":
-                return [i18nd(root.domain, "The weather provider is rate limiting requests"),
+                return [i18nd(root.domain, "Request quota used up: retrying later"),
                         i18nd(root.domain, "Rate limited")];
             case "network_error":
-                return [i18nd(root.domain, "The weather provider could not be reached"),
+                return [i18nd(root.domain, "Offline: check your internet connection"),
                         i18nd(root.domain, "Provider unreachable")];
             default:
                 return [i18nd(root.domain, "No reading yet")];

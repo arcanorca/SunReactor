@@ -7,6 +7,8 @@ use super::{
 };
 use crate::state::{AirQuality, ForecastPoint, WeatherDetails};
 
+/// Intervals kept after the current one (`cnt=9` in the request).
+const FORECAST_POINTS: usize = 8;
 const OPENWEATHER_ENDPOINT: &str = "https://api.openweathermap.org/data/2.5/forecast";
 const OPENWEATHER_AIR_POLLUTION_ENDPOINT: &str =
     "https://api.openweathermap.org/data/2.5/air_pollution";
@@ -190,16 +192,31 @@ pub(crate) fn parse_snapshot(
     body: &str,
     fetched_at_epoch_s: u64,
 ) -> Result<WeatherSnapshot, WeatherError> {
+    // serde quotes the offending value, which may be megabytes long; the
+    // message travels in every status reply, so name only the place.
     let parsed: OpenWeatherResponse =
         serde_json::from_str(body).map_err(|source| WeatherError::Parse {
             provider: "openweather",
-            message: source.to_string(),
+            message: format!(
+                "unexpected data at line {} column {}",
+                source.line(),
+                source.column()
+            ),
         })?;
 
     if parsed.list.is_empty() {
         return Err(WeatherError::InvalidResponse {
             provider: "openweather",
             message: String::from("forecast list is empty"),
+        });
+    }
+
+    // A number too large for f32 reads as infinity, which the state file
+    // cannot hold.
+    if parsed.list.iter().any(|item| !item.main.temp.is_finite()) {
+        return Err(WeatherError::InvalidResponse {
+            provider: "openweather",
+            message: String::from("temperature is out of range"),
         });
     }
 
@@ -222,6 +239,9 @@ pub(crate) fn parse_snapshot(
         .list
         .iter()
         .skip(1)
+        // The request asks for nine; a longer answer must not grow the state
+        // file and every status reply.
+        .take(FORECAST_POINTS)
         .map(|p| ForecastPoint {
             dt_epoch_s: p.dt,
             cloud_cover_percent: p.clouds.all.min(100) as u8,
@@ -357,6 +377,79 @@ mod tests {
         assert_eq!(snapshot.forecast[0].dt_epoch_s, 1_700_010_800);
         assert_eq!(snapshot.forecast[0].cloud_cover_percent, 50);
         assert!((snapshot.forecast[0].temperature - 14.2).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn requests_carry_the_place_and_the_key() {
+        let request = crate::weather::WeatherRequest {
+            latitude: 41.5,
+            longitude: -0.25,
+            api_key: String::from("k3y"),
+            fetched_at_epoch_s: 0,
+            timeout: std::time::Duration::from_secs(1),
+        };
+        for url in [
+            super::request_url(&request),
+            super::air_pollution_url(&request),
+        ] {
+            assert!(url.starts_with("https://api.openweathermap.org/"), "{url}");
+            assert!(
+                url.contains("?lat=41.500000&lon=-0.250000&appid=k3y"),
+                "{url}"
+            );
+        }
+        assert!(super::request_url(&request).contains("cnt=9&units=metric"));
+        assert_eq!(
+            crate::weather::WeatherProvider::name(&super::OpenWeatherProvider),
+            "openweather"
+        );
+    }
+
+    #[test]
+    fn air_quality_index_interpolates_between_breakpoints() {
+        for (pm2_5, index) in [
+            (4.5, 25),
+            (22.2, 75),
+            (45.0, 124),
+            (90.0, 175),
+            (400.0, 500),
+        ] {
+            assert_eq!(super::us_aqi_from_pm2_5(pm2_5), Some(index), "{pm2_5}");
+        }
+    }
+
+    #[test]
+    fn without_a_condition_code_the_cloud_cover_names_the_sky() {
+        for (clouds, condition) in [
+            (0, WeatherCondition::Clear),
+            (19, WeatherCondition::Clear),
+            (20, WeatherCondition::PartlyCloudy),
+            (59, WeatherCondition::PartlyCloudy),
+            (60, WeatherCondition::Cloudy),
+        ] {
+            let json = format!(
+                r#"{{"list":[{{"dt":1,"clouds":{{"all":{clouds}}},"main":{{"temp":1}},"wind":{{"speed":-1.0}}}}]}}"#
+            );
+            let snapshot = parse_snapshot(&json, 1).unwrap();
+            assert_eq!(snapshot.condition, condition, "{clouds}");
+            assert_eq!(snapshot.details.wind_speed_mps, None);
+        }
+    }
+
+    #[test]
+    fn a_hostile_response_is_refused_or_cut_to_size() {
+        let item = |temp: &str| {
+            format!(r#"{{"dt":1700000000,"clouds":{{"all":1}},"main":{{"temp":{temp}}}}}"#)
+        };
+        let huge = format!(r#"{{"list":[{},{}]}}"#, item("1"), item("1e39"));
+        assert!(parse_snapshot(&huge, 1).is_err());
+
+        let wordy = format!(r#"{{"list":"{}"}}"#, "x".repeat(100_000));
+        let error = parse_snapshot(&wordy, 1).unwrap_err().to_string();
+        assert!(error.len() < 200, "{}", error.len());
+
+        let long = format!(r#"{{"list":[{}]}}"#, vec![item("1"); 500].join(","));
+        assert_eq!(parse_snapshot(&long, 1).unwrap().forecast.len(), 8);
     }
 
     #[test]

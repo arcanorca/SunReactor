@@ -63,6 +63,7 @@ systemd_user_manager_available() { return 1; }
 
 host_qt=$(qt6_runtime_version)
 install_plasma_widget "v$version"
+"$source_dir/scripts/check-widget-locales.sh" "$XDG_DATA_HOME/plasma/plasmoids/org.sunreactor.plasma/contents"
 
 # console.warn: some distributions mute debug output by default.
 cat >"$TMP_DIR/load.qml" <<'QML'

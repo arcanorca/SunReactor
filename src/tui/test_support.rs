@@ -36,12 +36,16 @@ pub(crate) fn dummy_status(monitor_count: usize) -> StatusResponse {
             control_path: None,
             control_path_note: None,
             manual_deferred_until_epoch_s: None,
+            state: None,
+            drivable: None,
+            target_percent: None,
         })
         .collect();
 
     StatusResponse {
         display_problem: None,
         location_approximate: false,
+        blocking_problem: None,
         config_path: String::from("/tmp/config.toml"),
         dry_run: false,
         tick_seconds: 30,

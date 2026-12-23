@@ -126,7 +126,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignRight
-                text: day.appliedNow >= 0 ? day.appliedNow + "%" : "—"
+                text: day.appliedNow >= 0 ? Format.percent(day.appliedNow) : "—"
                 textFormat: Text.PlainText
                 font: root.style.valueFont
                 color: root.style.ink

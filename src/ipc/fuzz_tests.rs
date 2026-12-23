@@ -3,6 +3,7 @@
 //! A seeded xorshift generator drives thousands of cases through the real
 //! framing (`read_request`) and the server's error-response construction.
 
+use super::display::blocking_problem;
 use super::protocol::{ErrorCode, Request, RequestEnvelope, Response, ResponseEnvelope};
 use super::transport::{read_request, write_response, IpcStream};
 use crate::fuzz::Rng;
@@ -440,4 +441,70 @@ fn error_message_truncation_respects_char_boundaries() {
     assert!(message.ends_with("..."));
     let short = ResponseEnvelope::error(ErrorCode::InvalidRequest, "short");
     assert!(matches!(short.response, Response::Error { message, .. } if message == "short"));
+}
+
+/// Replaces, removes and adds fields anywhere in `value`.
+fn mutate_anywhere(rng: &mut Rng, value: &mut Value, depth: u32) {
+    match value {
+        Value::Object(map) => {
+            for (_, field) in map.iter_mut() {
+                mutate_anywhere(rng, field, depth + 1);
+            }
+            if rng.below(20) == 0 {
+                map.insert(format!("extra{}", rng.below(9)), random_value(rng, 0));
+            }
+            if rng.below(80) == 0 && !map.is_empty() {
+                let key = map.keys().nth(rng.below(map.len())).unwrap().clone();
+                map.remove(&key);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                mutate_anywhere(rng, item, depth + 1);
+            }
+        }
+        leaf => {
+            if rng.below(200) == 0 {
+                *leaf = match rng.below(4) {
+                    0 => json!(u64::MAX),
+                    1 => json!("z".repeat(3000)),
+                    _ => random_value(rng, depth),
+                };
+            }
+        }
+    }
+}
+
+#[test]
+fn mutated_status_answers_never_panic_and_still_get_a_verdict() {
+    let mut base: Value =
+        serde_json::from_str(include_str!("../../tests/fixtures/ipc/status_0_14_3.json")).unwrap();
+    base["status"]["blocking_problem"] = json!({"code": "a_newer_code", "message": "m"});
+    base["status"]["monitors"][0]["state"] = json!("a_newer_state");
+    base["status"]["monitors"][0]["problem"] = json!({"code": "a_newer_code", "message": "m"});
+    base["status"]["monitors"][0]["external_hold"] =
+        json!({"remaining_s": u64::MAX, "observed_percent": 3});
+    base["status"]["monitors"][0]["backoff_until_epoch_s"] = json!(u64::MAX);
+    let mut rng = Rng(0x0BAD_5EED_1234_4321);
+    let mut decoded = 0;
+    for round in 0..4000 {
+        let mut value = base.clone();
+        if round > 0 {
+            mutate_anywhere(&mut rng, &mut value, 0);
+        }
+        let body = serde_json::to_vec(&value).unwrap();
+        let Ok(envelope) = serde_json::from_slice::<ResponseEnvelope>(&body) else {
+            assert!(round > 0, "unknown fields and codes must be accepted");
+            continue;
+        };
+        if let Response::Status { status } = envelope.response {
+            decoded += 1;
+            let _ = blocking_problem(&status.monitors);
+            for monitor in &status.monitors {
+                let _ = monitor.display_state(status.now_epoch_s);
+                let _ = monitor.is_drivable(status.now_epoch_s);
+            }
+        }
+    }
+    assert!(decoded > 500, "{decoded}");
 }

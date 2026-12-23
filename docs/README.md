@@ -27,4 +27,5 @@ Plasma conventions).
 | Document | What it covers |
 |---|---|
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Toolchain, local workflow, lint policy and CI parity |
+| [PROTOCOL.md](PROTOCOL.md) | The control socket: compatibility rules and what `status` decides for clients |
 | [`archive/`](archive/) | Historical phase records (`phase8-*`–`phase10-*`), owner briefs, and TUI refactor notes |

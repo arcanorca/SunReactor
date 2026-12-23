@@ -1,5 +1,5 @@
 use crate::backends::BackendKind;
-use crate::config::MonitorConfig;
+use crate::config::{LoadProblem, MonitorConfig};
 use crate::ipc::{self, ProblemCode};
 use crate::runtime::orchestrator::DaemonRuntime;
 use crate::runtime::topology::{self, ReconcileAction};
@@ -98,11 +98,35 @@ impl DaemonRuntime {
         (access || wants_ddc).then_some(code)
     }
 
+    /// The config file's own trouble, for one monitor or, with `None`, for
+    /// the daemon. The way out comes first: the reason may be cut off.
+    fn config_problem(&self, monitor: Option<&str>) -> Option<ipc::DisplayProblem> {
+        let message = match (self.config_problem.as_ref()?, monitor) {
+            (LoadProblem::Monitors(left_alone), Some(id)) => format!(
+                "Left alone until config.toml is fixed and reloaded: {}",
+                left_alone.get(id)?
+            ),
+            (LoadProblem::Monitors(left_alone), None) if !left_alone.is_empty() => format!(
+                "Fix config.toml and reload. Left alone: {}",
+                left_alone.keys().cloned().collect::<Vec<_>>().join(", ")
+            ),
+            (LoadProblem::File(reason), None) => format!(
+                "No display is controlled until config.toml is fixed and reloaded: {reason}"
+            ),
+            _ => return None,
+        };
+        Some(ipc::DisplayProblem {
+            message,
+            ..crate::diagnosis::problem(ProblemCode::ConfigInvalid)
+        })
+    }
+
     fn monitor_status(
         &self,
         monitor: &MonitorConfig,
         action: Option<ReconcileAction>,
         override_percent: Option<u8>,
+        target_percent: Option<u8>,
         now_epoch_s: u64,
     ) -> ipc::MonitorStatus {
         let id = &monitor.logical_id;
@@ -112,7 +136,7 @@ impl DaemonRuntime {
             .as_ref()
             .is_some_and(|problem| problem.code.is_waiting());
         let contested_until = self.state.health.contested_until(id, now_epoch_s);
-        ipc::MonitorStatus {
+        let mut status = ipc::MonitorStatus {
             logical_id: id.clone(),
             backend: monitor.backend,
             enabled: monitor.enabled,
@@ -136,6 +160,8 @@ impl DaemonRuntime {
                 .map(|hold| ipc::ExternalHoldStatus {
                     remaining_s: hold.until_epoch_s.saturating_sub(now_epoch_s),
                     observed_percent: hold.observed_percent,
+                    since_epoch_s: Some(hold.since_epoch_s),
+                    until_epoch_s: Some(hold.until_epoch_s),
                 }),
             writes: Some(self.write_budget_status(id, now_epoch_s)),
             contested: contested_until.is_some(),
@@ -143,8 +169,29 @@ impl DaemonRuntime {
             control_path: control_path_of(monitor),
             control_path_note: control_path_note(monitor),
             manual_deferred_until_epoch_s: self.state.health.deferred_manual_until(id, now_epoch_s),
-            problem,
+            problem: self.config_problem(Some(id)).or(problem),
+            state: None,
+            drivable: None,
+            target_percent,
+        };
+        status.state = Some(status.derive_state(now_epoch_s));
+        status.drivable = Some(status.is_drivable(now_epoch_s));
+        status
+    }
+
+    /// The curve's value for every monitor at this instant, weather included.
+    fn targets_now(
+        &self,
+        now_utc: chrono::DateTime<chrono::Utc>,
+        weather_multiplier: Option<f64>,
+    ) -> Vec<crate::policy::PerMonitorTarget> {
+        crate::policy::preview::PreviewInputs {
+            location: &self.config.location,
+            config: &self.config.solar,
+            monitors: &self.config.monitors,
         }
+        .targets_at(now_utc, weather_multiplier)
+        .unwrap_or_default()
     }
 
     /// Today's sunrise and sunset at the configured place; a polar day has
@@ -153,19 +200,12 @@ impl DaemonRuntime {
         let day = crate::solar::local_datetime_at_utc(now_utc, &self.config.location)
             .ok()
             .and_then(|now_local| {
-                crate::policy::schedule::day_schedule(
-                    now_local.date_naive(),
-                    &self.config.location,
-                    &self.config.solar,
-                )
-                .ok()
+                crate::solar::safe_get_sun_events(now_local.date_naive(), &self.config.location)
+                    .ok()
             });
         let epoch = |at: chrono::DateTime<chrono::FixedOffset>| u64::try_from(at.timestamp()).ok();
         day.map_or((None, None), |day| {
-            (
-                day.sun.sunrise.and_then(epoch),
-                day.sun.sunset.and_then(epoch),
-            )
+            (day.sunrise.and_then(epoch), day.sunset.and_then(epoch))
         })
     }
 
@@ -176,7 +216,12 @@ impl DaemonRuntime {
             .last_capabilities
             .as_ref()
             .map(|capabilities| topology::reconcile(&self.config.monitors, capabilities));
-        let monitors = self
+        let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
+        let targets = self.targets_now(
+            now_utc,
+            weather.as_ref().and_then(|weather| weather.multiplier),
+        );
+        let monitors: Vec<_> = self
             .config
             .monitors
             .iter()
@@ -187,11 +232,15 @@ impl DaemonRuntime {
                     .and_then(|actions| actions.get(index))
                     .copied();
                 let override_percent = control.monitor_override_percent(&monitor.logical_id);
-                self.monitor_status(monitor, action, override_percent, now_epoch_s)
+                let target = targets
+                    .iter()
+                    .find(|target| target.logical_id == monitor.logical_id)
+                    .map(|target| target.percent);
+                self.monitor_status(monitor, action, override_percent, target, now_epoch_s)
             })
             .collect();
 
-        let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
+        let blocking_problem = ipc::blocking_problem(&monitors).cloned();
         let (sunrise_epoch_s, sunset_epoch_s) = self.sun_times(now_utc);
 
         ipc::StatusResponse {
@@ -219,8 +268,11 @@ impl DaemonRuntime {
             theme_warning: self.config.tui_theme_warning.clone(),
             temperature_unit: Some(self.config.tui_temperature_unit),
             location_city: self.config.location_city.clone(),
-            display_problem: self.display_problem().map(crate::diagnosis::problem),
+            display_problem: self
+                .config_problem(None)
+                .or_else(|| self.display_problem().map(crate::diagnosis::problem)),
             location_approximate: self.config.location_approximate,
+            blocking_problem,
         }
     }
 
@@ -317,7 +369,7 @@ impl DaemonRuntime {
             return None;
         }
 
-        let service = self.weather_engine.latest_status().ok();
+        let service = self.weather_engine.latest_status();
         // A worker that has published nothing yet has no metadata of its own;
         // a first failure counts, so its reason is not lost.
         let published = service

@@ -21,6 +21,7 @@ import "../../components"
 import "../../engine"
 import "../../modules" as Mod
 import "../../modules/Monitors.js" as Monitors
+import "../../Format.js" as Format
 
 ColumnLayout {
     id: root
@@ -126,7 +127,7 @@ ColumnLayout {
         }
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: head.percent >= 0 ? head.percent + "%" : "—"
+            text: head.percent >= 0 ? Format.percent(head.percent) : "—"
             textFormat: Text.PlainText
             font: root.style.readoutFont
             color: root.style.ink
@@ -292,7 +293,7 @@ ColumnLayout {
                     Text {
                         Layout.preferredWidth: root.style.unit * 1.6
                         horizontalAlignment: Text.AlignRight
-                        text: Math.round(minSlider.value) + "%"
+                        text: Format.percent(Math.round(minSlider.value))
                         textFormat: Text.PlainText
                         font: root.style.dataSmallFont
                         color: root.style.ink
@@ -324,7 +325,7 @@ ColumnLayout {
                     Text {
                         Layout.preferredWidth: root.style.unit * 1.6
                         horizontalAlignment: Text.AlignRight
-                        text: Math.round(maxSlider.value) + "%"
+                        text: Format.percent(Math.round(maxSlider.value))
                         textFormat: Text.PlainText
                         font: root.style.dataSmallFont
                         color: root.style.ink

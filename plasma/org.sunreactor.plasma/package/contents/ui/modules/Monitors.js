@@ -1,30 +1,11 @@
 .pragma library
 
 /*
- * Display state rules shared by every Displays module and skin: what a
- * client.monitors entry's fields mean for the controls drawn from it. Pure
- * functions of the entry, so a binding that calls one tracks what it passes in.
+ * What the Displays modules and skins read from a client.monitors entry. The
+ * daemon judges the display (`state`, `drivable`); these only choose words and
+ * keep the rows' open drawers. Pure functions of their arguments, so a binding
+ * that calls one tracks what it passes in.
  */
-
-/*! True for a display that is off, silent or waking: it comes back by itself. */
-function waiting(monitor) {
-    return monitor.problemCode === "display_off" || monitor.problemCode === "display_not_answering"
-        || monitor.problemCode === "display_waking";
-}
-
-/*! True while the daemon cannot reach the display (it is not answering) and
-    that is a failure, not a display that is merely asleep. */
-function unavailable(monitor) {
-    if (waiting(monitor)) {
-        return false;
-    }
-    return monitor.unreachable === true || monitor.topology === "temporarily_unavailable";
-}
-
-/*! True when a control for the display may write: it takes part in automation and answers. */
-function controllable(monitor) {
-    return monitor.enabled && !unavailable(monitor);
-}
 
 /*! True when the range/limits drawer for logicalId is expanded in expandedMap. */
 function isExpanded(expandedMap, logicalId) {
@@ -80,25 +61,6 @@ function hasValidLimits(monitor) {
         && Number(monitor.minPct) >= 0 && Number(monitor.maxPct) >= 0;
 }
 
-/*! The problem to explain above the display rows: { code, message, fix } when
-    every enabled display is blocked until the user acts, else null. A display
-    that is asleep, waking, timing out or in backoff is not blocked. */
-function blockingProblem(monitors) {
-    var blocking = ["ddcutil_missing", "i2c_dev_missing", "i2c_permission_denied", "display_not_found"];
-    var first = null;
-    for (var i = 0; monitors && i < monitors.length; ++i) {
-        var monitor = monitors[i];
-        if (monitor.enabled === false) {
-            continue;
-        }
-        if (blocking.indexOf(monitor.problemCode) < 0) {
-            return null;
-        }
-        first = first || { code: monitor.problemCode, message: monitor.problemText, fix: monitor.problemFix };
-    }
-    return first;
-}
-
 /*! Why the display cannot be driven, else the contested or deferred notice, else
     what the daemon says about its brightness path, or "". `words` is the
     ModuleSettings that says it. */
@@ -109,10 +71,10 @@ function monitorNotice(monitor, words) {
     if (monitor.problemText) {
         return words.problemText(monitor.problemCode || "", monitor.problemText);
     }
-    if (monitor.contested === true) {
+    if (monitor.state === "contested") {
         return words.contestedNotice;
     }
-    if (monitor.writesDeferred === true) {
+    if (monitor.state === "deferred") {
         return words.deferredNotice;
     }
     return words.pathNoteText(monitor.pathNote || "");
@@ -127,10 +89,10 @@ function monitorTag(monitor, words) {
     if (monitor.problemCode) {
         return words.problemTag(monitor.problemCode);
     }
-    if (monitor.contested === true) {
+    if (monitor.state === "contested") {
         return words.pausedTag;
     }
-    if (monitor.writesDeferred === true) {
+    if (monitor.state === "deferred") {
         return words.queuedTag;
     }
     if (monitor.pathNote && monitor.hasOverride !== true && !hasExternalHold(monitor)) {

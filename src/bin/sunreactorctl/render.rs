@@ -1,7 +1,7 @@
 use sunreactor::ipc::DisplayProblem;
 use sunreactor::{
     config::{self, ConfigSource},
-    ipc::{self, ExternalHoldStatus, Response, StatusResponse, WriteBudgetStatus},
+    ipc::{self, DisplayState, ExternalHoldStatus, Response, StatusResponse, WriteBudgetStatus},
     paths,
 };
 
@@ -294,7 +294,7 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
                 .as_ref()
                 .map_or_else(String::new, |note| format!(" note=\"{note}\""));
             lines.push(format!(
-                "  - logical_id={} backend={} enabled={} topology={} override_percent={} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={}{hold}{contested}{manual_cap}{writes}{path}{note}",
+                "  - logical_id={} backend={} enabled={} topology={} override_percent={} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={} state={}{hold}{contested}{manual_cap}{writes}{path}{note}",
                 monitor.logical_id,
                 backend_name(monitor.backend),
                 monitor.enabled,
@@ -303,6 +303,7 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
                 optional_u8(monitor.last_applied_percent),
                 optional_u64(monitor.last_applied_at_epoch_s),
                 optional_u64(monitor.backoff_until_epoch_s),
+                state_name(monitor.display_state(status.now_epoch_s)),
             ));
             if let Some(problem) = &monitor.problem {
                 let label = if problem.code.is_waiting() {
@@ -314,6 +315,14 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
             }
         }
     }
+}
+
+/// The state as it is spelled on the wire.
+fn state_name(state: DisplayState) -> String {
+    serde_json::to_string(&state)
+        .unwrap_or_default()
+        .trim_matches('"')
+        .to_owned()
 }
 
 /// Compact write accounting token, e.g. `writes=17 (3/12 in 10m)`;
@@ -507,6 +516,7 @@ mod tests {
         let status = StatusResponse {
             display_problem: None,
             location_approximate: false,
+            blocking_problem: None,
             now_epoch_s: 0,
             sunrise_epoch_s: Some(0),
             sunset_epoch_s: Some(0),
@@ -560,6 +570,8 @@ mod tests {
                 external_hold: Some(sunreactor::ipc::ExternalHoldStatus {
                     remaining_s: 1_321,
                     observed_percent: 70,
+                    since_epoch_s: None,
+                    until_epoch_s: None,
                 }),
                 writes: Some(sunreactor::ipc::WriteBudgetStatus {
                     writes_total: 17,
@@ -573,6 +585,9 @@ mod tests {
                 control_path: None,
                 control_path_note: None,
                 manual_deferred_until_epoch_s: None,
+                state: None,
+                drivable: None,
+                target_percent: None,
             }],
             solar_elevation: Some(15.0),
             lunar_phase: None,
@@ -611,6 +626,7 @@ mod tests {
         let mut status = StatusResponse {
             display_problem: None,
             location_approximate: false,
+            blocking_problem: None,
             now_epoch_s: 1_000,
             sunrise_epoch_s: None,
             sunset_epoch_s: None,
@@ -647,6 +663,9 @@ mod tests {
                 control_path: None,
                 control_path_note: None,
                 manual_deferred_until_epoch_s: Some(1_001),
+                state: None,
+                drivable: None,
+                target_percent: None,
             }],
             solar_elevation: None,
             lunar_phase: None,

@@ -22,14 +22,15 @@ cargo_version=$(sed -n '/^version = /{s/^version = "\([^"]*\)"/\1/p;q;}' "$sourc
 if [[ "${WIDGET_INSTALL_DEPS:-0}" == 1 ]]; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-        binutils cmake extra-cmake-modules g++ make qt6-base-dev qt6-declarative-dev >/dev/null
+        binutils cmake extra-cmake-modules g++ gettext make qt6-base-dev qt6-declarative-dev >/dev/null
 fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 plasma="$source_dir/plasma/org.sunreactor.plasma"
 cmake -S "$plasma" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
-    -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=qml >&2
+    -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=qml \
+    -DSUNREACTOR_LOCALE_DIR="$work/locale" >&2
 cmake --build "$work/build" -j"${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc)}" --target sunreactorplugin sunreactorpluginplugin >&2
 DESTDIR="$work/stage" cmake --install "$work/build" >&2
 
@@ -37,6 +38,9 @@ package="$work/package-root"
 mkdir -p "$package/qml/org/sunreactor/plasma" "$package/package"
 cp "$work/stage/usr/qml/org/sunreactor/plasma/"* "$package/qml/org/sunreactor/plasma/"
 cp -R "$plasma/package/metadata.json" "$plasma/package/contents" "$package/package/"
+# The source is mounted read-only: the translations were built beside it.
+[[ ! -d "$work/locale" ]] || cp -R "$work/locale" "$package/package/contents/"
+"$source_dir/scripts/check-widget-locales.sh" "$package/package/contents"
 
 # A private Qt symbol would tie the binary to one exact Qt build.
 : >"$work/versions"

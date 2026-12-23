@@ -102,7 +102,6 @@ impl RecordingRunner {
         }
     }
 
-    #[cfg(target_os = "linux")]
     fn calls(&self) -> Vec<String> {
         self.calls.lock().unwrap().clone()
     }
@@ -233,7 +232,6 @@ fn test_weather_config_report() -> ConfigReport {
     report
 }
 
-#[cfg(target_os = "linux")]
 fn test_capability_snapshot() -> CapabilitySnapshot {
     CapabilitySnapshot {
         ddc_problem: None,
