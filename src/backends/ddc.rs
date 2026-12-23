@@ -1527,6 +1527,42 @@ mod tests {
     }
 
     #[test]
+    fn damaged_edids_are_rejected_or_read_without_nonsense() {
+        let mut rng = crate::fuzz::Rng(0x5EED);
+        let sample = edid("LEN P24h-20", "V305PTDA");
+        for _ in 0..4000 {
+            let mut bytes = sample.clone();
+            for _ in 0..=rng.below(12) {
+                let at = rng.below(bytes.len());
+                bytes[at] = rng.next() as u8;
+            }
+            if rng.below(4) == 0 {
+                bytes.truncate(rng.below(bytes.len()));
+            }
+            if let Some(identity) = EdidIdentity::parse(&bytes) {
+                assert_eq!(identity.hex.len(), 256);
+                for text in [identity.model, identity.serial].into_iter().flatten() {
+                    assert!(!text.is_empty() && text.chars().count() <= 13);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn raw_steps_stay_in_range_and_follow_the_percent_for_every_maximum() {
+        for max in [1, 2, 3, 7, 15, 50, 99, 100, 101, 255, 1000, 65534, u16::MAX] {
+            let mut previous = 0;
+            for percent in 0..=100 {
+                let raw = super::percent_to_raw(percent, max);
+                assert!(raw <= max && raw >= previous, "{percent}% of {max}: {raw}");
+                previous = raw;
+                assert!(super::raw_to_percent(raw, max) <= 100);
+            }
+            assert_eq!((super::percent_to_raw(0, max), previous), (0, max));
+        }
+    }
+
+    #[test]
     fn a_name_outside_ascii_still_matches_what_discovery_wrote() {
         let mut bytes = edid("Buro", "S1");
         // 0xFC is not valid UTF-8 on its own, as monitors send it.

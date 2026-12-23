@@ -410,4 +410,23 @@ mod tests {
         }
         assert_eq!(panel_value(0, 100, 10_000), 0);
     }
+
+    #[test]
+    fn hostile_kde_numbers_and_layouts_never_panic() {
+        for max in [0, 1, 2, u64::MAX] {
+            for kde_max in [i32::MIN, -1, 0, 1, i32::MAX] {
+                for value in [i32::MIN, 0, i32::MAX] {
+                    let _ = (panel_step(value, max, kde_max), percent_of(value, kde_max));
+                    let _ = panel_value(max, max, kde_max);
+                }
+            }
+        }
+        let layout = r#"{"outputs":[{"name":"DP-1","enabled":true,"brightness":1,"hdr":false,"ddcCiAllowed":true}]}"#;
+        assert!(check_hardware(layout, "DP-1", false).is_ok());
+        crate::fuzz::hostile_texts(&[layout, "{}", "[1]", "null"], 3000, |text| {
+            if check_hardware(text, "DP-1", false).is_ok() {
+                assert!(text.contains("ddcCiAllowed"), "{text:?}");
+            }
+        });
+    }
 }

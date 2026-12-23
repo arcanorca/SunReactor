@@ -232,4 +232,20 @@ mod tests {
         assert!(fix.starts_with("sudo zypper install ddcutil ddcutil-i2c-udev-rules && "));
         assert!(fix.ends_with("sudo udevadm trigger --subsystem-match=i2c-dev"));
     }
+
+    #[test]
+    fn hostile_output_is_classified_without_panicking() {
+        crate::fuzz::hostile_texts(
+            &[DENIED, NO_NODES, "ID=cachyos\nID_LIKE=\"arch\"\n"],
+            3000,
+            |text| {
+                let _ = Distro::from_os_release(text);
+                assert_ne!(
+                    classify_ddcutil_output(text, true),
+                    Some(ProblemCode::I2cDevMissing),
+                    "a found display proves i2c-dev works: {text:?}"
+                );
+            },
+        );
+    }
 }

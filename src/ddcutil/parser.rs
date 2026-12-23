@@ -383,4 +383,60 @@ mod tests {
         let without = real.replace("Feature: 10 (", "Feature: 11 (");
         assert!(!super::parse_brightness_vcp_support(&without));
     }
+
+    #[test]
+    fn hostile_detect_and_capabilities_text_yields_no_nonsense() {
+        crate::fuzz::hostile_texts(
+            &[
+                include_str!("../../tests/fixtures/ddcutil/real_3_0_2_detect_terse.txt"),
+                include_str!("../../tests/fixtures/ddcutil/source_3_0_2_detect_terse_busy.txt"),
+                include_str!("../../tests/fixtures/ddcutil/two_valid_then_invalid.txt"),
+                include_str!("../../tests/fixtures/ddcutil/v3_0_2_denied.txt"),
+                "Display 1\n   Monitor: a:b:c:d\n   I2C bus: /dev/i2c-4294967296\n",
+                "Feature: 10 (Brightness)\n",
+            ],
+            4000,
+            |text| {
+                let headers = text
+                    .lines()
+                    .filter(|line| line.trim().starts_with("Display "));
+                let monitors = parse_ddc_detect(text);
+                assert!(monitors.len() <= headers.count(), "{text:?}");
+                for monitor in monitors {
+                    for field in [monitor.model, monitor.serial, monitor.connector]
+                        .into_iter()
+                        .flatten()
+                    {
+                        assert_eq!(field.trim(), field, "{text:?}");
+                        assert!(!field.is_empty() && !field.contains('\n'), "{text:?}");
+                    }
+                }
+                if super::parse_brightness_vcp_support(text) {
+                    assert!(text.to_ascii_lowercase().contains("feature:"), "{text:?}");
+                }
+            },
+        );
+    }
+
+    #[test]
+    fn hostile_getvcp_text_never_yields_an_impossible_reading() {
+        crate::fuzz::hostile_texts(
+            &[
+                "VCP 10 C 56 100\n",
+                "VCP 10 C 255 255\n",
+                "VCP 10 ERR\n",
+                "VCP code 0x10 (Brightness): current value =    35, max value =   100\n",
+                include_str!("../../tests/fixtures/ddcutil/v3_0_2_getvcp_denied.txt"),
+            ],
+            6000,
+            |text| {
+                if let Ok(value) = getvcp(text) {
+                    assert!(
+                        value.maximum > 0 && value.current <= value.maximum,
+                        "{text:?}"
+                    );
+                }
+            },
+        );
+    }
 }

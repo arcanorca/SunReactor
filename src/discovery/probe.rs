@@ -701,6 +701,8 @@ fn read_optional_text(path: &Path) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::has_unanswered_display;
 
     #[test]
@@ -737,5 +739,29 @@ mod tests {
             assert!(has_unanswered_display(&format!("{panel}{external}")));
         }
         assert!(!has_unanswered_display(""));
+    }
+
+    #[test]
+    fn hostile_probe_output_yields_no_unusable_device() {
+        crate::fuzz::hostile_texts(
+            &[
+                "intel_backlight,backlight,4712,50%,9375\n",
+                "a,backlight,0,0%,0\nb,leds,1,1%,1\n",
+                "Invalid display\n   DRM connector:    card1-eDP-1\n",
+            ],
+            4000,
+            |text| {
+                let _ = has_unanswered_display(text);
+                let _ = super::is_internal_panel_connector(text);
+                for device in super::parse_brightnessctl_backlights(text, Path::new("/sys")) {
+                    assert!(!device.device_name.is_empty(), "{text:?}");
+                    assert_eq!(
+                        device.backend_viable,
+                        device.max_brightness.is_some_and(|max| max > 0),
+                        "{text:?}"
+                    );
+                }
+            },
+        );
     }
 }
