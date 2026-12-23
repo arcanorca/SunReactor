@@ -87,6 +87,17 @@ impl Unproven {
     }
 }
 
+impl Settling {
+    /// What `hold` on `logical_id` stands for while it is unproven: the hold it
+    /// replaced, if any.
+    pub(super) fn proven(&self, logical_id: &str, hold: ExternalHold) -> Option<ExternalHold> {
+        match self.held.get(logical_id) {
+            Some(unproven) if unproven.shows == hold.observed_percent => unproven.previous,
+            _ => Some(hold),
+        }
+    }
+}
+
 impl DaemonRuntime {
     /// Monitors that did not answer while the user was away.
     pub(super) fn note_silent_while_away(&mut self, silent: &[String]) {

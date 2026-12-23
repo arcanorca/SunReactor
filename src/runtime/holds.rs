@@ -133,6 +133,12 @@ impl DaemonRuntime {
         self.state.external_holds = self
             .external_holds
             .iter()
+            // A hold still proving itself is not saved: a restart would keep
+            // it without ever judging it.
+            .filter_map(|(id, hold)| match self.settling.as_ref() {
+                Some(settling) => Some((id, settling.proven(id, *hold)?)),
+                None => Some((id, *hold)),
+            })
             .filter(|(_, hold)| hold.until_epoch_s > now)
             .map(|(id, hold)| {
                 (

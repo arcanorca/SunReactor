@@ -640,6 +640,9 @@ fn probe_hold_gate(
     if hold.until_epoch_s > env.now_epoch_s {
         if observed.abs_diff(hold.observed_percent) > EXTERNAL_CHANGE_THRESHOLD_PCT
             && !ownership.own_write_recent
+            // Right after a wake or a daemon start the desktop is still
+            // writing, and nothing says yet whether anybody is there.
+            && !ownership.in_recovery
         {
             // A single deviating readback never moves or extends a hold: it
             // must survive the same confirmation read that starts one. An

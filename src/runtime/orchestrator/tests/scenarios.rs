@@ -16,6 +16,7 @@ use std::fmt::Write as _;
 use std::sync::atomic::AtomicU64;
 use std::time::Instant;
 
+
 const STEP_MS: u64 = 1_000;
 /// Coarser step for the hours a display spends asleep or a sunset takes.
 const LONG_STEP_MS: u64 = 10_000;
@@ -425,7 +426,12 @@ impl Sim {
     }
 
     fn target(&mut self) -> u8 {
-        let now = self.now_utc();
+        self.target_before(0)
+    }
+
+    /// The target `seconds` ago.
+    fn target_before(&mut self, seconds: i64) -> u8 {
+        let now = self.now_utc() - chrono::Duration::seconds(seconds);
         let inputs = self.runtime.collect_tick_inputs(now).expect("inputs");
         self.runtime
             .compute_tick_policy(inputs)
@@ -1367,6 +1373,22 @@ fn buttons_during_own_dim() -> Row {
     sim.finish("monitor buttons during own dim", kept(&[(DESK, 75)], 75))
 }
 
+/// The daemon restarts before the value found on return has proved itself.
+fn restart_right_after_return() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    show(&sim, 80);
+    sim.run(60);
+    sim.idle();
+    sim.run(120);
+    show(&sim, 25);
+    sim.active();
+    sim.run(1);
+    show(&sim, 80); // the script restores
+    sim.restart();
+    sim.run(90);
+    sim.finish("restart right after return", kept(&[(DESK, 80)], 80))
+}
+
 /// What the status text is built from while a brightness cannot be told.
 #[test]
 fn display_wait_names_the_reason_and_keeps_the_last_value() {
@@ -1816,6 +1838,7 @@ fn scenario_table() {
         suspend_during_own_dim,
         own_dim_turned_off,
         buttons_during_own_dim,
+        restart_right_after_return,
     ];
     let mut table = String::from(
         "| scenario | final | on target after | writes | dimmed/dark writes | hold | result |\n\
