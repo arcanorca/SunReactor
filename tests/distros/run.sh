@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Entry point for the distribution and desktop checks (rootless podman).
 #   tests/distros/run.sh build                  release archives + prebuilt widget
-#   tests/distros/run.sh install <distro>...    install.sh, hints, doctor, uninstall
-#   tests/distros/run.sh desktop <name>...      sway labwc river hyprland kwin gnome x11 none
+#   tests/distros/run.sh install <distro>...    install, fix commands, update, uninstall
+#   tests/distros/run.sh desktop <name>...      sway labwc river hyprland kwin gnome x11 none waybar
+#   tests/distros/run.sh widget <arch|debian>...  the released widget in a real plasmashell
+#   tests/distros/run.sh aur                    both AUR packages built from the checkout
 #   tests/distros/run.sh clean                  remove containers and images made here
 # Results go to $SR_DISTROS_OUT (default: build/distros).
 # Containers see the checkout read-only and the output directory, nothing else.
@@ -56,6 +58,20 @@ PY
     mkdir "$1/i2c-$3"
 }
 
+# The last published release, for the update check.
+previous() {
+    [[ -f $out/previous/version ]] && return
+    local tag=${SR_PREVIOUS:-$(git -C "$src" tag --sort=-v:refname | head -1)} version file
+    version=${tag#v}
+    mkdir -p "$out/previous"
+    for file in "sunreactor-$version-linux-x86_64-gnu.tar.gz" "sunreactor-$version-linux-x86_64-musl.tar.gz" \
+        SHA256SUMS ABI-METADATA; do
+        curl -fsSL -o "$out/previous/$file" "https://github.com/arcanorca/SunReactor/releases/download/$tag/$file"
+    done
+    git -C "$src" show "$tag:install.sh" >"$out/previous/install.sh"
+    echo "$version" >"$out/previous/version"
+}
+
 # A headless desktop. The fake panel and connectors are mounted over the real
 # sysfs classes, so nothing in the container can reach a real display.
 desktop_run() {
@@ -93,20 +109,46 @@ shift || true
 case "$cmd" in
     build) build ;;
     install)
+        previous
+        status=0
         for distro; do
             image=$(image_for "$distro")
-            run --cap-add SYS_ADMIN -v "$out/release:/release:ro" "$image" sh /src/tests/distros/inside-install.sh \
-                >"$out/logs/install-$distro.log" 2>&1 || true
-            echo "$out/logs/install-$distro.log"
-        done ;;
+            run --cap-add SYS_ADMIN -v "$out/release:/release:ro" -v "$out/previous:/previous:ro" "$image" \
+                sh /src/tests/distros/inside-install.sh >"$out/logs/install-$distro.log" 2>&1 || status=1
+            echo "$distro $(tail -1 "$out/logs/install-$distro.log") $out/logs/install-$distro.log"
+        done
+        exit $status ;;
     desktop)
         podman image exists "localhost/$label/desktops" ||
             podman build -q --label "$label=1" -t "localhost/$label/desktops" -f "$here/Containerfile.desktops" "$here"
         mkdir -p "$out/bin"
         tar xzf "$out"/release/sunreactor-*-x86_64-gnu.tar.gz -C "$out/bin"
         for desktop; do desktop_run "$desktop"; done ;;
+    widget)
+        [[ -d $out/harness-qml ]] ||
+            run -v "$out:/out" docker.io/library/debian:13 bash /src/tests/distros/build-harness.sh
+        for plasma; do
+            case "$plasma" in
+                arch) name=desktops ;;
+                debian) name="plasma-debian" ;;
+                *) printf 'unknown Plasma image: %s\n' "$plasma" >&2; exit 2 ;;
+            esac
+            podman image exists "localhost/$label/$name" ||
+                podman build -q --label "$label=1" -t "localhost/$label/$name" -f "$here/Containerfile.$name" "$here"
+            rm -rf "${out:?}/widget-$plasma" && mkdir -p "$out/widget-$plasma"
+            # KWin needs GL to take a picture; a render node cannot modeset.
+            timeout 600 podman run --rm --label "$label=1" --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 \
+                --cap-add SYS_NICE --device /dev/dri/renderD128 -e HOME=/tmp -v "$src:/src:ro" -v "$out/release:/release:ro" \
+                -v "$out/harness-qml:/harness-qml:ro" -v "$out/widget-$plasma:/out" "localhost/$label/$name" bash /src/tests/distros/inside-widget.sh \
+                >"$out/logs/widget-$plasma.log" 2>&1 || true
+            echo "$out/logs/widget-$plasma.log"
+        done ;;
+    aur)
+        run -v "$out/logs:/out" docker.io/library/archlinux:latest bash /src/tests/distros/inside-aur.sh \
+            >"$out/logs/aur.log" 2>&1 || true
+        tail -1 "$out/logs/aur.log" ;;
     clean)
         podman ps -aq --filter "label=$label=1" | xargs -r podman rm -f
         podman images -q --filter "label=$label=1" | xargs -r podman rmi ;;
-    *) sed -n '2,8p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,10p' "$0" >&2; exit 2 ;;
 esac
