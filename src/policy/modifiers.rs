@@ -58,7 +58,7 @@ pub(crate) fn validate_monitor(monitor: &crate::config::MonitorConfig) -> Result
         });
     }
 
-    if monitor.min_pct > 100 || monitor.max_pct > 100 || monitor.min_pct > monitor.max_pct {
+    if monitor.max_pct > 100 || monitor.min_pct > monitor.max_pct {
         return Err(PolicyError::InvalidMonitorRange {
             logical_id: monitor.logical_id.clone(),
             min_pct: monitor.min_pct,

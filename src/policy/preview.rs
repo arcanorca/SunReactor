@@ -411,4 +411,29 @@ mod tests {
         assert_eq!(rise50(&shifted) - rise50(&base), Duration::minutes(45));
         assert_ne!(base.monitors[0].samples, shifted.monitors[0].samples);
     }
+
+    /// A 25 hour day at one minute is the longest curve ever asked for; a
+    /// coarse curve keeps its samples at their own times.
+    #[test]
+    fn curve_samples_sit_at_their_own_times() {
+        let location = Location::from_timezone_name(41.0, 29.0, "Europe/Istanbul").unwrap();
+        let config = SolarPolicyConfig::default();
+        let monitors = vec![monitor("mi-monitor", 0, 100)];
+        let inputs = PreviewInputs {
+            location: &location,
+            config: &config,
+            monitors: &monitors,
+        };
+        let start = Utc.with_ymd_and_hms(2026, 10, 13, 0, 0, 0).unwrap();
+
+        let endless = inputs.sample_curves(start, 1, usize::MAX, None).unwrap();
+        assert_eq!(endless[0].len(), 25 * 60 + 1);
+
+        let coarse = inputs.sample_curves(start, 180, 8, None).unwrap();
+        for (index, percent) in coarse[0].iter().enumerate() {
+            let at = start + Duration::hours(3 * index as i64);
+            assert_eq!(*percent, inputs.targets_at(at, None).unwrap()[0].percent);
+        }
+        assert!(coarse[0].contains(&0) && coarse[0].contains(&100));
+    }
 }

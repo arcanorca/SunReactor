@@ -250,6 +250,24 @@ mod tests {
     }
 
     #[test]
+    fn each_monitor_bound_accepts_its_last_value_and_refuses_the_next() {
+        let accepts = |change: &dyn Fn(&mut MonitorConfig)| {
+            let mut one = monitor("internal", 20, 80, 1.0);
+            change(&mut one);
+            compute_policy(&base_input(vec![one]).as_context()).is_ok()
+        };
+        assert!(accepts(&|m| (m.min_pct, m.max_pct) = (0, 100)));
+        assert!(accepts(&|m| (m.min_pct, m.max_pct) = (50, 50)));
+        assert!(!accepts(&|m| m.max_pct = 101));
+        assert!(!accepts(&|m| (m.min_pct, m.max_pct) = (101, 101)));
+        assert!(!accepts(&|m| (m.min_pct, m.max_pct) = (51, 50)));
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert!(!accepts(&|m| m.gain = bad), "gain {bad}");
+            assert!(!accepts(&|m| m.transition_gamma = bad), "gamma {bad}");
+        }
+    }
+
+    #[test]
     fn a_solar_curve_without_an_order_is_refused() {
         for (twilight, full) in [
             (3.0, 3.0),
