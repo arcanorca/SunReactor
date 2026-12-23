@@ -79,8 +79,6 @@ pub(crate) fn apply_fade_step<R: ProcessRunner>(
         display_off: inputs.presence.display_off(monitor),
         active_hold_until_epoch_s: hold_until,
         last_applied_percent: last_applied,
-        last_applied_at_epoch_s: monitor_state.and_then(|state| state.last_applied_at_epoch_s),
-        backoff: monitor_state.and_then(|state| state.backoff.as_ref()),
         budget_exempt: step.budget_exempt,
         fade_target_percent: Some(step.percent),
         check_rate_limits: true,

@@ -142,8 +142,7 @@ fn build_admission_facts<'a>(
     active_hold_until_epoch_s: Option<u64>,
     monitor_state: Option<&'a MonitorRuntimeState>,
     settings: &ApplySettings,
-    forced: bool,
-    post_readback_in_recovery: Option<bool>,
+    check_rate_limits: bool,
 ) -> AdmissionFacts<'a> {
     AdmissionFacts {
         topology_allowed,
@@ -153,10 +152,7 @@ fn build_admission_facts<'a>(
         last_applied_at_epoch_s: monitor_state.and_then(|s| s.last_applied_at_epoch_s),
         backoff: monitor_state.and_then(|s| s.backoff.as_ref()),
         min_apply_interval: settings.min_apply_interval,
-        in_recovery: post_readback_in_recovery.unwrap_or(false),
-        budget_exempt: forced,
-        fade_target_percent: None,
-        check_rate_limits: post_readback_in_recovery.is_some(),
+        check_rate_limits,
         ..AdmissionFacts::of(monitor)
     }
 }
@@ -216,8 +212,7 @@ fn plan_target<'a, R: ProcessRunner>(
         None,
         Some(&facts.monitor_state),
         settings,
-        facts.forced,
-        Some(facts.ownership.in_recovery),
+        true,
     );
     if let Err(reason) = admit_write(path, &post_facts, sinks.state, inputs.now_epoch_s) {
         return ControlFlow::Break(skip_record_for_reason(
@@ -394,8 +389,7 @@ fn admit_before_reading<R>(
         active_hold.map(|hold| hold.until_epoch_s),
         sinks.state.monitor(&monitor.logical_id),
         &resolved.settings,
-        resolved.forced,
-        None,
+        false,
     );
     let Err(reason) = admit_write(path, &facts, sinks.state, inputs.now_epoch_s) else {
         return ControlFlow::Continue(());

@@ -446,7 +446,6 @@ fn correct_drift(
     let write_facts = AdmissionFacts {
         last_applied_percent: monitor_state.last_applied_percent,
         last_applied_at_epoch_s: monitor_state.last_applied_at_epoch_s,
-        backoff: monitor_state.backoff.as_ref(),
         in_recovery: ownership.in_recovery,
         check_rate_limits: true,
         ..AdmissionFacts::of(monitor)

@@ -23,6 +23,8 @@ struct Step {
     hold_until: Option<u64>,
     /// What the monitor shows; the fade wrote it 40.
     shows: u8,
+    /// What the daemon last wrote.
+    wrote: u8,
 }
 
 impl Default for Step {
@@ -32,6 +34,7 @@ impl Default for Step {
             budget_exempt: false,
             hold_until: None,
             shows: 40,
+            wrote: 40,
         }
     }
 }
@@ -50,7 +53,7 @@ fn run(step: Step) -> Outcome {
     let display = bench::attach(serial.clone(), Display::new(step.shows));
     let runner = FakeRunner::new();
     let mut state = RuntimeState::default();
-    state.record_apply_success(&id, 40, 100);
+    state.record_apply_success(&id, step.wrote, 100);
     let mut engine = FadeEngine::new();
     assert!(engine.maybe_enqueue(&id, 40, 80));
     let mut holds: BTreeMap<String, ExternalHold> = step
@@ -152,4 +155,14 @@ fn without_input_a_step_needs_the_monitor_to_show_the_last_one() {
     assert_eq!(writes(40, false, away), 1, "as left");
     assert_eq!(writes(10, true, away), 1, "asked for by the user");
     assert_eq!(writes(10, false, Presence::default()), 1, "user present");
+}
+
+#[test]
+fn a_step_that_repeats_the_last_write_is_skipped_and_the_fade_goes_on() {
+    let outcome = run(Step {
+        wrote: 44,
+        shows: 44,
+        ..Step::default()
+    });
+    assert_eq!((outcome.writes, outcome.fading), (0, true));
 }
