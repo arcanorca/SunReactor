@@ -14,8 +14,9 @@ use super::*;
 const FIXED_SEEDS: u64 = 60;
 const EVENTS: usize = 30;
 const WRITES_PER_HOUR: usize = 90;
-/// Time without anything happening before rule 1 is judged.
-const CALM_S: u64 = 300;
+/// Time without anything happening before rule 1 is judged: longer than the
+/// write budget's ten-minute window, which may park a fade's last value.
+const CALM_S: u64 = 900;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Event {
