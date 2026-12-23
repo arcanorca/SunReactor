@@ -13,6 +13,8 @@ mod normal;
 pub(crate) enum Message {
     Key(KeyEvent),
     Ipc(IpcEvent),
+    /// A bracketed paste: text for the field being edited, never commands.
+    Paste(String),
     Resize(u16, u16),
     Tick,
 }
@@ -21,10 +23,16 @@ pub(crate) fn update(model: &mut Model, msg: Message) {
     match msg {
         Message::Key(key) => handle_key(key, model),
         Message::Ipc(event) => ipc::handle_ipc(event, model),
+        Message::Paste(text) => {
+            if model.input_mode == InputMode::Editing && !model.too_small {
+                editing::paste(&text, model);
+            }
+        }
         Message::Resize(cols, rows) => model.handle_resize(cols, rows),
         Message::Tick => {
             model.check_action_state_expiration();
             model.check_debounced_save();
+            model.reload_config_if_changed();
             model.poll_preview_refresh();
             model.refresh_monitor_milestones_if_needed();
             model.motion.tick(std::time::Instant::now());
@@ -39,10 +47,17 @@ fn handle_key(key: KeyEvent, app: &mut Model) {
 
     if key.modifiers.contains(KeyModifiers::CONTROL) && matches!(key.code, KeyCode::Char('c' | 'C'))
     {
-        if app.config_dirty && !app.save_config() {
-            return;
+        app.request_quit();
+        return;
+    }
+    if !matches!(key.code, KeyCode::Char('q')) {
+        app.quit_refused = false;
+    }
+    // Nothing but the notice is on screen, so no hidden value may change.
+    if app.too_small {
+        if matches!(key.code, KeyCode::Char('q')) {
+            app.request_quit();
         }
-        app.should_quit = true;
         return;
     }
 
@@ -50,6 +65,10 @@ fn handle_key(key: KeyEvent, app: &mut Model) {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => app.theme_modal_up(),
             KeyCode::Down | KeyCode::Char('j') => app.theme_modal_down(),
+            KeyCode::PageUp => app.theme_modal_move(-10, false),
+            KeyCode::PageDown => app.theme_modal_move(10, false),
+            KeyCode::Home => app.theme_modal_move(isize::MIN, false),
+            KeyCode::End => app.theme_modal_move(isize::MAX, false),
             KeyCode::Enter => app.theme_modal_confirm(),
             KeyCode::Esc => app.theme_modal_cancel(),
             _ => {}
@@ -59,26 +78,27 @@ fn handle_key(key: KeyEvent, app: &mut Model) {
 
     if app.show_help {
         match key.code {
-            KeyCode::Esc | KeyCode::Char('?' | 'q') => {
+            KeyCode::Esc | KeyCode::F(1) | KeyCode::Char('?' | 'q') => {
                 app.show_help = false;
             }
             KeyCode::Up | KeyCode::Char('k') => {
                 app.scroll_help_up(1);
             }
             KeyCode::Down | KeyCode::Char('j') => {
-                app.scroll_help_down(1, 24);
+                app.scroll_help_down(1, usize::MAX);
             }
             KeyCode::PageUp => {
                 app.scroll_help_up(6);
             }
             KeyCode::PageDown => {
-                app.scroll_help_down(6, 24);
+                app.scroll_help_down(6, usize::MAX);
             }
             KeyCode::Home => {
                 app.scroll_help_home();
             }
+            // Rendering clamps to the last page.
             KeyCode::End => {
-                app.scroll_help_end(24);
+                app.scroll_help_end(usize::MAX);
             }
             _ => {}
         }

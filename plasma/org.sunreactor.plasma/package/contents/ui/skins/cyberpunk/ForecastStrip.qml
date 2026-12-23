@@ -106,7 +106,7 @@ ColumnLayout {
                                 condition: column.modelData.condition
                                 night: column.modelData.isNight === true
                                 glyphStyle: "line"
-                                palette: root.glyphColours
+                                inks: root.glyphColours
                                 size: Math.round(root.style.unit * 1.0)
                             }
                         }

@@ -21,7 +21,7 @@ Every workspace uses the same small vocabulary (`src/tui/ui/kit.rs`):
 | Accent capsule     | Focused editable value. Editing switches to a second capsule colour with `│ … │` edges and the terminal cursor. |
 | Muted label + value | Read-only information; never focusable. |
 | `●` `○` `▲`        | Available / current · inactive or unavailable · needs attention. |
-| `⎿`                | Detail for the row above. |
+| `└`                | Detail for the row above. |
 
 Colour always reinforces a glyph or border change; it is never the only signal.
 
@@ -43,12 +43,57 @@ Colour always reinforces a glyph or border change; it is never the only signal.
 | `Ctrl+PgDn` / `Ctrl+PgUp`            | Same, in every terminal                 |
 | `1`–`5`                              | Jump to a workspace                     |
 | `←` `→` on the tab bar               | Move between workspaces                 |
-| `?`                                  | Help for the focused context            |
-| `q`                                  | Quit (pending changes are saved first)  |
+| `?` / `F1`                           | Help for the focused context            |
+| `q` / `Ctrl+C`                       | Quit (pending changes are saved first; a change that cannot be saved is reported once, and quitting again discards it) |
+| `Ctrl+Z`                             | Suspend to the shell; `fg` returns      |
+| `PgUp` `PgDn` `Home` `End`           | Jump in lists, help and the theme list  |
+| `s` / `r`                            | Suspend / resume writes (on Automation, `Space` toggles and `s` suspends) |
 
 SunReactor enables the kitty keyboard protocol when the terminal supports it,
 which is what lets `Ctrl+Tab` differ from `Tab`. Other terminals send the
 same code for both, so `Shift+Tab` and `Ctrl+PgUp/PgDn` are always available.
+
+## First run, problems and outside changes
+
+No TOML editing is needed: on **Monitors**, `Enter` adds the discovered
+displays; on **Location**, search for a city; on **Settings**, enter the
+OpenWeather key. Until a location is set, Monitors says it is a guess from the
+timezone.
+
+A display the daemon cannot drive shows the daemon's reason and fix command. A
+problem with the whole setup is shown above the Monitors workspace, and an
+unreachable daemon is reported with the reason and the command that starts it.
+
+The file is read again when the widget, the CLI or an editor changes it, except
+while a value is being edited or an adjustment is waiting to be saved.
+
+On the API key field, `Enter` without typing keeps the key; press `Backspace`
+and then `Enter` to remove it.
+
+## While a display hangs
+
+The daemon answers `busy` until it gets the display back. The footer then says
+`Waiting for a display…` and the request is sent again every few seconds for a
+minute; only the last value of each action is sent, and status keeps updating.
+Quitting before a saved change is loaded takes a second `q`, and the exit
+message names the reload command.
+
+## Terminals
+
+The minimum is 40×12; smaller shows a notice and ignores everything but quit.
+80×24 and larger use the full layouts.
+
+| Environment | What changes |
+|-------------|--------------|
+| `COLORTERM=truecolor` / `24bit` | Theme colours as designed |
+| `TERM` with `256color` (typical over SSH) | Nearest of the 256-colour cube and grey ramp |
+| Other `TERM`, including the Linux console | The terminal's own 16 colours and background, so light and dark terminals both read |
+| `NO_COLOR` set | No colour; selections use reverse video |
+| No UTF-8 locale, or `TERM=linux` | ASCII only |
+
+Theme text colours are adjusted in the TUI, only as far as needed, to reach
+4.5:1 on the theme's background. Borders, gauge tracks and disabled rows are
+decoration and keep the theme's colours.
 
 ## Monitors (1)
 
@@ -183,7 +228,7 @@ sky moves once a second; Reduced and Off keep it still.
 
 ## Themes
 
-Twenty-eight themes. Four follow real product identities:
+More than fifty themes. Four follow real product identities:
 
 | Theme | Source colours |
 |-------|----------------|

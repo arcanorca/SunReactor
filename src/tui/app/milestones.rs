@@ -19,9 +19,11 @@ impl Model {
         &self,
         now_local: &chrono::DateTime<chrono::FixedOffset>,
     ) -> Option<NextMilestoneInfo> {
-        let schedule = self
-            .selected_monitor_schedule()
-            .or_else(|| self.monitor_milestones.first())?;
+        let schedule = if self.selected_monitor_logical_id().is_some() {
+            self.selected_monitor_schedule()?
+        } else {
+            self.monitor_milestones.first()?
+        };
 
         let (next, is_tomorrow) = if let Some(future) = schedule
             .milestones
@@ -31,6 +33,17 @@ impl Model {
             (future, false)
         } else {
             (schedule.milestones.first()?, true)
+        };
+
+        // Tomorrow's first time is not today's: the sun has moved.
+        let next = if is_tomorrow {
+            self.tomorrow_milestones
+                .iter()
+                .find(|tomorrow| tomorrow.logical_id == schedule.logical_id)
+                .and_then(|tomorrow| tomorrow.milestones.first())
+                .unwrap_or(next)
+        } else {
+            next
         };
 
         let time_str = if self.config.tui.use_12h_time {
@@ -62,8 +75,11 @@ impl Model {
     }
 
     pub(super) fn refresh_monitor_milestones_if_empty(&mut self) {
-        if self.monitor_milestones.is_empty() && !self.monitor_milestones_dirty {
-            self.refresh_monitor_milestones();
+        if self.monitor_milestones.is_empty()
+            && !self.monitor_milestones_dirty
+            && self.preview_job.is_none()
+        {
+            self.request_preview_refresh();
         }
     }
 
@@ -71,7 +87,11 @@ impl Model {
     /// and only recalculates adjusted times from existing base times + config offsets.
     /// Use after `adjust_selected_monitor_milestone` or `reset_selected_monitor_milestone`.
     pub fn reapply_milestone_offsets(&mut self) {
-        for schedule in &mut self.monitor_milestones {
+        for schedule in self
+            .monitor_milestones
+            .iter_mut()
+            .chain(&mut self.tomorrow_milestones)
+        {
             let Some(monitor) = self
                 .config
                 .monitors
@@ -90,20 +110,12 @@ impl Model {
                 milestone_entry.adjusted_time_local =
                     milestone_entry.base_time_local + chrono::Duration::minutes(i64::from(offset));
             }
-            // Re-enforce monotonicity: each adjusted time must be >= previous + 1 min
+            // Each milestone stays at least a minute after the one before it.
             for index in 1..schedule.milestones.len() {
                 let minimum = schedule.milestones[index - 1].adjusted_time_local
                     + chrono::Duration::minutes(1);
                 if schedule.milestones[index].adjusted_time_local < minimum {
                     schedule.milestones[index].adjusted_time_local = minimum;
-                }
-            }
-            // Backward pass: each adjusted time must be <= next - 1 min
-            for index in (0..schedule.milestones.len().saturating_sub(1)).rev() {
-                let maximum = schedule.milestones[index + 1].adjusted_time_local
-                    - chrono::Duration::minutes(1);
-                if schedule.milestones[index].adjusted_time_local > maximum {
-                    schedule.milestones[index].adjusted_time_local = maximum;
                 }
             }
         }

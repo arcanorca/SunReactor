@@ -52,6 +52,11 @@ fn forecast_samples(view: &WeatherViewModel) -> Vec<ForecastSample> {
             }),
     );
     samples.truncate(9);
+    // The scale walks from the lowest to the highest value in small steps, so
+    // a nonsense reading must not set its ends.
+    for sample in &mut samples {
+        sample.celsius = sample.celsius.clamp(-100.0, 100.0);
+    }
     samples
 }
 

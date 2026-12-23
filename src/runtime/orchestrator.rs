@@ -333,7 +333,12 @@ impl DaemonRuntime {
         now_utc: DateTime<Utc>,
         runner: &R,
     ) -> ProbeOutcome {
-        if self.fade_engine.is_fading() {
+        // Not while steps are being written. A fade parked for the write budget
+        // writes nothing for minutes, and the monitors are watched meanwhile.
+        if self
+            .fade_engine
+            .is_stepping(now_utc.timestamp().max(0) as u64)
+        {
             return ProbeOutcome::default();
         }
         let computed = match self

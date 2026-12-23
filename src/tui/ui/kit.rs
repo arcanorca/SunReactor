@@ -8,7 +8,7 @@
 //!   list,
 //! * editable values show a capsule when focused (`‹ ›` when ←/→ adjust them),
 //!   and read-only values are muted and never focusable,
-//! * `●`/`○`/`▲` report state and `⎿` attaches a secondary detail line.
+//! * `●`/`○`/`▲` report state and `└` attaches a secondary detail line.
 //!
 //! Colour always reinforces a glyph or border change; it is never the only
 //! signal.
@@ -30,7 +30,7 @@ use crate::tui::theme::SemanticStyles;
 pub(crate) const CURSOR: &str = "❯ ";
 pub(crate) const RETAINED: &str = "› ";
 pub(crate) const BLANK_CURSOR: &str = "  ";
-pub(crate) const DETAIL: &str = "⎿ ";
+pub(crate) const DETAIL: &str = "└ ";
 pub(crate) const DOT: &str = "●";
 pub(crate) const HOLLOW: &str = "○";
 pub(crate) const WARN: &str = "▲";

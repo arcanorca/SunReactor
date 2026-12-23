@@ -39,6 +39,6 @@ ThemedWeatherIcon {
         condition: root.condition
         night: root.night
         glyphStyle: root.theme.glyphStyle
-        palette: root.theme.glyphColours(root.style.paper, root.style.ink)
+        inks: root.theme.glyphColours(root.style.paper, root.style.ink)
     }
 }

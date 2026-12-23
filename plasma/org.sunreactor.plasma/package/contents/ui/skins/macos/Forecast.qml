@@ -91,7 +91,7 @@ ColumnLayout {
                                     condition: hour.modelData.condition || ""
                                     night: hour.modelData.isNight === true
                                     glyphStyle: "solid"
-                                    palette: root.theme.glyphPalette
+                                    inks: root.theme.glyphPalette
                                 }
                             }
 

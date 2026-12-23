@@ -966,7 +966,7 @@
 
     #[test]
     fn test_phase9_4_curve_focus_footer_and_help_are_truthful() {
-        let mut model = Model::new();
+        let mut model = crate::tui::test_support::two_monitor_model();
         model.active_tab = Tab::Limits;
         model.automation_focus = AutomationRegionFocus::Curve;
 

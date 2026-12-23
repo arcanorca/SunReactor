@@ -4,18 +4,32 @@
 //! call an apply backend. The runtime owns debounce, observation, and writes.
 
 use crate::runtime::presence::Session;
-use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(target_os = "linux")]
+use crate::runtime::waker::wait_readable;
+use crate::runtime::waker::wake_loop;
+#[cfg(target_os = "linux")]
+use std::os::fd::AsRawFd;
+#[cfg(target_os = "linux")]
+use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
+#[cfg(target_os = "linux")]
+use std::time::Instant;
 
-const LISTENER_POLL_TIMEOUT: Duration = Duration::from_millis(250);
+#[cfg(target_os = "linux")]
+const LOGIND_SETUP_TIMEOUT: Duration = Duration::from_millis(250);
+#[cfg(target_os = "linux")]
 const LISTENER_RETRY_DELAY: Duration = Duration::from_secs(5);
 #[cfg(target_os = "linux")]
 const LOGIND_RETRY_MAX_DELAY: Duration = Duration::from_mins(5);
-/// How often the seat state is read.
+/// The seat is read when logind announces a change, and this often in case it
+/// did not.
 #[cfg(target_os = "linux")]
-const SESSION_POLL_INTERVAL: Duration = Duration::from_secs(1);
+const SESSION_REFRESH_INTERVAL: Duration = Duration::from_mins(1);
+/// Older logind versions do not announce `LidClosed`: a machine with a lid asks.
+#[cfg(target_os = "linux")]
+const LID_POLL_INTERVAL: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayRecoveryReason {
@@ -40,7 +54,11 @@ impl PendingRequest {
     #[cfg(target_os = "linux")]
     fn update_session(&self, update: impl FnOnce(&mut Session)) {
         if let Ok(mut session) = self.session.lock() {
+            let before = *session;
             update(&mut session);
+            if *session != before {
+                wake_loop();
+            }
         }
     }
 
@@ -54,47 +72,38 @@ impl PendingRequest {
 
 #[derive(Debug)]
 pub struct DisplayEventSources {
-    shutdown: Arc<AtomicBool>,
     pending: Arc<PendingRequest>,
+    /// Dropped to end the listeners, which wait on its other end.
+    #[cfg(target_os = "linux")]
+    stop: Option<UnixStream>,
     handles: Vec<JoinHandle<()>>,
 }
 
 impl DisplayEventSources {
     pub fn spawn() -> Self {
         let pending = Arc::new(PendingRequest::default());
-        let shutdown = Arc::new(AtomicBool::new(false));
+        #[allow(unused_mut)]
         let mut handles = Vec::new();
 
         #[cfg(target_os = "linux")]
-        {
-            let drm_shutdown = Arc::clone(&shutdown);
-            let drm_pending = Arc::clone(&pending);
-            if let Ok(handle) = thread::Builder::new()
-                .name(String::from("sunreactor-drm-events"))
-                .spawn(move || drm_listener(&drm_pending, &drm_shutdown))
-            {
-                handles.push(handle);
-                tracing::info!("drm_event_listener_started");
-            } else {
-                tracing::warn!("drm_event_listener_unavailable");
-            }
-
-            let logind_shutdown = Arc::clone(&shutdown);
-            let logind_pending = Arc::clone(&pending);
-            if let Ok(handle) = thread::Builder::new()
-                .name(String::from("sunreactor-logind-events"))
-                .spawn(move || logind_listener(&logind_pending, &logind_shutdown))
-            {
-                handles.push(handle);
-                tracing::info!("logind_event_listener_started");
-            } else {
-                tracing::warn!("logind_event_listener_unavailable");
-            }
-        }
+        let stop = UnixStream::pair()
+            .map(|(stop, stopped)| {
+                handles.extend(spawn_listener("drm", &pending, &stopped, drm_listener));
+                handles.extend(spawn_listener(
+                    "logind",
+                    &pending,
+                    &stopped,
+                    logind_listener,
+                ));
+                stop
+            })
+            .map_err(|error| tracing::warn!(error = %error, "display_event_listeners_unavailable"))
+            .ok();
 
         Self {
-            shutdown,
             pending,
+            #[cfg(target_os = "linux")]
+            stop,
             handles,
         }
     }
@@ -114,11 +123,39 @@ impl DisplayEventSources {
 
 impl Drop for DisplayEventSources {
     fn drop(&mut self) {
-        self.shutdown.store(true, Ordering::Release);
+        #[cfg(target_os = "linux")]
+        drop(self.stop.take());
         for handle in self.handles.drain(..) {
             let _ = handle.join();
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn spawn_listener(
+    name: &'static str,
+    pending: &Arc<PendingRequest>,
+    stopped: &UnixStream,
+    listen: fn(&PendingRequest, &UnixStream),
+) -> Option<JoinHandle<()>> {
+    let pending = Arc::clone(pending);
+    let spawned = stopped.try_clone().and_then(|stopped| {
+        thread::Builder::new()
+            .name(format!("sunreactor-{name}-events"))
+            .spawn(move || listen(&pending, &stopped))
+    });
+    match &spawned {
+        Ok(_) => tracing::info!(source = name, "event_listener_started"),
+        Err(error) => tracing::warn!(source = name, error = %error, "event_listener_unavailable"),
+    }
+    spawned.ok()
+}
+
+/// Whether the listeners are told to stop within `timeout`.
+#[cfg(target_os = "linux")]
+fn stops_within(stopped: &UnixStream, timeout: Duration) -> bool {
+    let [stop] = wait_readable([stopped.as_raw_fd()], Some(timeout));
+    stop
 }
 
 fn send_request(pending: &PendingRequest, reason: DisplayRecoveryReason) {
@@ -132,21 +169,24 @@ fn send_request(pending: &PendingRequest, reason: DisplayRecoveryReason) {
     } else {
         tracing::debug!(?reason, "display_recovery_requested");
     }
+    wake_loop();
 }
 
 #[cfg(target_os = "linux")]
-fn drm_listener(pending: &PendingRequest, shutdown: &AtomicBool) {
-    while !shutdown.load(Ordering::Acquire) {
-        match drm_listener_once(pending, shutdown) {
-            Ok(()) => {}
+fn drm_listener(pending: &PendingRequest, stopped: &UnixStream) {
+    loop {
+        match drm_listener_once(pending, stopped) {
+            Ok(()) => return,
             Err(error) => tracing::warn!(error = %error, "drm_event_listener_unavailable"),
         }
-        wait_interruptibly(shutdown, LISTENER_RETRY_DELAY);
+        if stops_within(stopped, LISTENER_RETRY_DELAY) {
+            return;
+        }
     }
 }
 
 #[cfg(target_os = "linux")]
-fn drm_listener_once(pending: &PendingRequest, shutdown: &AtomicBool) -> std::io::Result<()> {
+fn drm_listener_once(pending: &PendingRequest, stopped: &UnixStream) -> std::io::Result<()> {
     use std::mem::size_of;
 
     // SAFETY: socket() takes only integer constants; the returned fd is checked and then owned by `CloseFd`.
@@ -179,24 +219,13 @@ fn drm_listener_once(pending: &PendingRequest, shutdown: &AtomicBool) -> std::io
         return Err(std::io::Error::last_os_error());
     }
 
-    let mut pollfd = libc::pollfd {
-        fd: close_fd.0,
-        events: libc::POLLIN,
-        revents: 0,
-    };
     let mut buffer = [0_u8; 4096];
-    while !shutdown.load(Ordering::Acquire) {
-        let result =
-            // SAFETY: `pollfd` is a valid, exclusively borrowed pollfd and nfds is 1.
-            unsafe { libc::poll(&raw mut pollfd, 1, LISTENER_POLL_TIMEOUT.as_millis() as i32) };
-        if result < 0 {
-            let error = std::io::Error::last_os_error();
-            if error.kind() == std::io::ErrorKind::Interrupted {
-                continue;
-            }
-            return Err(error);
+    loop {
+        let [uevent, stop] = wait_readable([close_fd.0, stopped.as_raw_fd()], None);
+        if stop {
+            return Ok(());
         }
-        if result == 0 {
+        if !uevent {
             continue;
         }
         // SAFETY: the pointer and length describe the writable local `buffer`; the fd is open.
@@ -227,7 +256,6 @@ fn drm_listener_once(pending: &PendingRequest, shutdown: &AtomicBool) -> std::io
             send_request(pending, reason);
         }
     }
-    Ok(())
 }
 
 #[cfg(target_os = "linux")]
@@ -298,14 +326,12 @@ fn connector_id(payload: &[u8]) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn logind_listener(pending: &PendingRequest, shutdown: &AtomicBool) {
+fn logind_listener(pending: &PendingRequest, stopped: &UnixStream) {
     let mut retry_delay = LISTENER_RETRY_DELAY;
     let mut unavailable_logged = false;
-    while !shutdown.load(Ordering::Acquire) {
-        match logind_listener_once(pending, shutdown) {
-            Ok(()) => {
-                retry_delay = LISTENER_RETRY_DELAY;
-            }
+    loop {
+        match zbus::block_on(logind_listener_async(pending, stopped)) {
+            Ok(()) => return,
             Err(error) => {
                 // A stale "asleep" must not stop brightness control.
                 pending.update_session(|session| *session = Session::default());
@@ -315,12 +341,12 @@ fn logind_listener(pending: &PendingRequest, shutdown: &AtomicBool) {
                     tracing::warn!(error = %error, "logind_event_listener_unavailable");
                     unavailable_logged = true;
                 }
-                wait_interruptibly(shutdown, retry_delay);
-                retry_delay = next_logind_retry_delay(retry_delay);
-                continue;
             }
         }
-        wait_interruptibly(shutdown, retry_delay);
+        if stops_within(stopped, retry_delay) {
+            return;
+        }
+        retry_delay = next_logind_retry_delay(retry_delay);
     }
 }
 
@@ -332,66 +358,126 @@ fn next_logind_retry_delay(current: Duration) -> Duration {
         .min(LOGIND_RETRY_MAX_DELAY)
 }
 
+/// What ended the listener's wait.
 #[cfg(target_os = "linux")]
-fn logind_listener_once(
-    pending: &PendingRequest,
-    shutdown: &AtomicBool,
-) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    zbus::block_on(logind_listener_async(pending, shutdown))
+enum Heard {
+    Stop,
+    /// `PrepareForSleep`, or `None` when the connection is gone.
+    Sleep(Option<zbus::Message>),
+    /// A logind property changed, or `None` when the connection is gone.
+    Change(Option<()>),
+    Time,
 }
 
 #[cfg(target_os = "linux")]
 async fn logind_listener_async(
     pending: &PendingRequest,
-    shutdown: &AtomicBool,
+    stopped: &UnixStream,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    use futures_lite::{future, StreamExt};
-    use zbus::{Connection, Proxy};
-
-    let connection = bounded_setup(Connection::system())
+    let connection = bounded_setup(zbus::Connection::system())
         .await
         .ok_or("logind system-bus connection timed out")??;
-    let proxy = bounded_setup(Proxy::new(
-        &connection,
+    // The kernel's lid button says whether there is a lid, without privileges.
+    let has_lid = std::path::Path::new("/proc/acpi/button/lid").exists();
+    follow_logind(&connection, pending, stopped, has_lid).await
+}
+
+#[cfg(target_os = "linux")]
+async fn follow_logind(
+    connection: &zbus::Connection,
+    pending: &PendingRequest,
+    stopped: &UnixStream,
+    has_lid: bool,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use futures_lite::{future, StreamExt};
+    use zbus::{MatchRule, MessageStream, Proxy};
+
+    let stopped = async_io::Async::new(stopped.try_clone()?)?;
+    let manager = bounded_setup(Proxy::new(
+        connection,
         "org.freedesktop.login1",
         "/org/freedesktop/login1",
         "org.freedesktop.login1.Manager",
     ))
     .await
     .ok_or("logind proxy setup timed out")??;
-    let mut signals = bounded_setup(proxy.receive_signal("PrepareForSleep"))
+    let mut sleeps = bounded_setup(manager.receive_signal("PrepareForSleep"))
         .await
         .ok_or("logind signal subscription timed out")??;
+    let rule = MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .interface("org.freedesktop.DBus.Properties")?
+        .member("PropertiesChanged")?
+        .path_namespace("/org/freedesktop/login1")?
+        .build();
+    let mut changes = bounded_setup(MessageStream::for_match_rule(rule, connection, Some(64)))
+        .await
+        .ok_or("logind change subscription timed out")??;
+
+    let wait = if has_lid {
+        LID_POLL_INTERVAL
+    } else {
+        SESSION_REFRESH_INTERVAL
+    };
     let mut sleeping = false;
-    let mut polled: Option<std::time::Instant> = None;
-    while !shutdown.load(Ordering::Acquire) {
-        if polled.is_none_or(|at| at.elapsed() >= SESSION_POLL_INTERVAL) {
-            polled = Some(std::time::Instant::now());
-            if let Some(Ok(session)) = bounded_setup(read_session(&connection)).await {
+    let mut read_all_at: Option<Instant> = None;
+    loop {
+        if read_all_at.is_none_or(|at| at.elapsed() >= SESSION_REFRESH_INTERVAL) {
+            read_all_at = Some(Instant::now());
+            if let Some(Ok(session)) = bounded_setup(read_session(connection)).await {
                 pending.update_session(|current| *current = session);
             }
+        } else if has_lid {
+            if let Some(Ok(closed)) = bounded_setup(read_lid(connection)).await {
+                pending.update_session(|current| current.lid_closed = closed);
+            }
         }
-        let message = future::or(async { signals.next().await }, async {
-            async_io::Timer::after(LISTENER_POLL_TIMEOUT).await;
-            None
-        })
-        .await;
-        let Some(message) = message else { continue };
-        let (start,) = message.body().deserialize::<(bool,)>()?;
-        pending.update_session(|session| session.sleeping = start);
-        if start {
-            sleeping = true;
-        } else if sleeping {
-            sleeping = false;
-            send_request(pending, DisplayRecoveryReason::Resume);
+        let stop = async {
+            let _ = stopped.readable().await;
+            Heard::Stop
+        };
+        let sleep = async { Heard::Sleep(sleeps.next().await) };
+        let change = async { Heard::Change(changes.next().await.map(drop)) };
+        let time = async {
+            async_io::Timer::after(wait).await;
+            Heard::Time
+        };
+        match future::or(stop, future::or(sleep, future::or(change, time))).await {
+            Heard::Stop => return Ok(()),
+            Heard::Time => {}
+            Heard::Change(change) => {
+                change.ok_or("logind connection closed")?;
+                // One read answers a burst of announcements.
+                while let Some(Some(_)) = future::poll_once(changes.next()).await {}
+                read_all_at = None;
+            }
+            Heard::Sleep(message) => {
+                let message = message.ok_or("logind connection closed")?;
+                let (start,) = message.body().deserialize::<(bool,)>()?;
+                pending.update_session(|session| session.sleeping = start);
+                if start {
+                    sleeping = true;
+                } else if sleeping {
+                    sleeping = false;
+                    send_request(pending, DisplayRecoveryReason::Resume);
+                }
+                read_all_at = None;
+            }
         }
     }
-    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+async fn read_lid(connection: &zbus::Connection) -> zbus::Result<bool> {
+    logind_proxy(connection, "/org/freedesktop/login1", "Manager")
+        .await?
+        .get_property("LidClosed")
+        .await
 }
 
 /// Reads the seat state: the manager's sleep and lid flags, and the lock, idle
 /// and foreground flags of the user's display session. Nothing here needs
-/// privileges. Uncached: logind announces no change of `LidClosed`.
+/// privileges. Uncached: not every logind announces a change of `LidClosed`.
 #[cfg(target_os = "linux")]
 async fn read_session(connection: &zbus::Connection) -> zbus::Result<Session> {
     let manager = logind_proxy(connection, "/org/freedesktop/login1", "Manager").await?;
@@ -439,18 +525,10 @@ where
     F: std::future::Future<Output = Result<T, E>>,
 {
     futures_lite::future::or(async { Some(operation.await) }, async {
-        async_io::Timer::after(LISTENER_POLL_TIMEOUT).await;
+        async_io::Timer::after(LOGIND_SETUP_TIMEOUT).await;
         None
     })
     .await
-}
-
-#[cfg(target_os = "linux")]
-fn wait_interruptibly(shutdown: &AtomicBool, duration: Duration) {
-    let started = std::time::Instant::now();
-    while !shutdown.load(Ordering::Acquire) && started.elapsed() < duration {
-        thread::sleep(Duration::from_millis(50).min(duration.saturating_sub(started.elapsed())));
-    }
 }
 
 #[cfg(test)]
@@ -515,5 +593,124 @@ mod tests {
             ),
             Some(DisplayRecoveryReason::DrmHotplug)
         );
+    }
+
+    // D-Bus methods take `&self` whether or not the mock has state to read.
+    #[cfg(target_os = "linux")]
+    #[allow(clippy::unused_self)]
+    mod logind_bus {
+        use super::*;
+        use crate::backends::desktop::testkit::PrivateBus;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        struct Manager(Arc<AtomicBool>);
+
+        #[zbus::interface(name = "org.freedesktop.login1.Manager")]
+        impl Manager {
+            #[zbus(property)]
+            fn preparing_for_sleep(&self) -> bool {
+                false
+            }
+            #[zbus(property)]
+            fn lid_closed(&self) -> bool {
+                self.0.load(Ordering::Acquire)
+            }
+            #[zbus(signal)]
+            async fn prepare_for_sleep(
+                emitter: &zbus::object_server::SignalEmitter<'_>,
+                start: bool,
+            ) -> zbus::Result<()>;
+        }
+
+        struct User;
+
+        #[zbus::interface(name = "org.freedesktop.login1.User")]
+        impl User {
+            /// No session: the manager's flags are all there is.
+            #[zbus(property)]
+            fn display(&self) -> (String, zbus::zvariant::OwnedObjectPath) {
+                let none = zbus::zvariant::ObjectPath::from_static_str_unchecked("/");
+                (String::new(), none.into())
+            }
+        }
+
+        fn seat(pending: &PendingRequest) -> Session {
+            *pending.session.lock().unwrap()
+        }
+
+        fn soon(what: impl Fn() -> bool) -> bool {
+            let started = Instant::now();
+            while !what() {
+                if started.elapsed() > Duration::from_secs(5) {
+                    return false;
+                }
+                thread::sleep(Duration::from_millis(5));
+            }
+            true
+        }
+
+        #[test]
+        fn the_seat_is_read_when_logind_says_it_changed() {
+            let Some(bus) = PrivateBus::start() else {
+                return;
+            };
+            let lid = Arc::new(AtomicBool::new(false));
+            let logind = PrivateBus::build(
+                bus.builder()
+                    .serve_at("/org/freedesktop/login1", Manager(Arc::clone(&lid)))
+                    .unwrap()
+                    .serve_at("/org/freedesktop/login1/user/self", User)
+                    .unwrap(),
+                "org.freedesktop.login1",
+            );
+            let client = zbus::block_on(bus.builder().build()).unwrap();
+            let pending = Arc::new(PendingRequest::default());
+            let (stop, stopped) = UnixStream::pair().unwrap();
+            let listener = {
+                let pending = Arc::clone(&pending);
+                thread::spawn(move || {
+                    zbus::block_on(follow_logind(&client, &pending, &stopped, false))
+                        .map_err(|error| error.to_string())
+                })
+            };
+            let manager = zbus::block_on(
+                logind
+                    .object_server()
+                    .interface::<_, Manager>("/org/freedesktop/login1"),
+            )
+            .unwrap();
+            let sleeping = |value| {
+                zbus::block_on(Manager::prepare_for_sleep(manager.signal_emitter(), value))
+                    .unwrap();
+            };
+
+            // Subscribed once the sleep signal is heard.
+            assert!(soon(|| {
+                sleeping(true);
+                seat(&pending).sleeping
+            }));
+            sleeping(false);
+            assert!(soon(|| pending
+                .take()
+                .is_some_and(|r| r.reason == DisplayRecoveryReason::Resume)));
+
+            // The reads the sleep signals caused are over.
+            thread::sleep(Duration::from_millis(200));
+            assert!(!seat(&pending).lid_closed);
+
+            lid.store(true, Ordering::Release);
+            zbus::block_on(async {
+                manager
+                    .get()
+                    .await
+                    .lid_closed_changed(manager.signal_emitter())
+                    .await
+            })
+            .unwrap();
+            assert!(soon(|| seat(&pending).lid_closed));
+
+            drop(stop);
+            assert_eq!(listener.join().unwrap(), Ok(()));
+        }
     }
 }

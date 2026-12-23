@@ -9,7 +9,8 @@ use ratatui::{
 use super::super::truncate;
 use super::super::{kit, monitor_selector};
 use super::detail::{
-    monitor_state, now_epoch_seconds, render_monitor_detail, valid_applied_percent,
+    monitor_state, now_epoch_seconds, problem_lines, render_monitor_detail, valid_applied_percent,
+    wrapped,
 };
 use super::state::render_monitor_workspace_state;
 use crate::tui::theme::SemanticStyles;
@@ -26,6 +27,7 @@ pub(crate) fn render_monitors(f: &mut Frame, app: &mut Model, area: Rect, styles
         .as_ref()
         .and_then(|status| status.monitors.get(app.selected_monitor))
         .cloned();
+    let area = render_notices(f, app, area, styles);
     if monitor.is_none() && app.monitors_count() == 0 {
         render_monitor_workspace_state(f, app, area, styles);
         return;
@@ -64,6 +66,33 @@ pub(crate) fn render_monitors(f: &mut Frame, app: &mut Model, area: Rect, styles
         Some(monitor) => render_monitor_detail(f, app, &monitor, detail_area, styles),
         None => render_monitor_workspace_state(f, app, detail_area, styles),
     }
+}
+
+/// What the daemon says is wrong with the whole setup, above the workspace.
+/// Returns the area left below.
+fn render_notices(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyles) -> Rect {
+    let mut lines = Vec::new();
+    if let Some(status) = app.status.as_ref() {
+        if let Some(problem) = &status.display_problem {
+            lines.extend(problem_lines(problem, area.width, styles));
+        }
+        if status.location_approximate {
+            lines.extend(wrapped(
+                "Location is a guess from your timezone. Press 3 to set your city.",
+                area.width,
+                styles.status_warning,
+            ));
+        }
+    }
+    let height = (lines.len() as u16).min(area.height / 2);
+    if height == 0 {
+        return area;
+    }
+    f.render_widget(
+        Paragraph::new(lines),
+        Rect::new(area.x, area.y, area.width, height),
+    );
+    Rect::new(area.x, area.y + height, area.width, area.height - height)
 }
 
 /// Logical IDs in display order: daemon records when present, otherwise the
