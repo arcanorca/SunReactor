@@ -2,9 +2,9 @@
 //! configured idle dim, KDE's DPMS protocol for "the screens are off".
 
 use super::command::fire_sunreactorctl;
-use super::watcher::IdleWatcher;
+use super::watcher::{ExitBell, IdleWatcher};
 use super::Signals;
-use crate::runtime::waker::{wait_readable, wake_loop};
+use crate::runtime::waker::wait_readable;
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -209,17 +209,17 @@ pub(super) fn spawn(timeout_minutes: u64, signals: Arc<Signals>) -> Option<IdleW
     let handle = std::thread::Builder::new()
         .name(String::from("wayland-idle-notify"))
         .spawn(move || {
+            // Last out, after the signals are cleared.
+            let _bell = ExitBell(Arc::clone(&thread_shutdown));
             watch_wayland_idle(
                 dim_timeout_ms,
-                thread_shutdown,
+                Arc::clone(&thread_shutdown),
                 &stopped,
                 Arc::clone(&signals),
             );
             // A dead watcher must not leave the user idle or the screens off.
             signals.set_user_idle(false);
             signals.set_screens_off(false);
-            // The loop starts another.
-            wake_loop();
         })
         .ok()?;
     tracing::info!(strategy = "wayland_ext_idle_notify", "idle_watcher_started");

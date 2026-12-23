@@ -1,7 +1,7 @@
 //! `xprintidle` polling for X11 sessions.
 
 use super::command::fire_sunreactorctl;
-use super::watcher::IdleWatcher;
+use super::watcher::{ExitBell, IdleWatcher};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -52,6 +52,7 @@ pub(super) fn spawn(timeout_minutes: u64) -> Option<IdleWatcher> {
     let handle = std::thread::Builder::new()
         .name("xprintidle-poll".into())
         .spawn(move || {
+            let _bell = ExitBell(Arc::clone(&shutdown_clone));
             xprintidle_poll_loop(&shutdown_clone, timeout_ms);
         })
         .ok()?;

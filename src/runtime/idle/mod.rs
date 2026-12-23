@@ -25,6 +25,9 @@ use watcher::{spawn, IdleWatcher};
 const STARTUP_WAKE_SYNC_DELAY: Duration = Duration::from_secs(8);
 const FOLLOWUP_WAKE_SYNC_DELAY: Duration = Duration::from_secs(15);
 const SUSPEND_DRIFT_THRESHOLD_SECONDS: u64 = 5;
+/// The shortest time between two starts of a watcher.
+#[cfg(target_os = "linux")]
+const RESPAWN_GAP: Duration = Duration::from_mins(1);
 
 /// What the running watcher has learned from the compositor. Both stay false
 /// where nothing can tell.
@@ -69,6 +72,9 @@ pub(super) struct DesktopIdleSync {
     last_tick_utc: DateTime<Utc>,
     #[cfg(target_os = "linux")]
     last_spawn_attempt: Option<Instant>,
+    /// When a watcher that is wanted and missing is tried again.
+    #[cfg(target_os = "linux")]
+    retry_spawn_at: Option<Instant>,
     timeout_minutes: u64,
 }
 
@@ -114,6 +120,8 @@ impl DesktopIdleSync {
                 .unwrap_or_else(Utc::now),
             #[cfg(target_os = "linux")]
             last_spawn_attempt: enabled.then_some(Instant::now()),
+            #[cfg(target_os = "linux")]
+            retry_spawn_at: None,
             timeout_minutes,
         }
     }
@@ -155,36 +163,51 @@ impl DesktopIdleSync {
             // only need a watcher for the configured dim.
             let wayland = cfg!(feature = "wayland")
                 && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
+            self.retry_spawn_at = None;
             if watch_timeout == 0 && !wayland {
                 self.watcher_lost |= self.watcher.take().is_some();
                 return;
             }
 
-            let needs_restart = match &self.watcher {
-                Some(watcher) => !watcher.is_alive(),
-                None => self
-                    .last_spawn_attempt
-                    .is_none_or(|last| last.elapsed() > Duration::from_mins(1)),
-            };
-
-            if needs_restart {
-                if self.watcher.take().is_some() {
-                    tracing::info!("idle_watcher_died_restarting");
-                    self.watcher_lost = true;
-                }
-                self.last_spawn_attempt = Some(Instant::now());
-                #[cfg(all(target_os = "linux", feature = "wayland"))]
-                if wayland && watch_timeout == 0 {
-                    self.watcher = wayland::spawn(0, Arc::clone(&self.signals));
+            if self.watcher.as_ref().is_some_and(|w| !w.is_alive()) {
+                tracing::info!("idle_watcher_died");
+                self.watcher = None;
+                self.watcher_lost = true;
+            }
+            if self.watcher.is_some() {
+                return;
+            }
+            // A dead one rings the loop, so one that dies as it starts (a
+            // compositor without the protocol) must not be started straight
+            // away again.
+            if let Some(last) = self.last_spawn_attempt {
+                if last.elapsed() < RESPAWN_GAP {
+                    self.retry_spawn_at = Some(last + RESPAWN_GAP);
                     return;
                 }
-                self.watcher = spawn(watch_timeout, &self.signals);
+            }
+            self.last_spawn_attempt = Some(Instant::now());
+            #[cfg(feature = "wayland")]
+            let watcher = if wayland && watch_timeout == 0 {
+                wayland::spawn(0, Arc::clone(&self.signals))
+            } else {
+                spawn(watch_timeout, &self.signals)
+            };
+            #[cfg(not(feature = "wayland"))]
+            let watcher = spawn(watch_timeout, &self.signals);
+            self.watcher = watcher;
+            if self.watcher.is_none() {
+                self.retry_spawn_at = Some(Instant::now() + RESPAWN_GAP);
             }
         }
     }
 
     pub(super) fn next_deadline(&self) -> Option<Instant> {
-        self.delayed_sync_at
+        #[cfg(target_os = "linux")]
+        let retry = self.retry_spawn_at;
+        #[cfg(not(target_os = "linux"))]
+        let retry = None;
+        [self.delayed_sync_at, retry].into_iter().flatten().min()
     }
 
     /// Whether the compositor has powered off every output.
@@ -539,5 +562,26 @@ mod tests {
             },
             warnings: Vec::new(),
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_watcher_that_dies_at_once_is_not_restarted_at_once() {
+        let child = std::process::Command::new("true").spawn().expect("true");
+        let watcher = IdleWatcher::process(child);
+        while watcher.is_alive() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut sync = DesktopIdleSync::new_with_watcher(true, Some(watcher), 60, 5);
+        sync.delayed_sync_at = None;
+
+        sync.maintain_watcher();
+        assert!(sync.take_watcher_lost(), "the dim ends");
+        assert!(sync.watcher.is_none(), "not started again yet");
+        // The loop is told when to try.
+        let at = sync.next_deadline().expect("a retry");
+        assert!(at > Instant::now() + Duration::from_secs(50));
+        sync.maintain_watcher();
+        assert!(sync.watcher.is_none() && !sync.take_watcher_lost());
     }
 }
