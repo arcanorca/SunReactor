@@ -1139,6 +1139,8 @@ void TestCyberpunkLayout::allSkinsSettleAndScrubWithoutOscillation()
         {"commodore64", "pixel", "bitmap_vga"},
         {"dracula", "terminal", "mono"},
         {"hackergreen", "terminal", "mono"},
+        {"breeze", "native", "sans"},
+        {"nord", "native", "mono"},
     };
 
     for (const SkinSpec &skin : skins) {
@@ -1687,6 +1689,7 @@ void TestCyberpunkLayout::tabBarsStepWithLeftRightKeys()
         "skins/commodore64/Tabs.qml",
         "skins/nds/Tabs.qml",
         "components/tabs/PixelTabs.qml",
+        "skins/native/Tabs.qml",
     };
 
     for (const char *relUrl : tabUrls) {
