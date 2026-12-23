@@ -71,7 +71,10 @@ Item {
                 textFormat: Text.PlainText
                 font: root.style.caption
                 color: root.style.inkSecondary
-                elide: Text.ElideMiddle
+                // The name tells the rows apart: it wraps before it is cut.
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
                 opacity: root.controllable ? 1 : 0.6
             }
 
