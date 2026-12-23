@@ -115,6 +115,8 @@ private:
     Q_PROPERTY(QVariantMap weatherDetails READ weatherDetails NOTIFY detailsChanged)
     /*! Configured `location.city` from daemon status; empty when unset. */
     Q_PROPERTY(QString locationCity READ locationCity NOTIFY statusChanged)
+    /*! Why displays cannot be discovered at all: { code, message, fix }, or empty. */
+    Q_PROPERTY(QVariantMap displayProblem READ displayProblem NOTIFY statusChanged)
 
     /*! Theme information and colors from the active daemon config. */
     Q_PROPERTY(QString themeName READ themeName NOTIFY statusChanged)
@@ -196,6 +198,7 @@ public:
     [[nodiscard]] QVariantList forecast() const { return m_forecast; }
     [[nodiscard]] QVariantMap weatherDetails() const { return m_weatherDetails; }
     [[nodiscard]] QString locationCity() const { return m_locationCity; }
+    [[nodiscard]] QVariantMap displayProblem() const { return m_displayProblem; }
 
     [[nodiscard]] QString themeName() const { return m_themeName; }
     [[nodiscard]] QString themeAccent() const { return m_themeAccent; }
@@ -235,6 +238,9 @@ public Q_SLOTS:
     void refreshWeather();
     void reloadConfig();
     void ping();
+    /*! Puts `sunreactorctl doctor --report` on the clipboard, or that command
+        itself when it cannot be run; doctorReportCopied says which. */
+    Q_INVOKABLE void copyDoctorReport();
     /*! Opens `sunreactorctl tui` in the session's terminal emulator. */
     void openTerminal();
 
@@ -279,6 +285,7 @@ Q_SIGNALS:
     void statusStaleChanged();
     void errorOccurred(const QString &errorMessage);
     void errorKindChanged();
+    void doctorReportCopied(bool fullReport);
     void socketPathChanged();
     void busyChanged();
     void popupOpenChanged();
@@ -416,6 +423,7 @@ private:
     QVariantList m_forecast;
     QVariantMap m_weatherDetails;
     QString m_locationCity;
+    QVariantMap m_displayProblem;
 
     QString m_themeName;
     QString m_themeAccent;

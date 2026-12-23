@@ -526,7 +526,7 @@
             .unwrap();
         let explained = unavailable_terminal.backend().buffer().clone();
         assert!(find_in_buffer(&explained, "No access").is_some());
-        assert!(find_in_buffer(&explained, "Permission denied on the").is_some());
+        assert!(find_in_buffer(&explained, "Permission denied:").is_some());
         assert!(find_in_buffer(&explained, "Fix: ").is_some());
     }
 

@@ -96,10 +96,28 @@ function hasValidLimits(monitor) {
         && Number(monitor.minPct) >= 0 && Number(monitor.maxPct) >= 0;
 }
 
-/*! Full status notice for contested or write-deferred displays, or "". */
+/*! Short label for a daemon problem code. */
+function problemTag(code) {
+    switch (code) {
+    case "ddcutil_missing": return qsTr("No ddcutil");
+    case "i2c_dev_missing": return qsTr("No i2c-dev");
+    case "i2c_permission_denied": return qsTr("No access");
+    case "display_not_found": return qsTr("Not found");
+    case "ddc_not_responding": return qsTr("No DDC/CI");
+    case "ddc_timeout": return qsTr("Timeout");
+    case "backlight_not_writable": return qsTr("Read-only");
+    case "write_failed": return qsTr("Failed");
+    default: return qsTr("Error");
+    }
+}
+
+/*! Why the display cannot be driven, else the contested or deferred notice, or "". */
 function monitorNotice(monitor, contestedText, deferredText) {
     if (!monitor) {
         return "";
+    }
+    if (monitor.problemText) {
+        return monitor.problemText;
     }
     if (monitor.contested === true) {
         return contestedText !== undefined
@@ -114,10 +132,13 @@ function monitorNotice(monitor, contestedText, deferredText) {
     return "";
 }
 
-/*! Short badge tag for compact or slotless skins ("Paused" / "Queued"), or "". */
+/*! Short badge tag for compact or slotless skins (problem, "Paused", "Queued"), or "". */
 function monitorTag(monitor, pausedText, queuedText) {
     if (!monitor) {
         return "";
+    }
+    if (monitor.problemCode) {
+        return problemTag(monitor.problemCode);
     }
     if (monitor.contested === true) {
         return pausedText !== undefined ? pausedText : qsTr("Paused");

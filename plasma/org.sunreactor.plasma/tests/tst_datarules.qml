@@ -418,6 +418,9 @@ Item {
             compare(Monitors.monitorNotice({ contested: true, writesDeferred: true }, "P", "Q"), "P");
             compare(Monitors.monitorNotice({ contested: false, writesDeferred: true }, "P", "Q"), "Q");
             compare(Monitors.monitorTag({ contested: true, writesDeferred: false }, "Paused", "Queued"), "Paused");
+            const broken = { contested: true, problemCode: "i2c_permission_denied", problemText: "Why." };
+            compare(Monitors.monitorTag(broken, "Paused", "Queued"), "No access");
+            compare(Monitors.monitorNotice(broken, "Paused", "Queued"), "Why.");
             compare(Monitors.monitorTag({ contested: false, writesDeferred: true }, "Paused", "Queued"), "Queued");
 
             verify(!Monitors.hasStatus(null));

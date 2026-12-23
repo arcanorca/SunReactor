@@ -11,7 +11,9 @@ refuses to bind the real daemon socket.
                  day_curve answer `invalid_request` exactly like serde would
   --scenario S   default | manual | paused | single | unknown | noweather |
                  triple (3rd display unavailable) | longnames (+ override) |
-                 offline (stops answering after two status replies)
+                 offline (stops answering after two status replies) |
+                 denied (no I2C access for one display, a timeout on the
+                 other) | denied-empty (no access, nothing configured)
   --live         report the real clock instead of the fixed demo moment
   --theme-warning TEXT   status.theme_warning, as when a user theme is broken
   --log FILE     append every request as one JSON line (the harness waits on it)
@@ -105,6 +107,19 @@ class FakeDaemon:
              "topology": "present"},
         ]
         scenario = args.scenario
+        self.display_problem = None
+        if scenario in ("denied", "denied-empty"):
+            self.display_problem = {
+                "code": "i2c_permission_denied",
+                "message": "Permission denied: /dev/i2c bus.",
+                "fix": "sudo zypper install ddcutil ddcutil-i2c-udev-rules && sudo modprobe i2c-dev"
+                       " && sudo udevadm trigger --subsystem-match=i2c-dev",
+            }
+        if scenario == "denied":
+            self.monitors[0].update(topology="temporarily_unavailable", problem=self.display_problem)
+            self.monitors[1]["problem"] = {"code": "ddc_timeout", "message": "Monitor timed out."}
+        if scenario == "denied-empty":
+            self.monitors = []
         if scenario == "empty":
             self.monitors = []
         if scenario == "single":
@@ -210,6 +225,10 @@ class FakeDaemon:
                 "last_applied_at_epoch_s": now - 30, "backoff_until_epoch_s": None,
                 "topology": m["topology"], "min_pct": m["min_pct"], "max_pct": m["max_pct"],
             })
+            if m.get("problem"):
+                monitors[-1]["problem"] = m["problem"]
+                if m["topology"] != "present":
+                    monitors[-1]["last_applied_percent"] = None
         weather = None
         if self.args.scenario != "noweather":
             forecast = []
@@ -236,6 +255,8 @@ class FakeDaemon:
         noon = sun["solar_noon"]
         elevation = 38.0 * math.cos(math.pi * (now - noon) / (sun["sunset"] - sun["sunrise"]))
         extra = {}
+        if self.display_problem and not self.args.old:
+            extra["display_problem"] = self.display_problem
         if self.args.theme_warning and not self.args.old:
             extra["theme_warning"] = self.args.theme_warning
         if not self.args.old:
@@ -422,7 +443,8 @@ def main() -> None:
     ap.add_argument("--old", action="store_true")
     ap.add_argument("--scenario", default="default",
                     choices=["default", "manual", "paused", "single", "empty", "unknown", "noweather",
-                             "triple", "longnames", "offline"])
+                             "triple", "longnames", "offline",
+                             "denied", "denied-empty"])
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--theme-warning", default="",
                     help="send this as status.theme_warning (the daemon fell back to another theme)")

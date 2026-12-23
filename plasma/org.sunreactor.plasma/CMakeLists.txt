@@ -148,7 +148,8 @@ if (BUILD_TESTING)
         plugin/themenormalize.cpp
     )
 
-    target_compile_definitions(test_sunreactorclient PRIVATE SUNREACTOR_ENABLE_HARNESS)
+    target_compile_definitions(test_sunreactorclient PRIVATE SUNREACTOR_ENABLE_HARNESS
+        SUNREACTOR_STATUS_DENIED_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/ipc/status_denied.json")
 
     target_include_directories(test_sunreactorclient PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/plugin

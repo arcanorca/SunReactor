@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QList>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -40,6 +41,7 @@ private Q_SLOTS:
 
     void testConnectAndParseStatus();
     void testUnknownBrightnessStaysUnknown();
+    void testDisplayProblemReachesQml();
     void testModePrecedence();
     void testStaleWeatherRemainsVisible();
     void testWeatherDayPhaseOverridesSolarElevation();
@@ -516,6 +518,37 @@ void TestSunReactorClient::testUnknownBrightnessStaysUnknown()
     QCOMPARE(first.value(QStringLiteral("backoffRemainingS")).toLongLong(), 1600);
 
     QCOMPARE(client.globalPercent(), SunReactor::UNKNOWN_PERCENT);
+}
+
+void TestSunReactorClient::testDisplayProblemReachesQml()
+{
+    // The fixture the daemon's end-to-end test (tests/display_reason_e2e.rs) holds its output to.
+    QFile fixture(QStringLiteral(SUNREACTOR_STATUS_DENIED_FIXTURE));
+    QVERIFY(fixture.open(QIODevice::ReadOnly));
+    const QJsonObject problem = QJsonDocument::fromJson(fixture.readAll()).object()
+                                    .value(QStringLiteral("problem")).toObject();
+    QVERIFY(!problem.isEmpty());
+
+    QJsonObject monitor;
+    monitor[QStringLiteral("logical_id")] = QStringLiteral("desk");
+    monitor[QStringLiteral("problem")] = problem;
+    QJsonObject status;
+    status[QStringLiteral("monitors")] = QJsonArray{monitor};
+    status[QStringLiteral("display_problem")] = problem;
+    serveStatus(status);
+
+    SunReactorClient client(m_socketPath);
+    QSignalSpy monitorsSpy(&client, &SunReactorClient::monitorsChanged);
+    QVERIFY(monitorsSpy.wait(2000));
+
+    const QVariantMap first = client.monitors().at(0).toMap();
+    QCOMPARE(first.value(QStringLiteral("problemCode")).toString(), QStringLiteral("i2c_permission_denied"));
+    QCOMPARE(first.value(QStringLiteral("problemText")).toString(),
+             problem.value(QStringLiteral("message")).toString());
+    QCOMPARE(first.value(QStringLiteral("problemFix")).toString(),
+             problem.value(QStringLiteral("fix")).toString());
+    QCOMPARE(client.displayProblem().value(QStringLiteral("code")).toString(),
+             QStringLiteral("i2c_permission_denied"));
 }
 
 void TestSunReactorClient::testModePrecedence()

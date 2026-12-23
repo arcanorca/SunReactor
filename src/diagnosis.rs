@@ -90,15 +90,15 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
         code,
         message: String::from(match code {
             ProblemCode::DdcutilMissing => "ddcutil is not installed.",
-            ProblemCode::I2cDevMissing => "The i2c-dev kernel module is not loaded.",
-            ProblemCode::I2cPermissionDenied => "Permission denied on the monitor's /dev/i2c bus.",
-            ProblemCode::DisplayNotFound => "This display was not found.",
+            ProblemCode::I2cDevMissing => "i2c-dev module not loaded.",
+            ProblemCode::I2cPermissionDenied => "Permission denied: /dev/i2c bus.",
+            ProblemCode::DisplayNotFound => "Display not found.",
             ProblemCode::DdcNotResponding => {
                 "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
             }
-            ProblemCode::DdcTimeout => "The monitor did not answer in time.",
-            ProblemCode::BacklightNotWritable => "Permission denied on the backlight.",
-            ProblemCode::WriteFailed => "The last brightness write failed.",
+            ProblemCode::DdcTimeout => "Monitor timed out.",
+            ProblemCode::BacklightNotWritable => "Permission denied: backlight.",
+            ProblemCode::WriteFailed => "Brightness write failed.",
             ProblemCode::Unknown => "This display cannot be driven.",
         }),
         fix: Distro::detect().fix_command(code),
