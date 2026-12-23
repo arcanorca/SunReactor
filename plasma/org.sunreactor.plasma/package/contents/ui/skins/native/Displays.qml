@@ -42,22 +42,30 @@ NativeCard {
         onRequested: percent => root.client.setGlobalOverride(percent, root.settings.overrideMinutes)
     }
 
-    Rectangle {
+    // In a boxed list the lines run from edge to edge of the card.
+    component Separator: Rectangle {
         Layout.fillWidth: true
-        Layout.leftMargin: root.theme.spacing
-        Layout.rightMargin: root.theme.spacing
+        Layout.leftMargin: root.style.rowSeparators ? -root.padding : root.theme.spacing
+        Layout.rightMargin: root.style.rowSeparators ? -root.padding : root.theme.spacing
         implicitHeight: root.theme.hairline
-        color: root.theme.nativeStyle.separator
+        color: root.style.separator
+    }
+
+    Separator {
         visible: root.showAllDisplays
     }
 
     Repeater {
-        model: root.monitors
+        // By count, not by the array: every status brings a new one, and a row
+        // rebuilt under the pointer loses the drag and the keyboard focus.
+        model: root.monitors.length
 
         delegate: DisplayItem {
             id: display
 
-            required property var modelData
+            required property int index
+            readonly property var modelData: root.monitors[index] || ({ logicalId: "" })
+            divided: root.style.drawn && root.style.rowSeparators && index > 0
 
             readonly property bool unavailable: Monitors.unavailable(modelData)
             readonly property string fullNotice: Monitors.monitorNotice(

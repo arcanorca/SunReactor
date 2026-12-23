@@ -1,0 +1,36 @@
+id = "yaru"
+name = "Yaru"
+aliases = ["ubuntu"]
+family = "desktop"
+
+# Ubuntu's Yaru 26.10 GTK colours (docs/THEMES.md, "Native themes"). Status
+# colours are shifted where the originals do not read at 4.5:1 as text.
+[palette]
+bg = "#2c2c2c"
+fg = "#f7f7f7"
+accent = "#e95420"
+secondary_accent = "#ff8a5c"
+border_active = "#e95420"
+border_inactive = "#4a4a4a"
+text_muted = "#9c9c9c"
+success = "#3ec455"
+warning = "#f99b11"
+error = "#ff7a85"
+
+[palette_light]
+bg = "#fafafa"
+fg = "#3d3d3d"
+accent = "#e95420"
+secondary_accent = "#b03d14"
+border_active = "#e95420"
+border_inactive = "#cccccc"
+text_muted = "#6e6e6e"
+success = "#0e8420"
+warning = "#8f5600"
+error = "#c7162b"
+
+[widget]
+radius = 6
+
+[tui]
+glyph_style = "rounded"

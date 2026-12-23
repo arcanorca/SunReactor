@@ -79,7 +79,7 @@ Validation: `pixel_scale` 0..=6, `radius` 0..=24, `glow` 0.0..=1.0, modules
 unique; unknown keys anywhere are errors. Name/alias matching is
 case-insensitive and treats `-`/space as `_` (and `vfdhifi` == `vfd_hifi`).
 
-Classification of the 40 built-ins (`builtin_families_follow_design_classification`):
+Classification of the built-ins (`builtin_families_follow_design_classification`):
 **pixel** = handheld, commodore64, amiga, classicmacintosh; **instrument** =
 braun, vfd_hifi, nixie, oscilloscope, thinkpad, unixworkstation, phosphorblue,
 amber, grayscale, and nothing (the flagship dot-matrix skin: round dots, not
@@ -91,21 +91,22 @@ with `renderer = "vector"`, `font = "sans"`, `radius = 14`, `density =
 "comfortable"`); **terminal** = all editor palettes (dracula, nord, gruvbox,
 catppuccinmocha, tokyonight, onedark, ayudark, ayumirage, solarizeddark,
 everforest, kanagawa, zenburn, monokai, nightowl, materialocean, rosepine,
-terminal) and hackergreen. Built-in palettes must be
+terminal) and hackergreen; **desktop** = breeze and the other toolkit looks,
+drawn by the `native` renderer (docs/THEMES.md). Built-in palettes must be
 byte-identical to today's `Theme::palette()` values (a test enforces it).
 
 User themes may set `extends = "dracula"` and override only what they change.
 
 Config: `tui.theme` becomes a string validated against the registry
 (built-ins + user dir + aliases). Old values keep working; unknown value is a
-validation error that lists nearest matches. `Default` stays `amber`.
+validation error that lists nearest matches. `Default` is `breeze`.
 
 Theme problems are cosmetic and never stop automatic brightness:
 - Daemon start / `reload_config`: an invalid or unreadable user theme file is
   logged (warning, `theme_file_skipped`) and skipped; all valid themes and
   built-ins still load. If `tui.theme` cannot be used as-is (unknown id, or
   its user file is broken) the daemon keeps running on the built-in with the
-  same id if one exists, else on `amber`, and reports why in
+  same id if one exists, else on `breeze`, and reports why in
   `status.theme_warning` (§3).
 - Strict reporting lives in the tools: `sunreactorctl config validate`
   (unusable `tui.theme` → error, exit non-zero; unrelated broken files →
@@ -185,7 +186,7 @@ Implementation notes (deviations from the first draft of this contract):
 `status.theme_warning` (optional string, omitted when there is nothing to
 report): set when the configured `tui.theme` could not be used as-is and
 `status.theme` is a fallback, e.g. `"theme file …/mine.toml is invalid: …;
-using the default `amber` theme instead"`. Clients should show it next to
+using the default `breeze` theme instead"`. Clients should show it next to
 the theme button; it never means brightness automation is affected.
 
 Saved-only propagation: the TUI theme modal previews locally; only a saved

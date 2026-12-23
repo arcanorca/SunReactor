@@ -50,9 +50,6 @@ Item {
 
         theme: root.theme
     }
-    HgCrt {
-        theme: root.theme
-    }
 
     implicitHeight: section.implicitHeight
 

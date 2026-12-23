@@ -9,6 +9,8 @@
 #                           [--pages "brightness weather"] [--dprs "1.35"]
 #                           [--dpis "96 144"] [--scenarios "default longnames"]
 #                           [--units "19"] [--fontpt "10 12"] [--jobs 4] [--dry-run]
+#                           [--qml DIR]   the plugin's build tree (shot.sh --qml);
+#                                         default: REPO/build/plasma/qml if present
 #
 #   --quick     DPR 1.35; DPI 96 and 144; scenarios default and longnames;
 #               both pages; popup 19 grid units; fonts 10 and 12 pt.
@@ -67,6 +69,7 @@ UNITS="19"
 FONTPTS="10 12"
 JOBS=4
 DRY=""
+QML=""
 
 usage() { sed -n '2,33p' "$0"; }
 
@@ -84,6 +87,7 @@ while [[ $# -gt 0 ]]; do
         --fontpt) FONTPTS="$2"; shift 2 ;;
         --jobs) JOBS="$2"; shift 2 ;;
         --dry-run) DRY=1; shift ;;
+        --qml) QML="$2"; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) echo "unknown option $1" >&2; usage >&2; exit 2 ;;
     esac
@@ -95,6 +99,9 @@ if [[ "$MODE" == full ]]; then
     SCENARIOS="default longnames triple manual"
     FONTPTS="10 12 14"
 fi
+
+[[ -n "$QML" || ! -d "$ROOT/../../build/plasma/qml" ]] || QML="$ROOT/../../build/plasma/qml"
+[[ -z "$QML" ]] || QML="$(cd "$QML" && pwd)"
 
 (( JOBS >= 1 && JOBS <= 4 )) || { echo "--jobs must be 1 to 4 (displays 80-83)" >&2; exit 2; }
 [[ -f "$FIXTURES" ]] || { echo "no $FIXTURES" >&2; exit 2; }
@@ -155,13 +162,14 @@ lane_run() {
             SHOT_SCREEN="${SHOT_SCREEN:-3840x2160}" \
                 "$HERE/shot.sh" --out "$OUT/raw" --tag "$tag" --themes "$theme" --views popup \
                     --scales "$dpr" --scenario "$scen" --audit --font-dpi "$dpi" --units "$units" \
-                    --config "tab=$page ${AUDIT_EXTRA_CONFIG:-}" > "$OUT/raw/$tag.stdout" 2>&1 || true
+                    --config "tab=$page ${AUDIT_EXTRA_CONFIG:-}" ${QML:+--qml "$QML"} > "$OUT/raw/$tag.stdout" 2>&1 || true
             local base="$OUT/raw/${tag}_${theme}_popup_${dpr}"
             [[ -f "$base.png" ]] && mv "$base.png" "$OUT/shots/$name.png"
             [[ -f "$base.log" ]] && mv "$base.log" "$OUT/logs/$name.log"
             [[ -f "$base.requests.jsonl" ]] && rm -f "$base.requests.jsonl"
             [[ -f "$base.regions.json" ]] && rm -f "$base.regions.json"
-            [[ -f "$OUT/raw/$tag.stdout" ]] && rm -f "$OUT/raw/$tag.stdout"
+            # A render that left no log keeps the runner's output, for the failure report.
+            [[ -f "$OUT/logs/$name.log" ]] && rm -f "$OUT/raw/$tag.stdout"
             printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$theme" "$page" "$dpr" "$dpi" "$scen" "$units" "$fpt" >> "$OUT/manifest.lane$lane"
         fi
         index=$((index + 1))
@@ -180,3 +188,19 @@ done
 echo "rendered $total combinations in $(( $(date +%s) - started )) s into $OUT"
 
 python3 "$HERE/overflow_summarize.py" --run "$OUT" --package "$ROOT/package"
+
+# A render without an audit result proves nothing: fail, and show why.
+failed=0
+while IFS=$'\t' read -r name _; do
+    if ! grep -q SUNREACTOR_AUDIT_END "$OUT/logs/$name.log" 2>/dev/null; then
+        failed=$((failed + 1))
+        if (( failed == 1 )); then
+            echo "first failed render: $name" >&2
+            cat "$OUT/logs/$name.log" "$OUT/raw/$name.stdout" 2>/dev/null | tail -15 >&2 || true
+        fi
+    fi
+done < <(tail -n +2 "$MANIFEST")
+if (( failed > 0 )); then
+    echo "overflow_audit: $failed of $total renders failed; the counts above are not a pass" >&2
+    exit 1
+fi

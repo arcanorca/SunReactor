@@ -1,8 +1,8 @@
 /*
  * The CRT over the whole hackergreen popup, drawn once and never animated: one
  * dark device pixel on every third row (scanlines, about 12% on the lit rows)
- * and a radial darkening into the corners (vignette). It takes no input and is
- * drawn only while a hackergreen module holds it (see HgCrt.qml).
+ * and a radial darkening into the corners (vignette). The popup loads it on top
+ * of itself (Modules.TOP_OVERLAY); it takes no input.
  */
 
 pragma ComponentBehavior: Bound
@@ -16,13 +16,8 @@ Item {
 
     objectName: "hgCrt"
     required property Theme theme
-    /*! Modules holding this overlay (HgCrt instances). */
-    property int users: 0
 
-    anchors.fill: parent
-    z: 1000
-    enabled: false
-    visible: users > 0 && theme.available
+    visible: theme.available
 
     readonly property real dpr: theme.grid.devicePixelRatio > 0 ? theme.grid.devicePixelRatio : 1
     /*! Device rows per scanline: one dark row, then two clear ones. */

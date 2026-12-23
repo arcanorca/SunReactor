@@ -117,6 +117,7 @@ function problemTag(code) {
     case "ddc_timeout": return qsTr("Timeout");
     case "backlight_not_writable": return qsTr("Read-only");
     case "write_failed": return qsTr("Failed");
+    case "config_invalid": return qsTr("Config error");
     case "display_off": return qsTr("Display off");
     case "display_not_answering": return qsTr("Waiting");
     case "display_waking": return qsTr("Waking");

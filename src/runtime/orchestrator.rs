@@ -70,6 +70,9 @@ pub struct DaemonRuntime {
     /// plausibility checks) at bootstrap, so a restart keeps respecting a
     /// manual change.
     pub(super) external_holds: BTreeMap<String, apply::ExternalHold>,
+    /// The value the desktop announced for each hold it opened: it has it.
+    #[cfg(any(target_os = "linux", test))]
+    desktop_holds: BTreeMap<String, u8>,
     /// Shared recovery window opened by lifecycle/topology signals.
     pub(super) recovery_until_epoch_s: Option<u64>,
     /// Monitors that failed their last probe read; one that answers again is
@@ -193,13 +196,28 @@ impl DaemonRuntime {
             return;
         }
         let now = state::current_epoch_s();
+        // Once a hold moves on from what the desktop announced, the desktop no
+        // longer has its value.
+        self.desktop_holds.retain(|logical_id, percent| {
+            self.external_holds
+                .get(logical_id)
+                .is_some_and(|hold| hold.observed_percent == *percent)
+        });
         link.sync(runner, &self.config.monitors, |logical_id| {
-            if self
+            // Telling the desktop writes the monitor: not one that is off,
+            // silent or still waking.
+            if self.display_wait(logical_id).0.is_some() {
+                return None;
+            }
+            // A held value is told as well, so what the desktop restores after
+            // a wake is the user's choice.
+            if let Some(hold) = self
                 .external_holds
                 .get(logical_id)
-                .is_some_and(|hold| hold.until_epoch_s > now)
+                .filter(|hold| hold.until_epoch_s > now)
             {
-                return None;
+                return (!self.desktop_holds.contains_key(logical_id))
+                    .then_some((hold.observed_percent, hold.since_epoch_s));
             }
             let monitor = self.state.monitor(logical_id)?;
             Some((
@@ -219,11 +237,21 @@ impl DaemonRuntime {
         }
         let now = state::current_epoch_s();
         for (logical_id, percent) in changes {
-            let ours = self
-                .state
-                .monitor(&logical_id)
-                .and_then(|monitor| monitor.last_applied_percent);
-            if ours == Some(percent) {
+            // A display that is off or waking has no user in front of it: the
+            // desktop restored something.
+            if self.display_wait(&logical_id).0.is_some() {
+                continue;
+            }
+            let current = self
+                .external_holds
+                .get(&logical_id)
+                .map(|hold| hold.observed_percent)
+                .or_else(|| {
+                    self.state
+                        .monitor(&logical_id)
+                        .and_then(|monitor| monitor.last_applied_percent)
+                });
+            if current == Some(percent) {
                 continue;
             }
             tracing::info!(
@@ -232,6 +260,7 @@ impl DaemonRuntime {
                 "desktop_brightness_change; holding"
             );
             self.fade_engine.active_fades.remove(&logical_id);
+            self.desktop_holds.insert(logical_id.clone(), percent);
             self.external_holds.insert(
                 logical_id,
                 apply::ExternalHold {
@@ -935,6 +964,8 @@ impl DaemonRuntime {
             last_solar_elevation: None,
             fade_engine: FadeEngine::new(),
             external_holds: BTreeMap::new(),
+            #[cfg(any(target_os = "linux", test))]
+            desktop_holds: BTreeMap::new(),
             recovery_until_epoch_s: Some(
                 state::current_epoch_s().saturating_add(apply::RECOVERY_WINDOW_SECONDS),
             ),

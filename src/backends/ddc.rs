@@ -718,14 +718,6 @@ pub(crate) fn use_drm_root_for_test(root: Option<&Path>) {
     TEST_DRM_ROOT.set(root.map(|root| &*Box::leak(root.to_path_buf().into_boxed_path())));
 }
 
-/// Addresses a monitor by its I2C bus once the connector's current EDID proves
-/// it is the configured display.
-///
-/// Selecting by serial, model, or EDID makes ddcutil probe every bus first,
-/// which takes several seconds on some systems. The connector's own EDID gives
-/// the same identity evidence locally, and its I2C bus is then addressed
-/// directly. Every configured identity field must match; otherwise the normal
-/// ddcutil selection is used.
 /// Whether the kernel reports this monitor's connector as disconnected.
 ///
 /// The sysfs `dpms` and `enabled` attributes are deliberately ignored: they
@@ -742,13 +734,8 @@ fn connector_is_powered_off(selector: &MonitorSelector, root: &Path) -> bool {
     if connector.contains('/') || connector.starts_with('.') {
         return false;
     }
-    let directory = root.join(&connector);
-    let off = |file: &str, on: &str| {
-        std::fs::read_to_string(directory.join(file))
-            .ok()
-            .is_some_and(|value| !value.trim().eq_ignore_ascii_case(on))
-    };
-    off("status", "connected")
+    std::fs::read_to_string(root.join(&connector).join("status"))
+        .is_ok_and(|status| !status.trim().eq_ignore_ascii_case("connected"))
 }
 
 /// Connector power probe for callers outside this module (sysfs only, no DDC).
@@ -757,6 +744,14 @@ pub(crate) fn connector_powered_off(selector: &MonitorSelector) -> bool {
     connector_is_powered_off(selector, drm_root())
 }
 
+/// Addresses a monitor by its I2C bus once the connector's current EDID proves
+/// it is the configured display.
+///
+/// Selecting by serial, model, or EDID makes ddcutil probe every bus first,
+/// which takes several seconds on some systems. The connector's own EDID gives
+/// the same identity evidence locally, and its I2C bus is then addressed
+/// directly. Every configured identity field must match; otherwise the normal
+/// ddcutil selection is used.
 fn verified_bus_selection(
     identity: &DdcSelectorPlan,
     selector: &MonitorSelector,
@@ -825,13 +820,15 @@ impl EdidIdentity {
             if descriptor[..3] != [0, 0, 0] {
                 continue;
             }
-            let text: String = descriptor[5..]
+            // Decoded like ddcutil's output (the same raw bytes, read as
+            // UTF-8), so a name outside ASCII still matches the selector
+            // that discovery wrote from that output.
+            let raw = &descriptor[5..];
+            let end = raw
                 .iter()
-                .take_while(|byte| **byte != 0x0a && **byte != 0)
-                .map(|byte| char::from(*byte))
-                .collect::<String>()
-                .trim()
-                .to_owned();
+                .position(|byte| *byte == 0x0a || *byte == 0)
+                .unwrap_or(raw.len());
+            let text = String::from_utf8_lossy(&raw[..end]).trim().to_owned();
             match descriptor[3] {
                 0xfc if !text.is_empty() => model = Some(text),
                 0xff if !text.is_empty() => serial = Some(text),
@@ -1527,6 +1524,54 @@ mod tests {
         assert_eq!(identity.hex.len(), 256);
         assert!(EdidIdentity::parse(&[0_u8; 128]).is_none());
         assert!(EdidIdentity::parse(&edid("A", "B")[..100]).is_none());
+    }
+
+    #[test]
+    fn damaged_edids_are_rejected_or_read_without_nonsense() {
+        let mut rng = crate::fuzz::Rng(0x5EED);
+        let sample = edid("LEN P24h-20", "V305PTDA");
+        for _ in 0..4000 {
+            let mut bytes = sample.clone();
+            for _ in 0..=rng.below(12) {
+                let at = rng.below(bytes.len());
+                bytes[at] = rng.next() as u8;
+            }
+            if rng.below(4) == 0 {
+                bytes.truncate(rng.below(bytes.len()));
+            }
+            if let Some(identity) = EdidIdentity::parse(&bytes) {
+                assert_eq!(identity.hex.len(), 256);
+                for text in [identity.model, identity.serial].into_iter().flatten() {
+                    assert!(!text.is_empty() && text.chars().count() <= 13);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn raw_steps_stay_in_range_and_follow_the_percent_for_every_maximum() {
+        for max in [1, 2, 3, 7, 15, 50, 99, 100, 101, 255, 1000, 65534, u16::MAX] {
+            let mut previous = 0;
+            for percent in 0..=100 {
+                let raw = super::percent_to_raw(percent, max);
+                assert!(raw <= max && raw >= previous, "{percent}% of {max}: {raw}");
+                previous = raw;
+                assert!(super::raw_to_percent(raw, max) <= 100);
+            }
+            assert_eq!((super::percent_to_raw(0, max), previous), (0, max));
+        }
+    }
+
+    #[test]
+    fn a_name_outside_ascii_still_matches_what_discovery_wrote() {
+        let mut bytes = edid("Buro", "S1");
+        // 0xFC is not valid UTF-8 on its own, as monitors send it.
+        bytes[54 + 5 + 1] = 0xfc;
+        let identity = EdidIdentity::parse(&bytes).unwrap();
+        // ddcutil prints the raw bytes; the daemon reads its output lossily.
+        let printed = String::from_utf8_lossy(b"B\xfcro").into_owned();
+        assert_eq!(identity.model.as_deref(), Some(printed.as_str()));
+        assert!(identity.matches(&identified("card1-DP-1", &printed, Some("S1"))));
     }
 
     #[cfg(target_os = "linux")]
@@ -2361,5 +2406,178 @@ mod tests {
             control_path: None,
             selector,
         }
+    }
+
+    #[test]
+    fn two_selectors_are_disjoint_only_when_that_is_certain() {
+        use DdcSelectorRelation::{Equal, MayOverlap, ProvablyDisjoint};
+        let text = |value: &str| (!value.is_empty()).then(|| String::from(value));
+        let named = |serial: &str, model: &str| MonitorSelector {
+            serial: text(serial),
+            model: text(model),
+            ..MonitorSelector::default()
+        };
+        let on_bus = |bus| MonitorSelector {
+            ddc_bus: Some(bus),
+            ..MonitorSelector::default()
+        };
+        let edid = |digit: &str| MonitorSelector {
+            edid: Some(digit.repeat(256)),
+            ..MonitorSelector::default()
+        };
+        for (left, right, expected) in [
+            (on_bus(4), on_bus(4), Equal),
+            (on_bus(4), on_bus(5), ProvablyDisjoint),
+            (named("S1", ""), named("s1", ""), Equal),
+            (named("S1", ""), named("S2", ""), ProvablyDisjoint),
+            (edid("a"), edid("A"), Equal),
+            (edid("a"), edid("b"), ProvablyDisjoint),
+            (named("", "M1"), named("", "m1"), Equal),
+            (named("", "M1"), named("", "M2"), ProvablyDisjoint),
+            (named("S1", "M1"), named("S1", "M1"), Equal),
+            (named("S1", "M1"), named("S2", "M1"), ProvablyDisjoint),
+            (named("S1", "M1"), named("S1", "M2"), ProvablyDisjoint),
+            (named("", "M1"), named("S1", "M1"), MayOverlap),
+            (named("", "M2"), named("S1", "M1"), ProvablyDisjoint),
+            (named("S1", ""), named("S1", "M1"), MayOverlap),
+            (named("S2", ""), named("S1", "M1"), ProvablyDisjoint),
+            (named("S1", ""), named("", "M1"), MayOverlap),
+            (on_bus(4), edid("a"), MayOverlap),
+        ] {
+            for (first, second) in [(&left, &right), (&right, &left)] {
+                assert_eq!(
+                    selector_relation(first, second).unwrap(),
+                    expected,
+                    "{first:?} / {second:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_edid_selector_is_exactly_one_block_of_hex() {
+        assert!(super::validate_edid(&"0f".repeat(128)).is_ok());
+        for wrong in ["", &"0".repeat(255), &"0".repeat(257), &"g".repeat(256)] {
+            assert!(super::validate_edid(wrong).is_err(), "{}", wrong.len());
+        }
+    }
+
+    #[test]
+    fn discovered_monitors_are_counted_by_every_identity_field() {
+        let monitors = crate::ddcutil::parser::parse_ddc_detect(
+            "Display 1\n   Monitor: A:M1:S1\nDisplay 2\n   Monitor: A:M1:S2\n",
+        )
+        .into_iter()
+        .map(crate::discovery::model::RawDdcMonitor::into_discovery)
+        .collect::<Vec<_>>();
+        let count = |serial: &str, model: &str| {
+            super::selector_match_count(
+                &MonitorSelector {
+                    serial: (!serial.is_empty()).then(|| serial.to_owned()),
+                    model: Some(model.to_owned()),
+                    ..MonitorSelector::default()
+                },
+                &monitors,
+            )
+            .unwrap()
+        };
+        assert_eq!(count("", "M1"), 2);
+        assert_eq!(count("S1", "M1"), 1);
+        assert_eq!(count("S1", "M2"), 0);
+        assert_eq!(count("S9", "M1"), 0);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_connected_displays_count_and_match() {
+        let root = tempfile::tempdir().unwrap();
+        let first = edid("LEN P24h-20", "S1");
+        connector(root.path(), "card1-DP-1", "connected", &first);
+        connector(root.path(), "card1-DP-2", "disconnected", &first);
+        // The disconnected port still holds the EDID of what left it.
+        let selector = identified("card1-DP-1", "LEN P24h-20", None);
+        assert_eq!(super::identity_match_count(&selector, root.path()), 1);
+        assert!(super::refuse_ambiguous_identity(&selector, root.path()).is_ok());
+
+        let second = connector(root.path(), "card1-DP-3", "connected", &first);
+        assert!(super::refuse_ambiguous_identity(&selector, root.path()).is_err());
+
+        std::fs::create_dir(second.join("i2c-9")).unwrap();
+        let matching = |selector: MonitorSelector| {
+            let mut found = super::connected_displays(&selector, root.path())
+                .into_iter()
+                .filter(|display| display.matches)
+                .map(|display| display.output)
+                .collect::<Vec<_>>();
+            found.sort();
+            found
+        };
+        let by = |connector: Option<&str>, ddc_bus| MonitorSelector {
+            connector: connector.map(String::from),
+            ddc_bus,
+            ..MonitorSelector::default()
+        };
+        assert_eq!(matching(by(Some("card1-DP-1"), None)), ["DP-1"]);
+        assert_eq!(matching(by(None, Some(9))), ["DP-3"]);
+        assert_eq!(matching(by(None, Some(8))), Vec::<String>::new());
+        assert_eq!(matching(by(None, None)), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_connector_name_cannot_leave_the_drm_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let drm = root.path().join("drm");
+        std::fs::create_dir_all(&drm).unwrap();
+        connector(&drm, "card1-DP-1", "disconnected", &edid("M", "S"));
+        let nested = drm.join("sub");
+        connector(&nested, "card", "disconnected", &edid("M", "S"));
+        connector(root.path(), "outside", "disconnected", &edid("M", "S"));
+        let off = |name: &str| super::connector_is_powered_off(&identified(name, "M", None), &drm);
+        assert!(off("card1-DP-1"));
+        assert!(
+            !off("card1-DP-9"),
+            "an unknown connector is not known to be off"
+        );
+        assert!(!off("sub/card"));
+        assert!(!off("../outside"));
+
+        connector(&nested, "live", "connected", &edid("M", "S"));
+        std::fs::create_dir(nested.join("live/i2c-4")).unwrap();
+        let selector = identified("sub/live", "M", None);
+        let plan = super::selector_plan(&selector).unwrap();
+        assert!(super::verified_bus_selection(&plan, &selector, &drm).is_none());
+
+        #[cfg(target_os = "linux")]
+        {
+            super::use_drm_root_for_test(Some(&drm));
+            let powered_off = super::connector_powered_off(&identified("card1-DP-1", "M", None));
+            super::use_drm_root_for_test(None);
+            assert!(powered_off);
+        }
+    }
+
+    #[test]
+    fn empty_descriptors_give_no_name_and_the_whole_block_is_compared() {
+        let identity = EdidIdentity::parse(&edid("", "")).unwrap();
+        assert_eq!((&identity.model, &identity.serial), (&None, &None));
+        let by_edid = |hex: String| MonitorSelector {
+            edid: Some(hex),
+            ..MonitorSelector::default()
+        };
+        assert!(identity.matches(&by_edid(identity.hex.to_uppercase())));
+        assert!(!identity.matches(&by_edid("0".repeat(256))));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_released_lock_is_really_taken_again() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("lock");
+        let take = || super::acquire_ddc_lock_at(&path, Duration::from_secs(1)).expect("lock");
+        drop(take());
+        let outer = take();
+        assert!(outer.owner);
+        assert!(!take().owner, "a nested guard holds nothing of its own");
+        assert!(outer.owner);
     }
 }

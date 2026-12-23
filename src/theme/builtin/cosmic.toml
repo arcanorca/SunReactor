@@ -1,0 +1,35 @@
+id = "cosmic"
+name = "COSMIC"
+family = "desktop"
+
+# System76's COSMIC Dark and Light, derived from libcosmic's palettes
+# (docs/THEMES.md, "Native themes").
+[palette]
+bg = "#1b1b1b"
+fg = "#e7e7e7"
+accent = "#63d0df"
+secondary_accent = "#a1c0eb"
+border_active = "#63d0df"
+border_inactive = "#585858"
+text_muted = "#b0b0b0"
+success = "#5edb8c"
+warning = "#ffa37d"
+error = "#ffa09a"
+
+[palette_light]
+bg = "#d7d7d7"
+fg = "#121212"
+accent = "#00525a"
+secondary_accent = "#2e496d"
+border_active = "#00525a"
+border_inactive = "#ababab"
+text_muted = "#3f3f3f"
+success = "#00572c"
+warning = "#792c00"
+error = "#890418"
+
+[widget]
+radius = 8
+
+[tui]
+glyph_style = "rounded"

@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -627,6 +628,196 @@ fn parse_json(report: &DiscoveryReport) -> Value {
     serde_json::from_str(&report.render_json()).expect("report JSON should parse")
 }
 
+/// `detect` output for monitors given as `(bus, model, serial)`.
+fn detected(monitors: &[(u32, &str, &str)]) -> String {
+    let mut text = String::new();
+    for ((bus, model, serial), number) in monitors.iter().zip(1..) {
+        let _ = writeln!(
+            text,
+            "Display {number}\n   I2C bus:  /dev/i2c-{bus}\n   Monitor:  AAA:{model}:{serial}\n"
+        );
+    }
+    text
+}
+
+/// Discovery with a current ddcutil whose `detect` prints `detect`, on a
+/// machine without a panel.
+fn discover_ddc(runner: FakeRunner, detect: &str) -> super::DiscoveryReport {
+    let runner = runner.with_modern_ddcutil_profile().with_success(
+        "ddcutil",
+        &["--noconfig", "--terse", "detect"],
+        detect,
+    );
+    let sysfs_root = TempSysfs::new(false);
+    discover_with_runner(&runner, sysfs_root.path())
+}
+
+fn capabilities_key(bus: &str) -> [&str; 4] {
+    ["--noconfig", "--bus", bus, "capabilities"]
+}
+
+fn getvcp_key(bus: &str) -> [&str; 6] {
+    ["--noconfig", "--terse", "--bus", bus, "getvcp", "10"]
+}
+
+#[test]
+fn every_failed_probe_is_counted_and_a_getvcp_reading_still_proves_support() {
+    // Monitor 4 fails both probes, monitor 5 answers only getvcp.
+    let runner = FakeRunner::new()
+        .with_error("ddcutil", &capabilities_key("4"), "no")
+        .with_error("ddcutil", &getvcp_key("4"), "no")
+        .with_error("ddcutil", &capabilities_key("5"), "no")
+        .with_success("ddcutil", &getvcp_key("5"), "VCP 10 C 5 100");
+    let report = discover_ddc(runner, &detected(&[(4, "One", "S1"), (5, "Two", "S2")]));
+
+    assert_eq!(
+        report.backends.ddcutil.message,
+        "Detected 2 external monitor(s); 3 capability probe(s) failed."
+    );
+    assert_eq!(report.summary.viable_targets, 1);
+    assert_eq!(report.ddc_monitors[0].brightness_vcp_supported, None);
+    assert_eq!(report.ddc_monitors[1].brightness_vcp_supported, Some(true));
+
+    let runner = FakeRunner::new().with_success(
+        "ddcutil",
+        &capabilities_key("4"),
+        "   Feature: 10 (Brightness)\n",
+    );
+    let report = discover_ddc(runner, &detected(&[(4, "One", "S1")]));
+    assert_eq!(
+        report.backends.ddcutil.message,
+        "Detected 1 external monitor(s)."
+    );
+}
+
+#[test]
+fn a_failed_detect_is_never_read_as_a_list_of_monitors() {
+    let runner = FakeRunner::new().with_modern_ddcutil_profile().with_error(
+        "ddcutil",
+        &["--noconfig", "--terse", "detect"],
+        "broken",
+    );
+    let sysfs_root = TempSysfs::new(false);
+    let report = discover_with_runner(&runner, sysfs_root.path());
+    assert_eq!(report.backends.ddcutil.status, BackendStatusKind::Error);
+    assert!(!report.ddc_observation_complete);
+}
+
+#[test]
+fn a_missing_module_is_only_reported_when_no_monitor_answered() {
+    let complaint = "Device /dev/i2c-2 does not exist. Error = ENOENT(2)\n\
+                     Driver i2c_dev must be loaded or builtin\n";
+    let report = discover_ddc(FakeRunner::new(), complaint);
+    assert_eq!(report.backends.ddcutil.status, BackendStatusKind::Error);
+
+    let with_monitor = format!("{complaint}{}", detected(&[(4, "One", "S1")]));
+    let runner = FakeRunner::new().with_success(
+        "ddcutil",
+        &capabilities_key("4"),
+        "   Feature: 10 (Brightness)\n",
+    );
+    let report = discover_ddc(runner, &with_monitor);
+    assert_eq!(report.backends.ddcutil.status, BackendStatusKind::Ok);
+}
+
+#[test]
+fn a_panel_is_usable_only_with_a_brightness_file_and_a_range() {
+    let sysfs_root = TempSysfs::new(true);
+    write_backlight_device(sysfs_root.path(), "no_file", Some(100), false);
+    write_backlight_device(sysfs_root.path(), "no_range", Some(0), true);
+    write_backlight_device(sysfs_root.path(), "usable", Some(100), true);
+    // brightnessctl reports no range for a panel sysfs can drive.
+    let runner = FakeRunner::new().with_missing_ddcutil().with_success(
+        "brightnessctl",
+        &["--list", "--machine-readable", "--class", "backlight"],
+        "usable,backlight,0,0%,0\n",
+    );
+    let report = discover_with_runner(&runner, sysfs_root.path());
+    let viable: Vec<_> = report
+        .backlight_devices
+        .iter()
+        .map(|device| (device.device_name.as_str(), device.backend_viable))
+        .collect();
+    assert_eq!(
+        viable,
+        [("no_file", false), ("no_range", false), ("usable", true)]
+    );
+}
+
+#[test]
+fn drm_names_are_internal_only_as_a_whole_word() {
+    for internal in ["eDP-1", "card1-eDP-1", "LVDS", "card0-DSI-1"] {
+        assert!(super::is_internal_panel_connector(internal), "{internal}");
+    }
+    for external in ["DP-1", "card-eDP-1", "cardx-eDP-1", "eDPx-1", "card1-eDPx"] {
+        assert!(!super::is_internal_panel_connector(external), "{external}");
+    }
+}
+
+#[test]
+fn identity_status_says_how_a_monitor_can_be_told_apart() {
+    use super::PhysicalIdentityStatus::{Ambiguous, Insufficient, TopologyBound, Unique};
+
+    let status = |detect: &str| {
+        let mut monitors: Vec<_> = crate::ddcutil::parser::parse_ddc_detect(detect)
+            .into_iter()
+            .map(super::model::RawDdcMonitor::into_discovery)
+            .collect();
+        super::assign_ddc_occurrence_ids(&mut monitors);
+        monitors
+            .iter()
+            .map(|monitor| monitor.identity_status)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        status(&detected(&[(4, "One", "S1"), (5, "One", "S2")])),
+        [Unique, Unique]
+    );
+    assert_eq!(
+        status(&detected(&[(4, "One", ""), (5, "One", ""), (6, "Two", "")])),
+        [Ambiguous, Ambiguous, Unique]
+    );
+    assert_eq!(status(&detected(&[(4, "", "S1")])), [Unique]);
+    assert_eq!(status(&detected(&[(4, "", "")])), [TopologyBound]);
+    assert_eq!(
+        status("Display 1\n   DRM connector:    card1-DP-1\n"),
+        [TopologyBound]
+    );
+    assert_eq!(status("Display 1\n"), [Insufficient]);
+    // Two that are only known by their bus are not confused with each other.
+    assert_eq!(
+        status(&detected(&[(4, "", ""), (5, "", "")])),
+        [TopologyBound, TopologyBound]
+    );
+}
+
+#[test]
+fn stable_ids_use_every_part_that_has_one() {
+    let id = |detect: &str| {
+        crate::ddcutil::parser::parse_ddc_detect(detect)
+            .into_iter()
+            .map(super::model::RawDdcMonitor::into_discovery)
+            .next()
+            .expect("monitor")
+            .stable_id
+    };
+    assert_eq!(
+        id(&detected(&[(4, "LG Ultra", "S-1")])),
+        "ddc:aaa:lg-ultra:s-1"
+    );
+    assert_eq!(id(&detected(&[(4, "!!!", "")])), "ddc:aaa:bus-4");
+    assert_eq!(id(&detected(&[(4, "M", "???")])), "ddc:aaa:m");
+    assert_eq!(id("Display 7\n"), "ddc:display-7");
+    assert_eq!(
+        super::model::build_backlight_stable_id("-Intel__Backlight-"),
+        "backlight:intel-backlight"
+    );
+    assert_eq!(
+        super::model::build_backlight_stable_id("***"),
+        "backlight:device"
+    );
+}
+
 #[derive(Default)]
 struct FakeRunner {
     responses: BTreeMap<String, Result<CommandOutput, CommandError>>,
@@ -647,7 +838,7 @@ impl FakeRunner {
 
     fn with_missing_ddcutil(self) -> Self {
         self.with_missing("ddcutil", &["--help"])
-            .with_missing("ddcutil", &["detect"])
+            .with_missing("ddcutil", &["--noconfig", "--terse", "detect"])
     }
 
     fn with_success(mut self, program: &str, args: &[&str], stdout: &str) -> Self {

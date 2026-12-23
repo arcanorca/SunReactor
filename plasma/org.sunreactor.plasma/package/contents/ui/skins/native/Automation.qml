@@ -39,7 +39,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: root.theme.spacing
+        spacing: root.style.drawn ? root.style.modeSpacing : root.theme.spacing
 
         NativeButton {
             id: automaticButton
@@ -106,6 +106,8 @@ ColumnLayout {
         NativeToolButton {
             id: durationsButton
 
+            // Apart from the segments, also when they touch.
+            Layout.leftMargin: root.theme.spacing - parent.spacing
             style: root.style
             icon.name: "arrow-down"
             text: i18ndc(root.control.domain, "Accessible name of the pause durations arrow", "Pause durations")

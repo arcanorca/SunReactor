@@ -42,6 +42,12 @@ QtObject {
         },
         Binding {
             target: parts.control
+            property: "font.weight"
+            value: parts.style.controlWeight
+            when: parts.style.drawn
+        },
+        Binding {
+            target: parts.control
             property: "horizontalPadding"
             value: parts.style.horizontalPadding
             when: parts.style.drawn
@@ -61,7 +67,8 @@ QtObject {
         Binding {
             target: parts.control.Kirigami.Theme
             property: "textColor"
-            value: parts.style.theme.fg
+            value: parts.control.checked || parts.control.down
+                ? parts.style.checkedText : parts.style.theme.fg
             when: parts.style.drawn
         }
     ]

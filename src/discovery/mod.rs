@@ -42,11 +42,6 @@ pub fn discover() -> DiscoveryReport {
     }
 }
 
-#[must_use]
-pub fn discover_targets() -> Vec<TargetDescriptor> {
-    discover().viable_targets()
-}
-
 impl DiscoveryReport {
     #[must_use]
     pub fn render_human(&self) -> String {

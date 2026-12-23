@@ -49,7 +49,7 @@ const LEGACY_THEMES: [LegacyRow; 35] = [
             (170, 170, 170),
             (255, 136, 0),
             (0, 0, 0),
-            (170, 170, 170),
+            (204, 204, 204), // 4.5:1 on the blue
             (255, 255, 255),
             (255, 136, 0),
             (255, 136, 0),
@@ -170,12 +170,12 @@ const LEGACY_THEMES: [LegacyRow; 35] = [
         true,
         [
             (58, 58, 154),
-            (160, 160, 255),
+            (180, 180, 255), // 4.5:1 on the blue
             (255, 255, 255),
             (112, 164, 178),
-            (160, 160, 255),
+            (180, 180, 255),
             (108, 94, 181),
-            (149, 149, 149),
+            (184, 184, 184), // 4.5:1 on the blue
             (255, 255, 255),
             (255, 255, 255),
             (154, 103, 89),
@@ -301,7 +301,7 @@ const LEGACY_THEMES: [LegacyRow; 35] = [
             (139, 172, 15),
             (155, 188, 15),
             (40, 56, 36),
-            (86, 118, 72),
+            (139, 172, 15), // the mid green was 3.4:1 on the dark shade
             (139, 172, 15),
             (200, 166, 70),
             (154, 34, 87),
@@ -720,12 +720,30 @@ fn builtins_load_cleanly_and_sorted() {
         "{:?}",
         registry.diagnostics()
     );
-    assert_eq!(registry.themes().len(), 42);
+    assert_eq!(registry.themes().len(), 52);
     let ids: Vec<&str> = registry.themes().iter().map(|t| t.id.as_str()).collect();
     let mut sorted = ids.clone();
     sorted.sort_unstable();
     assert_eq!(ids, sorted);
-    let added = ["breeze", "ps3", "winxp", "macos", "wii", "nds", "xbox360"];
+    let added = [
+        "adwaita",
+        "arc",
+        "breeze",
+        "cosmic",
+        "elementary",
+        "fluent",
+        "macos",
+        "material",
+        "mint",
+        "nds",
+        "oxygen",
+        "ps3",
+        "sweet",
+        "wii",
+        "winxp",
+        "xbox360",
+        "yaru",
+    ];
     assert_eq!(
         ids.iter()
             .copied()
@@ -757,6 +775,19 @@ fn builtin_palettes_match_frozen_legacy_table() {
 
 #[test]
 fn builtin_families_follow_design_classification() {
+    const DESKTOP: [&str; 11] = [
+        "adwaita",
+        "arc",
+        "breeze",
+        "cosmic",
+        "elementary",
+        "fluent",
+        "material",
+        "mint",
+        "oxygen",
+        "sweet",
+        "yaru",
+    ];
     let pixel = ["handheld", "commodore64", "amiga", "classicmacintosh"];
     let instrument = [
         "braun",
@@ -781,7 +812,7 @@ fn builtin_families_follow_design_classification() {
     ];
     let registry = Registry::builtin();
     for theme in registry.themes() {
-        let expected = if theme.id == "breeze" {
+        let expected = if DESKTOP.contains(&theme.id.as_str()) {
             Family::Desktop
         } else if pixel.contains(&theme.id.as_str()) {
             Family::Pixel
@@ -923,7 +954,7 @@ fn user_theme_shadows_builtin_and_aliases_follow_the_id() {
         "{:?}",
         registry.diagnostics()
     );
-    assert_eq!(registry.themes().len(), 42);
+    assert_eq!(registry.themes().len(), 52);
     let amiga = registry.get("amiga").unwrap();
     assert_eq!(amiga.name, "Mine");
     assert!(matches!(amiga.source, ThemeSource::User(_)));
@@ -960,7 +991,7 @@ accent = "#123456"
     assert_eq!(dusk.family, Family::Pixel);
     assert_eq!(dusk.widget.renderer, Renderer::Pixel);
     assert!(dusk.aliases.is_empty());
-    assert_eq!(registry.themes().len(), 43);
+    assert_eq!(registry.themes().len(), 53);
 }
 
 #[test]
@@ -1181,7 +1212,7 @@ fn fixture_user_theme_loads_from_directory() {
 fn load_dir_skips_bad_files_and_tolerates_missing_dir() {
     let missing = Registry::load_dir(std::path::Path::new("/nonexistent/sunreactor/themes"));
     assert!(missing.diagnostics().is_empty());
-    assert_eq!(missing.themes().len(), 42);
+    assert_eq!(missing.themes().len(), 52);
 
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("Bad-Name.toml"), MINIMAL).unwrap();
@@ -1192,7 +1223,7 @@ fn load_dir_skips_bad_files_and_tolerates_missing_dir() {
     std::fs::write(dir.path().join("huge.toml"), huge).unwrap();
 
     let registry = Registry::load_dir(dir.path());
-    assert_eq!(registry.themes().len(), 43);
+    assert_eq!(registry.themes().len(), 53);
     assert!(registry.get("mine").is_some());
     let stems: Vec<&str> = registry
         .diagnostics()
@@ -1267,7 +1298,23 @@ fn light_palettes_and_groups_come_from_theme_data() {
         .collect();
     assert_eq!(
         with_light,
-        ["braun", "breeze", "macos", "nothing", "xbox360"]
+        [
+            "adwaita",
+            "arc",
+            "braun",
+            "breeze",
+            "cosmic",
+            "elementary",
+            "fluent",
+            "macos",
+            "material",
+            "mint",
+            "nothing",
+            "oxygen",
+            "sweet",
+            "xbox360",
+            "yaru"
+        ]
     );
     let luminance = |c: Rgb| u32::from(c.r) * 2 + u32::from(c.g) * 7 + u32::from(c.b);
     for theme in registry.themes() {

@@ -1,0 +1,18 @@
+Busy display
+   I2C bus:          /dev/i2c-6
+   DRM connector:    card1-HDMI-A-1
+   drm_connector_id: 101
+   Monitor:          DEL:DELL P2415Q:EXAMPLE0003
+
+DDC_disabled
+   I2C bus:          /dev/i2c-7
+   DRM connector:    card1-DP-1
+   drm_connector_id: 108
+   Monitor:          AOC:Q27G2:EXAMPLE0004
+
+Display 1
+   I2C bus:          /dev/i2c-8
+   DRM connector:    card1-DP-2
+   drm_connector_id: 115
+   Monitor:          SAM:Büro:EXAMPLE0005
+

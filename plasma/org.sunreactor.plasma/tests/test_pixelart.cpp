@@ -1,12 +1,13 @@
-#include <QElapsedTimer>
 #include <QColor>
 #include <QImage>
 #include <QTest>
 #include <QVariantMap>
 
 #include <climits>
+#include <ctime>
 #include <limits>
 
+#include "glyphtables.h"
 #include "pixelart.h"
 #include "pixelitems.h"
 
@@ -18,6 +19,7 @@ private Q_SLOTS:
     void longElisionIsLinearEnough();
     void hostileInputsStayBounded();
     void pixelTextOversizedInputsStayBounded();
+    void tileLettersHaveThinStrokes();
 };
 
 class TestGlyphs : public PixelGlyphs
@@ -59,13 +61,14 @@ void TestPixelArt::longElisionIsLinearEnough()
     glyphs.setMaximumArtWidth(64);
     glyphs.setText(QString(60000, QLatin1Char('A')));
 
-    QElapsedTimer timer;
-    timer.start();
+    // CPU time, not wall time: a busy machine must not fail this.
+    const std::clock_t start = std::clock();
     const QImage image = glyphs.renderForTest();
+    const double ms = 1000.0 * double(std::clock() - start) / CLOCKS_PER_SEC;
 
     QVERIFY(!image.isNull());
     QVERIFY(image.width() <= 64);
-    QVERIFY2(timer.elapsed() < 50, qPrintable(QStringLiteral("layout took %1 ms").arg(timer.elapsed())));
+    QVERIFY2(ms < 50, qPrintable(QStringLiteral("layout took %1 ms").arg(ms)));
 }
 
 void TestPixelArt::hostileInputsStayBounded()
@@ -167,6 +170,21 @@ void TestPixelArt::pixelTextOversizedInputsStayBounded()
     QVERIFY(!unelided.isNull());
     QVERIFY(unelided.width() >= 1 && unelided.width() <= 4096);
     QVERIFY(unelided.height() >= 1 && unelided.height() <= 4096);
+}
+
+/*! The Game Boy face is light: a 2 x 2 lit block reads as a bold letter. */
+void TestPixelArt::tileLettersHaveThinStrokes()
+{
+    const GlyphTables::Face &face = GlyphTables::tileFace();
+    const QString letters = QStringLiteral("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789");
+    for (const QChar c : letters) {
+        const GlyphTables::Glyph glyph = face.value(char32_t(c.unicode()));
+        QVERIFY2(glyph.rows > 0, qPrintable(QString(c)));
+        for (int y = 0; y + 1 < glyph.rows; ++y) {
+            const uint both = glyph.bits[size_t(y)] & glyph.bits[size_t(y + 1)];
+            QVERIFY2((both & (both >> 1)) == 0, qPrintable(QStringLiteral("%1 is bold at row %2").arg(c).arg(y)));
+        }
+    }
 }
 
 QTEST_MAIN(TestPixelArt)

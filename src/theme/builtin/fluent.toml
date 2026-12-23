@@ -1,0 +1,36 @@
+id = "fluent"
+name = "Fluent"
+aliases = ["windows11", "winui"]
+family = "desktop"
+
+# Microsoft's Fluent design as WinUI 3 draws it, translucent layers flattened on
+# the window colour (docs/THEMES.md, "Native themes").
+[palette]
+bg = "#202020"
+fg = "#ffffff"
+accent = "#60cdff"
+secondary_accent = "#99ebff"
+border_active = "#60cdff"
+border_inactive = "#3c3c3c"
+text_muted = "#cccccc"
+success = "#6ccb5f"
+warning = "#fce100"
+error = "#ff99a4"
+
+[palette_light]
+bg = "#f3f3f3"
+fg = "#1a1a1a"
+accent = "#005fb8"
+secondary_accent = "#003e92"
+border_active = "#005fb8"
+border_inactive = "#dddddd"
+text_muted = "#5c5c5c"
+success = "#0f7b0f"
+warning = "#8a5100"
+error = "#c42b1c"
+
+[widget]
+radius = 4
+
+[tui]
+glyph_style = "rounded"

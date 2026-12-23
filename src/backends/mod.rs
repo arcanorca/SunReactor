@@ -16,7 +16,10 @@ pub mod desktop;
 pub(crate) mod route;
 #[cfg(target_os = "windows")]
 pub mod windows_external;
-pub(crate) use crate::process::{CommandError, CommandOutput, ProcessRunner, RealProcessRunner};
+pub(crate) use crate::process::{
+    command_failure_detail, first_non_empty_line, CommandError, CommandOutput, ProcessRunner,
+    RealProcessRunner,
+};
 
 /// Defines the physical communication channel for a monitor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -195,15 +198,6 @@ pub(crate) fn clamp_percent(percent: u8) -> u8 {
     percent.min(100)
 }
 
-pub(crate) fn command_failure_detail(output: &CommandOutput) -> String {
-    first_non_empty_line(&output.stderr)
-        .or_else(|| first_non_empty_line(&output.stdout))
-        .unwrap_or_else(|| match output.exit_code {
-            Some(code) => format!("exit code {code}"),
-            None => String::from("process terminated without an exit code"),
-        })
-}
-
 pub(crate) fn map_command_error(backend: BackendKind, error: CommandError) -> BackendError {
     match error {
         CommandError::Missing { program } => BackendError::MissingProgram {
@@ -265,6 +259,11 @@ fn classify_failure_detail(detail: &str) -> FailureKind {
         "i/o error",
         "io error",
         "communication error",
+        // ddcutil's own words for a monitor that did not answer this time.
+        "communication failed",
+        "maximum retries exceeded",
+        "null response",
+        "ddc data error",
         "no monitor",
         "monitor not found",
         "display not found",
@@ -283,15 +282,36 @@ fn classify_failure_detail(detail: &str) -> FailureKind {
     }
 }
 
-fn first_non_empty_line(value: &str) -> Option<String> {
-    value.lines().find_map(|line| {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            None
-        } else {
-            Some(trimmed.to_owned())
+#[cfg(test)]
+mod tests {
+    use super::{classify_failure_detail, FailureKind};
+
+    #[test]
+    fn ddcutil_failures_that_pass_are_retried_and_the_others_are_not() {
+        for transient in [
+            "DDC communication failed for monitor on bus /dev/i2c-7",
+            "Setting value failed for feature x10, rc=DDCRC_RETRIES(-3007): maximum retries exceeded",
+            "Getting value failed for feature 10, rc=DDCRC_NULL_RESPONSE(-3002): received DDC null response",
+            "flock(): Device or resource busy",
+            "Display not found",
+        ] {
+            assert_eq!(
+                classify_failure_detail(transient),
+                FailureKind::Transient,
+                "{transient}"
+            );
         }
-    })
+        for lasting in [
+            "Device /dev/i2c-4 is not readable and writable.  Error = EACCES(13): Permission denied",
+            "Unsupported feature code",
+        ] {
+            assert_eq!(
+                classify_failure_detail(lasting),
+                FailureKind::Persistent,
+                "{lasting}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]

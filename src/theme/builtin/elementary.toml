@@ -1,0 +1,36 @@
+id = "elementary"
+name = "elementary"
+family = "desktop"
+
+# elementary OS's stylesheet with the Blueberry accent (docs/THEMES.md, "Native
+# themes"). The light accent and some status colours are shifted where the
+# originals do not read at 4.5:1.
+[palette]
+bg = "#333333"
+fg = "#ffffff"
+accent = "#4da2f3"
+secondary_accent = "#8cd5ff"
+border_active = "#4da2f3"
+border_inactive = "#1c1c1c"
+text_muted = "#c0c0c0"
+success = "#9bdb4d"
+warning = "#fff394"
+error = "#ff8c82"
+
+[palette_light]
+bg = "#fafafa"
+fg = "#333333"
+accent = "#1c66b0"
+secondary_accent = "#0d52bf"
+border_active = "#1c66b0"
+border_inactive = "#c8c8c8"
+text_muted = "#666666"
+success = "#2f7603"
+warning = "#8f4e00"
+error = "#c6262e"
+
+[widget]
+radius = 4
+
+[tui]
+glyph_style = "rounded"

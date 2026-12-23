@@ -7,11 +7,13 @@
  */
 
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 Rectangle {
     id: root
 
-    color: "#202326"
+    // The panel views stand on this: it follows the scheme, as a real panel does.
+    color: Kirigami.Theme.backgroundColor
     width: 640
     height: 480
 
