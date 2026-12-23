@@ -22,13 +22,16 @@ QtObject {
         sourceComponent: parts.style.drawn ? parts.frame : null
     }
 
-    // Qt hides the frame it replaced; show it again when the style steps back.
+    // Qt hides a frame it replaces and never shows it again: whichever is now
+    // in place is made visible.
     readonly property bool drawn: style.drawn
-    onDrawnChanged: {
-        if (!drawn && control.background) {
+    function reveal(): void {
+        if (control.background) {
             control.background.visible = true;
         }
     }
+    onDrawnChanged: Qt.callLater(reveal)
+    Component.onCompleted: Qt.callLater(reveal)
 
     readonly property list<QtObject> bindings: [
         Binding {

@@ -150,7 +150,7 @@ QQC2.AbstractButton {
             anchors.centerIn: parent
             width: Math.round(Kirigami.Units.iconSizes.smallMedium * root.theme.scaleFactor)
             height: width
-            source: "color-management"
+            source: "draw-watercolor"
             isMask: true
             color: root.theme.fg
         }

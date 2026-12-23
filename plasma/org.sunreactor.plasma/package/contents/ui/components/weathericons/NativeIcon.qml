@@ -25,11 +25,14 @@ Kirigami.Icon {
     width: size
     height: size
 
+    /*! The panel may ask before the theme's style object has loaded. */
+    readonly property bool symbolic: theme.nativeStyle !== null && theme.nativeStyle.symbolicWeather
+
     source: {
         const name = Icons.themeIcon(condition, night);
-        return theme.nativeStyle.symbolicWeather ? name : name.replace("-symbolic", "");
+        return symbolic ? name : name.replace("-symbolic", "");
     }
     // Symbolic icons take the colour of the surface they sit on.
-    isMask: theme.nativeStyle.symbolicWeather
+    isMask: symbolic
     color: isMask ? ink : "transparent"
 }
