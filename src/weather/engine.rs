@@ -145,6 +145,7 @@ fn run_weather_worker(
     let mut consecutive_failures = 0;
     let mut next_refresh_at_epoch_s = None;
     let mut force_refresh = true;
+    let mut logged_error: Option<String> = None;
 
     loop {
         let now_epoch_s = chrono::Utc::now().timestamp().max(0) as u64;
@@ -169,27 +170,32 @@ fn run_weather_worker(
             &ProcessEnvironment,
         );
         let next_state = status_after_resolution(config, &resolution, now_epoch_s);
-        let did_fail = resolution.error.is_some();
-        consecutive_failures = if did_fail {
-            consecutive_failures.saturating_add(1)
-        } else if resolution.refresh_attempted {
-            0
-        } else {
-            consecutive_failures
-        };
+        consecutive_failures = count_failures(
+            consecutive_failures,
+            resolution.error.is_some(),
+            resolution.refresh_attempted,
+        );
         next_refresh_at_epoch_s = resolution.next_refresh_at_epoch_s;
 
-        if let Some(error) = &resolution.error {
-            tracing::warn!(state = ?next_state, error = %error, "weather_fetch_failed");
+        // Without a key nothing is attempted and the same error comes back
+        // every minute; the journal needs it once.
+        let message = resolution.error.as_ref().map(ToString::to_string);
+        if let Some(error) = &message {
+            if resolution.refresh_attempted || logged_error != message {
+                tracing::warn!(state = ?next_state, error = %error, "weather_fetch_failed");
+            }
         }
+        logged_error.clone_from(&message);
 
         if let Ok(mut current) = status.write() {
             current.state = next_state;
             current.snapshot = resolution.snapshot;
-            current.last_attempted_at_epoch_s = resolution.refresh_attempted.then_some(now_epoch_s);
+            if resolution.refresh_attempted {
+                current.last_attempted_at_epoch_s = Some(now_epoch_s);
+            }
             current.next_refresh_at_epoch_s = next_refresh_at_epoch_s;
             current.consecutive_failures = consecutive_failures;
-            current.last_error = resolution.error.map(|error| error.to_string());
+            current.last_error = message;
         }
 
         force_refresh = false;
@@ -201,6 +207,17 @@ fn run_weather_worker(
             Ok(WeatherCommand::Shutdown) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
+    }
+}
+
+/// Failed fetches in a row. An error that stopped the fetch before it began
+/// (no key) is one failure, however often it is seen.
+fn count_failures(previous: u32, failed: bool, attempted: bool) -> u32 {
+    match (failed, attempted) {
+        (true, true) => previous.saturating_add(1),
+        (true, false) => previous.max(1),
+        (false, true) => 0,
+        (false, false) => previous,
     }
 }
 
@@ -232,7 +249,16 @@ mod tests {
     use crate::config::WeatherConfig;
     use crate::solar::Location;
 
-    use super::needs_worker_restart;
+    use super::{count_failures, needs_worker_restart};
+
+    #[test]
+    fn only_attempted_fetches_add_up_to_consecutive_failures() {
+        assert_eq!(count_failures(0, true, false), 1);
+        assert_eq!(count_failures(1, true, false), 1);
+        assert_eq!(count_failures(1, true, true), 2);
+        assert_eq!(count_failures(3, false, false), 3);
+        assert_eq!(count_failures(3, false, true), 0);
+    }
 
     #[test]
     fn changing_an_api_key_restarts_the_worker_for_an_immediate_fetch() {

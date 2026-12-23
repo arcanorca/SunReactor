@@ -192,10 +192,16 @@ pub(crate) fn parse_snapshot(
     body: &str,
     fetched_at_epoch_s: u64,
 ) -> Result<WeatherSnapshot, WeatherError> {
+    // serde quotes the offending value, which may be megabytes long; the
+    // message travels in every status reply, so name only the place.
     let parsed: OpenWeatherResponse =
         serde_json::from_str(body).map_err(|source| WeatherError::Parse {
             provider: "openweather",
-            message: source.to_string(),
+            message: format!(
+                "unexpected data at line {} column {}",
+                source.line(),
+                source.column()
+            ),
         })?;
 
     if parsed.list.is_empty() {
@@ -380,6 +386,10 @@ mod tests {
         };
         let huge = format!(r#"{{"list":[{},{}]}}"#, item("1"), item("1e39"));
         assert!(parse_snapshot(&huge, 1).is_err());
+
+        let wordy = format!(r#"{{"list":"{}"}}"#, "x".repeat(100_000));
+        let error = parse_snapshot(&wordy, 1).unwrap_err().to_string();
+        assert!(error.len() < 200, "{}", error.len());
 
         let long = format!(r#"{{"list":[{}]}}"#, vec![item("1"); 500].join(","));
         assert_eq!(parse_snapshot(&long, 1).unwrap().forecast.len(), 8);
