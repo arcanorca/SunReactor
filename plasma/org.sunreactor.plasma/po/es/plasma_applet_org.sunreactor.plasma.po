@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 00:08+0300\n"
+"POT-Creation-Date: 2026-12-24 01:43+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -44,7 +44,7 @@ msgid "Protocol error"
 msgstr "Error de protocolo"
 
 #: package/contents/ui/FullRepresentation.qml:428
-#: package/contents/ui/components/StatusLamp.qml:52
+#: package/contents/ui/components/StatusLamp.qml:50
 #: package/contents/ui/main.qml:183
 msgid "Not connected"
 msgstr "No conectado"
@@ -213,23 +213,23 @@ msgctxt "Daemon state in the status line"
 msgid "LIVE"
 msgstr "ACTIVO"
 
-#: package/contents/ui/components/StatusLamp.qml:54
+#: package/contents/ui/components/StatusLamp.qml:52
 #: package/contents/ui/main.qml:217
 msgid "Paused"
 msgstr "En pausa"
 
-#: package/contents/ui/components/StatusLamp.qml:56
+#: package/contents/ui/components/StatusLamp.qml:54
 #: package/contents/ui/main.qml:220
 msgid "Set by hand"
 msgstr "Ajustado a mano"
 
-#: package/contents/ui/components/StatusLamp.qml:58
+#: package/contents/ui/components/StatusLamp.qml:56
 #: package/contents/ui/main.qml:223
 #: package/contents/ui/modules/ModeControl.qml:80
 msgid "Dimmed while idle"
 msgstr "Atenuado por inactividad"
 
-#: package/contents/ui/components/StatusLamp.qml:60
+#: package/contents/ui/components/StatusLamp.qml:58
 #: package/contents/ui/main.qml:226
 #: package/contents/ui/modules/ModeControl.qml:149
 msgid "Following the sun"
@@ -309,7 +309,7 @@ msgctxt "Placeholder is a theme name"
 msgid "Terminal theme: %1"
 msgstr "Tema de la terminal: %1"
 
-#: package/contents/ui/components/ThemePicker.qml:505
+#: package/contents/ui/components/ThemePicker.qml:506
 msgctxt "Theme name, then its group"
 msgid "Pin %1 (%2)"
 msgstr "Fijar %1 (%2)"
@@ -609,7 +609,7 @@ msgstr "Sensación térmica"
 #: package/contents/ui/components/WeatherText.qml:191
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
 #: package/contents/ui/skins/hackergreen/Forecast.qml:124
-#: package/contents/ui/skins/instrument/Forecast.qml:120
+#: package/contents/ui/skins/instrument/Forecast.qml:126
 #: package/contents/ui/skins/macos/Forecast.qml:101
 #: package/contents/ui/skins/macos/Weather.qml:72
 #: package/contents/ui/skins/macos/Weather.qml:122
@@ -1982,9 +1982,9 @@ msgstr "AHORA %1"
 #: package/contents/ui/skins/macos/Automation.qml:39
 #: package/contents/ui/skins/nds/ModeRows.qml:52
 #: package/contents/ui/skins/nothing/Automation.qml:99
-#: package/contents/ui/skins/pixel/Automation.qml:56
+#: package/contents/ui/skins/pixel/Automation.qml:57
 #: package/contents/ui/skins/synthwave84/ModeRows.qml:43
-#: package/contents/ui/skins/terminal/Automation.qml:94
+#: package/contents/ui/skins/terminal/Automation.qml:102
 #: package/contents/ui/skins/wii/Automation.qml:41
 #: package/contents/ui/skins/xbox360/Automation.qml:34
 msgctxt "Accessible name of the automation mode switch"
@@ -2071,7 +2071,7 @@ msgid "MODE"
 msgstr "MODO"
 
 #: package/contents/ui/skins/hackergreen/Automation.qml:274
-#: package/contents/ui/skins/terminal/Automation.qml:261
+#: package/contents/ui/skins/terminal/Automation.qml:269
 msgctxt "Key hint for the automation mode switch"
 msgid "← → choose · ⏎ select · ↓ durations"
 msgstr "← → elegir · ⏎ aceptar · ↓ duraciones"
@@ -2424,7 +2424,7 @@ msgid "%1 ch"
 msgstr "%1 can."
 
 #: package/contents/ui/skins/instrument/Forecast.qml:44
-#: package/contents/ui/skins/instrument/Forecast.qml:221
+#: package/contents/ui/skins/instrument/Forecast.qml:233
 msgctxt "Forecast row legend: cloud cover"
 msgid "Cloud"
 msgstr "Nubes"
@@ -2434,17 +2434,17 @@ msgctxt "Instrument legend over the weather forecast"
 msgid "Forecast"
 msgstr "Pronóstico"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:85
+#: package/contents/ui/skins/instrument/Forecast.qml:88
 msgctxt "Forecast row legend"
 msgid "Time"
 msgstr "Hora"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:108
+#: package/contents/ui/skins/instrument/Forecast.qml:114
 msgctxt "Forecast row legend"
 msgid "Temp"
 msgstr "Temp."
 
-#: package/contents/ui/skins/instrument/Forecast.qml:178
+#: package/contents/ui/skins/instrument/Forecast.qml:187
 msgctxt "Forecast row legend"
 msgid "Sky"
 msgstr "Cielo"
@@ -2697,7 +2697,7 @@ msgid "Switch to Light Appearance"
 msgstr "Cambiar a aspecto claro"
 
 #: package/contents/ui/skins/macos/Telemetry.qml:40
-#: package/contents/ui/skins/terminal/Automation.qml:126
+#: package/contents/ui/skins/terminal/Automation.qml:134
 #: package/contents/ui/skins/terminal/Telemetry.qml:41
 #: package/contents/ui/skins/wii/Telemetry.qml:37
 msgctxt "Daemon state in the status line"
@@ -2724,7 +2724,7 @@ msgid "Idle"
 msgstr "Inactivo"
 
 #: package/contents/ui/skins/macos/Telemetry.qml:48
-#: package/contents/ui/skins/terminal/Automation.qml:124
+#: package/contents/ui/skins/terminal/Automation.qml:132
 #: package/contents/ui/skins/terminal/Telemetry.qml:49
 msgctxt "Daemon state in the status line"
 msgid "Live"
@@ -3062,12 +3062,12 @@ msgstr "Cambiar a oscuro OLED"
 msgid "Switch to Ceramic Light"
 msgstr "Cambiar a claro cerámico"
 
-#: package/contents/ui/skins/pixel/Automation.qml:81
+#: package/contents/ui/skins/pixel/Automation.qml:82
 msgctxt "Title of the automation panel"
 msgid "Mode"
 msgstr "Modo"
 
-#: package/contents/ui/skins/pixel/Automation.qml:149
+#: package/contents/ui/skins/pixel/Automation.qml:150
 msgctxt "Accessible name of the drop-down next to Paused"
 msgid "Pause for"
 msgstr "Pausar durante"
@@ -3176,12 +3176,12 @@ msgctxt "Synthwave heading of the weather page"
 msgid "Weather"
 msgstr "Tiempo"
 
-#: package/contents/ui/skins/terminal/Automation.qml:128
+#: package/contents/ui/skins/terminal/Automation.qml:136
 msgctxt "Daemon state in the status line"
 msgid "Attention"
 msgstr "Atención"
 
-#: package/contents/ui/skins/terminal/Automation.qml:140
+#: package/contents/ui/skins/terminal/Automation.qml:148
 msgid "Automation"
 msgstr "Automatización"
 

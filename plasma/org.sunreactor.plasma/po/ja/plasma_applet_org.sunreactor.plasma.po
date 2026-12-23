@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 00:08+0300\n"
+"POT-Creation-Date: 2026-12-24 01:43+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -44,7 +44,7 @@ msgid "Protocol error"
 msgstr "プロトコルエラー"
 
 #: package/contents/ui/FullRepresentation.qml:428
-#: package/contents/ui/components/StatusLamp.qml:52
+#: package/contents/ui/components/StatusLamp.qml:50
 #: package/contents/ui/main.qml:183
 msgid "Not connected"
 msgstr "未接続"
@@ -213,23 +213,23 @@ msgctxt "Daemon state in the status line"
 msgid "LIVE"
 msgstr "稼働中"
 
-#: package/contents/ui/components/StatusLamp.qml:54
+#: package/contents/ui/components/StatusLamp.qml:52
 #: package/contents/ui/main.qml:217
 msgid "Paused"
 msgstr "一時停止中"
 
-#: package/contents/ui/components/StatusLamp.qml:56
+#: package/contents/ui/components/StatusLamp.qml:54
 #: package/contents/ui/main.qml:220
 msgid "Set by hand"
 msgstr "手動設定"
 
-#: package/contents/ui/components/StatusLamp.qml:58
+#: package/contents/ui/components/StatusLamp.qml:56
 #: package/contents/ui/main.qml:223
 #: package/contents/ui/modules/ModeControl.qml:80
 msgid "Dimmed while idle"
 msgstr "無操作のため減光中"
 
-#: package/contents/ui/components/StatusLamp.qml:60
+#: package/contents/ui/components/StatusLamp.qml:58
 #: package/contents/ui/main.qml:226
 #: package/contents/ui/modules/ModeControl.qml:149
 msgid "Following the sun"
@@ -309,7 +309,7 @@ msgctxt "Placeholder is a theme name"
 msgid "Terminal theme: %1"
 msgstr "端末のテーマ: %1"
 
-#: package/contents/ui/components/ThemePicker.qml:505
+#: package/contents/ui/components/ThemePicker.qml:506
 msgctxt "Theme name, then its group"
 msgid "Pin %1 (%2)"
 msgstr "%1（%2）を固定"
@@ -609,7 +609,7 @@ msgstr "体感温度"
 #: package/contents/ui/components/WeatherText.qml:191
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
 #: package/contents/ui/skins/hackergreen/Forecast.qml:124
-#: package/contents/ui/skins/instrument/Forecast.qml:120
+#: package/contents/ui/skins/instrument/Forecast.qml:126
 #: package/contents/ui/skins/macos/Forecast.qml:101
 #: package/contents/ui/skins/macos/Weather.qml:72
 #: package/contents/ui/skins/macos/Weather.qml:122
@@ -1979,9 +1979,9 @@ msgstr "現在 %1"
 #: package/contents/ui/skins/macos/Automation.qml:39
 #: package/contents/ui/skins/nds/ModeRows.qml:52
 #: package/contents/ui/skins/nothing/Automation.qml:99
-#: package/contents/ui/skins/pixel/Automation.qml:56
+#: package/contents/ui/skins/pixel/Automation.qml:57
 #: package/contents/ui/skins/synthwave84/ModeRows.qml:43
-#: package/contents/ui/skins/terminal/Automation.qml:94
+#: package/contents/ui/skins/terminal/Automation.qml:102
 #: package/contents/ui/skins/wii/Automation.qml:41
 #: package/contents/ui/skins/xbox360/Automation.qml:34
 msgctxt "Accessible name of the automation mode switch"
@@ -2068,7 +2068,7 @@ msgid "MODE"
 msgstr "モード"
 
 #: package/contents/ui/skins/hackergreen/Automation.qml:274
-#: package/contents/ui/skins/terminal/Automation.qml:261
+#: package/contents/ui/skins/terminal/Automation.qml:269
 msgctxt "Key hint for the automation mode switch"
 msgid "← → choose · ⏎ select · ↓ durations"
 msgstr "← → 選択 · ⏎ 決定 · ↓ 時間"
@@ -2420,7 +2420,7 @@ msgid "%1 ch"
 msgstr "%1 ch"
 
 #: package/contents/ui/skins/instrument/Forecast.qml:44
-#: package/contents/ui/skins/instrument/Forecast.qml:221
+#: package/contents/ui/skins/instrument/Forecast.qml:233
 msgctxt "Forecast row legend: cloud cover"
 msgid "Cloud"
 msgstr "雲量"
@@ -2430,17 +2430,17 @@ msgctxt "Instrument legend over the weather forecast"
 msgid "Forecast"
 msgstr "予報"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:85
+#: package/contents/ui/skins/instrument/Forecast.qml:88
 msgctxt "Forecast row legend"
 msgid "Time"
 msgstr "時刻"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:108
+#: package/contents/ui/skins/instrument/Forecast.qml:114
 msgctxt "Forecast row legend"
 msgid "Temp"
 msgstr "気温"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:178
+#: package/contents/ui/skins/instrument/Forecast.qml:187
 msgctxt "Forecast row legend"
 msgid "Sky"
 msgstr "空"
@@ -2693,7 +2693,7 @@ msgid "Switch to Light Appearance"
 msgstr "ライト表示にする"
 
 #: package/contents/ui/skins/macos/Telemetry.qml:40
-#: package/contents/ui/skins/terminal/Automation.qml:126
+#: package/contents/ui/skins/terminal/Automation.qml:134
 #: package/contents/ui/skins/terminal/Telemetry.qml:41
 #: package/contents/ui/skins/wii/Telemetry.qml:37
 msgctxt "Daemon state in the status line"
@@ -2720,7 +2720,7 @@ msgid "Idle"
 msgstr "待機"
 
 #: package/contents/ui/skins/macos/Telemetry.qml:48
-#: package/contents/ui/skins/terminal/Automation.qml:124
+#: package/contents/ui/skins/terminal/Automation.qml:132
 #: package/contents/ui/skins/terminal/Telemetry.qml:49
 msgctxt "Daemon state in the status line"
 msgid "Live"
@@ -3058,12 +3058,12 @@ msgstr "OLED ダークにする"
 msgid "Switch to Ceramic Light"
 msgstr "セラミックライトにする"
 
-#: package/contents/ui/skins/pixel/Automation.qml:81
+#: package/contents/ui/skins/pixel/Automation.qml:82
 msgctxt "Title of the automation panel"
 msgid "Mode"
 msgstr "モード"
 
-#: package/contents/ui/skins/pixel/Automation.qml:149
+#: package/contents/ui/skins/pixel/Automation.qml:150
 msgctxt "Accessible name of the drop-down next to Paused"
 msgid "Pause for"
 msgstr "一時停止する時間"
@@ -3172,12 +3172,12 @@ msgctxt "Synthwave heading of the weather page"
 msgid "Weather"
 msgstr "天気"
 
-#: package/contents/ui/skins/terminal/Automation.qml:128
+#: package/contents/ui/skins/terminal/Automation.qml:136
 msgctxt "Daemon state in the status line"
 msgid "Attention"
 msgstr "注意"
 
-#: package/contents/ui/skins/terminal/Automation.qml:140
+#: package/contents/ui/skins/terminal/Automation.qml:148
 msgid "Automation"
 msgstr "自動制御"
 
