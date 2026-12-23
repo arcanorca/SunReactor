@@ -212,6 +212,11 @@ ColumnLayout {
                     font: root.style.legendFont
                     color: root.style.ink
                     elide: Text.ElideRight
+
+                    ElideTip {
+                        theme: root.theme
+                        text: weatherText.conditionLabel(skySlot.modelData.condition).toLocaleUpperCase()
+                    }
                 }
                 ThemedWeatherIcon {
                     visible: !shortLabel.visible

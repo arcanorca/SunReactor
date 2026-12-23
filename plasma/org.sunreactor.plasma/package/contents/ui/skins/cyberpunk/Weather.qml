@@ -127,6 +127,10 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
+
+                ElideTip {
+                    theme: root.theme
+                }
             }
 
             // The stale flag, or the effect on the targets: the legend and the change in percent.

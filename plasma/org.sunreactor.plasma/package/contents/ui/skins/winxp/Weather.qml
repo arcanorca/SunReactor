@@ -125,6 +125,10 @@ WinWindow {
                             font: root.ui.boldFont
                             color: root.client.hasWeatherReading ? root.ui.ink : root.ui.inkMuted
                             elide: Text.ElideRight
+
+                            ElideTip {
+                                theme: root.theme
+                            }
                         }
 
                         Row {
