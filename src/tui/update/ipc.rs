@@ -1,106 +1,30 @@
 use std::time::Instant;
 
+use crate::ipc::StatusResponse;
 use crate::tui::model::{ActionKind, ActionState, ErrorCategory, MonitorDiscoveryState};
 use crate::tui::worker::IpcEvent;
 use crate::tui::{DaemonConnection, Model};
 
-#[allow(clippy::too_many_lines)]
 pub(super) fn handle_ipc(event: IpcEvent, model: &mut Model) {
     match event {
-        IpcEvent::Status(status) => {
-            let now = std::time::Instant::now();
-            model.motion.record_heartbeat(now);
-            for monitor in &status.monitors {
-                let previous = model
-                    .status
-                    .as_ref()
-                    .and_then(|old| {
-                        old.monitors
-                            .iter()
-                            .find(|old| old.logical_id == monitor.logical_id)
-                    })
-                    .and_then(|old| old.last_applied_percent);
-                if let (Some(from), Some(to)) = (previous, monitor.last_applied_percent) {
-                    if from != to {
-                        model
-                            .motion
-                            .trigger_output_roll(&monitor.logical_id, from, to, now);
-                    }
-                }
-            }
-            let old_multiplier = model
-                .status
-                .as_ref()
-                .and_then(|s| s.weather.as_ref())
-                .and_then(|w| w.multiplier);
-            let new_multiplier = status.weather.as_ref().and_then(|w| w.multiplier);
-
-            if let Some(weather) = &status.weather {
-                if model.pending_cloud_dimming_previous.is_none() {
-                    let _ = model
-                        .config
-                        .weather
-                        .set_cloud_dimming_percent(weather.cloud_dimming_percent);
-                    if !(model.input_mode == crate::tui::model::InputMode::Editing
-                        && model.active_tab == crate::tui::model::Tab::Settings
-                        && model.active_setting == crate::tui::model::settings_index::CLOUD_DIMMING)
-                    {
-                        model.form.cloud_dimming_input = tui_input::Input::default()
-                            .with_value(weather.cloud_dimming_percent.to_string());
-                    }
-                }
-                if let Some(fetched_at) = weather.fetched_at_epoch_s {
-                    match model.last_weather_fetched_at {
-                        None => {
-                            // First observed snapshot establishes baseline only.
-                            // Synchronization must NOT masquerade as a new fetch.
-                            model.last_weather_fetched_at = Some(fetched_at);
-                        }
-                        Some(prev) if fetched_at > prev => {
-                            // Strictly newer snapshot: trigger confirmation transient.
-                            model.motion.trigger(
-                                crate::tui::motion::TransientKind::WeatherUpdate,
-                                now,
-                                std::time::Duration::from_millis(650),
-                            );
-                            model.motion.stop_activity();
-                            model.last_weather_fetched_at = Some(fetched_at);
-                        }
-                        Some(_) => {
-                            // Same or older snapshot: no update transient.
-                        }
-                    }
-                }
-                if weather.last_error.is_some() {
-                    model.motion.stop_activity();
-                }
-            }
-
-            model.status = Some(*status);
-            model.clamp_monitor_selection();
-
-            if old_multiplier != new_multiplier {
-                model.request_preview_refresh();
-            }
-            model.daemon_connection = DaemonConnection::Connected;
-            model.request_monitor_discovery_if_needed();
-        }
+        IpcEvent::Status(status) => apply_status(*status, model),
         IpcEvent::MonitorDiscovery(report) => {
+            // Detection reads system files, so it runs once per report.
+            model.discovery_problem = report.ddc_problem.map(crate::diagnosis::problem);
             model.monitor_discovery = MonitorDiscoveryState::Complete(report);
         }
         IpcEvent::Connected => {
             model.daemon_connection = DaemonConnection::Connected;
         }
-        IpcEvent::Disconnected => {
+        IpcEvent::Disconnected(reason) => {
+            model.daemon_error = Some(reason);
             model.daemon_connection = DaemonConnection::Disconnected;
             model.status = None;
+            model.rollback_cloud_dimming();
             if let ActionState::Pending {
                 command_id, action, ..
             } = model.action_state
             {
-                if action == ActionKind::SetCloudDimming {
-                    model.rollback_cloud_dimming();
-                }
                 if action == ActionKind::SaveConfig {
                     tracing::warn!(
                         command_id,
@@ -127,140 +51,223 @@ pub(super) fn handle_ipc(event: IpcEvent, model: &mut Model) {
             command_id,
             action,
             message,
-        } => {
-            let is_matching = match model.action_state {
-                ActionState::Pending {
-                    command_id: pending_id,
-                    ..
-                } => pending_id == command_id,
-                _ => false,
-            };
-            if !is_matching {
-                tracing::info!(
-                    command_id,
-                    action = ?action,
-                    "tui_stale_command_success_discarded"
-                );
-                return;
-            }
-
-            if action == ActionKind::SaveConfig || action == ActionKind::ReloadConfig {
-                tracing::info!(command_id, "daemon_reload_succeeded");
-            } else {
-                tracing::info!(
-                    command_id,
-                    action = ?action,
-                    response = %message,
-                    "tui_command_succeeded"
-                );
-            }
-
-            let display_message = match action {
-                ActionKind::Suspend => String::from("Writes suspended"),
-                ActionKind::Resume => String::from("Writes resumed"),
-                ActionKind::RefreshWeather => String::from("Weather refresh requested"),
-                ActionKind::SetCloudDimming => String::from("Cloud dimming applied"),
-                ActionKind::SaveConfig | ActionKind::ReloadConfig => {
-                    String::from("Settings saved and applied")
-                }
-            };
-            if action == ActionKind::SetCloudDimming {
-                model.pending_cloud_dimming_previous = None;
-                // The daemon wrote it, so it is no longer an unsaved edit.
-                let percent = model.config.weather.cloud_dimming_percent();
-                let _ = model
-                    .saved_config
-                    .weather
-                    .set_cloud_dimming_percent(percent);
-            }
-            model.action_state = ActionState::Success {
-                action,
-                message: display_message,
-                completed_at: Instant::now(),
-            };
-        }
+        } => command_succeeded(model, command_id, action, &message),
         IpcEvent::CommandFailed {
             command_id,
             action,
             error_category,
             message,
-        } => {
-            let is_matching = match model.action_state {
-                ActionState::Pending {
-                    command_id: pending_id,
-                    ..
-                } => pending_id == command_id,
-                _ => false,
-            };
-            if !is_matching {
-                tracing::info!(
-                    command_id,
-                    action = ?action,
-                    "tui_stale_command_failure_discarded"
-                );
-                return;
-            }
+        } => command_failed(model, command_id, action, error_category, message),
+    }
+}
 
-            if action == ActionKind::SaveConfig {
-                tracing::warn!(
-                    command_id,
-                    category = ?error_category,
-                    error = %message,
-                    "daemon_reload_failed"
-                );
-                tracing::warn!(
-                    command_id,
-                    category = ?error_category,
-                    "config_saved_daemon_unsynced"
-                );
+fn is_pending(model: &Model, id: u64) -> bool {
+    matches!(model.action_state, ActionState::Pending { command_id, .. } if command_id == id)
+}
 
-                let display_message = match error_category {
-                    ErrorCategory::DaemonUnavailable => {
-                        String::from("Saved to disk — daemon offline")
-                    }
-                    ErrorCategory::DaemonRejected => {
-                        format!("Saved; daemon reload failed: {message}")
-                    }
-                    ErrorCategory::Timeout => String::from("Saved — daemon did not respond"),
-                    _ => format!("Saved; reload error: {message}"),
-                };
+/// Settles an in-flight cloud dimming change even when a later command has
+/// taken over the status line, so status updates resume.
+fn settle_cloud_dimming(model: &mut Model, command_id: u64, accepted: bool) {
+    if model.pending_cloud_dimming.map(|(id, _)| id) != Some(command_id) {
+        return;
+    }
+    if accepted {
+        model.pending_cloud_dimming = None;
+        // The daemon wrote it, so it is no longer an unsaved edit.
+        let percent = model.config.weather.cloud_dimming_percent();
+        let _ = model
+            .saved_config
+            .weather
+            .set_cloud_dimming_percent(percent);
+    } else {
+        model.rollback_cloud_dimming();
+    }
+}
 
-                model.action_state = ActionState::Warning {
-                    action,
-                    category: error_category,
-                    message: display_message,
-                    completed_at: Instant::now(),
-                };
-            } else {
-                if action == ActionKind::SetCloudDimming {
-                    model.rollback_cloud_dimming();
-                }
-                tracing::warn!(
-                    command_id,
-                    action = ?action,
-                    category = ?error_category,
-                    error = %message,
-                    "tui_command_failed"
-                );
-                let display_message = match error_category {
-                    ErrorCategory::DaemonUnavailable => {
-                        format!("{}: daemon is offline", action.label())
-                    }
-                    ErrorCategory::DaemonRejected => format!("{}: {message}", action.label()),
-                    ErrorCategory::Timeout => format!("{}: daemon timed out", action.label()),
-                    ErrorCategory::Transport => {
-                        format!("{}: transport error ({message})", action.label())
-                    }
-                    _ => message,
-                };
-                model.action_state = ActionState::Error {
-                    action,
-                    category: error_category,
-                    message: display_message,
-                    completed_at: Instant::now(),
-                };
+fn apply_status(status: StatusResponse, model: &mut Model) {
+    let now = std::time::Instant::now();
+    model.motion.record_heartbeat(now);
+    for monitor in &status.monitors {
+        let previous = model
+            .status
+            .as_ref()
+            .and_then(|old| {
+                old.monitors
+                    .iter()
+                    .find(|old| old.logical_id == monitor.logical_id)
+            })
+            .and_then(|old| old.last_applied_percent);
+        if let (Some(from), Some(to)) = (previous, monitor.last_applied_percent) {
+            if from != to {
+                model
+                    .motion
+                    .trigger_output_roll(&monitor.logical_id, from, to, now);
             }
         }
+    }
+    let old_multiplier = model
+        .status
+        .as_ref()
+        .and_then(|s| s.weather.as_ref())
+        .and_then(|w| w.multiplier);
+    let new_multiplier = status.weather.as_ref().and_then(|w| w.multiplier);
+
+    if let Some(weather) = &status.weather {
+        if model.pending_cloud_dimming.is_none() {
+            let _ = model
+                .config
+                .weather
+                .set_cloud_dimming_percent(weather.cloud_dimming_percent);
+            if !(model.input_mode == crate::tui::model::InputMode::Editing
+                && model.active_tab == crate::tui::model::Tab::Settings
+                && model.active_setting == crate::tui::model::settings_index::CLOUD_DIMMING)
+            {
+                model.form.cloud_dimming_input = tui_input::Input::default()
+                    .with_value(weather.cloud_dimming_percent.to_string());
+            }
+        }
+        if let Some(fetched_at) = weather.fetched_at_epoch_s {
+            match model.last_weather_fetched_at {
+                None => {
+                    // First observed snapshot establishes baseline only.
+                    // Synchronization must NOT masquerade as a new fetch.
+                    model.last_weather_fetched_at = Some(fetched_at);
+                }
+                Some(prev) if fetched_at > prev => {
+                    // Strictly newer snapshot: trigger confirmation transient.
+                    model.motion.trigger(
+                        crate::tui::motion::TransientKind::WeatherUpdate,
+                        now,
+                        std::time::Duration::from_millis(650),
+                    );
+                    model.last_weather_fetched_at = Some(fetched_at);
+                }
+                Some(_) => {
+                    // Same or older snapshot: no update transient.
+                }
+            }
+        }
+    }
+
+    model.daemon_error = None;
+    model.status = Some(status);
+    model.clamp_monitor_selection();
+
+    if old_multiplier != new_multiplier {
+        model.request_preview_refresh();
+    }
+    model.daemon_connection = DaemonConnection::Connected;
+    model.request_monitor_discovery_if_needed();
+}
+
+fn command_succeeded(model: &mut Model, command_id: u64, action: ActionKind, message: &str) {
+    settle_cloud_dimming(model, command_id, true);
+    if !is_pending(model, command_id) {
+        tracing::info!(
+            command_id,
+            action = ?action,
+            "tui_stale_command_success_discarded"
+        );
+        return;
+    }
+
+    if action == ActionKind::SaveConfig || action == ActionKind::ReloadConfig {
+        tracing::info!(command_id, "daemon_reload_succeeded");
+    } else {
+        tracing::info!(
+            command_id,
+            action = ?action,
+            response = message,
+            "tui_command_succeeded"
+        );
+    }
+
+    let display_message = match action {
+        ActionKind::Suspend => String::from("Writes suspended"),
+        ActionKind::Resume => String::from("Writes resumed"),
+        ActionKind::RefreshWeather => String::from("Weather refresh requested"),
+        ActionKind::SetCloudDimming => String::from("Cloud dimming applied"),
+        ActionKind::SaveConfig | ActionKind::ReloadConfig => {
+            String::from("Settings saved and applied")
+        }
+    };
+    model.action_state = ActionState::Success {
+        action,
+        message: display_message,
+        completed_at: Instant::now(),
+    };
+}
+
+fn command_failed(
+    model: &mut Model,
+    command_id: u64,
+    action: ActionKind,
+    error_category: ErrorCategory,
+    message: String,
+) {
+    settle_cloud_dimming(model, command_id, false);
+    if !is_pending(model, command_id) {
+        tracing::info!(
+            command_id,
+            action = ?action,
+            "tui_stale_command_failure_discarded"
+        );
+        return;
+    }
+
+    if action == ActionKind::SaveConfig {
+        tracing::warn!(
+            command_id,
+            category = ?error_category,
+            error = %message,
+            "daemon_reload_failed"
+        );
+        tracing::warn!(
+            command_id,
+            category = ?error_category,
+            "config_saved_daemon_unsynced"
+        );
+
+        let display_message = match error_category {
+            ErrorCategory::DaemonUnavailable => String::from("Saved to disk — daemon offline"),
+            ErrorCategory::DaemonRejected => {
+                format!("Saved; daemon reload failed: {message}")
+            }
+            ErrorCategory::Timeout => String::from("Saved — daemon did not respond"),
+            _ => format!("Saved; reload error: {message}"),
+        };
+
+        model.action_state = ActionState::Warning {
+            action,
+            category: error_category,
+            message: display_message,
+            completed_at: Instant::now(),
+        };
+    } else {
+        tracing::warn!(
+            command_id,
+            action = ?action,
+            category = ?error_category,
+            error = %message,
+            "tui_command_failed"
+        );
+        let display_message = match error_category {
+            ErrorCategory::DaemonUnavailable => {
+                format!("{}: daemon is offline", action.label())
+            }
+            ErrorCategory::DaemonRejected => format!("{}: {message}", action.label()),
+            ErrorCategory::Timeout => format!("{}: daemon timed out", action.label()),
+            ErrorCategory::Transport => {
+                format!("{}: transport error ({message})", action.label())
+            }
+            _ => message,
+        };
+        model.action_state = ActionState::Error {
+            action,
+            category: error_category,
+            message: display_message,
+            completed_at: Instant::now(),
+        };
     }
 }
 

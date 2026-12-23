@@ -129,40 +129,21 @@ PlasmaComponents3.ItemDelegate {
 
     // DDC/CI writes travel over an I2C bus that does not like packet storms,
     // so a drag sends one request every quarter second instead of one per pixel.
-    CommitThrottle {
-        id: throttle
-
+    SliderCommit {
+        target: slider
         reportedValue: root.hasValue ? root.percent : -1
-        onCommitted: val => {
-            root.requested(val);
-            if (!slider.pressed) {
-                slider.value = Qt.binding(() => root.hasValue ? root.percent : 0);
-            }
-        }
+        onCommitted: val => root.requested(val)
     }
-
-    CommitThrottle {
-        id: minThrottle
-
+    SliderCommit {
+        target: minSlider
         reportedValue: root.minPct
-        onCommitted: val => {
-            root.limitsRequested(val, Math.round(maxSlider.value));
-            if (!minSlider.pressed) {
-                minSlider.value = Qt.binding(() => root.minPct);
-            }
-        }
+        onCommitted: val => root.limitsRequested(val, Math.round(maxSlider.value))
     }
-
-    CommitThrottle {
-        id: maxThrottle
-
+    SliderCommit {
+        target: maxSlider
         reportedValue: root.maxPct
-        onCommitted: val => {
-            root.limitsRequested(Math.round(minSlider.value), val);
-            if (!maxSlider.pressed) {
-                maxSlider.value = Qt.binding(() => root.maxPct);
-            }
-        }
+        unknownValue: 100
+        onCommitted: val => root.limitsRequested(Math.round(minSlider.value), val)
     }
 
     contentItem: RowLayout {
@@ -345,18 +326,6 @@ PlasmaComponents3.ItemDelegate {
                 value: root.hasValue ? root.percent : 0
                 activeFocusOnTab: false
 
-                // While dragging, ignore status updates: the daemon reports the
-                // value it has written, which lags behind the thumb.
-                onPressedChanged: {
-                    if (pressed) {
-                        return;
-                    }
-                    throttle.release(Math.round(value));
-                    value = Qt.binding(() => root.hasValue ? root.percent : 0);
-                }
-
-                onMoved: pressed ? throttle.schedule(Math.round(value)) : throttle.nudge(Math.round(value))
-
                 Accessible.name: root.text
                 Accessible.description: root.valueText
             }
@@ -391,13 +360,6 @@ PlasmaComponents3.ItemDelegate {
                     stepSize: 1
                     enabled: root.controllable && root.hasLimits
                     value: root.minPct >= 0 ? root.minPct : 0
-                    onMoved: pressed ? minThrottle.schedule(Math.round(value)) : minThrottle.nudge(Math.round(value))
-                    onPressedChanged: {
-                        if (!pressed) {
-                            minThrottle.release(Math.round(value));
-                            value = Qt.binding(() => root.minPct >= 0 ? root.minPct : 0);
-                        }
-                    }
                     Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                 }
 
@@ -433,13 +395,6 @@ PlasmaComponents3.ItemDelegate {
                     stepSize: 1
                     enabled: root.controllable && root.hasLimits
                     value: root.maxPct >= 0 ? root.maxPct : 100
-                    onMoved: pressed ? maxThrottle.schedule(Math.round(value)) : maxThrottle.nudge(Math.round(value))
-                    onPressedChanged: {
-                        if (!pressed) {
-                            maxThrottle.release(Math.round(value));
-                            value = Qt.binding(() => root.maxPct >= 0 ? root.maxPct : 100);
-                        }
-                    }
                     Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                 }
 

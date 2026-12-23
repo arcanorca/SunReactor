@@ -18,6 +18,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix commands for Alpine, Void and eudev systems run as printed.
 - Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.
 
+### Brightness defaults
+- A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.
+- 0% no longer switches a built-in panel off: it is the lowest level that is lit.
+
+### Plasma widget
+- Fixed: the widget did not load at all with Qt 6.8 (Debian 13, Plasma 6.3).
+
+### Terminal interface
+- The terminal is restored after a crash, `kill` and `Ctrl+Z`.
+- Adapts to `NO_COLOR`, 256 and 16 colour terminals, and terminals without UTF-8; theme text reaches 4.5:1.
+- Shows the daemon's reason and fix for every display, setup and connection problem.
+- Fixed: a monitor missing from the config could get another monitor's range edited; `Enter` on the empty API key field removed the key; a delayed save could overwrite a value being typed; changes made by the widget or CLI stayed invisible until restart.
+
 ## [0.14.3] - 2026-11-28
 
 ### Added

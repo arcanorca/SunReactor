@@ -7,13 +7,14 @@ use ratatui::{
 };
 
 use super::super::kit;
+use super::detail::{problem_lines, wrapped};
 use crate::tui::model::MonitorWorkspaceState;
 use crate::tui::theme::SemanticStyles;
 use crate::tui::{Model, MonitorPaneFocus, Tab};
 
 /// Shared empty-state presentation for Monitors and Automation, derived from
 /// independent daemon, configuration, and discovery evidence.
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines)] // one pane, top to bottom
 pub(crate) fn render_monitor_workspace_state(
     f: &mut Frame,
     app: &Model,
@@ -49,10 +50,25 @@ pub(crate) fn render_monitor_workspace_state(
                 format!("{} Daemon unavailable", kit::HOLLOW),
                 styles.status_error.add_modifier(Modifier::BOLD),
             )));
-            lines.push(Line::from(Span::styled(
+            lines.extend(wrapped(
                 "SunReactor is not responding. Start the daemon, then return here.",
+                area.width.saturating_sub(4),
                 styles.text_muted,
-            )));
+            ));
+            if let Some(reason) = &app.daemon_error {
+                lines.extend(wrapped(
+                    reason,
+                    area.width.saturating_sub(4),
+                    styles.status_warning,
+                ));
+            }
+            if cfg!(target_os = "linux") {
+                lines.extend(wrapped(
+                    "Fix: systemctl --user enable --now sunreactord.service",
+                    area.width.saturating_sub(4),
+                    styles.text_primary,
+                ));
+            }
             "Monitors"
         }
         MonitorWorkspaceState::Connecting => {
@@ -106,6 +122,7 @@ pub(crate) fn render_monitor_workspace_state(
                     },
                     styles.status_warning,
                 )));
+                lines.extend(discovery_reason(app, area.width.saturating_sub(4), styles));
                 lines.push(action(String::from(" Scan again ")));
             }
             "Set up monitors"
@@ -119,6 +136,7 @@ pub(crate) fn render_monitor_workspace_state(
                 "Connect a brightness-capable display, then scan again.",
                 styles.text_muted,
             )));
+            lines.extend(discovery_reason(app, area.width.saturating_sub(4), styles));
             lines.push(Line::from(""));
             lines.push(action(String::from(" Scan again ")));
             "Set up monitors"
@@ -155,4 +173,18 @@ pub(crate) fn render_monitor_workspace_state(
             .block(block),
         area,
     );
+}
+
+/// Why the last scan could not see the displays, unless the daemon's own
+/// notice above already says it.
+fn discovery_reason(app: &Model, width: u16, styles: &SemanticStyles) -> Vec<Line<'static>> {
+    let daemon_says = app
+        .status
+        .as_ref()
+        .is_some_and(|status| status.display_problem.is_some());
+    app.discovery_problem
+        .as_ref()
+        .filter(|_| !daemon_says)
+        .map(|problem| problem_lines(problem, width, styles))
+        .unwrap_or_default()
 }

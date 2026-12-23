@@ -36,19 +36,14 @@ Item {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property bool available: day.available
 
-    /*! Index into `curves`; curves.length = "All". */
-    property int selected: 0
-    readonly property bool showAll: selected >= curves.length && curves.length > 1
-    readonly property var current: curves.length > 0 ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
 
-    readonly property real t0: available ? curves[0].samples[0].t : 0
-    readonly property real t1: available ? curves[0].samples[curves[0].samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
     readonly property bool use12h: /a/i.test(Qt.locale().timeFormat(Locale.ShortFormat))
 
     TermMetrics {
@@ -57,7 +52,7 @@ Item {
     }
 
     // --- layout in cells -------------------------------------------------------
-    readonly property bool tabs: curves.length > 1
+    readonly property bool tabs: day.curves.length > 1
     readonly property int chartRows: term.comfortable ? 6 : 3
     readonly property int gutter: frame.innerCols >= 34 ? 5 : 0
     readonly property int plotCols: Math.max(8, frame.innerCols - gutter - (gutter > 0 ? 1 : 0))
@@ -67,7 +62,7 @@ Item {
     readonly property var gridPcts: chartRows >= 6 ? [75, 50, 25] : [50]
 
     function colOf(t) {
-        return Math.round(Math.max(0, Math.min(1, (t - t0) / Math.max(1, t1 - t0))) * (plotCols - 1));
+        return Math.round(Math.max(0, Math.min(1, (t - day.t0) / Math.max(1, day.t1 - day.t0))) * (plotCols - 1));
     }
     function rowOf(pct) {
         // The cell the value falls in, on the same scale as fillDev (the whole plot
@@ -83,13 +78,13 @@ Item {
     /*! Per plot column: target, target without weather, fill heights, top row. */
     readonly property var columns: {
         const out = [];
-        if (!available || !current) {
+        if (!available || !day.current) {
             return out;
         }
         for (let c = 0; c < plotCols; ++c) {
-            const t = t0 + (c + 0.5) / plotCols * (t1 - t0);
-            const v = DayCurve.valueAt(current.samples, t, "pct");
-            const nw = DayCurve.valueAt(current.samples, t, "pctNoWeather");
+            const t = day.t0 + (c + 0.5) / plotCols * (day.t1 - day.t0);
+            const v = DayCurve.valueAt(day.current.samples, t, "pct");
+            const nw = DayCurve.valueAt(day.current.samples, t, "pctNoWeather");
             const fill = v >= 0 ? fillDev(v) : 0;
             const fillNw = nw >= 0 ? Math.max(fill, fillDev(nw)) : fill;
             // Row the area (with the weather share) reaches into, as in the TUI.
@@ -99,13 +94,11 @@ Item {
         return out;
     }
 
-    readonly property int nowCol: colOf(now)
-    readonly property bool nowInside: available && now >= t0 && now <= t1
-    readonly property real targetNow: current && nowInside ? DayCurve.valueAt(current.samples, now, "pct") : -1
-    readonly property real costNow: current && nowInside
-        ? DayCurve.valueAt(current.samples, now, "pctNoWeather") - DayCurve.valueAt(current.samples, now, "pct") : 0
+    readonly property int nowCol: colOf(day.now)
+    readonly property real costNow: day.current && day.nowInDay
+        ? DayCurve.valueAt(day.current.samples, day.now, "pctNoWeather") - DayCurve.valueAt(day.current.samples, day.now, "pct") : 0
 
-    readonly property var bounds: Term.phaseBounds(curve ? curve.sun : null, t0, t1)
+    readonly property var bounds: Term.phaseBounds(day.curve ? day.curve.sun : null, day.t0, day.t1)
 
     function shortTime(t) {
         const d = new Date(t * 1000);
@@ -129,9 +122,9 @@ Item {
         visible: root.tabs
         x: term.inset(root.width)
         width: term.cx(term.cols(root.width))
-        labels: root.curves.map(c => Term.shortName(c.monitorId))
+        labels: day.curves.map(c => Term.shortName(c.monitorId))
             .concat([i18ndc(root.domain, "Show the curves of every display", "All")])
-        current: Math.min(root.selected, root.curves.length)
+        current: Math.min(root.selected, day.curves.length)
         onActivated: index => root.selected = index
     }
 
@@ -143,7 +136,7 @@ Item {
         y: root.tabs ? term.cy(2) : 0
         width: root.width
         title: i18nd(root.domain, "Today's light cycle")
-        rightTitle: root.available ? Qt.formatDate(new Date(root.now * 1000), "ddd MMM d") : ""
+        rightTitle: root.available ? Qt.formatDate(new Date(day.now * 1000), "ddd MMM d") : ""
         contentRows: 2 + root.chartRows
         focused: switcher.activeFocus
         regionName: "curve"
@@ -151,7 +144,7 @@ Item {
         // Legend: target now, or under the pointer; what the weather costs on the left.
         TermRuns {
             tm: term
-            visible: !root.showAll && root.costNow >= 1 && !scrub.containsMouse
+            visible: !day.showAll && root.costNow >= 1 && !scrub.containsMouse
             runs: [{ t: "▼ ", c: root.theme.warning },
                    { t: i18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
                                Math.round(root.costNow)), c: root.theme.textMuted }]
@@ -165,18 +158,18 @@ Item {
             x: term.cx(frame.innerCols - usedCells)
             cells: frame.innerCols
             runs: {
-                if (root.showAll) {
+                if (day.showAll) {
                     const colors = [root.theme.accent, root.theme.secondaryAccent, root.theme.textMuted];
                     let out = [];
-                    root.curves.forEach((c, i) => {
+                    day.curves.forEach((c, i) => {
                         out.push({ t: (i > 0 ? "  " : "") + "━ ", c: colors[Math.min(i, 2)] });
                         out.push({ t: Term.shortName(c.monitorId), c: root.theme.textMuted });
                     });
                     return out;
                 }
-                if (scrub.containsMouse && root.current) {
-                    const t = root.t0 + (scrub.column + 0.5) / root.plotCols * (root.t1 - root.t0);
-                    const pct = DayCurve.valueAt(root.current.samples, t, "pct");
+                if (scrub.containsMouse && day.current) {
+                    const t = day.t0 + (scrub.column + 0.5) / root.plotCols * (day.t1 - day.t0);
+                    const pct = DayCurve.valueAt(day.current.samples, t, "pct");
                     return [{ t: "━ ", c: root.theme.accent },
                             { t: root.shortTime(t) + " ", c: root.theme.textMuted },
                             { t: i18ndc(root.domain, "Brightness the curve targets at the time under the pointer",
@@ -185,8 +178,8 @@ Item {
                 }
                 const out = [{ t: "━ ", c: root.theme.accent },
                              { t: i18nd(root.domain, "Brightness target"), c: root.theme.textMuted }];
-                if (root.targetNow >= 0) {
-                    out.push({ t: " " + Math.round(root.targetNow) + "%", c: root.theme.fg, b: true });
+                if (day.targetNow >= 0) {
+                    out.push({ t: " " + Math.round(day.targetNow) + "%", c: root.theme.fg, b: true });
                 }
                 return out;
             }
@@ -224,7 +217,7 @@ Item {
             // Row bands: the area's colour steps from the accent at the top
             // to the background at the bottom, one shade per row.
             Repeater {
-                model: root.showAll ? 0 : root.chartRows
+                model: day.showAll ? 0 : root.chartRows
 
                 delegate: Rectangle {
                     required property int index
@@ -244,7 +237,7 @@ Item {
             // Per column: background down to the top of the area, then the
             // weather share in the warning tint.
             Repeater {
-                model: root.showAll ? 0 : root.columns.length
+                model: day.showAll ? 0 : root.columns.length
 
                 delegate: Item {
                     id: column
@@ -275,7 +268,7 @@ Item {
 
             // "All": each display's curve as a heavy line at its top.
             Repeater {
-                model: root.showAll ? root.curves : []
+                model: day.showAll ? day.curves : []
 
                 delegate: Item {
                     id: allCurve
@@ -292,7 +285,7 @@ Item {
                             required property int index
 
                             readonly property real v: DayCurve.valueAt(allCurve.modelData.samples,
-                                root.t0 + (index + 0.5) / root.plotCols * (root.t1 - root.t0), "pct")
+                                day.t0 + (index + 0.5) / root.plotCols * (day.t1 - day.t0), "pct")
 
                             visible: v >= 0
                             x: term.cx(index)
@@ -321,7 +314,7 @@ Item {
                         let s = "";
                         for (let c = 0; c < root.plotCols; ++c) {
                             const d = root.columns[c];
-                            s += root.showAll || !d || d.topRow > row ? "┈" : " ";
+                            s += day.showAll || !d || d.topRow > row ? "┈" : " ";
                         }
                         return s;
                     }
@@ -330,7 +323,7 @@ Item {
 
             // Now: a thin column through the area, a dot riding on top of it.
             Rectangle {
-                visible: root.nowInside
+                visible: day.nowInDay
                 x: term.lineX(root.nowCol)
                 width: term.lw
                 height: plot.height
@@ -339,7 +332,7 @@ Item {
             }
             Rectangle {
                 readonly property var colData: root.columns[root.nowCol]
-                visible: root.nowInside && !root.showAll && colData !== undefined
+                visible: day.nowInDay && !day.showAll && colData !== undefined
                 x: term.lineX(root.nowCol)
                 y: colData ? (root.plotHDev - colData.fill) / term.dpr : 0
                 width: term.lw
@@ -350,7 +343,7 @@ Item {
             TermText {
                 tm: term
                 readonly property var colData: root.columns[root.nowCol]
-                visible: root.nowInside && !root.showAll && colData !== undefined && colData.topRow >= 1
+                visible: day.nowInDay && !day.showAll && colData !== undefined && colData.topRow >= 1
                 x: term.cx(root.nowCol)
                 y: colData ? term.cy(colData.topRow - 1) : 0
                 value: "●"
@@ -363,8 +356,8 @@ Item {
                 tm: term
                 readonly property bool free: root.columns.every(d => d.topRow > 1)
                 readonly property string label: " " + i18ndc(root.domain, "The current time on the chart", "Now %1",
-                                                                root.shortTime(root.now)) + " "
-                visible: root.nowInside && !root.showAll && free && term.len(label) + 2 < root.plotCols
+                                                                root.shortTime(day.now)) + " "
+                visible: day.nowInDay && !day.showAll && free && term.len(label) + 2 < root.plotCols
                 x: term.cx(Math.max(0, Math.min(root.plotCols - term.len(label), root.nowCol - Math.floor(term.len(label) / 2))))
                 value: label
                 strong: true
@@ -398,11 +391,11 @@ Item {
         // Hour axis. Its background is the sky light of each column (night dark,
         // day light), so the day's phases read without a row of their own.
         Repeater {
-            model: root.available && !root.showAll ? root.plotCols : 0
+            model: root.available && !day.showAll ? root.plotCols : 0
 
             delegate: Rectangle {
                 required property int index
-                readonly property real light: Term.skyLight((index + 0.5) / root.plotCols * (root.t1 - root.t0), root.bounds)
+                readonly property real light: Term.skyLight((index + 0.5) / root.plotCols * (day.t1 - day.t0), root.bounds)
 
                 x: plot.x + term.cx(index)
                 y: term.cy(1 + root.chartRows)

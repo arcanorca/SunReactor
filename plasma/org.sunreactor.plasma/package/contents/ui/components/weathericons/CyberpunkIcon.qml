@@ -28,7 +28,7 @@ Item {
         condition: root.condition
         night: root.night
         glyphStyle: "line"
-        palette: root.theme.glyphColours(root.surface, root.theme.secondaryAccent)
+        inks: root.theme.glyphColours(root.surface, root.theme.secondaryAccent)
         size: Math.round(root.size)
     }
 }

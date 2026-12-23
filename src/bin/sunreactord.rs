@@ -138,8 +138,12 @@ fn parse_args(args: &[String]) -> anyhow::Result<DaemonCommand> {
 fn install_shutdown_handlers(shutdown_flag: Arc<AtomicBool>) -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     {
-        signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&shutdown_flag))?;
-        signal_hook::flag::register(signal_hook::consts::SIGTERM, shutdown_flag)?;
+        use signal_hook::consts::{SIGINT, SIGTERM};
+        for signal in [SIGINT, SIGTERM] {
+            signal_hook::flag::register(signal, Arc::clone(&shutdown_flag))?;
+            // After the flag, so the loop it wakes sees it set.
+            sunreactor::runtime::waker::wake_loop_on_signal(signal)?;
+        }
         Ok(())
     }
     #[cfg(target_os = "windows")]

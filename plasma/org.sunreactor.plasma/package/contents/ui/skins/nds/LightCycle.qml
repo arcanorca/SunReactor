@@ -14,7 +14,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/DayCurve.js" as DayCurve
 import "../../Format.js" as Format
 
 Item {
@@ -28,26 +27,21 @@ Item {
         theme: root.theme
     }
     readonly property string domain: settings.domain
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0 && curves[0].samples.length > 1
+    readonly property bool available: day.available
 
-    property int selected: 0
-    readonly property bool showAll: selected < 0 && curves.length > 1
-    readonly property var current: curves.length > 0 ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current && !showAll ? current.samples : []
-    readonly property var sun: available && curve.sun ? curve.sun : ({})
-    readonly property real now: client.nowEpochS
-    readonly property real t0: available ? curves[0].samples[0].t : 0
-    readonly property real t1: available ? curves[0].samples[curves[0].samples.length - 1].t : 1
-    readonly property real targetNow: samples.length > 1 ? DayCurve.valueAt(samples, now, "pct") : -1
-    property real scrubTime: -1
-    readonly property bool scrubbing: scrubTime >= 0 && samples.length > 1
-    readonly property real heroValue: scrubbing ? DayCurve.valueAt(samples, scrubTime, "pct") : targetNow
-    readonly property int applied: current && !showAll ? DayCurve.appliedFor(root.client.monitors, current.monitorId) : -1
-    readonly property string title: showAll
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property var samples: day.showAll ? [] : day.samples
+    readonly property real targetNow: day.showAll ? -1 : day.targetNow
+    property alias scrubTime: day.scrubTime
+    readonly property real heroValue: day.scrubbing ? day.readTarget : targetNow
+    readonly property int applied: day.showAll ? -1 : day.appliedNow
+    readonly property string title: day.showAll
         ? i18ndc(domain, "Show the curves of every display", "All")
-        : (current ? String(current.monitorId) : "")
+        : (day.current ? String(day.current.monitorId) : "")
     readonly property string heroText: heroValue >= 0 ? Math.round(heroValue) + "%" : "--%"
 
     // Glass layout, in grid units from the top of the glass.
@@ -72,18 +66,18 @@ Item {
             Qt.point(xAt(samples[samples.length - 1].t), plotY1),
             Qt.point(xAt(samples[0].t), plotY1)])
         : []
-    readonly property real riseX: samples.length > 1 && sun.sunrise > 0
-        ? Math.max(plotX0, Math.min(plotX1, xAt(sun.sunrise))) : plotX0
-    readonly property real setX: samples.length > 1 && sun.sunset > 0
-        ? Math.max(plotX0, Math.min(plotX1, xAt(sun.sunset))) : plotX1
+    readonly property real riseX: samples.length > 1 && day.sun.sunrise > 0
+        ? Math.max(plotX0, Math.min(plotX1, xAt(day.sun.sunrise))) : plotX0
+    readonly property real setX: samples.length > 1 && day.sun.sunset > 0
+        ? Math.max(plotX0, Math.min(plotX1, xAt(day.sun.sunset))) : plotX1
 
     function xAt(t) {
-        return plotX0 + (t - t0) / Math.max(1, t1 - t0) * (plotX1 - plotX0);
+        return plotX0 + (t - day.t0) / Math.max(1, day.t1 - day.t0) * (plotX1 - plotX0);
     }
 
     function timeAt(x) {
-        const t = t0 + (x - plotX0) / Math.max(1, plotX1 - plotX0) * (t1 - t0);
-        return Math.max(t0, Math.min(t1, t));
+        const t = day.t0 + (x - plotX0) / Math.max(1, plotX1 - plotX0) * (day.t1 - day.t0);
+        return Math.max(day.t0, Math.min(day.t1, t));
     }
 
     function yAt(pct) {
@@ -96,17 +90,17 @@ Item {
 
     /*! Local midnight of the curve's first day, plus `hour` hours (epoch seconds). */
     function hourTime(hour) {
-        const day = new Date(t0 * 1000);
-        day.setHours(0, 0, 0, 0);
-        return day.getTime() / 1000 + hour * 3600;
+        const date = new Date(day.t0 * 1000);
+        date.setHours(0, 0, 0, 0);
+        return date.getTime() / 1000 + hour * 3600;
     }
 
     /*! The header click: displays 0..n-1, then All (-1), wrapping. */
     function cycle() {
-        if (curves.length < 2) {
+        if (day.curves.length < 2) {
             return;
         }
-        const order = curves.map((c, i) => i).concat([-1]);
+        const order = day.curves.map((c, i) => i).concat([-1]);
         const i = Math.max(0, order.indexOf(selected));
         selected = order[(i + 1) % order.length];
     }
@@ -115,9 +109,9 @@ Item {
 
     Accessible.role: Accessible.Chart
     Accessible.name: i18nd(domain, "Today's brightness curve")
-    Accessible.description: current && targetNow >= 0
+    Accessible.description: day.current && targetNow >= 0
         ? i18ndc(domain, "Display name, then the brightness the curve targets now", "%1: %2% now",
-                 current.monitorId, Math.round(targetNow))
+                 day.current.monitorId, Math.round(targetNow))
         : ""
 
     NdsScreen {
@@ -190,7 +184,7 @@ Item {
             y: root.topBarH + Math.round(root.gu * 0.2)
             width: Math.max(1, analogClock.x - x - Math.round(root.gu * 0.4))
             height: Math.round(root.gu * 1.15)
-            cursorShape: root.curves.length > 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: day.curves.length > 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: root.cycle()
         }
 
@@ -200,7 +194,7 @@ Item {
 
             x: root.pad
             y: root.topBarH + Math.round(root.gu * 1.45)
-            text: root.showAll ? "--%" : root.heroText
+            text: day.showAll ? "--%" : root.heroText
             font.family: root.style.family
             font.weight: Font.Bold
             font.pixelSize: Math.round(root.gu * 1.65)
@@ -211,7 +205,7 @@ Item {
             y: root.topBarH + Math.round(root.gu * 1.52)
             width: Math.max(0, analogClock.x - x - Math.round(root.gu * 0.35))
             elide: Text.ElideRight
-            text: root.scrubbing ? Format.timeText(root.scrubTime)
+            text: day.scrubbing ? Format.timeText(root.scrubTime)
                 : i18ndc(root.domain, "The curve's brightness right now", "Now")
             font.family: root.style.family
             font.pixelSize: Math.round(root.gu * 0.62)
@@ -222,7 +216,7 @@ Item {
             y: root.topBarH + Math.round(root.gu * 2.42)
             width: Math.max(0, analogClock.x - x - Math.round(root.gu * 0.35))
             elide: Text.ElideRight
-            visible: !root.scrubbing && root.applied >= 0
+            visible: !day.scrubbing && root.applied >= 0
             text: i18ndc(root.domain, "Brightness the display has right now", "Set %1%", root.applied)
             font.family: root.style.family
             font.weight: Font.Bold
@@ -251,7 +245,7 @@ Item {
 
                 readonly property real at: root.hourTime(modelData)
 
-                visible: root.samples.length > 1 && at >= root.t0 && at <= root.t1
+                visible: root.samples.length > 1 && at >= day.t0 && at <= day.t1
                 x: Math.round(root.xAt(at))
                 y: root.plotY0
                 width: 1
@@ -260,7 +254,7 @@ Item {
             }
         }
         Rectangle {
-            visible: root.samples.length > 1 && root.sun.sunrise > 0
+            visible: root.samples.length > 1 && day.sun.sunrise > 0
             x: root.plotX0
             y: root.plotY0
             width: Math.max(0, root.riseX - root.plotX0)
@@ -268,7 +262,7 @@ Item {
             color: root.style.alpha(root.style.ink, 0.07)
         }
         Rectangle {
-            visible: root.samples.length > 1 && root.sun.sunset > 0
+            visible: root.samples.length > 1 && day.sun.sunset > 0
             x: root.setX
             y: root.plotY0
             width: Math.max(0, root.plotX1 - root.setX)
@@ -310,7 +304,7 @@ Item {
         // Now (or the scrub point): a line down the plot and a dot on the curve.
         Rectangle {
             visible: root.samples.length > 1
-            x: Math.round(root.xAt(root.scrubbing ? root.scrubTime : root.now))
+            x: Math.round(root.xAt(day.scrubbing ? root.scrubTime : day.now))
             y: root.plotY0
             width: 1
             height: root.plotY1 - root.plotY0
@@ -318,7 +312,7 @@ Item {
         }
         Rectangle {
             visible: root.samples.length > 1 && root.heroValue >= 0
-            x: Math.round(root.xAt(root.scrubbing ? root.scrubTime : root.now)) - 4
+            x: Math.round(root.xAt(day.scrubbing ? root.scrubTime : day.now)) - 4
             y: Math.round(root.yAt(root.heroValue)) - 4
             width: 8
             height: 8
@@ -336,7 +330,7 @@ Item {
 
                 readonly property real at: root.hourTime(modelData)
 
-                visible: root.samples.length > 1 && at >= root.t0 && at <= root.t1
+                visible: root.samples.length > 1 && at >= day.t0 && at <= day.t1
                 x: Math.round(root.xAt(at) - implicitWidth / 2)
                 y: Math.round(root.cardTop + root.cardH - root.gu * 0.9)
                 text: String(modelData)

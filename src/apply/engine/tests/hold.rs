@@ -1,5 +1,6 @@
 use super::super::probe::ProbeSummary;
 use super::super::*;
+use super::support::apply_policy_with_runner_monitors_external;
 use super::support::{fast_settings, probe_panel, test_monitor, test_policy, FakePanel};
 use crate::apply::types::ApplyStatus;
 use crate::backends::{testutil::FakeRunner, BackendKind};

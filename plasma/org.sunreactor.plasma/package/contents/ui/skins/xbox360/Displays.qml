@@ -11,8 +11,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/DayCurve.js" as DayCurve
-import "../../modules/Monitors.js" as Monitors
 
 ColumnLayout {
     id: root
@@ -25,10 +23,18 @@ ColumnLayout {
     readonly property XboxStyle style: XboxStyle {
         theme: root.theme
     }
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
+    readonly property bool available: list.available
 
     spacing: root.style.rowGap
 
@@ -71,7 +77,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
-                    text: root.settings.allDisplaysLabel
+                    text: all.name
                     textFormat: Text.PlainText
                     font: root.style.bodyBoldFont
                     color: root.style.ink
@@ -79,17 +85,17 @@ ColumnLayout {
                 }
                 XboxPill {
                     Layout.alignment: Qt.AlignVCenter
-                    visible: root.client.isOverrideActive
+                    visible: all.manual
                     enabled: root.client.isConnected
                     style: root.style
                     label: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                     Accessible.role: Accessible.Button
                     Accessible.name: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-                    onClicked: root.client.clearAllOverrides()
+                    onClicked: all.clear()
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline
-                    text: root.client.globalPercent >= 0 ? String(Math.round(root.client.globalPercent)) : "--"
+                    text: all.percent >= 0 ? String(Math.round(all.percent)) : "--"
                     textFormat: Text.PlainText
                     font: root.style.valueFont
                     color: masterFader.dragging ? root.style.greenBright : root.style.ink
@@ -108,55 +114,54 @@ ColumnLayout {
 
                 Layout.fillWidth: true
                 style: root.style
-                enabled: root.client.isConnected && root.client.globalPercent >= 0
-                known: root.client.globalPercent >= 0
+                enabled: root.client.isConnected && all.percent >= 0
+                known: all.percent >= 0
                 from: 0
                 to: 100
-                value: root.client.globalPercent >= 0 ? root.client.globalPercent : 0
-                Accessible.name: root.settings.allDisplaysLabel
-                onRequested: value => root.client.setGlobalOverride(value, root.settings.overrideMinutes)
+                value: all.percent >= 0 ? all.percent : 0
+                Accessible.name: all.name
+                onRequested: value => all.request(value)
             }
         }
     }
 
     Repeater {
-        model: root.monitors
+        model: list.count
 
         delegate: XboxCard {
             id: strip
 
-            required property var modelData
             required property int index
+            readonly property DisplayRowModel entry: DisplayRowModel {
+                displays: list
+                index: strip.index
+            }
 
-            readonly property string logicalId: String(strip.modelData.logicalId)
-            readonly property bool unavailable: Monitors.unavailable(strip.modelData)
-            readonly property bool controllable: root.client.isConnected && strip.modelData.enabled === true && !unavailable
-            readonly property bool hasValue: strip.modelData.percent !== undefined && strip.modelData.percent >= 0
-            readonly property int minPct: strip.modelData.minPct !== undefined ? strip.modelData.minPct : -1
-            readonly property int maxPct: strip.modelData.maxPct !== undefined ? strip.modelData.maxPct : -1
-            readonly property bool hasLimits: Monitors.hasValidLimits(strip.modelData)
-            readonly property real target: DayCurve.targetAt(root.client.dayCurve, logicalId, root.client.nowEpochS)
-            readonly property int applied: strip.modelData.appliedPercent !== undefined ? strip.modelData.appliedPercent : -1
-            readonly property bool hasHold: strip.modelData.hasOverride !== true && Monitors.hasExternalHold(strip.modelData)
-            readonly property string notice: Monitors.monitorNotice(
-                strip.modelData, root.settings.contestedNotice, root.settings.deferredNotice)
+            readonly property string logicalId: String(strip.entry.logicalId)
+            readonly property bool controllable: strip.entry.controllable
+            readonly property bool hasValue: strip.entry.percent !== undefined && strip.entry.percent >= 0
+            readonly property int minPct: strip.entry.minPct
+            readonly property int maxPct: strip.entry.maxPct
+            readonly property bool hasLimits: strip.entry.hasLimits
+            readonly property real target: strip.entry.target
+            readonly property int applied: strip.entry.applied !== undefined ? strip.entry.applied : -1
             readonly property string stateText: {
-                if (strip.modelData.enabled !== true) {
+                if (strip.entry.off) {
                     return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
                 }
-                if (unavailable) {
+                if (strip.entry.unavailable) {
                     return i18ndc(root.domain, "Tag: this display is not answering", "No link");
                 }
-                if (strip.modelData.hasOverride === true) {
+                if (strip.entry.manual) {
                     return i18ndc(root.domain, "Tag: this brightness was set by hand", "By hand");
                 }
-                if (hasHold) {
+                if (strip.entry.held) {
                     return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                  Monitors.externalHoldAge(Monitors.externalHoldSeconds(strip.modelData)));
+                                  strip.entry.holdAge);
                 }
                 return "";
             }
-            readonly property bool limitsOpen: Monitors.isExpanded(root.expandedLimits, logicalId)
+            readonly property bool limitsOpen: strip.entry.limitsOpen
 
             style: root.style
             Layout.fillWidth: true
@@ -205,19 +210,17 @@ ColumnLayout {
                         text: strip.stateText
                         textFormat: Text.PlainText
                         font: root.style.captionBoldFont
-                        color: strip.unavailable ? root.style.danger : root.style.greenBright
+                        color: strip.entry.unavailable ? root.style.danger : root.style.greenBright
                     }
                     XboxPill {
                         Layout.alignment: Qt.AlignVCenter
-                        visible: strip.modelData.hasOverride === true || strip.hasHold
+                        visible: strip.entry.manual || strip.entry.held
                         enabled: root.client.isConnected
                         style: root.style
                         label: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                         Accessible.role: Accessible.Button
                         Accessible.name: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-                        onClicked: strip.hasHold
-                            ? root.client.clearExternalHold(strip.logicalId)
-                            : root.client.clearMonitorOverride(strip.logicalId)
+                        onClicked: strip.entry.clear()
                     }
                     XboxPill {
                         Layout.alignment: Qt.AlignVCenter
@@ -229,12 +232,12 @@ ColumnLayout {
                         current: strip.limitsOpen
                         Accessible.role: Accessible.Button
                         Accessible.name: i18ndc(root.domain, "Strip control: automatic range, opens the limit sliders", "Range %1–%2", strip.minPct, strip.maxPct)
-                        onClicked: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, strip.logicalId)
-                        onArrowClicked: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, strip.logicalId)
+                        onClicked: strip.entry.toggleLimits()
+                        onArrowClicked: strip.entry.toggleLimits()
                     }
                     Text {
                         Layout.alignment: Qt.AlignBaseline
-                        text: strip.hasValue ? String(Math.round(strip.modelData.percent)) : "--"
+                        text: strip.hasValue ? String(Math.round(strip.entry.percent)) : "--"
                         textFormat: Text.PlainText
                         font: root.style.valueFont
                         color: fader.dragging ? root.style.greenBright : root.style.ink
@@ -257,24 +260,24 @@ ColumnLayout {
                     known: strip.hasValue
                     from: 0
                     to: 100
-                    value: strip.hasValue ? strip.modelData.percent : 0
+                    value: strip.hasValue ? strip.entry.percent : 0
                     target: strip.target
                     Accessible.name: strip.logicalId
-                    onRequested: value => root.client.setMonitorOverride(strip.logicalId, value, root.settings.overrideMinutes)
+                    onRequested: value => strip.entry.request(value)
                 }
 
                 Text {
                     Layout.fillWidth: true
                     text: {
                         const parts = [];
-                        if (strip.notice.length > 0) {
-                            parts.push(strip.notice);
+                        if (strip.entry.notice.length > 0) {
+                            parts.push(strip.entry.notice);
                         }
                         if (strip.target >= 0) {
                             parts.push(i18ndc(root.domain, "Strip legend: where the automatic curve is now",
                                               "Target %1", Math.round(strip.target)));
                         }
-                        if (strip.applied >= 0 && strip.applied !== Math.round(strip.modelData.percent)) {
+                        if (strip.applied >= 0 && strip.applied !== Math.round(strip.entry.percent)) {
                             parts.push(i18ndc(root.domain, "Strip legend: what the daemon last wrote",
                                               "Applied %1", strip.applied));
                         }
@@ -286,7 +289,7 @@ ColumnLayout {
                     }
                     textFormat: Text.PlainText
                     font: root.style.captionFont
-                    color: strip.notice.length > 0 ? root.style.greenBright : root.style.muted
+                    color: strip.entry.notice.length > 0 ? root.style.greenBright : root.style.muted
                     elide: Text.ElideRight
                 }
 
@@ -316,8 +319,7 @@ ColumnLayout {
                             to: 100
                             value: strip.maxPct
                             Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                            onRequested: value => root.client.setMonitorLimits(strip.logicalId, strip.minPct,
-                                                                               Math.max(strip.minPct, value))
+                            onRequested: value => strip.entry.setMax(value)
                         }
                         Text {
                             Layout.preferredWidth: root.style.snap(root.style.unit * 1.6)
@@ -349,9 +351,7 @@ ColumnLayout {
                             to: Math.max(0, Math.round(maxSlider.shown))
                             value: strip.minPct
                             Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                            onRequested: value => root.client.setMonitorLimits(strip.logicalId,
-                                                                               Math.min(value, strip.maxPct),
-                                                                               strip.maxPct)
+                            onRequested: value => strip.entry.setMin(value)
                         }
                         Text {
                             Layout.preferredWidth: root.style.snap(root.style.unit * 1.6)

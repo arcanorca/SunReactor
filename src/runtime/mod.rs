@@ -1,19 +1,25 @@
+mod bootstrap;
 pub(super) mod capabilities;
 pub(super) mod clock;
 #[cfg(target_os = "linux")]
 pub(crate) mod events;
 pub mod fade;
 mod first_run;
+mod front_desk;
+mod holds;
 pub mod idle;
 pub(super) mod ipc;
+mod logging;
 pub(super) mod r#loop;
 pub mod orchestrator;
 pub mod presence;
+mod returning;
 pub(super) mod runtime_config;
 pub(super) mod status;
 pub(super) mod tick;
 pub(crate) mod topology;
 pub mod wake;
+pub mod waker;
 pub(super) mod weather_refresh;
 
 pub use orchestrator::{DaemonRuntime, IpcOutcome, RuntimeError, TickReport};

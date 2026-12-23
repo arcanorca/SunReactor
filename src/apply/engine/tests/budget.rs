@@ -1,4 +1,5 @@
 use super::super::*;
+use super::support::apply_policy_with_runner_monitors_external;
 use super::support::{fast_settings, probe_panel, test_monitor, test_policy, FakePanel};
 use crate::apply::types::ApplyStatus;
 use crate::backends::{testutil::FakeRunner, BackendKind};
@@ -18,6 +19,24 @@ fn probe_corrections_stop_at_the_rolling_budget() {
 
     assert_eq!(summary.corrected, 0);
     assert_eq!(fake.writes.get(), 0);
+}
+
+#[test]
+fn a_correction_the_budget_refused_is_not_learned_as_rounding() {
+    let fake = FakePanel::new(41);
+    let mut state = RuntimeState::default();
+    state.record_apply_success("panel", 39, 100);
+    for at in 0..crate::apply::types::MAX_WRITES_PER_WINDOW as u64 {
+        state.record_budget_event("panel", 900 + at, 600);
+    }
+    let (mut holds, mut down) = (BTreeMap::new(), BTreeSet::new());
+
+    for _ in 0..2 {
+        probe_panel(&fake, &mut state, &mut holds, &mut down, 39);
+    }
+
+    assert_eq!(fake.writes.get(), 0);
+    assert!(!state.quantization_accepted("panel", 39, 41));
 }
 
 #[test]

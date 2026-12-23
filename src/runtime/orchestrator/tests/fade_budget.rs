@@ -188,20 +188,25 @@ fn fade_step_for_unknown_or_unsafe_monitor_is_never_written() {
 
 #[test]
 fn automatic_fade_step_stops_and_drops_when_monitor_is_contested() {
-    crate::apply::health::reset_for_test();
     let temp = TempDir::new();
     let mut runtime = runtime_with_fade(&temp, false);
     let runner = RecordingRunner::new();
     for at in [NOW - 300, NOW - 200, NOW - 100] {
-        crate::apply::health::note_contest_event("internal", at + 10, Some(20), Some(at), 80);
+        runtime
+            .state
+            .health
+            .note_contest_event("internal", at + 10, Some(20), Some(at), 80);
     }
-    assert!(crate::apply::is_contested("internal", NOW));
+    assert!(runtime
+        .state
+        .health
+        .contested_until("internal", NOW)
+        .is_some());
 
     apply(&mut runtime, &runner, &step(35, false, false), NOW);
 
     assert!(writes(&runner).is_empty());
     assert!(!runtime.fade_engine.active_fades.contains_key("internal"));
-    crate::apply::health::reset_for_test();
 }
 
 #[test]
@@ -228,4 +233,25 @@ fn failed_fade_step_with_zero_attempts_consumes_no_budget() {
         0
     );
     assert!(!runtime.fade_engine.active_fades.contains_key("internal"));
+}
+
+/// The loop sleeps until something happens; a parked fade is something.
+#[test]
+fn a_parked_fade_wakes_the_loop_when_its_budget_is_back() {
+    let temp = TempDir::new();
+    let mut runtime = runtime_with_fade(&temp, false);
+    let desktop_idle = crate::runtime::idle::DesktopIdleSync::new(false, 60, 5);
+    let in_seconds = |seconds| std::time::Instant::now() + Duration::from_secs(seconds);
+    // Something else is always due later: the next probe.
+    assert!(runtime
+        .next_wake_deadline(&desktop_idle)
+        .is_some_and(|at| at > in_seconds(10)));
+
+    runtime
+        .fade_engine
+        .park_final("internal", 20, 80, crate::state::current_epoch_s() + 5);
+    let wakes = runtime
+        .next_wake_deadline(&desktop_idle)
+        .expect("a deadline");
+    assert!(wakes > in_seconds(3) && wakes <= in_seconds(5));
 }

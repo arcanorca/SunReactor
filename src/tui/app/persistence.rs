@@ -3,7 +3,9 @@ use std::time::{Duration, Instant};
 use crate::config::{self as app_config, Config, ConfigError};
 use crate::ipc::Request;
 use crate::tui::globe::{rotation_duration, GlobeCenter};
-use crate::tui::model::{ActionKind, ActionState, DaemonConnection, ErrorCategory, Model};
+use crate::tui::model::{
+    ActionKind, ActionState, ActiveModal, DaemonConnection, ErrorCategory, InputMode, Model,
+};
 use crate::tui::worker::IpcCommand;
 
 impl Model {
@@ -19,6 +21,12 @@ impl Model {
     }
 
     pub fn check_debounced_save(&mut self) {
+        // Saving rebuilds the form, which would overwrite a value being typed
+        // and persist a theme that is only being previewed.
+        if self.input_mode == InputMode::Editing || !matches!(self.active_modal, ActiveModal::None)
+        {
+            return;
+        }
         if self.config_dirty {
             if let Some(mutation_time) = self.last_config_mutation {
                 if mutation_time.elapsed() >= Duration::from_millis(400) {
@@ -91,6 +99,44 @@ impl Model {
         }
     }
 
+    /// Quits, saving a pending edit first. An edit that cannot be saved is
+    /// reported once; asking again quits without it.
+    pub(crate) fn request_quit(&mut self) {
+        if !self.config_dirty || self.quit_refused || self.save_config() {
+            self.should_quit = true;
+            return;
+        }
+        self.quit_refused = true;
+        if let ActionState::Error { message, .. } = &mut self.action_state {
+            message.push_str(" · quit again to discard");
+        }
+    }
+
+    /// Picks up changes made by the widget, the CLI or an editor while the
+    /// view is idle. Unsaved and half-typed values are never replaced.
+    pub(crate) fn reload_config_if_changed(&mut self) {
+        if self.config_dirty
+            || self.input_mode == InputMode::Editing
+            || !matches!(self.active_modal, ActiveModal::None)
+            || self.config_checked_at.elapsed() < Duration::from_secs(1)
+        {
+            return;
+        }
+        self.config_checked_at = Instant::now();
+        let Some(path) = self.config_source.clone() else {
+            return;
+        };
+        let stamp = config_stamp(&path);
+        if stamp == self.config_stamp {
+            return;
+        }
+        self.config_stamp = stamp;
+        match app_config::load_from_path(&path) {
+            Ok(report) => self.adopt_saved_config(report.config),
+            Err(error) => self.config_error = Some(error.to_string()),
+        }
+    }
+
     pub fn save_config(&mut self) -> bool {
         if let Err(error) = self.form.validate_values(&self.config) {
             tracing::warn!(error = %error, "validation_failed");
@@ -130,6 +176,7 @@ impl Model {
             Ok(on_disk) => {
                 tracing::info!("config_write_succeeded");
                 self.adopt_saved_config(on_disk);
+                self.config_stamp = self.config_source.as_deref().and_then(config_stamp);
                 let command_id = self.send_command(ActionKind::SaveConfig, Request::ReloadConfig);
                 tracing::info!(command_id, "daemon_reload_requested");
                 self.action_state = ActionState::Pending {
@@ -189,7 +236,8 @@ impl Model {
         }
         self.saved_config = on_disk.clone();
         self.config = on_disk;
-        self.timezone_cache = crate::timezone::resolve_timezone(&self.config.location.timezone);
+        self.timezone_cache = location_timezone(&self.config);
+        self.motion.level = self.config.tui.effects;
         self.config_error = None;
         self.config_dirty = false;
         self.last_config_mutation = None;
@@ -297,11 +345,11 @@ impl Model {
             let _ = self.config.weather.set_cloud_dimming_percent(percent);
             self.config_dirty = false;
             self.last_config_mutation = None;
-            self.pending_cloud_dimming_previous = Some(previous);
             let command_id = self.send_command(
                 ActionKind::SetCloudDimming,
                 Request::SetCloudDimming { percent },
             );
+            self.pending_cloud_dimming = Some((command_id, previous));
             self.action_state = ActionState::Pending {
                 command_id,
                 action: ActionKind::SetCloudDimming,
@@ -315,12 +363,24 @@ impl Model {
     }
 
     pub(crate) fn rollback_cloud_dimming(&mut self) {
-        if let Some(previous) = self.pending_cloud_dimming_previous.take() {
+        if let Some((_, previous)) = self.pending_cloud_dimming.take() {
             let _ = self.config.weather.set_cloud_dimming_percent(previous);
             self.form.cloud_dimming_input =
                 tui_input::Input::default().with_value(previous.to_string());
         }
     }
+}
+
+/// What tells a rewritten configuration file from the one last read.
+pub(super) fn config_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
+    let metadata = std::fs::metadata(path).ok()?;
+    Some((metadata.modified().ok()?, metadata.len()))
+}
+
+/// The zone the clock and schedule are shown in: the configured one, or the
+/// estimate the daemon also uses while no location is set.
+pub(super) fn location_timezone(config: &Config) -> Option<tz::TimeZone> {
+    crate::timezone::resolve_timezone(&config.location.effective().0.timezone)
 }
 
 #[cfg(test)]

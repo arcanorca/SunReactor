@@ -14,8 +14,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/DayCurve.js" as DayCurve
-import "../../modules/Monitors.js" as Monitors
 
 ColumnLayout {
     id: root
@@ -34,10 +32,18 @@ ColumnLayout {
     readonly property XmbStyle style: XmbStyle {
         theme: root.theme
     }
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
+    readonly property bool available: list.available
 
     spacing: 0
 
@@ -49,66 +55,46 @@ ColumnLayout {
     }
 
     DisplayRow {
+        entry: all
         visible: root.showAllDisplays
         style: root.style
-        name: root.settings.allDisplaysLabel
-        percent: root.client.globalPercent
-        controllable: root.client.isConnected
-        stateText: root.client.isOverrideActive
+        stateText: all.manual
             ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
-        onRequested: percent => root.client.setGlobalOverride(percent, root.settings.overrideMinutes)
     }
 
     Repeater {
-        model: root.monitors
+        model: list.count
 
         delegate: DisplayRow {
             id: display
 
-            required property var modelData
-
-            readonly property bool unavailable: Monitors.unavailable(modelData)
-            readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
-            readonly property string notice: Monitors.monitorNotice(
-                modelData, root.settings.contestedNotice, root.settings.deferredNotice)
+            required property int index
+            entry: DisplayRowModel {
+                displays: list
+                index: display.index
+            }
 
             style: root.style
-            name: modelData.logicalId
-            percent: modelData.percent
-            target: DayCurve.targetAt(root.client.dayCurve, modelData.logicalId, root.client.nowEpochS)
-            minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-            maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-            hasLimits: Monitors.hasValidLimits(modelData)
-            limitsExpanded: Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-            hasOverride: modelData.hasOverride === true || hasHold
-            controllable: root.client.isConnected && modelData.enabled && !unavailable
+            hasOverride: entry.manual || entry.held
             stateText: {
-                if (!modelData.enabled) {
+                if (entry.off) {
                     return i18ndc(root.domain, "This display is excluded from automation", "Off");
                 }
-                if (unavailable) {
+                if (entry.unavailable) {
                     return i18ndc(root.domain, "This display is not answering", "Unavailable");
                 }
-                if (notice.length > 0) {
-                    return notice;
+                if (entry.notice.length > 0) {
+                    return entry.notice;
                 }
-                if (modelData.hasOverride) {
+                if (entry.manual) {
                     return i18ndc(root.domain, "This brightness was set by hand", "Manual");
                 }
-                if (hasHold) {
+                if (entry.held) {
                     return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                  Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)));
+                                  entry.holdAge);
                 }
                 return "";
             }
-
-            onRequested: percent => root.client.setMonitorOverride(modelData.logicalId, percent,
-                                                                   root.settings.overrideMinutes)
-            onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, modelData.logicalId)
-            onLimitsRequested: (minVal, maxVal) => root.client.setMonitorLimits(modelData.logicalId, minVal, maxVal)
-            onClearOverrideRequested: () => hasHold
-                ? root.client.clearExternalHold(modelData.logicalId)
-                : root.client.clearMonitorOverride(modelData.logicalId)
         }
     }
 

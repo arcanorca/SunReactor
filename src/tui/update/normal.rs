@@ -31,11 +31,7 @@ pub(super) fn dispatch_normal_action(action: UiAction, app: &mut Model) {
         UiAction::SelectTab(tab) => app.switch_to_tab(tab),
         UiAction::NextTab => app.next_tab(),
         UiAction::PreviousTab => app.previous_tab(),
-        UiAction::Quit => {
-            if !app.config_dirty || app.save_config() {
-                app.should_quit = true;
-            }
-        }
+        UiAction::Quit => app.request_quit(),
         UiAction::ToggleHelp => {
             app.show_help = !app.show_help;
             app.help_scroll = 0;

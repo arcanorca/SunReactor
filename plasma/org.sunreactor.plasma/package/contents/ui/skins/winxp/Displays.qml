@@ -17,7 +17,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 
 WinWindow {
     id: root
@@ -33,36 +32,33 @@ WinWindow {
     width: parent ? parent.width : 0
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
+    readonly property bool available: list.available
     title: i18ndc(domain, "Window title of the display brightness", "Displays")
 
     /*! One display: name, trackbar, value and range; the range trackbars open below. */
     component DisplayRow: ColumnLayout {
         id: row
 
+        required property DisplayRowModel entry
         required property WinStyle style
-        property string name: ""
-        property int percent: -1
-        property int minPct: -1
-        property int maxPct: -1
-        property bool hasLimits: false
         property bool hasOverride: false
-        property bool controllable: true
         property string hint: ""
-        property string notice: ""
-        property bool limitsOpen: false
 
         /*! The name column, shared by the row and its range trackbars so the
-            trackbars line up. Wide enough for a typical monitor model name. */
+            trackbars line up. Wide enough for a typical monitor model row.entry.name. */
         readonly property real nameWidth: row.style.snap(row.style.unit * 7)
 
-        signal requested(int percent)
-        signal limitsRequested(int minVal, int maxVal)
-        signal limitsToggled()
-        signal clearOverrideRequested()
 
         spacing: row.style.gap
 
@@ -73,57 +69,57 @@ WinWindow {
             Text {
                 Layout.preferredWidth: row.nameWidth
                 Layout.maximumWidth: row.nameWidth
-                text: row.name
+                text: row.entry.name
                 textFormat: Text.PlainText
                 font: row.style.boldFont
-                color: row.limitsOpen ? row.style.frame : row.style.ink
+                color: row.entry.limitsOpen ? row.style.frame : row.style.ink
                 elide: Text.ElideRight
 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: row.hasLimits
+                    enabled: row.entry.hasLimits
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: row.limitsToggled()
+                    onClicked: row.entry.toggleLimits()
                 }
             }
             WinTrackbar {
                 Layout.fillWidth: true
                 style: row.style
-                value: Math.max(0, row.percent)
-                controllable: row.controllable && row.percent >= 0
-                onRequested: v => row.requested(v)
+                value: Math.max(0, row.entry.percent)
+                controllable: row.entry.controllable && row.entry.percent >= 0
+                onRequested: v => row.entry.request(v)
             }
             Text {
                 Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
                 horizontalAlignment: Text.AlignRight
-                text: row.percent >= 0 ? row.percent + "%" : "—"
+                text: row.entry.percent >= 0 ? row.entry.percent + "%" : "—"
                 textFormat: Text.PlainText
                 font: row.style.figureFont
                 color: row.style.ink
             }
             WinButton {
-                visible: row.hasOverride || row.hasLimits || row.hint.length > 0
-                enabled: row.hasOverride ? root.client.isConnected : row.hasLimits
+                visible: row.hasOverride || row.entry.hasLimits || row.hint.length > 0
+                enabled: row.hasOverride ? root.client.isConnected : row.entry.hasLimits
                 Layout.preferredWidth: Math.max(row.style.snap(row.style.unit * 2.9), implicitWidth)
                 Layout.preferredHeight: row.style.snap(row.style.sizeBody * 1.45)
                 style: row.style
-                current: !row.hasOverride && row.limitsOpen
+                current: !row.hasOverride && row.entry.limitsOpen
                 text: row.hint.length > 0 ? row.hint
-                    : (row.hasLimits ? row.minPct + "–" + row.maxPct : "")
-                onClicked: row.hasOverride ? row.clearOverrideRequested() : row.limitsToggled()
+                    : (row.entry.hasLimits ? row.entry.minPct + "–" + row.entry.maxPct : "")
+                onClicked: row.hasOverride ? row.entry.clear() : row.entry.toggleLimits()
 
                 HoverHandler {
                     id: hintHover
                 }
-                QQC2.ToolTip.visible: hintHover.hovered && row.notice.length > 0
-                QQC2.ToolTip.text: row.notice
+                QQC2.ToolTip.visible: hintHover.hovered && row.entry.notice.length > 0
+                QQC2.ToolTip.text: row.entry.notice
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            visible: row.limitsOpen && row.hasLimits
+            visible: row.entry.limitsOpen && row.entry.hasLimits
             spacing: row.style.gap
 
             RowLayout {
@@ -142,10 +138,10 @@ WinWindow {
                     Layout.fillWidth: true
                     style: row.style
                     from: 0
-                    to: Math.max(0, row.maxPct)
-                    value: row.minPct
-                    controllable: row.controllable && row.hasLimits
-                    onRequested: v => row.limitsRequested(Math.min(v, row.maxPct), row.maxPct)
+                    to: Math.max(0, row.entry.maxPct)
+                    value: row.entry.minPct
+                    controllable: row.entry.controllable && row.entry.hasLimits
+                    onRequested: v => row.entry.setLimits(Math.min(v, row.entry.maxPct), row.entry.maxPct)
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
@@ -171,11 +167,11 @@ WinWindow {
                     id: maxTrack
                     Layout.fillWidth: true
                     style: row.style
-                    from: Math.min(100, row.minPct)
+                    from: Math.min(100, row.entry.minPct)
                     to: 100
-                    value: row.maxPct
-                    controllable: row.controllable && row.hasLimits
-                    onRequested: v => row.limitsRequested(row.minPct, Math.max(v, row.minPct))
+                    value: row.entry.maxPct
+                    controllable: row.entry.controllable && row.entry.hasLimits
+                    onRequested: v => row.entry.setLimits(row.entry.minPct, Math.max(v, row.entry.minPct))
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
@@ -195,71 +191,31 @@ WinWindow {
         caption: i18ndc(root.domain, "Group box caption over the display rows", "Brightness")
 
         DisplayRow {
+            entry: all
             Layout.fillWidth: true
             visible: root.showAllDisplays
             style: root.ui
-            name: root.settings.allDisplaysLabel
-            percent: root.client.globalPercent
-            controllable: root.client.isConnected
-            hasOverride: root.client.isOverrideActive
-            hint: root.client.isOverrideActive
+            hasOverride: all.manual
+            hint: all.manual
                 ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
-            onRequested: v => root.client.setGlobalOverride(v, root.settings.overrideMinutes)
-            onClearOverrideRequested: root.client.clearAllOverrides()
         }
 
         Repeater {
-            model: root.monitors
+            model: list.count
 
             delegate: DisplayRow {
                 id: display
 
-                required property var modelData
-
-                readonly property bool unavailable: Monitors.unavailable(modelData)
-                readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
-                readonly property string tagNotice: Monitors.monitorTag(
-                    modelData, root.settings.pausedTag, root.settings.queuedTag)
+                required property int index
+                entry: DisplayRowModel {
+                    displays: list
+                    index: display.index
+                }
 
                 Layout.fillWidth: true
                 style: root.ui
-                name: modelData.logicalId
-                percent: modelData.percent
-                minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-                maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-                hasLimits: Monitors.hasValidLimits(modelData)
-                limitsOpen: Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-                hasOverride: modelData.hasOverride === true || hasHold
-                controllable: root.client.isConnected && modelData.enabled && !unavailable
-                notice: Monitors.monitorNotice(
-                    modelData, root.settings.contestedNotice, root.settings.deferredNotice)
-                hint: {
-                    if (!modelData.enabled) {
-                        return i18ndc(root.domain, "Display tag: excluded from automation", "Off");
-                    }
-                    if (unavailable) {
-                        return i18ndc(root.domain, "Display tag: not answering", "No link");
-                    }
-                    if (tagNotice.length > 0) {
-                        return tagNotice;
-                    }
-                    if (modelData.hasOverride) {
-                        return i18ndc(root.domain, "This brightness was set by hand", "Manual");
-                    }
-                    if (hasHold) {
-                        return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                      Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)));
-                    }
-                    return "";
-                }
-
-                onRequested: v => root.client.setMonitorOverride(modelData.logicalId, v,
-                                                                 root.settings.overrideMinutes)
-                onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, modelData.logicalId)
-                onLimitsRequested: (lo, hi) => root.client.setMonitorLimits(modelData.logicalId, lo, hi)
-                onClearOverrideRequested: hasHold
-                    ? root.client.clearExternalHold(modelData.logicalId)
-                    : root.client.clearMonitorOverride(modelData.logicalId)
+                hasOverride: entry.manual || entry.held
+                hint: entry.stateText
             }
         }
     }

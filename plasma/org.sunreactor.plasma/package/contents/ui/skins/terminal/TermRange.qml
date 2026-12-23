@@ -31,6 +31,12 @@ Item {
     signal moved(int minPct, int maxPct)
     signal released(int minPct, int maxPct)
 
+    /*! What a screen reader calls the pair of limits. */
+    property string accessibleName: ""
+    Accessible.role: Accessible.Slider
+    Accessible.name: accessibleName
+    Accessible.description: minPct + "–" + maxPct + "%"
+
     readonly property int track: Math.max(4, cells - 6)
     function pos(p) {
         return Math.round(Math.max(0, Math.min(100, p)) * (track - 1) / 100);

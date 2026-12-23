@@ -1,13 +1,12 @@
 use super::super::*;
+use super::support::apply_policy_with_runner_monitors_external;
 use super::support::{fast_settings, probe_at, test_monitor, test_policy, FakePanel};
-use crate::apply::health;
 use crate::backends::{testutil::FakeRunner, BackendKind};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 #[test]
 fn another_controller_undoing_our_writes_makes_the_monitor_contested() {
-    health::reset_for_test();
     let mut state = RuntimeState::default();
     let (mut holds, mut down) = (BTreeMap::new(), BTreeSet::new());
     let mut writes = 0;
@@ -29,18 +28,17 @@ fn another_controller_undoing_our_writes_makes_the_monitor_contested() {
         writes += fight.writes.get();
     }
     assert_eq!(writes, 2, "the third undone write stops the corrections");
-    assert!(health::is_contested("panel", 1_400));
-    let listed = health::contested_monitors(1_400);
-    assert_eq!(listed.len(), 1);
-    assert_eq!(listed[0].logical_id, "panel");
-    assert!(!health::is_contested("panel", 1_400 + 7 * 3600));
-    health::clear_contested("panel");
-    assert!(health::contested_monitors(1_400).is_empty());
+    assert!(state.health.contested_until("panel", 1_400).is_some());
+    assert!(state
+        .health
+        .contested_until("panel", 1_400 + 7 * 3600)
+        .is_none());
+    state.health.clear_contested("panel");
+    assert!(state.health.contested_until("panel", 1_400).is_none());
 }
 
 #[test]
 fn one_undone_write_seen_by_many_probes_counts_once() {
-    health::reset_for_test();
     let mut state = RuntimeState::default();
     let (mut holds, mut down) = (BTreeMap::new(), BTreeSet::new());
     state.record_apply_success("panel", 39, 1_000);
@@ -57,19 +55,20 @@ fn one_undone_write_seen_by_many_probes_counts_once() {
             Duration::ZERO,
         );
     }
-    assert!(!health::is_contested("panel", 1_020));
+    assert!(state.health.contested_until("panel", 1_020).is_none());
 }
 
 #[test]
 fn contested_monitor_is_skipped_by_automatic_apply_but_not_by_the_user() {
-    health::reset_for_test();
+    let mut state = RuntimeState::default();
     for at in [1_000, 1_100, 1_200] {
-        health::note_contest_event("panel", at + 10, Some(39), Some(at), 80);
+        state
+            .health
+            .note_contest_event("panel", at + 10, Some(39), Some(at), 80);
     }
-    assert!(health::is_contested("panel", 1_220));
+    assert!(state.health.contested_until("panel", 1_220).is_some());
     let monitors = vec![test_monitor("panel", BackendKind::Ddc)];
     let policy = test_policy(vec![("panel", 55)]);
-    let mut state = RuntimeState::default();
     state.record_apply_success("panel", 50, 100);
     let mut holds = BTreeMap::new();
     let runner = FakeRunner::new();
@@ -88,5 +87,4 @@ fn contested_monitor_is_skipped_by_automatic_apply_but_not_by_the_user() {
     assert_eq!(auto.succeeded + auto.failed, 0);
     assert!(auto.records[0].detail.contains("contested"));
     assert!(runner.calls().is_empty(), "hands off: not even a read");
-    health::reset_for_test();
 }

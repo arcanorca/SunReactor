@@ -3,15 +3,16 @@
 
 use super::deviation::{Deviation, Readback};
 use super::plan::TargetFacts;
+use super::refusal::held_record;
 use super::summary::monitor_record;
 use super::ApplySinks;
 use crate::apply::dispatch::read_monitor_percent;
-use crate::apply::health::{self, HardwareEvidence};
 use crate::apply::types::{
     ApplyRecord, ApplySettings, ApplyStatus, ExternalHold, Presence,
     BLIND_REASSERT_INTERVAL_SECONDS, EXTERNAL_CHANGE_THRESHOLD_PCT, OWN_WRITE_GRACE_SECONDS,
 };
 use crate::backends::{BackendObservation, ProcessRunner};
+use crate::state::health::HardwareEvidence;
 use crate::state::MonitorRuntimeState;
 use std::ops::ControlFlow;
 use std::time::Duration;
@@ -138,6 +139,20 @@ pub(super) fn matches_within_quantization(observed: u8, expected: u8) -> bool {
     observed.abs_diff(expected) <= QUANTIZATION_TOLERANCE_PCT
 }
 
+/// Whether `observed` is what was last left on the monitor, or already what is
+/// about to be written. Anything else was changed by someone.
+pub(super) fn shows_as_left(
+    state: &crate::state::RuntimeState,
+    logical_id: &str,
+    last_applied_percent: Option<u8>,
+    requested: u8,
+    observed: u8,
+) -> bool {
+    last_applied_percent.is_some_and(|last| matches_within_quantization(observed, last))
+        || matches_within_quantization(observed, requested)
+        || state.quantization_accepted(logical_id, requested, observed)
+}
+
 /// Outcome of re-reading a value that looked like an external change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Confirmation {
@@ -180,7 +195,7 @@ pub(super) fn is_reset_readback(observed: u8) -> bool {
 /// Values a monitor commonly wakes with after a power cycle: 0, its factory
 /// 50, or its maximum (100%). Only ever a reset when a recovery or power
 /// event explains it.
-pub(super) fn is_reset_shaped(observed: u8) -> bool {
+pub(crate) fn is_reset_shaped(observed: u8) -> bool {
     matches!(observed, 0 | 50 | 100)
 }
 
@@ -278,19 +293,13 @@ pub(super) fn external_hold_gate<R: ProcessRunner>(
         if let Some(engine) = sinks.fade_engine.as_deref_mut() {
             engine.active_fades.remove(&monitor.logical_id);
         }
-        return ControlFlow::Break(ApplyRecord {
-            backoff_until_epoch_s: Some(hold.until_epoch_s),
-            ..monitor_record(
-                monitor,
-                requested_percent,
-                hold.observed_percent,
-                ApplyStatus::SkippedHysteresis,
-                format!(
-                    "external brightness hold active for {}s",
-                    hold.until_epoch_s.saturating_sub(facts.now_epoch_s)
-                ),
-            )
-        });
+        return ControlFlow::Break(held_record(
+            monitor,
+            requested_percent,
+            hold.observed_percent,
+            hold.until_epoch_s,
+            facts.now_epoch_s,
+        ));
     }
 
     if let Some(holds) = sinks.external_holds.as_deref_mut() {
@@ -347,10 +356,10 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
     }
     let read = || read_monitor_percent(runner, monitor, settings);
     let idle = facts.ownership.away;
-    let recently_silent = health::recently_silent(id, facts.now_epoch_s);
+    let recently_silent = sinks.state.health.recently_silent(id, facts.now_epoch_s);
     // A configured connector may be stale (cable moved), so it alone is not
     // proof: the monitor must be silent too.
-    let detail = if health::connector_off(monitor) && read().is_err() {
+    let detail = if crate::apply::connector_off(monitor) && read().is_err() {
         "waiting for the display: disconnected"
     } else if facts.forced {
         return ControlFlow::Continue(());
@@ -360,18 +369,17 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
         return ControlFlow::Continue(());
     } else {
         match read() {
-            Err(_) if recently_silent || (idle && health::stopped_answering(id)) => {
+            Err(_) if recently_silent || (idle && sinks.state.health.stopped_answering(id)) => {
                 "waiting for the display: it does not answer"
             }
             Ok(observation) => {
-                let is = |value| matches_within_quantization(observation.percent, value);
-                let as_left = facts.monitor_state.last_applied_percent.is_some_and(is)
-                    || is(facts.requested_percent)
-                    || sinks.state.quantization_accepted(
-                        id,
-                        facts.requested_percent,
-                        observation.percent,
-                    );
+                let as_left = shows_as_left(
+                    sinks.state,
+                    id,
+                    facts.monitor_state.last_applied_percent,
+                    facts.requested_percent,
+                    observation.percent,
+                );
                 if !(idle && facts.ownership.unattended(as_left)) {
                     return ControlFlow::Continue(());
                 }
@@ -435,7 +443,7 @@ pub(super) fn integrity_gate<R: ProcessRunner>(
     if read.is_ok() {
         // Consumed after the verdict below: `facts.ownership` already holds
         // the evidence this readback is judged with.
-        health::acknowledge_readback(&monitor.logical_id);
+        sinks.state.health.acknowledge_readback(&monitor.logical_id);
     }
     match read {
         Ok(observation)
@@ -555,7 +563,10 @@ fn integrity_mismatch<R: ProcessRunner>(
         Deviation::Contested => contested_record(
             monitor,
             requested_percent,
-            health::contested_until(&monitor.logical_id, facts.now_epoch_s),
+            sinks
+                .state
+                .health
+                .contested_until(&monitor.logical_id, facts.now_epoch_s),
         ),
         Deviation::Drift(observed) => {
             tracing::info!(

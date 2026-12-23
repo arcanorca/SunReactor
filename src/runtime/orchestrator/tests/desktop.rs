@@ -64,7 +64,6 @@ fn scene(count: usize) -> Option<Scene> {
         state.path().join("control.sock"),
     )
     .unwrap();
-    crate::apply::health::reset_for_test();
     // Start-up's recovery window corrects every deviation; these scenes are
     // about an ordinary afternoon.
     runtime.recovery_until_epoch_s = None;
@@ -345,4 +344,25 @@ fn a_fade_asks_the_desktop_nothing_until_it_ends() {
     assert_eq!(told, [8000, 8000]);
     // The IPC client waits 15 s for an answer.
     assert!(telling < Duration::from_secs(5));
+}
+
+#[test]
+fn a_hold_still_proving_itself_is_not_told_to_kde() {
+    let Some(mut scene) = scene(1) else { return };
+    let hour_ago = std::time::Instant::now().checked_sub(Duration::from_hours(1));
+    scene.runtime.seat_known_since = Some(hour_ago.expect("uptime"));
+    let seat = crate::runtime::presence::Session::default();
+    scene
+        .runtime
+        .observe_presence(seat, true, scene.now, &scene.runner);
+    scene.monitor().percent = 25;
+    scene
+        .runtime
+        .observe_presence(seat, false, scene.now, &scene.runner);
+    assert_eq!(scene.held(), Some(25));
+
+    scene.follow();
+
+    assert!(scene.kde.take_writes().is_empty());
+    assert_eq!(scene.kde.stored("display1"), 4000);
 }

@@ -29,7 +29,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 import "../../Format.js" as Format
 import "Term.js" as Term
 
@@ -41,10 +40,15 @@ FocusScope {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    readonly property var monitors: list.monitors
     /*! The master control only from three displays: with two it repeats the two rows. */
     readonly property bool showAll: monitors.length > 2
-    readonly property bool available: Monitors.hasDisplayData(client)
+    readonly property bool available: list.available
     /*! Rows per control: name and value, the bar (two rows), the state line. */
     readonly property int controlRows: 4
     /*! An open range editor: its track and the two boundary fields. */
@@ -55,14 +59,18 @@ FocusScope {
         theme: root.theme
     }
 
-    // --- cursor, pending values and writes: shared with the other terminal skin ----
+    // --- cursor and keys: shared with the other terminal skin ----
+    // Untyped: the delegate is an inline type.
+    function entryOf(block) {
+        return block.entry;
+    }
+
     DisplaysControl {
         id: ctl
 
-        client: root.client
-        settings: root.settings
+        displays: list
+        rowFor: mon => root.entryOf(blocks.itemAt(root.showAll ? mon + 1 : mon))
         scope: root
-        monitors: root.monitors
         showAll: root.showAll
         jumpKeys: true
         interactive: root.client.isConnected
@@ -77,7 +85,7 @@ FocusScope {
         monitors.forEach((m, i) => out.push({ mon: i }));
         return out;
     }
-    readonly property int openRanges: monitors.filter(m => ctl.expanded[m.logicalId] === true).length
+    readonly property int openRanges: monitors.filter(m => list.expandedLimits[m.logicalId] === true).length
     readonly property int contentRows: Math.max(1, rows.length * controlRows + openRanges * rangeRows)
 
     activeFocusOnTab: true
@@ -124,6 +132,8 @@ FocusScope {
 
             // --- one block per control: All displays, then each display -------------
             Repeater {
+                id: blocks
+
                 model: root.rows
 
                 delegate: Column {
@@ -134,18 +144,20 @@ FocusScope {
 
                     readonly property int mon: modelData.mon
                     readonly property bool isAll: mon < 0
-                    readonly property var m: isAll ? null : root.monitors[mon]
-                    readonly property string key: isAll ? "*" : m.logicalId
+                    readonly property DisplayRowModel entry: DisplayRowModel {
+                        displays: list
+                        index: block.mon
+                    }
+                    readonly property var m: entry.monitor
                     readonly property bool canWrite: isAll ? (root.client.isConnected && root.client.globalPercent >= 0)
-                                                             : (root.client.isConnected && Monitors.controllable(m))
-                    readonly property int shown: isAll ? ctl.shownPct("*", root.client.globalPercent)
-                                                       : ctl.shownPct(m.logicalId, m.percent)
-                    readonly property bool hasLimits: !isAll && Monitors.hasValidLimits(m)
-                    readonly property var limits: isAll || !hasLimits ? [0, 100] : ctl.shownLimits(m)
-                    readonly property int target: isAll ? -1 : ctl.targetNow(m.logicalId)
-                    readonly property bool manual: isAll ? root.client.isOverrideActive : m.hasOverride === true
-                    readonly property bool open: hasLimits && ctl.expanded[m.logicalId] === true
-                    readonly property bool unavailable: !isAll && Monitors.unavailable(m)
+                                                             : entry.controllable
+                    readonly property int shown: entry.percent
+                    readonly property bool hasLimits: entry.hasLimits
+                    readonly property var limits: hasLimits ? [entry.minPct, entry.maxPct] : [0, 100]
+                    readonly property int target: entry.target
+                    readonly property bool manual: entry.manual
+                    readonly property bool open: hasLimits && entry.limitsOpen
+                    readonly property bool unavailable: entry.unavailable
                     readonly property bool focusedHere: root.activeFocus && ctl.isCursor(mon, "value")
                     readonly property color fillColor: !canWrite ? root.theme.textMuted
                         : (manual ? root.theme.warning : root.theme.accent)
@@ -206,6 +218,7 @@ FocusScope {
 
                     // Lines 2 and 3: the bar, the whole block is its hit area.
                     TermSlider {
+                        accessibleName: block.isAll ? root.settings.allDisplaysLabel : block.m.logicalId
                         tm: term
                         theme: root.theme
                         cells: frame.innerCols
@@ -215,11 +228,11 @@ FocusScope {
                         fillColor: block.fillColor
                         onMoved: value => {
                             ctl.select(block.mon, "value");
-                            ctl.setPct(block.key, value);
+                            ctl.drag(block.mon, value);
                         }
                         onReleased: value => {
-                            ctl.setPct(block.key, value);
-                            ctl.flush();
+                            ctl.drag(block.mon, value);
+                            ctl.release(block.mon);
                         }
                     }
 
@@ -253,8 +266,7 @@ FocusScope {
                                     return Term.shedRuns(out, frame.innerCols);
                                 }
                                 const m = block.m;
-                                const notice = Monitors.monitorNotice(
-                                    m, root.settings.contestedNotice, root.settings.deferredNotice);
+                                const notice = block.entry.notice;
                                 if (!m.enabled) {
                                     out.push({ t: "○ " + i18ndc(root.domain, "This display is excluded from automation", "Off"), c: t.textMuted });
                                 } else if (m.unreachable) {
@@ -309,7 +321,7 @@ FocusScope {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                ctl.toggleRange(block.m);
+                                ctl.toggleRange(block.mon);
                                 ctl.select(block.mon, block.open ? "min" : "value");
                             }
                         }
@@ -335,6 +347,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
+                            accessibleName: block.isAll ? "" : i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
                             tm: term
                             theme: root.theme
                             x: term.cx(2)
@@ -346,11 +359,11 @@ FocusScope {
                                 && ctl.cursor.field !== "value" ? ctl.cursor.field : ""
                             onMoved: (minPct, maxPct) => {
                                 ctl.select(block.mon, minPct !== block.limits[0] ? "min" : "max");
-                                ctl.setLimits(block.m, minPct, maxPct);
+                                ctl.dragLimits(block.mon, minPct, maxPct);
                             }
                             onReleased: (minPct, maxPct) => {
-                                ctl.setLimits(block.m, minPct, maxPct);
-                                ctl.flush();
+                                ctl.dragLimits(block.mon, minPct, maxPct);
+                                ctl.release(block.mon);
                             }
                         }
                     }

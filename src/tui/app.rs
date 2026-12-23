@@ -21,18 +21,12 @@ use super::model::{
 };
 
 impl Model {
-    #[must_use]
-    pub fn automation_field_count(&self) -> usize {
-        self.form.automation_field_count()
-    }
-
+    /// Rows of the form list in `tab`; the other workspaces have their own.
     pub fn tab_field_count(&self, tab: Tab) -> usize {
         match tab {
-            Tab::Monitors => 0,
-            Tab::Limits => self.automation_field_count(),
             Tab::Location => 4,
-            Tab::Weather => 0,
             Tab::Settings => settings_index::COUNT,
+            Tab::Monitors | Tab::Limits | Tab::Weather => 0,
         }
     }
 
@@ -234,17 +228,12 @@ impl Model {
     }
 
     pub(crate) fn selected_config_monitor_index(&self) -> Option<usize> {
-        self.selected_monitor_logical_id()
-            .and_then(|logical_id| {
-                self.config
-                    .monitors
-                    .iter()
-                    .position(|monitor| monitor.logical_id == logical_id)
-            })
-            .or_else(|| {
-                (self.selected_monitor < self.config.monitors.len())
-                    .then_some(self.selected_monitor)
-            })
+        self.selected_monitor_logical_id().and_then(|logical_id| {
+            self.config
+                .monitors
+                .iter()
+                .position(|monitor| monitor.logical_id == logical_id)
+        })
     }
 
     pub fn switch_to_tab(&mut self, tab: Tab) {
@@ -307,92 +296,54 @@ impl Model {
     }
 
     pub fn move_selection_down(&mut self) {
-        match self.active_tab {
-            Tab::Monitors => {
-                let count = self.monitors_count();
-                if count > 0 && self.selected_monitor < count.saturating_sub(1) {
-                    self.selected_monitor_milestone = 0;
-                    self.select_monitor_index(self.selected_monitor + 1);
-                }
-            }
-            tab => {
-                let max_setting = self.tab_field_count(tab).saturating_sub(1);
-                if self.active_setting < max_setting {
-                    self.active_setting += 1;
-                }
-            }
-        }
+        self.move_in_list(1);
     }
 
     pub fn move_selection_up(&mut self) {
-        match self.active_tab {
-            Tab::Monitors => {
-                if self.selected_monitor > 0 {
-                    self.selected_monitor_milestone = 0;
-                    self.select_monitor_index(self.selected_monitor - 1);
-                }
-            }
-            _ if self.active_setting > 0 => {
-                self.active_setting -= 1;
-            }
-            _ => {}
-        }
+        self.move_in_list(-1);
     }
 
     pub fn page_down(&mut self) {
-        match self.active_tab {
-            Tab::Monitors => {
-                let count = self.monitors_count();
-                if count > 0 {
-                    self.select_monitor_index(
-                        (self.selected_monitor + 4).min(count.saturating_sub(1)),
-                    );
-                }
-            }
-            tab => {
-                let max_setting = self.tab_field_count(tab).saturating_sub(1);
-                self.active_setting = (self.active_setting + 4).min(max_setting);
-            }
-        }
+        self.move_in_list(4);
     }
 
     pub fn page_up(&mut self) {
-        match self.active_tab {
-            Tab::Monitors => {
-                if self.monitors_count() > 0 {
-                    self.select_monitor_index(self.selected_monitor.saturating_sub(4));
-                }
-            }
-            _ => {
-                self.active_setting = self.active_setting.saturating_sub(4);
-            }
-        }
+        self.move_in_list(-4);
     }
 
     pub fn move_to_first(&mut self) {
-        match self.active_tab {
-            Tab::Monitors => {
-                if self.monitors_count() > 0 {
-                    self.select_monitor_index(0);
-                }
-            }
-            _ => {
-                self.active_setting = 0;
-            }
-        }
+        self.move_in_list(isize::MIN);
     }
 
     pub fn move_to_last(&mut self) {
+        self.move_in_list(isize::MAX);
+    }
+
+    /// Moves the focused list, stopping at both ends.
+    fn move_in_list(&mut self, delta: isize) {
+        let step = |index: usize, count: usize| {
+            index
+                .saturating_add_signed(delta)
+                .min(count.saturating_sub(1))
+        };
         match self.active_tab {
             Tab::Monitors => {
                 let count = self.monitors_count();
-                if count > 0 {
-                    self.select_monitor_index(count.saturating_sub(1));
+                let next = step(self.selected_monitor, count);
+                if count > 0 && next != self.selected_monitor {
+                    self.selected_monitor_milestone = 0;
+                    self.select_monitor_index(next);
                 }
             }
-            tab => {
-                self.active_setting = self.tab_field_count(tab).saturating_sub(1);
+            Tab::Limits => {
+                if self.automation_focus == super::model::AutomationRegionFocus::Milestones {
+                    let count = self
+                        .selected_monitor_schedule()
+                        .map_or(0, |schedule| schedule.milestones.len());
+                    self.selected_monitor_milestone = step(self.selected_monitor_milestone, count);
+                }
             }
+            tab => self.active_setting = step(self.active_setting, self.tab_field_count(tab)),
         }
     }
 
@@ -401,7 +352,7 @@ impl Model {
     }
 
     pub fn scroll_help_down(&mut self, lines: usize, max_scroll: usize) {
-        self.help_scroll = (self.help_scroll + lines).min(max_scroll);
+        self.help_scroll = self.help_scroll.saturating_add(lines).min(max_scroll);
     }
 
     pub fn scroll_help_home(&mut self) {
@@ -426,93 +377,61 @@ impl Model {
     }
 
     pub fn toggle_active_setting(&mut self) {
-        if self.active_tab == Tab::Settings {
-            match self.active_setting {
-                settings_index::THEME => {
-                    let mut state = ratatui::widgets::ListState::default();
-                    let current_index = crate::config::ThemeId::all()
-                        .iter()
-                        .position(|t| *t == self.config.tui.theme)
-                        .unwrap_or(0);
-                    state.select(Some(current_index));
-                    self.active_modal = super::model::ActiveModal::ThemeSelect(
-                        state,
-                        self.config.tui.theme.clone(),
-                    );
-                }
-                settings_index::EFFECTS => {
-                    self.config.tui.effects = self.config.tui.effects.next();
-                    self.motion.level = self.config.tui.effects;
-                    if self.motion.level == MotionLevel::Off {
-                        self.motion.active_transient = None;
-                    }
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::SHOW_LOGO => {
-                    self.config.tui.show_logo = !self.config.tui.show_logo;
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::TIME_FORMAT => {
-                    self.config.tui.use_12h_time = !self.config.tui.use_12h_time;
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::TEMPERATURE_UNIT => {
-                    self.config.tui.temperature_unit = match self.config.tui.temperature_unit {
-                        crate::config::TemperatureUnit::Celsius => {
-                            crate::config::TemperatureUnit::Fahrenheit
-                        }
-                        crate::config::TemperatureUnit::Fahrenheit => {
-                            crate::config::TemperatureUnit::Celsius
-                        }
-                    };
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::WEATHER_ENABLED => {
-                    self.config.weather.enabled = !self.config.weather.enabled;
-                    self.mark_settings_config_dirty();
-                }
-                _ => {}
-            }
-        }
+        self.change_active_setting(true);
     }
 
     pub fn cycle_active_setting_backward(&mut self) {
-        if self.active_tab == Tab::Settings {
-            match self.active_setting {
-                settings_index::EFFECTS => {
-                    self.config.tui.effects = self.config.tui.effects.previous();
-                    self.motion.level = self.config.tui.effects;
-                    if self.motion.level == MotionLevel::Off {
-                        self.motion.active_transient = None;
-                    }
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::SHOW_LOGO => {
-                    self.config.tui.show_logo = !self.config.tui.show_logo;
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::TIME_FORMAT => {
-                    self.config.tui.use_12h_time = !self.config.tui.use_12h_time;
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::TEMPERATURE_UNIT => {
-                    self.config.tui.temperature_unit = match self.config.tui.temperature_unit {
-                        crate::config::TemperatureUnit::Celsius => {
-                            crate::config::TemperatureUnit::Fahrenheit
-                        }
-                        crate::config::TemperatureUnit::Fahrenheit => {
-                            crate::config::TemperatureUnit::Celsius
-                        }
-                    };
-                    self.mark_settings_config_dirty();
-                }
-                settings_index::WEATHER_ENABLED => {
-                    self.config.weather.enabled = !self.config.weather.enabled;
-                    self.mark_settings_config_dirty();
-                }
-                _ => {}
-            }
+        self.change_active_setting(false);
+    }
+
+    fn change_active_setting(&mut self, forward: bool) {
+        if self.active_tab != Tab::Settings {
+            return;
         }
+        match self.active_setting {
+            settings_index::THEME if forward => {
+                let mut state = ratatui::widgets::ListState::default();
+                let current_index = crate::config::ThemeId::all()
+                    .iter()
+                    .position(|t| *t == self.config.tui.theme)
+                    .unwrap_or(0);
+                state.select(Some(current_index));
+                self.active_modal =
+                    super::model::ActiveModal::ThemeSelect(state, self.config.tui.theme.clone());
+                return;
+            }
+            settings_index::EFFECTS => {
+                let effects = self.config.tui.effects;
+                self.config.tui.effects = if forward {
+                    effects.next()
+                } else {
+                    effects.previous()
+                };
+                self.motion.level = self.config.tui.effects;
+                if self.motion.level == MotionLevel::Off {
+                    self.motion.active_transient = None;
+                }
+            }
+            settings_index::SHOW_LOGO => self.config.tui.show_logo = !self.config.tui.show_logo,
+            settings_index::TIME_FORMAT => {
+                self.config.tui.use_12h_time = !self.config.tui.use_12h_time;
+            }
+            settings_index::TEMPERATURE_UNIT => {
+                self.config.tui.temperature_unit = match self.config.tui.temperature_unit {
+                    crate::config::TemperatureUnit::Celsius => {
+                        crate::config::TemperatureUnit::Fahrenheit
+                    }
+                    crate::config::TemperatureUnit::Fahrenheit => {
+                        crate::config::TemperatureUnit::Celsius
+                    }
+                };
+            }
+            settings_index::WEATHER_ENABLED => {
+                self.config.weather.enabled = !self.config.weather.enabled;
+            }
+            _ => return,
+        }
+        self.mark_settings_config_dirty();
     }
 
     /// Move the cloud dimming control in its five-percent keyboard steps and
@@ -539,27 +458,29 @@ impl Model {
     }
 
     pub fn theme_modal_down(&mut self) {
-        if let super::model::ActiveModal::ThemeSelect(ref mut state, _) = self.active_modal {
-            let mut themes = crate::config::ThemeId::all();
-            let i = match state.selected() {
-                Some(i) if i + 1 < themes.len() => i + 1,
-                _ => 0,
-            };
-            state.select(Some(i));
-            self.config.tui.theme = themes.swap_remove(i);
-        }
+        self.theme_modal_move(1, true);
     }
 
     pub fn theme_modal_up(&mut self) {
+        self.theme_modal_move(-1, true);
+    }
+
+    /// Moves the theme cursor and previews that theme. Single steps wrap;
+    /// page and Home/End jumps stop at the ends.
+    pub(crate) fn theme_modal_move(&mut self, delta: isize, wrap: bool) {
         if let super::model::ActiveModal::ThemeSelect(ref mut state, _) = self.active_modal {
             let mut themes = crate::config::ThemeId::all();
-            let i = match state.selected() {
-                Some(i) if i > 0 => (i - 1).min(themes.len() - 1),
-                Some(_) => themes.len() - 1,
+            let last = themes.len() - 1;
+            let current = state.selected().unwrap_or(0).min(last);
+            let next = match current.checked_add_signed(delta) {
+                Some(next) if next <= last => next,
+                Some(_) if wrap => 0,
+                Some(_) => last,
+                None if wrap => last,
                 None => 0,
             };
-            state.select(Some(i));
-            self.config.tui.theme = themes.swap_remove(i);
+            state.select(Some(next));
+            self.config.tui.theme = themes.swap_remove(next);
         }
     }
 
@@ -853,36 +774,23 @@ mod tests {
     }
 
     #[test]
-    fn test_settings_scrolling_and_navigation() {
+    fn list_movement_stops_at_both_ends() {
         let mut model = Model::new();
-        model.active_tab = Tab::Limits;
-        let mut config = Config::default();
-        config.monitors.clear();
-        for index in 0..4 {
-            config.monitors.push(crate::config::MonitorConfig {
-                logical_id: format!("mon-{index}"),
-                ..Default::default()
-            });
-        }
-        model.config = config;
-        model.form = FormState::new(&model.config);
-        model.active_setting = 0;
-
-        assert_eq!(model.tab_field_count(Tab::Limits) - 1, 8);
+        model.active_tab = Tab::Settings;
+        let last = model.tab_field_count(Tab::Settings) - 1;
         model.move_selection_down();
         assert_eq!(model.active_setting, 1);
         model.page_down();
         assert_eq!(model.active_setting, 5);
-        model.page_down();
-        assert_eq!(model.active_setting, 8);
-        model.move_selection_down();
-        assert_eq!(model.active_setting, 8);
-        model.page_up();
-        assert_eq!(model.active_setting, 4);
-        model.move_to_first();
-        assert_eq!(model.active_setting, 0);
         model.move_to_last();
-        assert_eq!(model.active_setting, 8);
+        assert_eq!(model.active_setting, last);
+        model.move_selection_down();
+        assert_eq!(model.active_setting, last);
+        model.page_up();
+        assert_eq!(model.active_setting, last - 4);
+        model.move_to_first();
+        model.move_selection_up();
+        assert_eq!(model.active_setting, 0);
     }
 
     #[test]

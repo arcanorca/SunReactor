@@ -12,7 +12,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 
 NativeCard {
     id: root
@@ -23,23 +22,29 @@ NativeCard {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    /*! A master slider only earns its place once there is more than one display. */
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    readonly property bool available: list.available
 
     spacing: root.theme.spacing
 
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
     DisplayItem {
-        visible: root.showAllDisplays
+        visible: list.showAll
         theme: root.theme
         text: root.settings.allDisplaysLabel
         iconName: "brightness-high"
-        percent: root.client.globalPercent
-        controllable: root.client.isConnected
-        hint: root.client.isOverrideActive ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
-        onRequested: percent => root.client.setGlobalOverride(percent, root.settings.overrideMinutes)
+        percent: all.percent
+        controllable: all.controllable
+        hint: all.manual ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
+        onRequested: percent => all.request(percent)
     }
 
     // In a boxed list the lines run from edge to edge of the card.
@@ -52,61 +57,54 @@ NativeCard {
     }
 
     Separator {
-        visible: root.showAllDisplays
+        visible: list.showAll
     }
 
     Repeater {
         // By count, not by the array: every status brings a new one, and a row
         // rebuilt under the pointer loses the drag and the keyboard focus.
-        model: root.monitors.length
+        model: list.count
 
         delegate: DisplayItem {
             id: display
 
             required property int index
-            readonly property var modelData: root.monitors[index] || ({ logicalId: "" })
+            readonly property DisplayRowModel entry: DisplayRowModel {
+                displays: list
+                index: display.index
+            }
             divided: root.style.drawn && root.style.rowSeparators && index > 0
 
-            readonly property bool unavailable: Monitors.unavailable(modelData)
-            readonly property string fullNotice: Monitors.monitorNotice(
-                modelData, root.settings.contestedNotice, root.settings.deferredNotice)
-            readonly property string tagNotice: Monitors.monitorTag(
-                modelData, root.settings.pausedTag, root.settings.queuedTag)
-
             theme: root.theme
-            text: modelData.logicalId
+            text: entry.logicalId
             iconName: "video-display-brightness"
-            percent: modelData.percent
-            minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-            maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-            hasLimits: Monitors.hasValidLimits(modelData)
-            limitsExpanded: Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-            externalHold: modelData.externalHold !== undefined ? modelData.externalHold : null
-            hasOverride: modelData.hasOverride === true
-            controllable: root.client.isConnected && modelData.enabled && !unavailable
-            notice: fullNotice
+            percent: entry.percent
+            minPct: entry.minPct
+            maxPct: entry.maxPct
+            hasLimits: entry.hasLimits
+            limitsExpanded: entry.limitsOpen
+            externalHold: entry.monitor && entry.monitor.externalHold !== undefined ? entry.monitor.externalHold : null
+            hasOverride: entry.manual
+            controllable: entry.controllable
+            notice: entry.notice
             hint: {
-                if (!modelData.enabled) {
+                if (entry.off) {
                     return i18ndc(root.domain, "This display is excluded from automation", "Off");
                 }
-                if (unavailable) {
+                if (entry.unavailable) {
                     return i18ndc(root.domain, "This display is not answering", "Unavailable");
                 }
-                if (tagNotice.length > 0) {
-                    return tagNotice;
+                if (entry.tag.length > 0) {
+                    return entry.tag;
                 }
-                if (modelData.hasOverride) {
-                    return i18ndc(root.domain, "This brightness was set by hand", "Manual");
-                }
-                return "";
+                return entry.manual ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : "";
             }
 
-            onRequested: percent => root.client.setMonitorOverride(modelData.logicalId, percent,
-                                                                   root.settings.overrideMinutes)
-            onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, modelData.logicalId)
-            onLimitsRequested: (minVal, maxVal) => root.client.setMonitorLimits(modelData.logicalId, minVal, maxVal)
-            onClearOverrideRequested: () => root.client.clearMonitorOverride(modelData.logicalId)
-            onClearExternalHoldRequested: () => root.client.clearExternalHold(modelData.logicalId)
+            onRequested: percent => entry.request(percent)
+            onLimitsToggled: entry.toggleLimits()
+            onLimitsRequested: (minVal, maxVal) => entry.setLimits(minVal, maxVal)
+            onClearOverrideRequested: () => entry.clear()
+            onClearExternalHoldRequested: () => root.client.clearExternalHold(entry.logicalId)
 
             Connections {
                 target: root.client

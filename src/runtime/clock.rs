@@ -9,6 +9,10 @@
 //! Timestamps still in the future beyond the skew tolerance afterwards are
 //! clamped to "now" (see `RuntimeState::clamp_future_timestamps`).
 
+use crate::apply;
+use crate::runtime::orchestrator::DaemonRuntime;
+use crate::state;
+use chrono::Utc;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -124,6 +128,68 @@ pub(super) fn clamp_holds(
         changed += usize::from(touched);
     }
     changed
+}
+
+impl DaemonRuntime {
+    /// Detects a wall-clock step (wall vs `CLOCK_BOOTTIME` progress) and moves
+    /// every in-memory window by it so holds, budget events and backoff keep
+    /// their real remaining length.
+    pub(super) fn observe_clock(&mut self) {
+        self.observe_clock_at(
+            Utc::now().timestamp_millis(),
+            crate::runtime::clock::boottime_ms(),
+        );
+    }
+
+    pub(super) fn observe_clock_at(&mut self, wall_ms: i64, monotonic_ms: i64) {
+        let Some(jump_s) = self.clock_watch.observe(wall_ms, monotonic_ms) else {
+            return;
+        };
+        tracing::warn!(jump_s, "wall_clock_jump_detected; windows_shifted");
+        self.state.shift_window_timestamps(jump_s);
+        crate::runtime::clock::shift_holds(&mut self.external_holds, jump_s);
+        self.state.health.shift_windows(jump_s);
+        if let Some(until) = self.recovery_until_epoch_s.as_mut() {
+            *until = if jump_s >= 0 {
+                until.saturating_add(jump_s.unsigned_abs())
+            } else {
+                until.saturating_sub(jump_s.unsigned_abs())
+            };
+        }
+        self.clock_warned = false;
+    }
+
+    /// Safety net for any stored timestamp still in the future (beyond the
+    /// skew tolerance) at `now_epoch_s`: it is treated as "now" so writes can
+    /// never be frozen by a stepped clock. Logs once per episode.
+    pub(super) fn clamp_future_windows(&mut self, now_epoch_s: u64) {
+        let max_hold_s = self.max_hold_seconds();
+        let mut clamped = self.state.clamp_future_timestamps(now_epoch_s);
+        clamped +=
+            crate::runtime::clock::clamp_holds(&mut self.external_holds, now_epoch_s, max_hold_s);
+        clamped += self.state.health.clamp_future_windows(now_epoch_s);
+        if let Some(until) = self.recovery_until_epoch_s {
+            let max_until = now_epoch_s
+                .saturating_add(state::CLOCK_SKEW_TOLERANCE_S)
+                .saturating_add(apply::RECOVERY_WINDOW_SECONDS);
+            if until > max_until {
+                self.recovery_until_epoch_s =
+                    Some(now_epoch_s.saturating_add(apply::RECOVERY_WINDOW_SECONDS));
+                clamped += 1;
+            }
+        }
+        if clamped > 0 {
+            if !self.clock_warned {
+                tracing::warn!(
+                    clamped,
+                    "future_timestamps_clamped; wall clock stepped back"
+                );
+                self.clock_warned = true;
+            }
+        } else {
+            self.clock_warned = false;
+        }
+    }
 }
 
 #[cfg(test)]

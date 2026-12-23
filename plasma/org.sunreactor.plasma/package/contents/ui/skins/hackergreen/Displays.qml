@@ -20,7 +20,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 import "../terminal"
 import "../terminal/Term.js" as Term
 import "Hg.js" as Hg
@@ -33,9 +32,14 @@ FocusScope {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    readonly property var monitors: list.monitors
     readonly property bool showAll: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
+    readonly property bool available: list.available
 
     TermMetrics {
         id: term
@@ -44,13 +48,22 @@ FocusScope {
     }
 
     // --- cursor, pending values and writes: shared with the other terminal skin ----
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    // Untyped: the delegate is an inline type.
+    function entryOf(block) {
+        return block.entry;
+    }
+
     DisplaysControl {
         id: ctl
 
-        client: root.client
-        settings: root.settings
+        displays: list
+        rowFor: mon => mon < 0 ? all : root.entryOf(blocks.itemAt(mon))
         scope: root
-        monitors: root.monitors
         showAll: root.showAll
         interactive: root.client.isConnected
     }
@@ -94,7 +107,7 @@ FocusScope {
                 width: parent.width
                 height: term.ch
 
-                readonly property int shown: ctl.shownPct("*", root.client.globalPercent)
+                readonly property int shown: all.percent
 
                 HgRow {
                     tm: term
@@ -105,6 +118,7 @@ FocusScope {
                     onClicked: ctl.select(-1, "value")
                 }
                 HgGauge {
+                    accessibleName: root.settings.allDisplaysLabel
                     tm: term
                     theme: root.theme
                     x: term.cx(15)
@@ -114,11 +128,11 @@ FocusScope {
                     fillColor: root.client.isOverrideActive ? root.theme.warning : root.theme.accent
                     onMoved: value => {
                         ctl.select(-1, "value");
-                        ctl.setPct("*", value);
+                        ctl.drag(-1, value);
                     }
                     onReleased: value => {
-                        ctl.setPct("*", value);
-                        ctl.flush();
+                        ctl.drag(-1, value);
+                        ctl.release(-1);
                     }
                 }
                 HgValue {
@@ -131,23 +145,28 @@ FocusScope {
 
             // --- one block per display (no blank row between them: the Brightness page budget) ---
             Repeater {
-                model: root.monitors
+                id: blocks
+
+                model: list.count
 
                 delegate: Column {
                     id: block
 
-                    required property var modelData
                     required property int index
+                    readonly property DisplayRowModel entry: DisplayRowModel {
+                        displays: list
+                        index: block.index
+                    }
 
-                    readonly property var m: modelData
-                    readonly property bool canWrite: root.client.isConnected && Monitors.controllable(m)
-                    readonly property bool hasLimits: Monitors.hasValidLimits(m)
-                    readonly property bool open: hasLimits && ctl.expanded[m.logicalId] === true
-                    readonly property int shown: ctl.shownPct(m.logicalId, m.percent)
-                    readonly property var limits: hasLimits ? ctl.shownLimits(m) : [0, 100]
-                    readonly property int target: ctl.targetNow(m.logicalId)
-                    readonly property bool manual: m.hasOverride === true
-                    readonly property bool unavailable: Monitors.unavailable(m)
+                    readonly property var m: entry.monitor || ({ logicalId: "" })
+                    readonly property bool canWrite: entry.controllable
+                    readonly property bool hasLimits: entry.hasLimits
+                    readonly property bool open: hasLimits && entry.limitsOpen
+                    readonly property int shown: entry.percent
+                    readonly property var limits: hasLimits ? [entry.minPct, entry.maxPct] : [0, 100]
+                    readonly property int target: entry.target
+                    readonly property bool manual: entry.manual
+                    readonly property bool unavailable: entry.unavailable
                     readonly property bool current: ctl.isCursor(block.index, "value")
 
                     width: column.width
@@ -167,6 +186,7 @@ FocusScope {
                             onClicked: ctl.select(block.index, "value")
                         }
                         HgGauge {
+                            accessibleName: block.m.logicalId
                             tm: term
                             theme: root.theme
                             x: term.cx(15)
@@ -178,11 +198,11 @@ FocusScope {
                                 : (block.manual ? root.theme.warning : root.theme.accent)
                             onMoved: value => {
                                 ctl.select(block.index, "value");
-                                ctl.setPct(block.m.logicalId, value);
+                                ctl.drag(block.index, value);
                             }
                             onReleased: value => {
-                                ctl.setPct(block.m.logicalId, value);
-                                ctl.flush();
+                                ctl.drag(block.index, value);
+                                ctl.release(block.index);
                             }
                         }
                         HgValue {
@@ -210,8 +230,7 @@ FocusScope {
                                 const t = root.theme;
                                 const out = [{ t: term.detailGlyph + " ", c: t.textMuted }];
                                 const m = block.m;
-                                const notice = Monitors.monitorNotice(
-                                    m, root.settings.contestedNotice, root.settings.deferredNotice);
+                                const notice = block.entry.notice;
                                 if (!m.enabled) {
                                     out.push({ t: i18ndc(root.domain, "This display is excluded from automation", "[ OFF ]"), c: t.textMuted, b: true });
                                 } else if (m.unreachable) {
@@ -261,7 +280,7 @@ FocusScope {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                ctl.toggleRange(block.m);
+                                ctl.toggleRange(block.index);
                                 ctl.select(block.index, block.open ? "min" : "value");
                             }
                         }
@@ -287,6 +306,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
+                            accessibleName: i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
                             tm: term
                             theme: root.theme
                             x: term.cx(4)
@@ -298,11 +318,11 @@ FocusScope {
                                 && ctl.cursor.field !== "value" ? ctl.cursor.field : ""
                             onMoved: (minPct, maxPct) => {
                                 ctl.select(block.index, minPct !== block.limits[0] ? "min" : "max");
-                                ctl.setLimits(block.m, minPct, maxPct);
+                                ctl.dragLimits(block.index, minPct, maxPct);
                             }
                             onReleased: (minPct, maxPct) => {
-                                ctl.setLimits(block.m, minPct, maxPct);
-                                ctl.flush();
+                                ctl.dragLimits(block.index, minPct, maxPct);
+                                ctl.release(block.index);
                             }
                         }
                     }

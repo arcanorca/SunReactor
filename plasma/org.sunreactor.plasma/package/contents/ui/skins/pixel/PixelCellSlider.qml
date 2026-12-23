@@ -41,10 +41,9 @@ Item {
     readonly property int maximumValue: to
     readonly property int stepSize: 1
 
-    property bool editing: false
-    property int localValue: 0
+    readonly property bool editing: held.editing
     readonly property bool known: value >= 0
-    readonly property int shown: editing ? localValue : Math.max(0, value)
+    readonly property int shown: Math.max(0, held.shown)
     readonly property bool live: interactive && !gauge && known && enabled
     readonly property bool touched: activeFocus || editing
 
@@ -67,56 +66,28 @@ Item {
     Accessible.onIncreaseAction: step(1)
     Accessible.onDecreaseAction: step(-1)
 
-    function setLocal(v, fromKey) {
-        const clamped = Math.max(from, Math.min(to, Math.round(v)));
-        if (!editing) {
-            editing = true;
-            localValue = Math.max(0, value);
-        }
-        if (clamped === localValue && throttle.pending) {
-            return;
-        }
-        localValue = clamped;
-        if (fromKey) {
-            throttle.nudge(clamped);
-            settle.restart();
-        } else {
-            throttle.schedule(clamped);
-        }
-    }
-
     function step(delta) {
         if (live) {
-            setLocal((editing ? localValue : value) + delta, true);
+            held.step(delta);
         }
     }
 
     function finish() {
-        throttle.release(editing ? localValue : undefined);
-        settle.restart();
+        held.finish();
     }
 
     function valueAt(x) {
         return Math.max(from, Math.min(to, Math.round((x - zero - thumbWidth / 2) / travel * 100)));
     }
 
-    // While the daemon catches up, keep showing what the user picked.
-    CommitThrottle {
-        id: throttle
+    SliderValue {
+        id: held
 
-        reportedValue: root.value
+        value: root.value
+        from: root.from
+        to: root.to
+        pressed: mouse.pressed
         onCommitted: val => root.committed(val)
-    }
-
-    Timer {
-        id: settle
-
-        interval: 1500
-        onTriggered: {
-            if (!mouse.pressed && !throttle.pending) {
-                root.editing = false;
-            }
-        }
     }
 
     Keys.onPressed: event => {
@@ -258,12 +229,12 @@ Item {
             if (onArrow) {
                 root.step(event.x < root.endWidth ? -5 : 5);
             } else {
-                root.setLocal(root.valueAt(event.x), false);
+                held.drag(root.valueAt(event.x));
             }
         }
         onPositionChanged: event => {
             if (pressed && !onArrow) {
-                root.setLocal(root.valueAt(event.x), false);
+                held.drag(root.valueAt(event.x));
             }
         }
         onReleased: if (!onArrow) root.finish()

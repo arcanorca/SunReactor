@@ -1,6 +1,11 @@
 .pragma library
 
 /// Clock time in the user's locale and hour convention; empty when unknown.
+/*! A percentage as a bare number, or `unknown` while there is none (-1). */
+function pctText(percent, unknown) {
+    return percent >= 0 ? String(Math.round(percent)) : unknown;
+}
+
 function timeText(epochSeconds) {
     if (!epochSeconds || epochSeconds <= 0) {
         return "";
