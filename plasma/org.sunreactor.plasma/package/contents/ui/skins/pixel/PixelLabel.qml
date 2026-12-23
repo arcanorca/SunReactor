@@ -1,9 +1,8 @@
 /*
- * Text inside a PixelSurface (art pixels, 1:1). Uses a built-in glyph face
- * (PixelGlyphs "small" 5x7 or "tiny" 3x5) when it can show every character,
- * otherwise the theme's bitmap font through BitmapText - so a translation with
- * characters the built-in faces lack still renders crisply, just wider.
- * face "bitmap" always uses the theme's bitmap font (C64, DMG titles).
+ * Text inside a PixelSurface (art pixels). Uses a built-in glyph face when it
+ * can show every character, otherwise the theme's bitmap font through
+ * BitmapText - so a script the face lacks still renders crisply, just wider.
+ * `pitch` 2 is the display size.
  */
 
 pragma ComponentBehavior: Bound
@@ -17,26 +16,23 @@ Item {
     id: root
 
     required property Theme theme
+    required property PixelStyle style
     property string text: ""
-    property color color: theme.fg
-    /*! "small", "tiny" or "bitmap". */
-    property string face: "small"
-    property bool capitals: false
-    /*! 1-bit "greyed out" (System 1 disabled text). */
-    property bool stipple: false
+    property color color: style.ink
+    property string face: style.face
+    property bool capitals: style.capitals
+    property int pitch: 1
     /*! Elide (one line) / wrap width (maximumLines > 1) in art px; 0 = none. */
     property int maximumArtWidth: 0
     property int maximumLines: 1
-    property int alignment: Qt.AlignLeft
-    property int letterSpacing: 1
 
-    readonly property string shownText: capitals ? text.toUpperCase() : text
-    readonly property bool builtin: face !== "bitmap" && glyphs.covers(shownText, face)
+    readonly property string plain: text.replace(/[\u00a0\u2009\u202f]/g, " ")
+    readonly property string shownText: capitals ? plain.toUpperCase() : plain
+    readonly property bool builtin: glyphs.covers(shownText, face)
     readonly property int artWidth: builtin ? glyphs.artWidth : bitmap.artWidth
     readonly property int artHeight: builtin ? glyphs.artHeight : bitmap.artHeight
-    /*! Height of the capitals, for vertical centring. */
-    readonly property int capHeight: builtin ? glyphs.capHeight : 8
-    readonly property bool elided: builtin ? glyphs.elided : false
+    readonly property int capHeight: builtin ? glyphs.capHeight : 8 * pitch
+    readonly property bool elided: builtin && glyphs.elided
 
     implicitWidth: artWidth
     implicitHeight: artHeight
@@ -52,13 +48,13 @@ Item {
 
         visible: root.builtin
         text: root.builtin ? root.shownText : ""
-        face: root.face === "tiny" ? "tiny" : "small"
+        face: root.face
         color: root.color
-        stipple: root.stipple
+        pitch: root.pitch
+        letterSpacing: root.face === "rom8" || root.face === "tile" ? 0 : 1
+        lineSpacing: root.maximumLines > 1 ? (root.style.linePitch - root.style.textHeight) * root.pitch : 0
         maximumArtWidth: root.maximumArtWidth
         maximumLines: root.maximumLines
-        alignment: root.alignment
-        letterSpacing: root.letterSpacing
     }
 
     BitmapText {
@@ -69,6 +65,7 @@ Item {
         inSurface: true
         text: root.builtin ? "" : root.shownText
         color: root.color
+        magnification: root.pitch
         maximumArtWidth: root.maximumArtWidth
     }
 }
