@@ -575,6 +575,11 @@ fn dispatch_wayland_once(
     state: &mut WaylandIdleState,
 ) -> bool {
     let _ = queue.dispatch_pending(state);
+    // Requests are buffered: without this the compositor never hears of the
+    // idle timers, and no event ever arrives.
+    if queue.flush().is_err() {
+        return false;
+    }
     let Some(read_guard) = queue.prepare_read() else {
         return true;
     };
