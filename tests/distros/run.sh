@@ -144,7 +144,7 @@ case "$cmd" in
             echo "$out/logs/widget-$plasma.log"
         done ;;
     aur)
-        run -v "$out/logs:/out" docker.io/library/archlinux:latest bash /src/tests/distros/inside-aur.sh \
+        run -v "$out/logs:/out" "localhost/$label/desktops" bash /src/tests/distros/inside-aur.sh \
             >"$out/logs/aur.log" 2>&1 || true
         tail -1 "$out/logs/aur.log" ;;
     clean)
