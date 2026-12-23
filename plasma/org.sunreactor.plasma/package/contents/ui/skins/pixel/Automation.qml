@@ -100,13 +100,14 @@ Item {
                     Repeater {
                         id: cells
 
-                        model: root.control.choices
+                        // By count: a new status must not rebuild the button that has focus.
+                        model: root.control.choices.length
 
                         delegate: Row {
                             id: cell
 
-                            required property var modelData
                             required property int index
+                            readonly property var modelData: root.control.choices[index]
                             readonly property alias button: choice
 
                             spacing: pstyle.c64 ? 8 : 6
