@@ -473,7 +473,7 @@ pub(crate) fn command_failure_detail(output: &CommandOutput) -> String {
         })
 }
 
-fn first_non_empty_line(value: &str) -> Option<String> {
+pub(crate) fn first_non_empty_line(value: &str) -> Option<String> {
     value.lines().find_map(|line| {
         let trimmed = line.trim();
         if trimmed.is_empty() {

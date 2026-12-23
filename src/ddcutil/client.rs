@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::backends::{CommandError, CommandOutput, ProcessRunner};
+use crate::backends::{first_non_empty_line, CommandError, CommandOutput, ProcessRunner};
 
 use super::parser::{self, BrightnessValue, ParseError};
 use super::{command, DdcutilCapabilities};
@@ -104,13 +104,6 @@ impl<'a, R: ProcessRunner> DdcutilClient<'a, R> {
             Err(DdcutilError::Failed { detail, output })
         }
     }
-}
-
-fn first_non_empty_line(value: &str) -> Option<String> {
-    value.lines().find_map(|line| {
-        let line = line.trim();
-        (!line.is_empty()).then(|| line.to_owned())
-    })
 }
 
 #[cfg(test)]
