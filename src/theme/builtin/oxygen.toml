@@ -1,0 +1,36 @@
+id = "oxygen"
+name = "Oxygen"
+family = "desktop"
+
+# KDE's Oxygen and Oxygen Dark colour schemes (docs/THEMES.md, "Native themes").
+# Text, status and the light accent are shifted where the originals do not read
+# on the shaded window.
+[palette]
+bg = "#262423"
+fg = "#ffe8df"
+accent = "#f79f52"
+secondary_accent = "#ffd9be"
+border_active = "#f79f52"
+border_inactive = "#3c3a38"
+text_muted = "#b4aca8"
+success = "#5cc97a"
+warning = "#e0b23c"
+error = "#ff8a80"
+
+[palette_light]
+bg = "#d6d2d0"
+fg = "#221f1e"
+accent = "#145680"
+secondary_accent = "#0f4361"
+border_active = "#145680"
+border_inactive = "#aca7a4"
+text_muted = "#464443"
+success = "#00571f"
+warning = "#5c4100"
+error = "#8f0202"
+
+[widget]
+radius = 4
+
+[tui]
+glyph_style = "rounded"

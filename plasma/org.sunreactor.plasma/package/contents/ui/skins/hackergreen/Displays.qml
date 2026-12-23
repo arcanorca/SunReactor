@@ -42,9 +42,6 @@ FocusScope {
 
         theme: root.theme
     }
-    HgCrt {
-        theme: root.theme
-    }
 
     // --- cursor, pending values and writes: shared with the other terminal skin ----
     DisplaysControl {

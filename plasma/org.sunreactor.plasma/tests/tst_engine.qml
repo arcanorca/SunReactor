@@ -372,6 +372,21 @@ Item {
             overridden.overrides = {};
         }
 
+        function test_nativeHasNoScreenEffects() {
+            const crt = Object.assign({}, top.braun, { id: "hackergreen" });
+            crt.widget = Object.assign({}, top.braun.widget, { glow: 0.6, dither: "bayer4" });
+            overridden.spec = crt;
+            tryCompare(overridden.skinIdentity, "id", "hackergreen");
+            verify(overridden.glow > 0);
+            compare(Modules.topOverlaySource(overridden.skinIdentity.id), "skins/hackergreen/HgCrtLayer.qml");
+            overridden.overrides = { renderer: "native" };
+            compare(overridden.glow, 0);
+            compare(overridden.dither, "none");
+            compare(Modules.topOverlaySource(overridden.skinIdentity.id), "", "no CRT over a desktop widget");
+            overridden.overrides = {};
+            overridden.spec = top.braun;
+        }
+
         function test_oldLightSwitchesBecomeColorMode() {
             const cfg = { colorMode: "auto", themeMode: "follow", pinnedTheme: "",
                           xboxDarkMode: false, nothingLightMode: true, macosLightMode: false,

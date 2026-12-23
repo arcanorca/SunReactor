@@ -147,15 +147,6 @@ var SKINS = {
         forecast: "skins/ps3/Forecast.qml",
         suntimes: "skins/ps3/SunTimes.qml"
     },
-    "id:amiga": {
-        telemetry: "skins/amiga/Telemetry.qml",
-        curve: "skins/amiga/LightCycle.qml",
-        displays: "skins/amiga/Displays.qml",
-        automation: "skins/amiga/Automation.qml",
-        weather: "skins/amiga/Weather.qml",
-        forecast: "skins/amiga/Forecast.qml",
-        suntimes: "skins/amiga/SunTimes.qml"
-    },
     "id:wii": {
         telemetry: "skins/wii/Telemetry.qml",
         curve: "skins/wii/LightCycle.qml",
@@ -164,15 +155,6 @@ var SKINS = {
         weather: "skins/wii/Weather.qml",
         forecast: "skins/wii/Forecast.qml",
         suntimes: "skins/wii/SunTimes.qml"
-    },
-    "id:commodore64": {
-        telemetry: "skins/commodore64/Telemetry.qml",
-        curve: "skins/commodore64/LightCycle.qml",
-        displays: "skins/commodore64/Displays.qml",
-        automation: "skins/commodore64/Automation.qml",
-        weather: "skins/commodore64/Weather.qml",
-        forecast: "skins/commodore64/Forecast.qml",
-        suntimes: "skins/commodore64/SunTimes.qml"
     },
     "id:nds": {
         telemetry: "skins/nds/Telemetry.qml",
@@ -201,7 +183,18 @@ var NATIVE_DIR = "skins/native/";
  * palette's colours). A theme that redraws parts of it, or wants other metrics,
  * names its own style file here (docs/THEMES.md, "Native themes").
  */
-var NATIVE_STYLES = {};
+var NATIVE_STYLES = {
+    "adwaita": NATIVE_DIR + "AdwaitaStyle.qml",
+    "arc": NATIVE_DIR + "ArcStyle.qml",
+    "cosmic": NATIVE_DIR + "CosmicStyle.qml",
+    "elementary": NATIVE_DIR + "ElementaryStyle.qml",
+    "fluent": NATIVE_DIR + "FluentStyle.qml",
+    "material": NATIVE_DIR + "MaterialStyle.qml",
+    "mint": NATIVE_DIR + "MintStyle.qml",
+    "oxygen": NATIVE_DIR + "OxygenStyle.qml",
+    "sweet": NATIVE_DIR + "SweetStyle.qml",
+    "yaru": NATIVE_DIR + "YaruStyle.qml"
+};
 
 /*!
  * Native themes that in the "auto" colour mode use the live Plasma colours and
@@ -292,10 +285,8 @@ var TABBAR = {
     "id:winxp": "skins/winxp/Tabs.qml",
     "id:ps3": "skins/ps3/Tabs.qml",
     "id:macos": "skins/macos/Tabs.qml",
-    "id:amiga": "skins/amiga/Tabs.qml",
     "id:wii": "skins/wii/Tabs.qml",
     "id:nds": "skins/nds/Tabs.qml",
-    "id:commodore64": "skins/commodore64/Tabs.qml",
     "id:xbox360": "skins/xbox360/Tabs.qml"
 };
 
@@ -326,6 +317,20 @@ var OVERLAY = {
     "id:xbox360": "skins/xbox360/Overlay.qml",
     "id:wii": "skins/wii/Overlay.qml"
 };
+
+/*
+ * Top overlays: static art a skin draws over the whole popup, content included
+ * (a CRT's scanlines). Keys as for BACKDROP; the native renderer has no id and
+ * therefore never gets one.
+ */
+var TOP_OVERLAY = {
+    "id:hackergreen": "skins/hackergreen/HgCrtLayer.qml"
+};
+
+/*! Path (relative to ui/) of a theme's top overlay, or "" for none. */
+function topOverlaySource(themeId) {
+    return TOP_OVERLAY["id:" + themeId] || "";
+}
 
 /*! Path (relative to ui/) of a theme's popup overlay, or "" for none. */
 function overlaySource(themeId) {
@@ -364,7 +369,7 @@ var WEATHERICON_DIR = "components/weathericons/";
 var WEATHERICON = {
     "id:nothing": WEATHERICON_DIR + "NothingIcon.qml",
     "id:casiodigital": WEATHERICON_DIR + "CasioIcon.qml",
-    "id:commodore64": WEATHERICON_DIR + "C64Icon.qml",
+    "id:commodore64": WEATHERICON_DIR + "AmigaIcon.qml",
     "id:amiga": WEATHERICON_DIR + "AmigaIcon.qml",
     "id:ps3": WEATHERICON_DIR + "Ps3Icon.qml",
     "id:macos": WEATHERICON_DIR + "MacosIcon.qml",

@@ -33,6 +33,7 @@ import "Format.js" as Format
 import "modules"
 import "modules/Modules.js" as Modules
 import "skins/native"
+import "skins/pixel" as PixelSkin
 
 PlasmaExtras.Representation {
     id: root
@@ -114,22 +115,17 @@ PlasmaExtras.Representation {
     readonly property real popupMaxHeight: Math.max(root.popupMinHeight, Math.min(
         root.theme.gridUnit * 34,
         Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight * 0.75 : root.theme.gridUnit * 34))
-    /*! Room kept right of the pages for a scrollbar: none until a page really
-        scrolls, then kept while the popup is open. It only ever narrows the
-        content between two resets, so a scrollbar, the text it re-wraps and the
-        page height cannot chase each other (the handheld stall). */
-    property real gutter: 0
+    /*! Room kept right of the shown page for its scrollbar (PagePanel.gutter). */
+    readonly property real gutter: pages.shownPanel ? pages.shownPanel.gutter : 0 // qmllint disable missing-property
+    /*! Counts theme changes: every page then decides its gutter afresh. */
+    property int gutterEpoch: 0
     function resetGutter(): void {
-        gutter = 0;
+        gutterEpoch += 1;
     }
     onThemeChanged: resetGutter()
-    Connections {
-        target: root.theme
-
-        function onSkinIdentityChanged(): void {
-            root.resetGutter();
-        }
-    }
+    // skinIdentity is rebuilt on every status: only another skin starts over.
+    readonly property string skinKey: theme.themeId + "/" + theme.skinIdentity.renderer
+    onSkinKeyChanged: resetGutter()
 
     /*! The width the terminal skins' grid spans (Theme.gridContentWidth): the page column. */
     Binding {
@@ -263,12 +259,22 @@ PlasmaExtras.Representation {
         wanted: Modules.backdropSource(root.theme.skinIdentity.available ? root.theme.skinIdentity.id : "")
     }
 
+    /*! A skin's top overlay (Modules.TOP_OVERLAY), over header, pages and footer. */
+    ThemeSlot {
+        parent: root
+        anchors.fill: parent
+        z: 1000
+        enabled: false
+        wanted: !root.desktopCompact && root.theme.skinIdentity.available
+            ? Modules.topOverlaySource(root.theme.skinIdentity.id) : ""
+    }
+
     background: Frame {
         theme: root.theme
         visible: root.theme.available
         pixel: false
         fillColor: root.theme.bg
-        fillGradient: backdropSlot.item
+        fillGradient: root.theme.nativeStyle.drawn ? root.theme.nativeStyle.backdrop : backdropSlot.item
         color: root.theme.line
         style: root.theme.border === "none" ? "none" : "line"
 
@@ -621,16 +627,17 @@ PlasmaExtras.Representation {
             visible: root.hasLiveOrStale
             enabled: root.client.isConnected
             opacity: root.client.statusStale ? 0.45 : 1.0
-            implicitHeight: {
+            readonly property Item shownPanel: {
                 for (let i = 0; i < pageRepeater.count; ++i) {
                     // The delegates are PagePanels; the Repeater types them as items.
                     const panel = pageRepeater.itemAt(i);
                     if (panel && panel.modelData === root.shownPage) { // qmllint disable missing-property
-                        return panel.columnHeight; // qmllint disable missing-property
+                        return panel;
                     }
                 }
-                return 0;
+                return null;
             }
+            implicitHeight: shownPanel ? shownPanel.wantedHeight : 0 // qmllint disable missing-property
 
             Repeater {
                 id: pageRepeater
@@ -651,10 +658,68 @@ PlasmaExtras.Representation {
 
         /*! The page id (Modules.PAGES). */
         required property string modelData
-        /*! The page's height, from its column: what the popup measures. */
+        /*! The page's height, from its column. */
         readonly property real columnHeight: pageColumn.implicitHeight
 
-        implicitHeight: columnHeight
+        /*! Room right of the column for the scrollbar: the bar's width while
+            the page does not fit without it, else 0. */
+        property real gutter: 0
+        /*! columnHeight without the gutter when it was added, and with it once
+            laid out (-1 until then). */
+        property real freeHeight: 0
+        property real gutteredHeight: -1
+        /*! What the column would measure without the gutter now: what it did
+            then, plus what its content has changed by since. */
+        readonly property real gutterFreeHeight: gutteredHeight < 0
+            ? freeHeight : freeHeight + columnHeight - gutteredHeight
+        /*! What the popup measures. With a gutter the popup still asks for the
+            height that would do without one, also when the narrower column is
+            the shorter one (pixel scales). */
+        readonly property real wantedHeight: gutter > 0 ? Math.max(columnHeight, gutterFreeHeight) : columnHeight
+        readonly property int epoch: root.gutterEpoch
+
+        // Removing asks for the gutter-free height, never for the narrowed one,
+        // so adding and removing cannot chase each other. The scrollbar shows
+        // from any overflow, so any overflow gets the gutter.
+        function decideGutter(): void {
+            if (!visible || height <= 0) {
+                return;
+            }
+            if (gutter === 0) {
+                if (columnHeight > height) {
+                    freeHeight = columnHeight;
+                    gutteredHeight = -1;
+                    gutter = PlasmaComponents3.ScrollBar.vertical.implicitWidth;
+                    gutterDelay.restart();
+                }
+                return;
+            }
+            if (gutteredHeight < 0) {
+                gutteredHeight = columnHeight;
+            }
+            if (gutterFreeHeight <= height) {
+                gutter = 0;
+            }
+        }
+        function forgetGutter(): void {
+            gutter = 0;
+            gutterDelay.restart();
+        }
+
+        // Decided once the sizes have held still: while the popup is growing
+        // every page is briefly too tall.
+        Timer {
+            id: gutterDelay
+
+            interval: 150
+            onTriggered: panel.decideGutter()
+        }
+        onHeightChanged: gutterDelay.restart()
+        onColumnHeightChanged: gutterDelay.restart()
+        onWidthChanged: forgetGutter()
+        onEpochChanged: forgetGutter()
+
+        implicitHeight: wantedHeight
         PlasmaComponents3.ScrollBar.horizontal.visible: false
         // The page scrolls up and down only: a sideways drift would shift its
         // content past the left edge.
@@ -668,23 +733,17 @@ PlasmaExtras.Representation {
         onVisibleChanged: {
             if (visible) {
                 PlasmaComponents3.ScrollBar.vertical.position = 0;
+                gutterDelay.restart();
             }
-        }
-
-        // A page that scrolls asks for the gutter once its size has held still:
-        // while the popup is still growing every page is briefly too tall.
-        readonly property bool overflows: visible && height > 0 && columnHeight > height + 1
-        onOverflowsChanged: overflows ? gutterDelay.restart() : gutterDelay.stop()
-        Timer {
-            id: gutterDelay
-
-            interval: 150
-            onTriggered: root.gutter = panel.PlasmaComponents3.ScrollBar.vertical.implicitWidth
         }
 
         NativeScrollBarParts {
             control: panel.PlasmaComponents3.ScrollBar.vertical as T.ScrollBar
             style: root.theme.nativeStyle
+        }
+        PixelSkin.PixelScrollBarParts {
+            control: panel.PlasmaComponents3.ScrollBar.vertical as T.ScrollBar
+            theme: root.theme
         }
 
         // The content column, inset by the same margin on both sides; a scrolling
@@ -693,8 +752,9 @@ PlasmaExtras.Representation {
         ColumnLayout {
             id: pageColumn
 
+            objectName: "pageColumn-" + panel.modelData
             x: root.edgeInset
-            width: Math.max(1, panel.width - 2 * root.edgeInset - root.gutter)
+            width: Math.max(1, panel.width - 2 * root.edgeInset - panel.gutter)
             spacing: root.theme.sectionSpacing
 
             EmptyDisplaysGuide {
@@ -718,11 +778,13 @@ PlasmaExtras.Representation {
             }
 
             // Comfortable bottom breathing room on the Weather page so cards
-            // never sit flush against the popup bottom edge.
+            // never sit flush against the popup bottom edge. A desktop widget
+            // ends every page with the same margin as its sides.
             Item {
                 Layout.fillWidth: true
-                implicitHeight: Math.round(root.theme.gridUnit * 0.55)
-                visible: panel.modelData === "weather"
+                Layout.topMargin: root.theme.isNative ? -pageColumn.spacing : 0
+                implicitHeight: root.theme.isNative ? root.edgeInset : Math.round(root.theme.gridUnit * 0.55)
+                visible: root.theme.isNative || panel.modelData === "weather"
             }
         }
     }

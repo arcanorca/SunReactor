@@ -5,31 +5,13 @@
 
 use super::protocol::{ErrorCode, Request, RequestEnvelope, Response, ResponseEnvelope};
 use super::transport::{read_request, write_response, IpcStream};
+use crate::fuzz::Rng;
 use serde_json::{json, Value};
 use std::io::{self, Read, Write};
 use std::time::{Duration, Instant};
 
 const TARGET: &str = "fuzz";
 const MAX_MESSAGE: usize = 64 * 1024;
-
-struct Rng(u64);
-
-impl Rng {
-    fn next(&mut self) -> u64 {
-        let mut x = self.0;
-        x ^= x << 13;
-        x ^= x >> 7;
-        x ^= x << 17;
-        self.0 = x;
-        x
-    }
-    fn below(&mut self, n: usize) -> usize {
-        (self.next() % n as u64) as usize
-    }
-    fn bytes(&mut self, len: usize) -> Vec<u8> {
-        (0..len).map(|_| self.next() as u8).collect()
-    }
-}
 
 /// In-memory stream that serves `data` in `chunk`-sized reads, then EOF.
 struct MemStream {

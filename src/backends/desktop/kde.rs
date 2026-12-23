@@ -65,14 +65,21 @@ fn percent_of(value: i32, max: i32) -> u8 {
 /// `1..=max`, because raw 0 switches many panels off.
 fn panel_value(raw: u64, max: u64, kde_max: i32) -> i32 {
     let span = max.saturating_sub(1).max(1);
-    let value = (raw.saturating_sub(1) * u64::from(kde_max.unsigned_abs()) + span / 2) / span;
+    let value = raw
+        .saturating_sub(1)
+        .saturating_mul(u64::from(kde_max.unsigned_abs()))
+        .saturating_add(span / 2)
+        / span;
     i32::try_from(value).unwrap_or(kde_max).min(kde_max)
 }
 
 fn panel_step(value: i32, max: u64, kde_max: i32) -> u64 {
     let kde_max = u64::from(kde_max.max(1).unsigned_abs());
     let value = u64::from(value.max(0).unsigned_abs()).min(kde_max);
-    1 + (value * max.saturating_sub(1) + kde_max / 2) / kde_max
+    let scaled = value
+        .saturating_mul(max.saturating_sub(1))
+        .saturating_add(kde_max / 2);
+    (scaled / kde_max).saturating_add(1)
 }
 
 /// True for a change the user made: not ours, not a power-profile switch, and
@@ -402,5 +409,84 @@ mod tests {
             }
         }
         assert_eq!(panel_value(0, 100, 10_000), 0);
+    }
+
+    #[test]
+    fn hostile_kde_numbers_and_layouts_never_panic() {
+        for max in [0, 1, 2, u64::MAX] {
+            for kde_max in [i32::MIN, -1, 0, 1, i32::MAX] {
+                for value in [i32::MIN, 0, i32::MAX] {
+                    let _ = (panel_step(value, max, kde_max), percent_of(value, kde_max));
+                    let _ = panel_value(max, max, kde_max);
+                }
+            }
+        }
+        let layout = r#"{"outputs":[{"name":"DP-1","enabled":true,"brightness":1,"hdr":false,"ddcCiAllowed":true}]}"#;
+        assert!(check_hardware(layout, "DP-1", false).is_ok());
+        crate::fuzz::hostile_texts(&[layout, "{}", "[1]", "null"], 3000, |text| {
+            if check_hardware(text, "DP-1", false).is_ok() {
+                assert!(text.contains("ddcCiAllowed"), "{text:?}");
+            }
+        });
+    }
+
+    #[test]
+    fn kde_values_round_to_the_nearest() {
+        assert_eq!(percent_of(1, 200), 1);
+        assert_eq!(percent_of(1, 201), 0);
+        // Raw 2 of 201 is half a KDE percent.
+        assert_eq!(panel_value(2, 201, 100), 1);
+    }
+
+    #[test]
+    fn the_connector_is_the_configured_one_or_the_only_match() {
+        let display = |directory: &str, matches| ConnectedDisplay {
+            directory: directory.to_owned(),
+            output: String::new(),
+            model: None,
+            matches,
+        };
+        let mut monitor = MonitorConfig::default();
+        monitor.selector.connector = Some(String::from(" card1-DP-2 "));
+        let found = |monitor: &MonitorConfig, connected: &[ConnectedDisplay]| {
+            external_connector(monitor, connected)
+                .map(|display| display.directory.clone())
+                .ok()
+        };
+        let both = [display("card1-DP-1", true), display("card1-DP-2", true)];
+        assert_eq!(found(&monitor, &both).as_deref(), Some("card1-DP-2"));
+        // Elsewhere than configured, it is followed only when it is the one match.
+        let moved = [display("card1-DP-3", true), display("card1-DP-2", false)];
+        assert_eq!(found(&monitor, &moved).as_deref(), Some("card1-DP-3"));
+        monitor.selector.connector = None;
+        assert_eq!(found(&monitor, &both), None);
+    }
+
+    #[test]
+    fn a_kde_name_that_fits_two_monitors_is_not_guessed() {
+        use crate::backends::desktop::testkit::{external, Machine, NOWHERE};
+
+        let machine = Machine::new();
+        machine.connect("card1-DP-1", "U27", 4);
+        machine.connect("card1-DP-2", "Pro U27", 5);
+        let link = machine.link(NOWHERE, NOWHERE);
+        let monitor = external("U27", "card1-DP-1");
+        let listed = |label: &str| {
+            let display = Display {
+                name: String::from("display1"),
+                label: label.to_owned(),
+                internal: false,
+                max: 100,
+            };
+            find(&link, &monitor, &[display]).map(|(display, output)| (display.name, output))
+        };
+        assert_eq!(
+            listed("Acme U27").expect("found"),
+            (String::from("display1"), String::from("DP-1"))
+        );
+        let refused = listed("Acme Pro U27").expect_err("two monitors fit");
+        assert_eq!(refused, "cannot tell which KDE display is U27");
+        let refused = listed("Acme Other").expect_err("not listed");
+        assert_eq!(refused, "KDE lists no display called U27");
     }
 }

@@ -139,6 +139,8 @@ impl DaemonRuntime {
             last_solar_elevation: None,
             fade_engine: FadeEngine::new(),
             external_holds: BTreeMap::new(),
+            #[cfg(any(target_os = "linux", test))]
+            desktop_holds: BTreeMap::new(),
             recovery_until_epoch_s: Some(
                 state::current_epoch_s().saturating_add(apply::RECOVERY_WINDOW_SECONDS),
             ),

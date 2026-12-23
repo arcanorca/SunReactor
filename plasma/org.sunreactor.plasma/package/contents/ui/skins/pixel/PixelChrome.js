@@ -35,7 +35,7 @@ function metrics(kind) {
     case "amiga":
         return { l: 8, t: 15, r: 8, b: 6, ty: 1 };
     case "c64":
-        return { l: 8, t: 16, r: 8, b: 8, ty: 0 };
+        return { l: 8, t: 17, r: 8, b: 8, ty: 1 };
     case "dmg":
         return { l: 7, t: 14, r: 7, b: 6, ty: 1 };
     default:
@@ -95,8 +95,8 @@ function rects(kind, W, H, titleW, t) {
         // A reverse-video heading and a rule to the right edge, on the character grid.
         // No paper: it is the screen itself, and the border stays whole under it.
         if (titleW > 0) {
-            push(out, 0, 0, titleW + 16, 8, t.ink);
-            push(out, titleW + 24, 3, W - titleW - 24, 2, t.ink);
+            push(out, 0, 0, titleW + 16, 10, t.ink);
+            push(out, titleW + 24, 4, W - titleW - 24, 2, t.ink);
         }
         break;
     case "dmg":

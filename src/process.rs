@@ -18,6 +18,9 @@ const POLL_INTERVAL: Duration = Duration::from_millis(10);
 const MAX_CAPTURE_BYTES: usize = 1024 * 1024;
 /// How long to wait for a SIGKILLed child before abandoning it to a reaper.
 const REAP_GRACE: Duration = Duration::from_secs(2);
+/// How often a reader waiting on a quiet pipe looks whether to give up.
+#[cfg(target_os = "linux")]
+const READER_POLL_MS: i32 = 50;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CommandOutput {
@@ -98,13 +101,6 @@ impl ProcessRunner for RealProcessRunner {
         crate::backends::desktop::link()
     }
 
-    /// Runs a command as an isolated process group while retaining ownership of
-    /// its direct child until cleanup is complete. Stdout and stderr are drained
-    /// concurrently (each capped at [`MAX_CAPTURE_BYTES`]) so verbose children
-    /// cannot block on full pipes. Cleanup after a kill is bounded by
-    /// [`REAP_GRACE`]: a child stuck in uninterruptible sleep is handed to a
-    /// detached reaper thread instead of blocking the caller.
-    #[allow(clippy::too_many_lines)]
     fn run(
         &self,
         program: &str,
@@ -112,156 +108,130 @@ impl ProcessRunner for RealProcessRunner {
         timeout: Duration,
     ) -> Result<CommandOutput, CommandError> {
         let mut command = Command::new(program);
-        command
-            .args(args)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        #[cfg(unix)]
-        command.process_group(0);
-        let mut child = command
-            .spawn()
-            .map_err(|error| map_spawn_error(program, &error))?;
-
-        let Some(stdout) = child.stdout.take() else {
-            let _ = terminate_process_group(&child);
-            abandon_to_reaper(child, Vec::new());
-            return Err(CommandError::Io {
-                program: program.to_owned(),
-                message: String::from("failed to capture stdout"),
-            });
-        };
-        let Some(stderr) = child.stderr.take() else {
-            let _ = terminate_process_group(&child);
-            abandon_to_reaper(child, Vec::new());
-            return Err(CommandError::Io {
-                program: program.to_owned(),
-                message: String::from("failed to capture stderr"),
-            });
-        };
-        let overflow = Arc::new(AtomicBool::new(false));
-        let stdout_thread = spawn_reader(stdout, MAX_CAPTURE_BYTES, Arc::clone(&overflow));
-        let stderr_thread = spawn_reader(stderr, MAX_CAPTURE_BYTES, Arc::clone(&overflow));
+        // Parsers read what the programs print: keep it untranslated.
+        command.args(args).env("LC_ALL", "C");
         let deadline = Instant::now()
             .checked_add(timeout)
             .unwrap_or_else(Instant::now);
-
-        let child_exited = loop {
-            if overflow.load(Ordering::Acquire) {
-                break Err(());
-            }
-            match child_exited_without_reaping(&child) {
-                Ok(true) => break Ok(()),
-                Ok(false) if Instant::now() >= deadline => break Err(()),
-                Ok(false) => thread::sleep(
-                    POLL_INTERVAL.min(deadline.saturating_duration_since(Instant::now())),
-                ),
-                Err(error) => {
-                    let _ = terminate_process_group(&child);
-                    abandon_to_reaper(child, vec![stdout_thread, stderr_thread]);
-                    return Err(CommandError::Io {
-                        program: program.to_owned(),
-                        message: error.to_string(),
-                    });
-                }
-            }
-        };
-
-        if child_exited.is_err() {
-            let kill_error = terminate_process_group(&child).err();
-            let grace_deadline = Instant::now() + REAP_GRACE;
-            if !wait_reaped_bounded(&mut child, grace_deadline) {
-                // Uninterruptible child: never block the caller on it.
-                abandon_to_reaper(child, vec![stdout_thread, stderr_thread]);
-                return Err(CommandError::Timeout {
-                    program: program.to_owned(),
-                    after: timeout,
-                    stdout: String::new(),
-                    stderr: format!(
-                        "child did not exit {}s after SIGKILL; abandoned to reaper",
-                        REAP_GRACE.as_secs()
-                    ),
-                });
-            }
-            let stdout_result =
-                join_reader_bounded(stdout_thread, program, "stdout", grace_deadline);
-            let stderr_result =
-                join_reader_bounded(stderr_thread, program, "stderr", grace_deadline);
-
-            if let ReaderOutcome::Failed(error) = &stdout_result {
-                return Err(error.clone());
-            }
-            if let ReaderOutcome::Failed(error) = &stderr_result {
-                return Err(error.clone());
-            }
-            if let Some(error) = kill_error {
-                // The group may have disappeared between `try_wait` and the
-                // signal; the successful wait still proves direct-child reap.
-                if error.kind() != io::ErrorKind::NotFound {
-                    return Err(CommandError::Io {
-                        program: program.to_owned(),
-                        message: format!("failed to terminate timed-out process group: {error}"),
-                    });
-                }
-            }
-            return Err(CommandError::Timeout {
-                program: program.to_owned(),
-                after: timeout,
-                stdout: stdout_result.into_text(),
-                stderr: stderr_result.into_text(),
-            });
-        }
-
-        // The non-reaping observation above guarantees the direct child is
-        // still waitable while this numeric process-group signal is sent.
-        // Only after group cleanup may std::process::Child reap it.
-        // A direct child can exit while a same-group descendant still owns
-        // the capture pipes, so close that group before joining readers.
-        // ESRCH is harmless when the group became empty with the child exit.
-        let group_result = terminate_process_group(&child);
-        let grace_deadline = Instant::now() + REAP_GRACE;
-        if !wait_reaped_bounded(&mut child, grace_deadline) {
-            abandon_to_reaper(child, vec![stdout_thread, stderr_thread]);
-            return Err(CommandError::Io {
-                program: program.to_owned(),
-                message: String::from("failed to reap completed child within grace period"),
-            });
-        }
-        let status = child
-            .try_wait()
-            .ok()
-            .flatten()
-            .ok_or_else(|| CommandError::Io {
-                program: program.to_owned(),
-                message: String::from("failed to reap completed child"),
-            })?;
-        let stdout = join_reader_bounded(stdout_thread, program, "stdout", grace_deadline);
-        let stderr = join_reader_bounded(stderr_thread, program, "stderr", grace_deadline);
-        for outcome in [&stdout, &stderr] {
-            match outcome {
-                ReaderOutcome::Failed(error) => return Err(error.clone()),
-                ReaderOutcome::Stuck => {
-                    return Err(CommandError::Io {
-                        program: program.to_owned(),
-                        message: String::from("output pipe did not close after child exit"),
-                    })
-                }
-                ReaderOutcome::Text(_) => {}
-            }
-        }
-        if let Err(error) = group_result {
-            if error.kind() != io::ErrorKind::NotFound {
-                return Err(CommandError::Io {
-                    program: program.to_owned(),
-                    message: format!("failed to terminate exited process group: {error}"),
-                });
-            }
-        }
-        Ok(CommandOutput {
-            stdout: stdout.into_text(),
-            stderr: stderr.into_text(),
-            exit_code: status.code(),
+        supervise(command, program, timeout, &mut || {
+            Instant::now() >= deadline
         })
     }
+}
+
+/// Runs `command` as an isolated process group while retaining ownership of its
+/// direct child until cleanup is complete. Stdout and stderr are drained
+/// concurrently (each capped at [`MAX_CAPTURE_BYTES`]) so verbose children
+/// cannot block on full pipes. The group is killed once `expired` says so;
+/// cleanup is then bounded by [`REAP_GRACE`]: a child stuck in uninterruptible
+/// sleep is handed to a detached reaper thread instead of blocking the caller.
+/// `timeout` only names the deadline in the error.
+fn supervise(
+    mut command: Command,
+    program: &str,
+    timeout: Duration,
+    expired: &mut dyn FnMut() -> bool,
+) -> Result<CommandOutput, CommandError> {
+    let failed = |message: String| CommandError::Io {
+        program: program.to_owned(),
+        message,
+    };
+    // A child in its own process group would be stopped, not answered, if it
+    // tried to read from a terminal.
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(unix)]
+    command.process_group(0);
+    let mut child = command
+        .spawn()
+        .map_err(|error| map_spawn_error(program, &error))?;
+
+    let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
+        let _ = terminate_process_group(&child);
+        abandon_to_reaper(child);
+        return Err(failed(String::from("failed to capture output")));
+    };
+    let overflow = Arc::new(AtomicBool::new(false));
+    let stop = Arc::new(AtomicBool::new(false));
+    let stdout = spawn_reader(stdout, Arc::clone(&overflow), Arc::clone(&stop));
+    let stderr = spawn_reader(stderr, Arc::clone(&overflow), Arc::clone(&stop));
+
+    let exited = loop {
+        if overflow.load(Ordering::Acquire) {
+            break false;
+        }
+        match child_exited_without_reaping(&child) {
+            Ok(true) => break true,
+            Ok(false) if expired() => break false,
+            Ok(false) => thread::sleep(POLL_INTERVAL),
+            Err(error) => {
+                let _ = terminate_process_group(&child);
+                stop.store(true, Ordering::Release);
+                abandon_to_reaper(child);
+                return Err(failed(error.to_string()));
+            }
+        }
+    };
+
+    // The non-reaping observation guarantees the direct child is still waitable
+    // while this numeric process-group signal is sent. A direct child can exit
+    // while a same-group descendant still owns the capture pipes, so the group
+    // is closed before the readers are joined.
+    let group_error = terminate_process_group(&child).err();
+    let grace_deadline = Instant::now() + REAP_GRACE;
+    if !wait_reaped_bounded(&mut child, grace_deadline) {
+        // Uninterruptible child: never block the caller on it.
+        stop.store(true, Ordering::Release);
+        abandon_to_reaper(child);
+        let message = format!(
+            "child did not exit {}s after SIGKILL; abandoned to reaper",
+            REAP_GRACE.as_secs()
+        );
+        return Err(if exited {
+            failed(message)
+        } else {
+            CommandError::Timeout {
+                program: program.to_owned(),
+                after: timeout,
+                stdout: String::new(),
+                stderr: message,
+            }
+        });
+    }
+    let status = child.try_wait().ok().flatten();
+    let stdout = join_reader_bounded(stdout, &stop, program, "stdout", grace_deadline);
+    let stderr = join_reader_bounded(stderr, &stop, program, "stderr", grace_deadline);
+    for outcome in [&stdout, &stderr] {
+        if let ReaderOutcome::Failed(error) = outcome {
+            return Err(error.clone());
+        }
+    }
+    if let Some(error) = group_error {
+        return Err(failed(format!(
+            "failed to terminate the process group: {error}"
+        )));
+    }
+    if !exited {
+        return Err(CommandError::Timeout {
+            program: program.to_owned(),
+            after: timeout,
+            stdout: stdout.into_text(),
+            stderr: stderr.into_text(),
+        });
+    }
+    if matches!(stdout, ReaderOutcome::Stuck) || matches!(stderr, ReaderOutcome::Stuck) {
+        return Err(failed(String::from(
+            "output pipe did not close after child exit",
+        )));
+    }
+    let status = status.ok_or_else(|| failed(String::from("failed to reap completed child")))?;
+    Ok(CommandOutput {
+        stdout: stdout.into_text(),
+        stderr: stderr.into_text(),
+        exit_code: status.code(),
+    })
 }
 
 /// Polls `try_wait` until the child is reaped or `deadline` passes.
@@ -281,17 +251,14 @@ fn wait_reaped_bounded(child: &mut Child, deadline: Instant) -> bool {
     }
 }
 
-/// Hands a child that would not die (and its reader threads) to a detached
-/// thread that blocks on `wait`, so the zombie is reaped whenever the kernel
-/// finally releases it and the caller never blocks.
-fn abandon_to_reaper(mut child: Child, readers: Vec<JoinHandle<io::Result<Vec<u8>>>>) {
+/// Hands a child that would not die to a detached thread that blocks on `wait`,
+/// so the zombie is reaped whenever the kernel finally releases it and the
+/// caller never blocks.
+fn abandon_to_reaper(mut child: Child) {
     let spawned = thread::Builder::new()
         .name(String::from("process-reaper"))
         .spawn(move || {
             let _ = child.wait();
-            for reader in readers {
-                let _ = reader.join();
-            }
         });
     if let Err(error) = spawned {
         tracing::warn!(error = %error, "process_reaper_spawn_failed");
@@ -315,6 +282,7 @@ impl ReaderOutcome {
 
 fn join_reader_bounded(
     handle: JoinHandle<io::Result<Vec<u8>>>,
+    stop: &AtomicBool,
     program: &str,
     stream: &str,
     deadline: Instant,
@@ -328,19 +296,13 @@ fn join_reader_bounded(
         }
         let now = Instant::now();
         if now >= deadline {
-            abandon_reader(handle);
+            // Something outside the process group still holds the pipe. The
+            // reader notices within one poll and ends.
+            stop.store(true, Ordering::Release);
             return ReaderOutcome::Stuck;
         }
         thread::sleep(POLL_INTERVAL.min(deadline - now));
     }
-}
-
-fn abandon_reader(handle: JoinHandle<io::Result<Vec<u8>>>) {
-    let _ = thread::Builder::new()
-        .name(String::from("process-reaper"))
-        .spawn(move || {
-            let _ = handle.join();
-        });
 }
 
 #[cfg(target_os = "linux")]
@@ -350,7 +312,8 @@ fn child_exited_without_reaping(child: &Child) -> io::Result<bool> {
         WaitId::Pid(pid),
         WaitidOptions::EXITED | WaitidOptions::NOHANG | WaitidOptions::NOWAIT,
     )?;
-    Ok(status.is_some_and(|status| status.exited()))
+    // Only exits are asked for, so any report is one: a normal exit or a signal.
+    Ok(status.is_some())
 }
 
 #[cfg(target_os = "windows")]
@@ -382,9 +345,14 @@ fn terminate_process_group(child: &std::process::Child) -> io::Result<()> {
     let pgid = child.id() as libc::pid_t;
     let result = unsafe { libc::kill(-pgid, libc::SIGKILL) };
     if result == 0 {
+        return Ok(());
+    }
+    let error = io::Error::last_os_error();
+    // The group emptied with its leader's exit.
+    if error.raw_os_error() == Some(libc::ESRCH) {
         Ok(())
     } else {
-        Err(io::Error::last_os_error())
+        Err(error)
     }
 }
 
@@ -420,32 +388,63 @@ fn map_spawn_error(program: &str, error: &io::Error) -> CommandError {
     }
 }
 
-fn spawn_reader<R: Read + Send + 'static>(
-    mut reader: R,
-    limit: usize,
+/// The reading end of a child's output.
+trait Pipe: Read + Send + 'static {
+    /// Waits briefly for data or end of file. A platform without such a wait
+    /// reports ready and blocks in the read.
+    fn readable(&self) -> bool;
+}
+
+#[cfg(target_os = "linux")]
+impl<T: Read + Send + std::os::fd::AsFd + 'static> Pipe for T {
+    fn readable(&self) -> bool {
+        use rustix::event::{poll, PollFd, PollFlags};
+        let mut fds = [PollFd::new(self, PollFlags::IN)];
+        // Anything else wrong with the descriptor surfaces in the read.
+        !matches!(
+            poll(&mut fds, READER_POLL_MS),
+            Ok(0) | Err(rustix::io::Errno::INTR)
+        )
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+impl<T: Read + Send + 'static> Pipe for T {
+    fn readable(&self) -> bool {
+        true
+    }
+}
+
+fn spawn_reader(
+    mut reader: impl Pipe,
     overflow: Arc<AtomicBool>,
+    stop: Arc<AtomicBool>,
 ) -> JoinHandle<io::Result<Vec<u8>>> {
     thread::spawn(move || {
         let mut bytes = Vec::new();
         let mut chunk = [0_u8; 8192];
-        loop {
+        while !stop.load(Ordering::Acquire) {
+            if !reader.readable() {
+                continue;
+            }
             let read = match reader.read(&mut chunk) {
-                Ok(0) => return Ok(bytes),
+                Ok(0) => break,
                 Ok(read) => read,
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
                 Err(error) => return Err(error),
             };
-            if bytes.len() + read > limit {
+            if bytes.len() + read > MAX_CAPTURE_BYTES {
                 // Dropping the reader closes the pipe; the supervisor sees the
                 // flag and terminates the process group.
                 overflow.store(true, Ordering::Release);
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    format!("output exceeded {limit} bytes"),
+                    format!("output exceeded {MAX_CAPTURE_BYTES} bytes"),
                 ));
             }
             bytes.extend_from_slice(&chunk[..read]);
         }
+        Ok(bytes)
     })
 }
 
@@ -472,11 +471,11 @@ pub(crate) fn command_failure_detail(output: &CommandOutput) -> String {
         .or_else(|| first_non_empty_line(&output.stdout))
         .unwrap_or_else(|| match output.exit_code {
             Some(code) => format!("exit code {code}"),
-            None => String::from("process terminated without an exit code"),
+            None => String::from("killed by a signal"),
         })
 }
 
-fn first_non_empty_line(value: &str) -> Option<String> {
+pub(crate) fn first_non_empty_line(value: &str) -> Option<String> {
     value.lines().find_map(|line| {
         let trimmed = line.trim();
         if trimmed.is_empty() {
@@ -491,36 +490,73 @@ fn first_non_empty_line(value: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        child_exited_without_reaping, Command, CommandError, ProcessRunner, RealProcessRunner,
+        child_exited_without_reaping, supervise, Command, CommandError, CommandOutput,
+        ProcessRunner, RealProcessRunner, MAX_CAPTURE_BYTES,
     };
+    use std::collections::VecDeque;
+    use std::io::{self, Read, Write};
     use std::os::unix::process::CommandExt;
+    use std::path::Path;
+    use std::process::Stdio;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    fn run_script(script: &str, timeout: Duration) -> Result<super::CommandOutput, CommandError> {
-        run_script_with_args(script, &[], timeout)
+    /// Only a bound on a broken test; nothing here waits this long otherwise.
+    const PATIENCE: Duration = Duration::from_mins(1);
+
+    fn shell(script: &str, arg: &Path) -> Command {
+        let mut command = Command::new("sh");
+        command.args(["-c", script, "sunreactor-test"]).arg(arg);
+        command
     }
 
-    fn run_script_with_args(
-        script: &str,
-        script_args: &[&str],
-        timeout: Duration,
-    ) -> Result<super::CommandOutput, CommandError> {
-        let mut args = vec![
-            String::from("-c"),
-            script.to_owned(),
-            String::from("sunreactor-test"),
-        ];
-        args.extend(script_args.iter().map(|arg| (*arg).to_owned()));
-        RealProcessRunner.run("sh", &args, timeout)
+    /// Runs `script` and lets its deadline pass the moment it creates `$1/ready`,
+    /// so a slow machine only makes the test slower, never different.
+    fn expire_when_ready(script: &str, dir: &Path) -> Result<CommandOutput, CommandError> {
+        let ready = dir.join("ready");
+        let started = Instant::now();
+        supervise(
+            shell(script, dir),
+            "sh",
+            Duration::from_secs(1),
+            &mut || ready.exists() || started.elapsed() > PATIENCE,
+        )
+    }
+
+    /// Runs `script` with a deadline it never meets.
+    fn run_to_end(script: &str, dir: &Path) -> Result<CommandOutput, CommandError> {
+        supervise(shell(script, dir), "sh", PATIENCE, &mut || false)
+    }
+
+    fn workdir() -> tempfile::TempDir {
+        tempfile::tempdir().expect("temp dir")
+    }
+
+    /// True once the process is gone or only its exit status is left.
+    fn is_dead(dir: &Path) -> bool {
+        let pid = std::fs::read_to_string(dir.join("pid")).expect("pid should be recorded");
+        let stat = Path::new("/proc").join(pid.trim()).join("stat");
+        let deadline = Instant::now() + PATIENCE;
+        while Instant::now() < deadline {
+            let Ok(stat) = std::fs::read_to_string(&stat) else {
+                return true;
+            };
+            if stat
+                .rsplit_once(") ")
+                .is_some_and(|(_, rest)| rest.starts_with(['Z', 'X']))
+            {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        false
     }
 
     #[test]
     fn normal_completion_captures_stdout_and_stderr() {
-        let output = run_script(
-            "printf normal-out; printf normal-err >&2",
-            Duration::from_secs(2),
-        )
-        .expect("command should complete");
+        let output = run_to_end("printf normal-out; printf normal-err >&2", workdir().path())
+            .expect("command should complete");
         assert!(output.success());
         assert_eq!(output.exit_code, Some(0));
         assert_eq!(output.stdout, "normal-out");
@@ -531,12 +567,12 @@ mod tests {
     #[test]
     fn non_reaping_observation_leaves_child_waitable_until_final_wait() {
         let mut child = Command::new("sh")
-            .args([String::from("-c"), String::from("exit 23")])
+            .args(["-c", "exit 23"])
             .process_group(0)
             .spawn()
             .expect("child should spawn");
 
-        let deadline = Instant::now() + Duration::from_secs(2);
+        let deadline = Instant::now() + PATIENCE;
         while Instant::now() < deadline {
             if child_exited_without_reaping(&child).expect("waitid should work") {
                 let status = child.wait().expect("final wait should reap child");
@@ -551,154 +587,187 @@ mod tests {
     }
 
     #[test]
+    fn a_child_killed_by_a_signal_is_an_exit_not_a_timeout() {
+        let output = run_to_end("printf partial; kill -SEGV $$", workdir().path())
+            .expect("a crashed child has finished");
+        assert_eq!(output.exit_code, None);
+        assert_eq!(output.stdout, "partial");
+        assert_eq!(super::command_failure_detail(&output), "partial");
+        let silent = CommandOutput {
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: None,
+        };
+        assert_eq!(super::command_failure_detail(&silent), "killed by a signal");
+    }
+
+    #[test]
     fn timeout_kills_and_reaps_direct_child() {
-        let started = Instant::now();
-        let pid_file = tempfile::NamedTempFile::new().expect("pid file should be created");
-        let error = run_script_with_args(
-            "printf '%s' \"$$\" > \"$1\"; printf before-timeout; printf error-before-timeout >&2; exec sleep 30",
-            &[pid_file.path().to_str().expect("pid path should be UTF-8")],
-            Duration::from_millis(100),
+        let dir = workdir();
+        let error = expire_when_ready(
+            "printf '%s' $$ > \"$1/pid\"; printf before-timeout; printf error-before-timeout >&2; \
+             : > \"$1/ready\"; exec sleep 600",
+            dir.path(),
         )
         .expect_err("long-running command should time out");
-        assert!(started.elapsed() < Duration::from_secs(5));
         let CommandError::Timeout { stdout, stderr, .. } = error else {
-            panic!("long-running command did not time out");
+            panic!("long-running command did not time out: {error:?}");
         };
-        assert!(stdout.contains("before-timeout"));
-        assert!(stderr.contains("error-before-timeout"));
-        let pid: i32 = std::fs::read_to_string(pid_file.path())
-            .expect("pid should be recorded")
-            .parse()
-            .expect("pid should be numeric");
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while Instant::now() < deadline {
-            if !process_exists(pid) {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        panic!("timed-out child {pid} is still present");
-    }
-
-    fn process_exists(pid: i32) -> bool {
-        std::path::Path::new("/proc").join(pid.to_string()).exists()
+        assert_eq!(stdout, "before-timeout");
+        assert_eq!(stderr, "error-before-timeout");
+        // Reaped, not left as a zombie.
+        let pid = std::fs::read_to_string(dir.path().join("pid")).expect("pid");
+        assert!(!Path::new("/proc").join(pid).exists());
     }
 
     #[test]
-    #[cfg(target_os = "linux")]
     fn inherited_pipe_writer_is_cleaned_after_direct_child_exit() {
-        let pid_file = tempfile::NamedTempFile::new().expect("pid file should be created");
-        let started = Instant::now();
-        let output = run_script_with_args(
-            "(printf descendant-marker; exec sleep 30) & printf '%s' \"$!\" > \"$1\"; printf direct-marker; exit 0",
-            &[pid_file.path().to_str().expect("pid path should be UTF-8")],
-            Duration::from_secs(2),
+        let dir = workdir();
+        let output = run_to_end(
+            "(printf descendant-marker; : > \"$1/written\"; exec sleep 600) & \
+             printf '%s' $! > \"$1/pid\"; while [ ! -e \"$1/written\" ]; do sleep 0.01; done; \
+             printf direct-marker",
+            dir.path(),
         )
         .expect("direct child should exit normally");
-        assert!(started.elapsed() < Duration::from_secs(5));
         assert!(output.stdout.contains("direct-marker"));
         assert!(output.stdout.contains("descendant-marker"));
-        assert_descendant_gone(&pid_file);
+        assert!(is_dead(dir.path()));
     }
 
     #[test]
-    #[cfg(target_os = "linux")]
     fn timeout_with_inherited_pipe_writer_cleans_process_group() {
-        let pid_file = tempfile::NamedTempFile::new().expect("pid file should be created");
-        let started = Instant::now();
-        let error = run_script_with_args(
-            "(printf descendant-marker; exec sleep 30) & printf '%s' \"$!\" > \"$1\"; printf direct-marker; sleep 30",
-            &[pid_file.path().to_str().expect("pid path should be UTF-8")],
-            Duration::from_millis(100),
+        let dir = workdir();
+        let error = expire_when_ready(
+            "(printf descendant-marker; : > \"$1/written\"; exec sleep 600) & \
+             printf '%s' $! > \"$1/pid\"; while [ ! -e \"$1/written\" ]; do sleep 0.01; done; \
+             printf direct-marker; : > \"$1/ready\"; exec sleep 600",
+            dir.path(),
         )
         .expect_err("direct child should time out");
-        assert!(started.elapsed() < Duration::from_secs(5));
         let CommandError::Timeout { stdout, .. } = error else {
-            panic!("long-running command did not time out");
+            panic!("long-running command did not time out: {error:?}");
         };
         assert!(stdout.contains("direct-marker"));
         assert!(stdout.contains("descendant-marker"));
-        assert_descendant_gone(&pid_file);
-    }
-
-    #[cfg(target_os = "linux")]
-    fn assert_descendant_gone(pid_file: &tempfile::NamedTempFile) {
-        let pid: i32 = std::fs::read_to_string(pid_file.path())
-            .expect("descendant pid should be recorded")
-            .parse()
-            .expect("descendant pid should be numeric");
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while Instant::now() < deadline {
-            if !std::path::Path::new("/proc").join(pid.to_string()).exists() {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        panic!("descendant {pid} is still present");
+        assert!(is_dead(dir.path()));
     }
 
     #[test]
     fn timeout_path_handles_output_larger_than_pipe_buffers() {
-        let started = Instant::now();
-        let error = run_script(
-            "dd if=/dev/zero bs=1k count=512 2>/dev/null; dd if=/dev/zero bs=1k count=512 >&2 2>/dev/null; exec sleep 30",
-            Duration::from_millis(400),
+        let error = expire_when_ready(
+            "dd if=/dev/zero bs=1k count=512 2>/dev/null; \
+             dd if=/dev/zero bs=1k count=512 >&2 2>/dev/null; : > \"$1/ready\"; exec sleep 600",
+            workdir().path(),
         )
         .expect_err("command should time out after producing large output");
-        assert!(started.elapsed() < Duration::from_secs(5));
         let CommandError::Timeout { stdout, stderr, .. } = error else {
-            panic!("large-output command did not time out");
+            panic!("large-output command did not time out: {error:?}");
         };
-        assert!(stdout.len() >= 512 * 1024);
-        assert!(stderr.len() >= 512 * 1024);
+        assert_eq!(stdout.len(), 512 * 1024);
+        assert_eq!(stderr.len(), 512 * 1024);
     }
 
     #[test]
     fn repeated_timeouts_return_without_accumulating_workers() {
         for _ in 0..8 {
-            let error = run_script("exec sleep 30", Duration::from_millis(50))
+            let error = RealProcessRunner
+                .run(
+                    "sh",
+                    &[String::from("-c"), String::from("exec sleep 600")],
+                    Duration::from_millis(50),
+                )
                 .expect_err("command should time out");
             assert!(matches!(error, CommandError::Timeout { .. }));
         }
     }
 
     #[test]
-    fn stdout_over_cap_is_reported_as_error_and_child_is_killed() {
-        let started = Instant::now();
-        let error = run_script(
-            "dd if=/dev/zero bs=1k count=2048 2>/dev/null; exec sleep 30",
-            Duration::from_secs(10),
+    fn output_over_the_cap_kills_the_child_and_is_an_error() {
+        for redirect in ["", ">&2"] {
+            let error = run_to_end(
+                &format!("dd if=/dev/zero bs=1k count=2048 {redirect} 2>/dev/null; exec sleep 600"),
+                workdir().path(),
+            )
+            .expect_err("oversized output must be an error");
+            let CommandError::Io { message, .. } = error else {
+                panic!("expected Io error, got {error:?}");
+            };
+            assert!(message.contains("exceeded"), "{message}");
+        }
+    }
+
+    #[test]
+    fn output_exactly_at_the_cap_is_kept() {
+        let count = MAX_CAPTURE_BYTES / 1024;
+        let output = run_to_end(
+            &format!("dd if=/dev/zero bs=1k count={count} 2>/dev/null"),
+            workdir().path(),
         )
-        .expect_err("oversized stdout must be an error");
-        assert!(started.elapsed() < Duration::from_secs(5));
-        let CommandError::Io { message, .. } = error else {
-            panic!("expected Io error, got {error:?}");
-        };
-        assert!(message.contains("exceeded"), "{message}");
+        .expect("the cap itself is allowed");
+        assert_eq!(output.stdout.len(), MAX_CAPTURE_BYTES);
+    }
+
+    #[test]
+    fn a_reader_that_is_given_up_closes_its_pipe_instead_of_leaking() {
+        // A quiet writer that stays: what an escaped descendant looks like.
+        let mut child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("cat should spawn");
+        let pipe = child.stdout.take().expect("piped");
+        let stop = Arc::new(AtomicBool::new(false));
+        let handle = super::spawn_reader(pipe, Arc::default(), Arc::clone(&stop));
+
+        let outcome = super::join_reader_bounded(handle, &stop, "cat", "stdout", Instant::now());
+        assert!(matches!(outcome, super::ReaderOutcome::Stuck));
+
+        // With the reading end gone, the writer's next byte ends it.
+        let mut stdin = child.stdin.take().expect("piped");
+        let deadline = Instant::now() + PATIENCE;
+        while child.try_wait().expect("wait").is_none() {
+            assert!(Instant::now() < deadline, "the reader is still there");
+            let _ = stdin.write_all(b"x");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn a_child_gets_no_input_and_an_untranslated_locale() {
+        let args = [
+            String::from("-c"),
+            String::from("cat; printf %s \"$LC_ALL\""),
+        ];
+        let output = RealProcessRunner
+            .run("sh", &args, PATIENCE)
+            .expect("cat sees end of input at once");
+        assert_eq!(output.stdout, "C");
     }
 
     #[test]
     fn abandoned_child_is_reaped_by_detached_thread() {
-        let mut child = Command::new("sh")
-            .args(["-c", "sleep 0.4"])
+        let mut child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
             .spawn()
             .expect("child should spawn");
-        let pid = child.id() as i32;
-        let bounded =
-            super::wait_reaped_bounded(&mut child, Instant::now() + Duration::from_millis(50));
-        assert!(
-            !bounded,
-            "child must still be running after the short grace"
-        );
-        super::abandon_to_reaper(child, Vec::new());
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while Instant::now() < deadline {
-            if !process_exists(pid) {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(20));
+        let stdin = child.stdin.take();
+        let pid = child.id().to_string();
+        assert!(!super::wait_reaped_bounded(
+            &mut child,
+            Instant::now() + Duration::from_millis(20)
+        ));
+        super::abandon_to_reaper(child);
+        drop(stdin);
+        let deadline = Instant::now() + PATIENCE;
+        while Path::new("/proc").join(&pid).exists() {
+            assert!(
+                Instant::now() < deadline,
+                "abandoned child {pid} left a zombie"
+            );
+            std::thread::sleep(Duration::from_millis(5));
         }
-        panic!("abandoned child {pid} was never reaped (zombie)");
     }
 
     #[test]
@@ -715,14 +784,128 @@ mod tests {
 
     #[test]
     fn nonzero_exit_preserves_output_and_exit_code() {
-        let output = run_script(
+        let output = run_to_end(
             "printf failed-out; printf failed-err >&2; exit 23",
-            Duration::from_secs(2),
+            workdir().path(),
         )
         .expect("spawn should succeed despite nonzero exit");
         assert!(!output.success());
         assert_eq!(output.exit_code, Some(23));
         assert_eq!(output.stdout, "failed-out");
         assert_eq!(output.stderr, "failed-err");
+    }
+
+    #[test]
+    fn errors_say_which_program_and_what_it_last_said() {
+        let timeout = |stdout: &str, stderr: &str| {
+            CommandError::Timeout {
+                program: String::from("ddcutil"),
+                after: Duration::from_secs(8),
+                stdout: stdout.to_owned(),
+                stderr: stderr.to_owned(),
+            }
+            .to_string()
+        };
+        assert_eq!(timeout("out", "\nerr\n"), "ddcutil timed out after 8s: err");
+        assert_eq!(timeout("out", ""), "ddcutil timed out after 8s: out");
+        assert_eq!(
+            timeout("", ""),
+            "ddcutil timed out after 8s: process timed out"
+        );
+        let program = String::from("ddcutil");
+        assert_eq!(
+            CommandError::Missing {
+                program: program.clone()
+            }
+            .to_string(),
+            "ddcutil is not installed"
+        );
+        let message = String::from("broken");
+        assert_eq!(
+            CommandError::Io { program, message }.to_string(),
+            "ddcutil: broken"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_pipe_held_from_outside_the_group_is_an_error_not_half_an_answer() {
+        for held in [">/dev/null", "2>/dev/null"] {
+            let dir = workdir();
+            let script = format!(
+                "setsid sh -c 'echo $$ > \"$1/pid\"; : > \"$1/ready\"; exec sleep 600' sh \"$1\" \
+                 {held} & while [ ! -e \"$1/ready\" ]; do sleep 0.01; done; printf answer"
+            );
+            let result = run_to_end(&script, dir.path());
+            let pid = std::fs::read_to_string(dir.path().join("pid")).expect("pid");
+            let _ = Command::new("kill").arg(pid.trim()).status();
+            let Err(CommandError::Io { message, .. }) = result else {
+                panic!("{held}: {result:?}");
+            };
+            assert!(message.contains("did not close"), "{message}");
+        }
+    }
+
+    #[test]
+    fn a_reader_told_to_stop_ends_while_its_writer_stays_quiet() {
+        let mut child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("cat should spawn");
+        let pipe = child.stdout.take().expect("piped");
+        let stop = Arc::new(AtomicBool::new(false));
+        let handle = super::spawn_reader(pipe, Arc::default(), Arc::clone(&stop));
+        // Long enough for the reader to be waiting on the pipe.
+        std::thread::sleep(Duration::from_millis(100));
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        let deadline = Instant::now() + PATIENCE;
+        while !handle.is_finished() {
+            assert!(Instant::now() < deadline, "the reader is still waiting");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        drop(child.stdin.take());
+        let _ = child.wait();
+    }
+
+    /// Always readable to `poll`; answers from a script.
+    struct Scripted(std::fs::File, VecDeque<io::Result<usize>>);
+
+    impl Read for Scripted {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            self.1.pop_front().unwrap_or(Ok(0))
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    impl std::os::fd::AsFd for Scripted {
+        fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
+            self.0.as_fd()
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_interrupted_read_goes_on_and_any_other_error_is_reported() {
+        let read = |replies: [io::Result<usize>; 2]| {
+            let script = Scripted(
+                std::fs::File::open("/dev/null").expect("/dev/null"),
+                replies.into_iter().collect(),
+            );
+            super::spawn_reader(script, Arc::default(), Arc::default())
+                .join()
+                .expect("reader")
+        };
+        let interrupted = || Err(io::Error::from(io::ErrorKind::Interrupted));
+        assert_eq!(read([interrupted(), Ok(3)]).expect("goes on").len(), 3);
+        let broken = read([Err(io::Error::other("broken")), Ok(3)]);
+        assert_eq!(broken.expect_err("reported").to_string(), "broken");
+    }
+
+    #[test]
+    fn a_child_outside_a_group_of_its_own_has_nothing_to_kill() {
+        let mut child = Command::new("true").spawn().expect("spawn");
+        super::terminate_process_group(&child).expect("no such group is not a failure");
+        let _ = child.wait();
     }
 }

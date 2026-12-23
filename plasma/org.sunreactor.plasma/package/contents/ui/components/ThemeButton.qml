@@ -77,6 +77,14 @@ QQC2.AbstractButton {
     readonly property real cell: snapped(6.5 * theme.scaleFactor)
     readonly property real badgeSize: snapped(10 * theme.scaleFactor)
 
+    /*! The Game Boy's four shades and the Macintosh's one bit have no colour of
+        their own for the glyph, its badge or its frame: the shades stand in. */
+    readonly property bool shaded: (theme.themeId === "handheld" || theme.themeId === "classicmacintosh")
+                                   && theme.shades.length === 4
+    readonly property var glyphColors: shaded ? [theme.shades[0], theme.shades[3], theme.shades[1], theme.shades[2]]
+                                              : [theme.bg, theme.fg, theme.accent, theme.secondaryAccent]
+    readonly property color accentColor: shaded ? theme.fg : theme.accent
+
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     padding: 0
@@ -106,14 +114,14 @@ QQC2.AbstractButton {
         color: root.dotted
             ? (root.pickerOpen || root.down ? root.theme.alpha(root.theme.fg, 0.12)
                : root.hovered ? root.theme.alpha(root.theme.fg, 0.06) : "transparent")
-            : (root.pickerOpen || root.down ? root.theme.alpha(root.theme.accent, 0.25)
+            : (root.pickerOpen || root.down ? root.theme.alpha(root.accentColor, 0.25)
                : root.hovered ? root.theme.alpha(root.theme.fg, 0.08) : "transparent")
         border.width: root.dotted ? root.theme.hairline
             : ((root.theme.border === "none" || root.plain && !root.hovered && !root.pickerOpen)
                && !root.visualFocus ? 0 : root.theme.lineWidth)
         border.color: root.dotted
             ? (root.visualFocus || root.hovered || root.pickerOpen ? root.theme.fg : root.theme.borderInactive)
-            : (root.visualFocus || root.hovered || root.pickerOpen ? root.theme.accent : root.theme.line)
+            : (root.visualFocus || root.hovered || root.pickerOpen ? root.accentColor : root.theme.line)
     }
 
     /*! The Nothing glyph: the palette as a dot matrix and the dot badge. */
@@ -134,7 +142,7 @@ QQC2.AbstractButton {
             anchors.fill: parent
             color: "transparent"
             border.width: root.theme.isPixel ? root.theme.grid.unit : 2 * root.theme.lineWidth
-            border.color: root.dotted ? root.theme.fg : root.theme.accent
+            border.color: root.dotted ? root.theme.fg : root.accentColor
             radius: root.theme.radius > 0 ? root.theme.radius + root.inset : 0
             antialiasing: radius > 0
         }
@@ -184,7 +192,7 @@ QQC2.AbstractButton {
                 y: 0
                 width: root.cell
                 height: width
-                color: root.theme.bg
+                color: root.glyphColors[0]
                 antialiasing: false
             }
             Rectangle {
@@ -192,7 +200,7 @@ QQC2.AbstractButton {
                 y: 0
                 width: root.cell
                 height: width
-                color: root.theme.fg
+                color: root.glyphColors[1]
                 antialiasing: false
             }
             Rectangle {
@@ -200,7 +208,7 @@ QQC2.AbstractButton {
                 y: root.cell
                 width: root.cell
                 height: width
-                color: root.theme.accent
+                color: root.glyphColors[2]
                 antialiasing: false
             }
             Rectangle {
@@ -208,7 +216,7 @@ QQC2.AbstractButton {
                 y: root.cell
                 width: root.cell
                 height: width
-                color: root.theme.secondaryAccent
+                color: root.glyphColors[3]
                 antialiasing: false
             }
         }
@@ -233,7 +241,7 @@ QQC2.AbstractButton {
                 width: root.snapped(4)
                 height: width
                 radius: root.theme.isVector ? width / 2 : 0
-                color: root.theme.success
+                color: root.shaded ? root.theme.fg : root.theme.success
             }
             // Pinned for this widget: a lock.
             Kirigami.Icon {
@@ -253,7 +261,7 @@ QQC2.AbstractButton {
                 height: width
                 source: "dialog-warning"
                 isMask: true
-                color: root.theme.warning
+                color: root.shaded ? root.theme.fg : root.theme.warning
             }
         }
     }

@@ -28,6 +28,8 @@ PlasmaComponents3.ItemDelegate {
     property string hint: ""
     /*! False disables the slider: a display that is off, or not responding. */
     property bool controllable: true
+    /*! A line above the row, across the card (NativeStyle.rowSeparators). */
+    property bool divided: false
 
     property int minPct: -1
     property int maxPct: -1
@@ -93,6 +95,15 @@ PlasmaComponents3.ItemDelegate {
     }
 
     Layout.fillWidth: true
+
+    Rectangle {
+        x: -root.style.cardPadding
+        y: -Math.round(root.theme.spacing / 2)
+        width: root.width + 2 * root.style.cardPadding
+        height: root.theme.hairline
+        color: root.style.separator
+        visible: root.divided
+    }
 
     // The row is the slider's Tab stop; an ItemDelegate is none by default.
     focusPolicy: Qt.TabFocus
@@ -171,119 +182,154 @@ PlasmaComponents3.ItemDelegate {
             Layout.alignment: Qt.AlignTop
             spacing: root.theme.spacing
 
-            RowLayout {
+            // The controls sit beside the name, or below it when they would
+            // leave a long name less than half of the row. Placed by hand: a
+            // layout around wrapping text does not settle.
+            Item {
+                id: header
+
+                readonly property bool stacked: header.width - controls.width
+                    < Math.min(nameWidth.advanceWidth, header.width / 2)
+
                 Layout.fillWidth: true
-                spacing: root.theme.spacing
+                implicitHeight: stacked ? nameLabel.height + root.theme.spacing + controls.height
+                    : Math.max(nameLabel.height, controls.height)
+
+                TextMetrics {
+                    id: nameWidth
+
+                    font: nameLabel.font
+                    text: root.text
+                }
 
                 PlasmaComponents3.Label {
-                    Layout.fillWidth: true
+                    id: nameLabel
+
+                    y: header.stacked ? 0 : Math.round((header.height - height) / 2)
+                    width: header.stacked ? header.width
+                        : Math.max(0, header.width - controls.width - root.theme.spacing)
                     text: root.text
                     textFormat: Text.PlainText
                     font.family: root.theme.bodyFont
                     font.pixelSize: root.theme.fontSizeBody
                     color: root.theme.fg
+                    // A monitor's name is how one tells the rows apart: it
+                    // wraps before it is cut.
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
                     elide: Text.ElideRight
                 }
 
-                // A fixed slot, shown only during a hold: the name has the room
-                // otherwise, and the row's height stays the same.
-                Item {
-                    visible: root.showExternalHold
-                    Layout.preferredWidth: root.externalHoldSlotWidth
-                    Layout.minimumWidth: root.externalHoldSlotWidth
-                    Layout.maximumWidth: root.externalHoldSlotWidth
-                    Layout.preferredHeight: root.externalHoldSlotHeight
-                    Layout.minimumHeight: root.externalHoldSlotHeight
-                    Layout.maximumHeight: root.externalHoldSlotHeight
+                RowLayout {
+                    id: controls
 
-                    RowLayout {
-                        anchors.fill: parent
-                        spacing: root.theme.spacing / 2
+                    x: header.width - width
+                    y: header.stacked ? nameLabel.height + root.theme.spacing
+                        : Math.round((header.height - height) / 2)
+                    width: implicitWidth
+                    height: implicitHeight
+                    spacing: root.theme.spacing
 
-                        PlasmaComponents3.Label {
-                            Layout.fillWidth: true
-                            visible: root.showExternalHold
-                            text: root.externalHold !== null && root.externalHold !== undefined
-                                ? root.externalHoldBadgeText(root.externalHold.remainingS) : ""
-                            textFormat: Text.PlainText
-                            font.family: root.theme.digitsFont
-                            font.pixelSize: root.theme.fontSizeSmall
-                            color: root.theme.warning
-                            elide: Text.ElideRight
+                    // A fixed slot, shown only during a hold: the name has the room
+                    // otherwise.
+                    Item {
+                        visible: root.showExternalHold
+                        Layout.preferredWidth: root.externalHoldSlotWidth
+                        Layout.minimumWidth: root.externalHoldSlotWidth
+                        Layout.maximumWidth: root.externalHoldSlotWidth
+                        Layout.preferredHeight: root.externalHoldSlotHeight
+                        Layout.minimumHeight: root.externalHoldSlotHeight
+                        Layout.maximumHeight: root.externalHoldSlotHeight
+
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: root.theme.spacing / 2
+
+                            PlasmaComponents3.Label {
+                                Layout.fillWidth: true
+                                visible: root.showExternalHold
+                                text: root.externalHold !== null && root.externalHold !== undefined
+                                    ? root.externalHoldBadgeText(root.externalHold.remainingS) : ""
+                                textFormat: Text.PlainText
+                                font.family: root.theme.digitsFont
+                                font.pixelSize: root.theme.fontSizeSmall
+                                color: root.theme.warning
+                                elide: Text.ElideRight
+                            }
+
+                            NativeToolButton {
+                                id: clearHoldButton
+
+                                style: root.style
+                                Layout.preferredWidth: root.theme.gridUnit
+                                Layout.preferredHeight: root.theme.gridUnit
+                                visible: root.showExternalHold
+                                enabled: visible
+                                icon.name: "window-close"
+                                display: PlasmaComponents3.AbstractButton.IconOnly
+                                text: i18nd(root.domain, "Cancel external brightness hold")
+                                onClicked: root.cancelExternalHold()
+                                Accessible.name: text
+                            }
                         }
 
-                        NativeToolButton {
-                            id: clearHoldButton
+                        HoverHandler { id: holdHover }
+                        QQC2.ToolTip.visible: holdHover.hovered && root.showExternalHold
+                        QQC2.ToolTip.text: root.showExternalHold
+                            ? root.externalHoldTooltipText(root.externalHold.remainingS) : ""
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    }
 
-                            style: root.style
-                            Layout.preferredWidth: root.theme.gridUnit
-                            Layout.preferredHeight: root.theme.gridUnit
-                            visible: root.showExternalHold
-                            enabled: visible
-                            icon.name: "window-close"
-                            display: PlasmaComponents3.AbstractButton.IconOnly
-                            text: i18nd(root.domain, "Cancel external brightness hold")
-                            onClicked: root.cancelExternalHold()
-                            Accessible.name: text
+                    // In a manual override, one click returns to the solar curve.
+                    NativeButton {
+                        style: root.style
+                        visible: root.hasOverride
+                        icon.name: "edit-undo"
+                        text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+                        display: PlasmaComponents3.AbstractButton.IconOnly
+                        onClicked: root.clearOverrideRequested()
+                        QQC2.ToolTip.visible: hovered || visualFocus
+                        QQC2.ToolTip.text: i18nd(root.domain, "Return this display to automatic")
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    }
+
+                    PlasmaComponents3.Label {
+                        text: root.hint
+                        textFormat: Text.PlainText
+                        font.family: root.theme.bodyFont
+                        font.pixelSize: root.theme.fontSizeSmall
+                        color: root.notice.length > 0 ? root.theme.warning : root.style.secondaryText
+                        visible: root.hint.length > 0 && (!root.hasOverride || root.notice.length > 0)
+
+                        HoverHandler {
+                            id: hintHover
                         }
+
+                        QQC2.ToolTip.visible: hintHover.hovered && root.notice.length > 0
+                        QQC2.ToolTip.text: root.notice
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     }
 
-                    HoverHandler { id: holdHover }
-                    QQC2.ToolTip.visible: holdHover.hovered && root.showExternalHold
-                    QQC2.ToolTip.text: root.showExternalHold
-                        ? root.externalHoldTooltipText(root.externalHold.remainingS) : ""
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-
-                // In a manual override, one click returns to the solar curve.
-                NativeButton {
-                    style: root.style
-                    visible: root.hasOverride
-                    icon.name: "edit-undo"
-                    text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-                    display: PlasmaComponents3.AbstractButton.IconOnly
-                    onClicked: root.clearOverrideRequested()
-                    QQC2.ToolTip.visible: hovered || visualFocus
-                    QQC2.ToolTip.text: i18nd(root.domain, "Return this display to automatic")
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-
-                PlasmaComponents3.Label {
-                    text: root.hint
-                    textFormat: Text.PlainText
-                    font.family: root.theme.bodyFont
-                    font.pixelSize: root.theme.fontSizeSmall
-                    color: root.notice.length > 0 ? root.theme.warning : root.style.secondaryText
-                    visible: root.hint.length > 0 && (!root.hasOverride || root.notice.length > 0)
-
-                    HoverHandler {
-                        id: hintHover
+                    NativeToolButton {
+                        style: root.style
+                        visible: root.hasLimits
+                        checkable: true
+                        checked: root.limitsExpanded
+                        icon.name: root.limitsExpanded ? "arrow-up" : "configure"
+                        text: i18ndc(root.domain, "Range limits", "%1%–%2%", root.minPct, root.maxPct)
+                        display: PlasmaComponents3.AbstractButton.TextBesideIcon
+                        font.family: root.theme.digitsFont
+                        onClicked: root.limitsToggled()
                     }
 
-                    QQC2.ToolTip.visible: hintHover.hovered && root.notice.length > 0
-                    QQC2.ToolTip.text: root.notice
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                }
-
-                NativeToolButton {
-                    style: root.style
-                    visible: root.hasLimits
-                    checkable: true
-                    checked: root.limitsExpanded
-                    icon.name: root.limitsExpanded ? "arrow-up" : "configure"
-                    text: i18ndc(root.domain, "Range limits", "%1%–%2%", root.minPct, root.maxPct)
-                    display: PlasmaComponents3.AbstractButton.TextBesideIcon
-                    font.family: root.theme.digitsFont
-                    onClicked: root.limitsToggled()
-                }
-
-                PlasmaComponents3.Label {
-                    text: root.valueText
-                    textFormat: Text.PlainText
-                    font.features: ({ "tnum": 1 })
-                    font.family: root.theme.digitsFont
-                    font.pixelSize: root.theme.fontSizeBody
-                    color: root.theme.fg
+                    PlasmaComponents3.Label {
+                        text: root.valueText
+                        textFormat: Text.PlainText
+                        font.features: ({ "tnum": 1 })
+                        font.family: root.theme.digitsFont
+                        font.pixelSize: root.theme.fontSizeBody
+                        color: root.theme.fg
+                    }
                 }
             }
 

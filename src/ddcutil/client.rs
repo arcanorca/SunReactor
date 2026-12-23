@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::backends::{CommandError, CommandOutput, ProcessRunner};
+use crate::backends::{first_non_empty_line, CommandError, CommandOutput, ProcessRunner};
 
 use super::parser::{self, BrightnessValue, ParseError};
 use super::{command, DdcutilCapabilities};
@@ -71,7 +71,7 @@ impl<'a, R: ProcessRunner> DdcutilClient<'a, R> {
 
     pub(crate) fn detect_output(&self) -> Result<CommandOutput, CommandError> {
         let args = command::build_detect_args(&self.capabilities);
-        run_with_capabilities(self.runner, &args, self.timeouts.detect, &self.capabilities)
+        Self::run_with_compatible_arguments(self.runner, &args, self.timeouts.detect)
     }
 
     pub(crate) fn capabilities_output_for_selection(
@@ -80,12 +80,7 @@ impl<'a, R: ProcessRunner> DdcutilClient<'a, R> {
     ) -> Result<CommandOutput, CommandError> {
         let args =
             command::build_capabilities_args_for_selection(&self.capabilities, selection_args);
-        run_with_capabilities(
-            self.runner,
-            &args,
-            self.timeouts.capabilities,
-            &self.capabilities,
-        )
+        Self::run_with_compatible_arguments(self.runner, &args, self.timeouts.capabilities)
     }
 
     pub(crate) fn get_brightness_for_selection(
@@ -99,7 +94,7 @@ impl<'a, R: ProcessRunner> DdcutilClient<'a, R> {
     }
 
     fn execute(&self, args: &[String], timeout: Duration) -> Result<CommandOutput, DdcutilError> {
-        let output = run_with_capabilities(self.runner, args, timeout, &self.capabilities)?;
+        let output = Self::run_with_compatible_arguments(self.runner, args, timeout)?;
         if output.success() {
             Ok(output)
         } else {
@@ -109,32 +104,6 @@ impl<'a, R: ProcessRunner> DdcutilClient<'a, R> {
             Err(DdcutilError::Failed { detail, output })
         }
     }
-}
-
-fn run_with_capabilities<R: ProcessRunner>(
-    runner: &R,
-    args: &[String],
-    timeout: Duration,
-    capabilities: &DdcutilCapabilities,
-) -> Result<CommandOutput, CommandError> {
-    let output = runner.run("ddcutil", args, timeout)?;
-    if output.success() || !command::reports_unsupported_option(&output) {
-        return Ok(output);
-    }
-
-    let compatible_args = command::adapt_args_for_capabilities(args, capabilities);
-    if compatible_args == args {
-        return Ok(output);
-    }
-
-    runner.run("ddcutil", &compatible_args, timeout)
-}
-
-fn first_non_empty_line(value: &str) -> Option<String> {
-    value.lines().find_map(|line| {
-        let line = line.trim();
-        (!line.is_empty()).then(|| line.to_owned())
-    })
 }
 
 #[cfg(test)]
@@ -293,5 +262,18 @@ mod tests {
             .get_brightness_for_selection(&[String::from("--display"), String::from("1")])
             .expect_err("unsupported VCP must fail");
         assert!(matches!(error, DdcutilError::Parse(_)));
+    }
+
+    #[test]
+    fn a_help_that_does_not_answer_still_asks_for_the_terse_format() {
+        // No `--help` response: the runner reports an error for it.
+        let runner = FakeRunner::new().with_success(
+            "ddcutil",
+            &["--noconfig", "--terse", "detect"],
+            include_str!("../../tests/fixtures/ddcutil/real_3_0_2_detect_terse.txt"),
+        );
+        let client = DdcutilClient::probe(&runner, DdcutilTimeouts::default());
+
+        assert!(client.detect_output().expect("detect").success());
     }
 }

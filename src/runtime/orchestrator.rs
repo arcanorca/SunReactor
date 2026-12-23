@@ -61,6 +61,9 @@ pub struct DaemonRuntime {
     /// plausibility checks) at bootstrap, so a restart keeps respecting a
     /// manual change.
     pub(super) external_holds: BTreeMap<String, apply::ExternalHold>,
+    /// The value the desktop announced for each hold it opened: it has it.
+    #[cfg(any(target_os = "linux", test))]
+    pub(super) desktop_holds: BTreeMap<String, u8>,
     /// Shared recovery window opened by lifecycle/topology signals.
     pub(super) recovery_until_epoch_s: Option<u64>,
     /// Monitors that failed their last probe read; one that answers again is

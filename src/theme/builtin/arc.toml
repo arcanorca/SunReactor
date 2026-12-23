@@ -1,0 +1,35 @@
+id = "arc"
+name = "Arc"
+family = "desktop"
+
+# jnsh's Arc GTK colours, Arc and Arc-Dark (docs/THEMES.md, "Native themes").
+# Muted and status colours are shifted where the originals do not read at 4.5:1.
+[palette]
+bg = "#383c4a"
+fg = "#d3dae3"
+accent = "#5294e2"
+secondary_accent = "#8fc0f5"
+border_active = "#5294e2"
+border_inactive = "#2b2e39"
+text_muted = "#aab2c0"
+success = "#73d216"
+warning = "#ff9d66"
+error = "#ff9a94"
+
+[palette_light]
+bg = "#f5f6f7"
+fg = "#5c616c"
+accent = "#5294e2"
+secondary_accent = "#2b66ab"
+border_active = "#5294e2"
+border_inactive = "#dcdfe3"
+text_muted = "#636873"
+success = "#3a7a0a"
+warning = "#a54a0c"
+error = "#c4231b"
+
+[widget]
+radius = 3
+
+[tui]
+glyph_style = "rounded"

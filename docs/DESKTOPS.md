@@ -93,7 +93,7 @@ Its one advantage, that KDE knows the value, is had by telling KDE afterwards.
 ### Keeping KDE in step
 
 After a successful hardware write, and only once a fade has ended, the same
-value is sent with `SetBrightnessWithContext`. PowerDevil reads the monitor
+value (or the value being held) is sent with `SetBrightnessWithContext`. PowerDevil reads the monitor
 first and does not write a value it already shows [source], so the monitor is
 not written twice, KWin's stored value is ours, and what KWin restores after a
 wake is what SunReactor wants anyway.
@@ -128,8 +128,10 @@ reason.
 
 Limits:
 
-- KWin restores its stored value after a wake even when a hold is active and the
-  user had chosen something else on the monitor's buttons. [source]
+- While a change made outside KDE is held, KDE is told the held value, so what it
+  restores after a wake is the user's choice. A change that arrives while a
+  display is off, silent or waking is never taken as the user's. [tested against
+  mocks]
 - A monitor that rounds (reads 44 after 43 was written) is written once more by
   PowerDevil when told 43. [source]
 - KWin and SunReactor share the I2C bus. SunReactor writes first and tells KDE
