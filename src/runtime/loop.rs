@@ -3,7 +3,6 @@ use chrono::{DateTime, Utc};
 use std::os::fd::AsRawFd;
 #[cfg(not(target_os = "linux"))]
 use std::path::Path;
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use crate::backends::{ProcessRunner, RealProcessRunner};
@@ -359,7 +358,6 @@ impl DaemonRuntime {
         let desktop_idle_sync = self.config.daemon.desktop_idle_sync;
         let desktop_idle = DesktopIdleSync::new(
             desktop_idle_sync,
-            PathBuf::from(self.socket.display_target()),
             self.config.daemon.tick_seconds,
             self.config.daemon.desktop_idle_timeout_minutes,
         );
@@ -405,10 +403,10 @@ impl DaemonRuntime {
         self.handle_pending_display_event();
         #[cfg(target_os = "linux")]
         self.follow_desktop();
-        #[cfg(target_os = "linux")]
-        desktop_idle.maintain_watcher(&self.socket.path);
-        #[cfg(not(target_os = "linux"))]
-        desktop_idle.maintain_watcher(Path::new(""));
+        desktop_idle.maintain_watcher();
+        if desktop_idle.take_watcher_lost() {
+            self.end_idle_dim();
+        }
         if desktop_idle.perform_due_action(self, now_utc, &RealProcessRunner, cadence) {
             return Ok(true);
         }
@@ -418,10 +416,10 @@ impl DaemonRuntime {
             .as_ref()
             .map(DisplayEventSources::session)
             .unwrap_or_default();
-        session.screens_off = DesktopIdleSync::screens_off();
+        session.screens_off = desktop_idle.screens_off();
         self.observe_presence(
             session,
-            DesktopIdleSync::user_idle(),
+            desktop_idle.user_idle(),
             now_utc,
             &RealProcessRunner,
         );

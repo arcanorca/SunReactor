@@ -250,6 +250,14 @@ impl DaemonRuntime {
         )
     }
 
+    /// The watcher that would have sent `idle-wake` is gone: nothing else will.
+    pub(super) fn end_idle_dim(&mut self) {
+        if std::mem::take(&mut self.state.desktop_idle_dimmed) {
+            tracing::info!("idle_dim_ended; watcher_replaced");
+            self.mark_pending_apply(true, false);
+        }
+    }
+
     fn handle_idle_wake(&mut self) -> IpcReply {
         self.state.desktop_idle_dimmed = false;
         let _ = self.request_wake_reassert(WakeReason::WaylandIdleResume);
