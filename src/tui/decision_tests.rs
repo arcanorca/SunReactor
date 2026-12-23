@@ -691,3 +691,513 @@ fn a_config_changed_elsewhere_is_picked_up_only_while_idle() {
     assert_eq!(reload(&mut model), 40);
     assert!(model.config_error.is_some());
 }
+
+fn typing(value: &str, cursor: usize) -> Model {
+    let mut model = on(Tab::Location, 3);
+    model.start_editing();
+    model.form.timezone_input = tui_input::Input::new(value.into());
+    model.handle_input_request(tui_input::InputRequest::SetCursor(cursor));
+    model
+}
+
+#[test]
+fn every_editing_key_edits_as_its_name_says() {
+    let ctrl = KeyModifiers::CONTROL;
+    let none = KeyModifiers::NONE;
+    for (code, modifiers, value, cursor) in [
+        (KeyCode::Left, none, "ab cd", 2),
+        (KeyCode::Right, none, "ab cd", 4),
+        (KeyCode::Left, ctrl, "ab cd", 0),
+        (KeyCode::Right, ctrl, "ab cd", 5),
+        (KeyCode::Home, none, "ab cd", 0),
+        (KeyCode::End, none, "ab cd", 5),
+        (KeyCode::Char('a'), ctrl, "ab cd", 0),
+        (KeyCode::Char('e'), ctrl, "ab cd", 5),
+        (KeyCode::Char('w'), ctrl, "cd", 0),
+        (KeyCode::Char('u'), ctrl, "", 0),
+        (KeyCode::Char('k'), ctrl, "ab ", 3),
+        (KeyCode::Backspace, none, "abcd", 2),
+        (KeyCode::Delete, none, "ab d", 3),
+        (KeyCode::Char('a'), none, "ab acd", 4),
+        (KeyCode::Char('e'), none, "ab ecd", 4),
+        (KeyCode::Char('w'), none, "ab wcd", 4),
+        (KeyCode::Char('u'), none, "ab ucd", 4),
+        (KeyCode::Char('k'), none, "ab kcd", 4),
+    ] {
+        let mut model = typing("ab cd", 3);
+        press(&mut model, code, modifiers);
+        let input = &model.form.timezone_input;
+        assert_eq!(
+            (input.value(), input.cursor()),
+            (value, cursor),
+            "{code:?} {modifiers:?}"
+        );
+    }
+}
+
+#[test]
+fn city_matches_follow_typing_and_the_cursor_stays_in_them() {
+    let mut model = on(Tab::Location, 0);
+    key(&mut model, KeyCode::Enter);
+    key(&mut model, KeyCode::Down);
+    assert_eq!(model.form.city_search_selected_index, 0, "no matches yet");
+    update::update(&mut model, Message::Paste("lond".into()));
+    let matches = model.form.city_search_results.len();
+    assert!(matches > 1);
+    key(&mut model, KeyCode::Down);
+    assert_eq!(model.form.city_search_selected_index, 1);
+    for _ in 0..20 {
+        key(&mut model, KeyCode::Down);
+    }
+    assert_eq!(model.form.city_search_selected_index, matches - 1);
+    key(&mut model, KeyCode::Up);
+    assert_eq!(model.form.city_search_selected_index, matches - 2);
+    key(&mut model, KeyCode::Enter);
+    assert_eq!(model.input_mode, InputMode::Normal);
+    assert!(model.config.location.latitude.abs() > 1.0);
+    // Other fields have no match list to move in.
+    let mut model = typing("x", 1);
+    model.form.city_search_results = vec![1, 2];
+    key(&mut model, KeyCode::Down);
+    key(&mut model, KeyCode::Char('y'));
+    assert_eq!(model.form.city_search_selected_index, 0);
+    assert_eq!(model.form.city_search_results, [1, 2]);
+}
+
+#[test]
+fn a_bad_suspend_duration_stays_in_the_field_and_a_good_one_does_not_suspend() {
+    let mut model = on(Tab::Settings, setting::SUSPEND_DURATION);
+    model.start_editing();
+    key(&mut model, KeyCode::Char('0'));
+    key(&mut model, KeyCode::Enter);
+    assert_eq!(model.input_mode, InputMode::Editing);
+    assert!(matches!(model.action_state, ActionState::Error { .. }));
+    key(&mut model, KeyCode::Backspace);
+    key(&mut model, KeyCode::Char('5'));
+    let sent = model.next_command_id;
+    key(&mut model, KeyCode::Enter);
+    assert_eq!(model.input_mode, InputMode::Normal);
+    assert_eq!(model.next_command_id, sent);
+}
+
+fn focus(model: &Model) -> (bool, Tab, bool, u8, usize, usize, usize) {
+    use super::model::AutomationRegionFocus as R;
+    let region = match model.automation_focus {
+        R::Selector => 0,
+        R::Curve => 1,
+        R::Milestones => 2,
+    };
+    (
+        model.tabs_focused,
+        model.active_tab,
+        model.monitor_pane_focus == super::model::MonitorPaneFocus::Detail,
+        region,
+        model.monitor_control_index,
+        model.selected_monitor,
+        model.selected_monitor_milestone,
+    )
+}
+
+#[test]
+fn arrows_walk_the_automation_workspace() {
+    let mut model = two_monitor_model();
+    model.refresh_monitor_milestones();
+    key(&mut model, KeyCode::Char('2'));
+    let walk = |model: &mut Model, code, expected: (bool, u8, usize, usize)| {
+        key(model, code);
+        let now = focus(model);
+        assert_eq!((now.0, now.3, now.5, now.6), expected, "{code:?}");
+    };
+    walk(&mut model, KeyCode::Right, (false, 0, 1, 0));
+    walk(&mut model, KeyCode::Left, (false, 0, 0, 0));
+    walk(&mut model, KeyCode::Up, (true, 0, 0, 0));
+    walk(&mut model, KeyCode::Down, (false, 0, 0, 0));
+    walk(&mut model, KeyCode::Enter, (false, 1, 0, 0));
+    walk(&mut model, KeyCode::Up, (false, 0, 0, 0));
+    walk(&mut model, KeyCode::Down, (false, 1, 0, 0));
+    walk(&mut model, KeyCode::Down, (false, 2, 0, 0));
+    walk(&mut model, KeyCode::Down, (false, 2, 0, 1));
+    walk(&mut model, KeyCode::Down, (false, 2, 0, 2));
+    walk(&mut model, KeyCode::Up, (false, 2, 0, 1));
+    walk(&mut model, KeyCode::Esc, (false, 1, 0, 1));
+    walk(&mut model, KeyCode::Esc, (false, 0, 0, 1));
+    walk(&mut model, KeyCode::Esc, (true, 0, 0, 1));
+    walk(&mut model, KeyCode::Up, (true, 0, 0, 1));
+    walk(&mut model, KeyCode::Char(' '), (true, 0, 0, 1));
+    walk(&mut model, KeyCode::Esc, (false, 0, 0, 1));
+    walk(&mut model, KeyCode::Down, (false, 1, 0, 1));
+    walk(&mut model, KeyCode::Down, (false, 2, 0, 0));
+    walk(&mut model, KeyCode::Up, (false, 1, 0, 0));
+
+    // With one monitor there are no chips to go through.
+    let mut single = two_monitor_model();
+    single.config.monitors.truncate(1);
+    single.status = Some(dummy_status(1));
+    key(&mut single, KeyCode::Char('2'));
+    assert_eq!(focus(&single).3, 1);
+    key(&mut single, KeyCode::Up);
+    assert!(single.tabs_focused);
+    single.tabs_focused = false;
+    key(&mut single, KeyCode::Esc);
+    assert!(single.tabs_focused);
+}
+
+#[test]
+fn arrows_walk_the_monitor_workspace() {
+    let mut model = two_monitor_model();
+    let walk = |model: &mut Model, code, expected: (bool, bool, usize, usize)| {
+        key(model, code);
+        let now = focus(model);
+        assert_eq!((now.0, now.2, now.4, now.5), expected, "{code:?}");
+    };
+    walk(&mut model, KeyCode::Left, (false, false, 0, 0));
+    walk(&mut model, KeyCode::Down, (false, false, 0, 1));
+    walk(&mut model, KeyCode::Down, (false, false, 0, 1));
+    walk(&mut model, KeyCode::Up, (false, false, 0, 0));
+    walk(&mut model, KeyCode::Enter, (false, true, 0, 0));
+    walk(&mut model, KeyCode::Down, (false, true, 1, 0));
+    walk(&mut model, KeyCode::Down, (false, true, 1, 0));
+    walk(&mut model, KeyCode::Up, (false, true, 0, 0));
+    walk(&mut model, KeyCode::Up, (true, true, 0, 0));
+
+    // The narrow switcher runs sideways.
+    let mut model = two_monitor_model();
+    model.monitor_selector_horizontal = true;
+    walk(&mut model, KeyCode::Right, (false, false, 0, 1));
+    walk(&mut model, KeyCode::Left, (false, false, 0, 0));
+    walk(&mut model, KeyCode::Up, (true, false, 0, 0));
+    model.tabs_focused = false;
+    walk(&mut model, KeyCode::Down, (false, true, 0, 0));
+    walk(&mut model, KeyCode::Up, (false, false, 0, 0));
+
+    // With nothing to show there is no detail to step into.
+    for horizontal in [false, true] {
+        let mut empty = Model::new();
+        empty.monitor_selector_horizontal = horizontal;
+        for code in [KeyCode::Right, KeyCode::Down] {
+            key(&mut empty, code);
+            assert!(!focus(&empty).2, "{code:?}");
+        }
+    }
+}
+
+#[test]
+fn settings_arrows_change_only_what_they_can() {
+    let mut model = on(Tab::Settings, setting::EFFECTS);
+    let effects = model.config.tui.effects;
+    key(&mut model, KeyCode::Right);
+    assert_eq!(model.config.tui.effects, effects.next());
+    assert!(!model.config_dirty, "saved at once");
+    key(&mut model, KeyCode::Left);
+    assert_eq!(model.config.tui.effects, effects);
+    let cloud = model.config.weather.cloud_dimming_percent();
+    model.active_setting = setting::CLOUD_DIMMING;
+    key(&mut model, KeyCode::Right);
+    assert_eq!(model.config.weather.cloud_dimming_percent(), cloud + 5);
+    model.active_setting = setting::REFRESH_RATE;
+    let sent = model.next_command_id;
+    key(&mut model, KeyCode::Right);
+    assert_eq!(model.next_command_id, sent);
+    model.active_setting = 0;
+    model.tabs_focused = false;
+    key(&mut model, KeyCode::Up);
+    assert!(model.tabs_focused);
+}
+
+#[test]
+fn enter_and_reset_act_on_the_focused_control() {
+    use super::model::AutomationRegionFocus as R;
+    let mut model = two_monitor_model();
+    model.active_tab = Tab::Weather;
+    key(&mut model, KeyCode::Enter);
+    let pending = |model: &Model| match model.action_state {
+        ActionState::Pending { action, .. } => Some(action),
+        _ => None,
+    };
+    assert_eq!(pending(&model), Some(ActionKind::RefreshWeather));
+    model.action_state = ActionState::Idle;
+    key(&mut model, KeyCode::Char('r'));
+    assert_eq!(pending(&model), Some(ActionKind::RefreshWeather));
+
+    model.action_state = ActionState::Idle;
+    model.refresh_monitor_milestones();
+    model.active_tab = Tab::Limits;
+    model.automation_focus = R::Milestones;
+    let sent = model.next_command_id;
+    key(&mut model, KeyCode::Enter);
+    assert_eq!(model.input_mode, InputMode::Normal);
+    key(&mut model, KeyCode::Right);
+    assert!(model.config_dirty, "a shifted milestone is saved");
+    assert!(model.motion.active_transient.is_some());
+    model.config_dirty = false;
+    key(&mut model, KeyCode::Char('r'));
+    assert!(model.config.monitors[0].milestone_adjustments.is_empty());
+    assert!(model.config_dirty);
+    model.config_dirty = false;
+    model.automation_focus = R::Curve;
+    key(&mut model, KeyCode::Char('r'));
+    assert!(!model.config_dirty, "r resets only milestones here");
+    assert_eq!(model.next_command_id, sent);
+    key(&mut model, KeyCode::Enter);
+    assert_eq!(model.input_mode, InputMode::Editing);
+}
+
+#[test]
+fn an_adjustment_is_saved_once_it_settles() {
+    let mut model = two_monitor_model();
+    model.config_dirty = true;
+    model.last_config_mutation = Some(Instant::now());
+    model.check_debounced_save();
+    assert!(model.config_dirty, "still settling");
+    model.last_config_mutation = Instant::now().checked_sub(Duration::from_secs(1));
+    model.input_mode = InputMode::Editing;
+    model.check_debounced_save();
+    assert!(model.config_dirty, "a field is being typed");
+    model.input_mode = InputMode::Normal;
+    model.active_modal = ActiveModal::ThemeSelect(
+        ratatui::widgets::ListState::default(),
+        crate::config::ThemeId::new("breeze"),
+    );
+    model.check_debounced_save();
+    assert!(model.config_dirty, "a theme is only previewed");
+    model.active_modal = ActiveModal::None;
+    model.check_debounced_save();
+    assert!(!model.config_dirty);
+}
+
+#[test]
+fn an_adopted_config_moves_the_globe_only_when_the_place_moved() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    let mut environment = super::app::ModelEnvironment::isolated();
+    environment.config_source = Some(path.clone());
+    let mut model = Model::with_environment(environment);
+    let reload = |model: &mut Model, raw: &str| {
+        std::fs::write(&path, raw).unwrap();
+        model.motion.active_transient = None;
+        model.config_checked_at = Instant::now().checked_sub(Duration::from_secs(2)).unwrap();
+        model.reload_config_if_changed();
+        model.motion.globe_rotation_phase(Instant::now()).is_some()
+    };
+    assert!(!reload(&mut model, "[tui]\nfps = 31\n"));
+    assert!(reload(&mut model, "[location]\nlatitude = 10.0\n"));
+    assert!(reload(
+        &mut model,
+        "[location]\nlatitude = 10.0\nlongitude = 5.0\n"
+    ));
+    // Too soon after the last look: not read again.
+    std::fs::write(&path, "[tui]\nfps = 55\n").unwrap();
+    model.reload_config_if_changed();
+    assert_ne!(model.config.tui.fps, 55);
+    assert!(model.timezone_cache.is_some());
+}
+
+#[test]
+fn cloud_values_go_to_a_live_daemon_and_to_the_file_without_one() {
+    let mut model = on(Tab::Settings, setting::CLOUD_DIMMING);
+    assert!(!model.commit_cloud_dimming_value(51));
+    assert!(model.commit_cloud_dimming_value(50));
+    assert!(model.pending_cloud_dimming.is_some());
+    let mut model = on(Tab::Settings, setting::CLOUD_DIMMING);
+    let mut status = dummy_status(2);
+    status.daemon_alive = false;
+    model.status = Some(status);
+    model.form.cloud_dimming_input = tui_input::Input::new("30".into());
+    assert!(model.commit_cloud_dimming_value(30));
+    assert!(model.pending_cloud_dimming.is_none());
+    model.action_state = ActionState::Idle;
+    model.retry_weather();
+    assert!(matches!(model.action_state, ActionState::Pending { .. }));
+}
+
+#[test]
+fn milestone_order_is_kept_when_offsets_collide() {
+    let mut model = two_monitor_model();
+    model.refresh_monitor_milestones();
+    let base = model.monitor_milestones[0].milestones.clone();
+    let adjust = |model: &mut Model, index: usize, minutes: i16| {
+        model.config.monitors[0].milestone_adjustments =
+            vec![crate::config::MonitorMilestoneAdjustment {
+                milestone: base[index].milestone,
+                minutes_offset: minutes,
+            }];
+        model.reapply_milestone_offsets();
+        model.monitor_milestones[0].milestones.clone()
+    };
+    for (index, minutes) in [(1, 600), (1, -600)] {
+        let moved = adjust(&mut model, index, minutes);
+        for pair in moved.windows(2) {
+            assert!(
+                pair[1].adjusted_time_local - pair[0].adjusted_time_local
+                    >= chrono::Duration::minutes(1),
+                "{minutes}"
+            );
+        }
+        assert_eq!(moved[index].minutes_offset, minutes);
+        // Whichever had to give way is marked, and only those.
+        let mut marked = 0;
+        for entry in &moved {
+            let asked =
+                entry.base_time_local + chrono::Duration::minutes(i64::from(entry.minutes_offset));
+            let gave_way = entry.adjusted_time_local != asked;
+            assert_eq!(model.is_milestone_constrained("mon-0", entry), gave_way);
+            marked += usize::from(gave_way);
+        }
+        assert!(marked > 0, "{minutes}");
+    }
+    let moved = adjust(&mut model, 1, 1);
+    assert!(!model.is_milestone_constrained("mon-0", &moved[1]));
+    assert_eq!(
+        moved[1].adjusted_time_local,
+        base[1].base_time_local + chrono::Duration::minutes(1)
+    );
+}
+
+#[test]
+fn the_schedule_is_rebuilt_once_a_minute_and_when_missing() {
+    let mut model = two_monitor_model();
+    model.refresh_monitor_milestones();
+    model.refresh_monitor_milestones_if_needed();
+    assert!(model.preview_job.is_none(), "same minute");
+    model.last_milestone_refresh_minute = None;
+    model.monitor_milestones_dirty = true;
+    model.refresh_monitor_milestones_if_needed();
+    assert!(model.preview_job.is_none(), "an adjustment is pending");
+    model.monitor_milestones_dirty = false;
+    model.refresh_monitor_milestones_if_needed();
+    assert!(model.preview_job.is_some());
+    let generation = model.preview_generation;
+    model.last_milestone_refresh_minute = None;
+    model.refresh_monitor_milestones_if_needed();
+    assert_eq!(model.preview_generation, generation, "one job at a time");
+
+    model.preview_job = None;
+    model.monitor_milestones.clear();
+    model.select_next_monitor();
+    assert!(model.preview_job.is_some(), "empty, so computed");
+}
+
+#[test]
+fn the_curve_morphs_only_when_it_visibly_changed() {
+    let mut model = two_monitor_model();
+    model.motion.level = crate::config::MotionLevel::Instrument;
+    model.refresh_monitor_milestones();
+    model.motion.active_transient = None;
+    model.curve_morph_from = None;
+    model.refresh_monitor_milestones();
+    assert!(model.curve_morph_from.is_none(), "unchanged");
+    model.config.monitors[1].max_pct = 40;
+    model.refresh_monitor_milestones();
+    assert!(model.curve_morph_from.is_none(), "another monitor's curve");
+    model.config.monitors[0].max_pct = 100;
+    model.refresh_monitor_milestones();
+    assert_eq!(
+        model
+            .curve_morph_from
+            .as_ref()
+            .map(|curve| curve.logical_id.as_str()),
+        Some("mon-0")
+    );
+}
+
+#[test]
+fn status_updates_respect_what_is_being_typed() {
+    use super::test_support::dummy_weather_status;
+    use super::worker::IpcEvent;
+    let mut model = on(Tab::Settings, setting::CLOUD_DIMMING);
+    model.start_editing();
+    model.form.cloud_dimming_input = tui_input::Input::new("1".into());
+    let send = |model: &mut Model, percent, fetched, multiplier| {
+        let mut status = dummy_status(2);
+        let mut weather = dummy_weather_status(true, true, false, Some(1), Some(multiplier), 0);
+        weather.cloud_dimming_percent = percent;
+        weather.fetched_at_epoch_s = Some(fetched);
+        status.weather = Some(weather);
+        status.monitors[0].last_applied_percent = Some(percent);
+        update::update(model, Message::Ipc(IpcEvent::Status(Box::new(status))));
+    };
+    send(&mut model, 40, 10, 1.0);
+    assert_eq!(model.form.cloud_dimming_input.value(), "1");
+    assert_eq!(model.config.weather.cloud_dimming_percent(), 40);
+    for (tab, row, mode) in [
+        (Tab::Settings, setting::CLOUD_DIMMING, InputMode::Normal),
+        (Tab::Settings, setting::REFRESH_RATE, InputMode::Editing),
+        (Tab::Location, setting::CLOUD_DIMMING, InputMode::Editing),
+    ] {
+        model.form.cloud_dimming_input = tui_input::Input::new("1".into());
+        (model.active_tab, model.active_setting, model.input_mode) = (tab, row, mode);
+        send(&mut model, 40, 10, 1.0);
+        assert_eq!(model.form.cloud_dimming_input.value(), "40", "{tab:?}");
+    }
+
+    model.input_mode = InputMode::Normal;
+    model.motion.level = crate::config::MotionLevel::Instrument;
+    let generation = model.preview_generation;
+    model.motion.active_transient = None;
+    send(&mut model, 40, 10, 1.0);
+    assert_eq!(model.preview_generation, generation, "same weather");
+    assert!(model.motion.active_transient.is_none());
+    send(&mut model, 40, 11, 1.0);
+    assert!(model.motion.active_transient.is_some(), "newer snapshot");
+    send(&mut model, 41, 11, 0.5);
+    assert!(model.preview_generation > generation);
+}
+
+#[test]
+fn every_failure_says_what_failed() {
+    use super::model::ErrorCategory as C;
+    use super::worker::IpcEvent;
+    let fail = |action, category| {
+        let mut model = two_monitor_model();
+        model.action_state = ActionState::Pending {
+            command_id: 7,
+            action,
+            description: String::new(),
+            started_at: Instant::now(),
+        };
+        update::update(
+            &mut model,
+            Message::Ipc(IpcEvent::CommandFailed {
+                command_id: 7,
+                action,
+                error_category: category,
+                message: "why".into(),
+            }),
+        );
+        match model.action_state {
+            ActionState::Error { message, .. } | ActionState::Warning { message, .. } => message,
+            other => panic!("{other:?}"),
+        }
+    };
+    let save = ActionKind::SaveConfig;
+    assert_eq!(fail(save, C::Timeout), "Saved — daemon did not respond");
+    let resume = ActionKind::Resume;
+    assert_eq!(
+        fail(resume, C::DaemonUnavailable),
+        "Resume: daemon is offline"
+    );
+    assert_eq!(fail(resume, C::DaemonRejected), "Resume: why");
+    assert_eq!(fail(resume, C::Timeout), "Resume: daemon timed out");
+    assert_eq!(fail(resume, C::Transport), "Resume: transport error (why)");
+
+    for action in [ActionKind::SaveConfig, ActionKind::ReloadConfig] {
+        let mut model = two_monitor_model();
+        model.action_state = ActionState::Pending {
+            command_id: 7,
+            action,
+            description: String::new(),
+            started_at: Instant::now(),
+        };
+        update::update(
+            &mut model,
+            Message::Ipc(IpcEvent::CommandSucceeded {
+                command_id: 7,
+                action,
+                message: String::new(),
+            }),
+        );
+        assert!(
+            matches!(&model.action_state, ActionState::Success { message, .. } if message.starts_with("Settings saved"))
+        );
+    }
+}
