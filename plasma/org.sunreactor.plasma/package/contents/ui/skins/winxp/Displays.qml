@@ -98,10 +98,22 @@ WinWindow {
                 font: row.style.figureFont
                 color: row.style.ink
             }
+            // Measures the word a release can bring, so the column is as wide
+            // before it as after.
             WinButton {
-                visible: row.hasOverride || row.entry.hasLimits || row.hint.length > 0
-                enabled: row.hasOverride ? root.client.isConnected : row.entry.hasLimits
-                Layout.preferredWidth: Math.max(row.style.snap(row.style.unit * 2.9), implicitWidth)
+                id: byHand
+                visible: false
+                style: row.style
+                text: i18ndc(root.domain, "Display state: set by hand", "Manual")
+            }
+            WinButton {
+                // Its place is kept while it is empty, so that a brightness set
+                // by hand does not shorten the track under the pointer.
+                readonly property bool shown: row.hasOverride || row.entry.hasLimits || row.hint.length > 0
+                opacity: shown ? 1 : 0
+                enabled: shown && (row.hasOverride ? root.client.isConnected : row.entry.hasLimits)
+                Layout.preferredWidth: Math.max(row.style.snap(row.style.unit * 2.9), implicitWidth,
+                                                byHand.implicitWidth)
                 Layout.preferredHeight: row.style.snap(row.style.sizeBody * 1.45)
                 style: row.style
                 current: !row.hasOverride && row.entry.limitsOpen

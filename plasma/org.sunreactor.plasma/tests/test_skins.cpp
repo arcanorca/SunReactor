@@ -88,7 +88,16 @@ private:
                 resp[QStringLiteral("code")] = QStringLiteral("internal_error");
                 resp[QStringLiteral("message")] = QStringLiteral("no");
             } else if (slowMs > 0 && name == QLatin1String("set_override")) {
-                m_percent[req.value(QStringLiteral("monitor_id")).toString()] = req.value(QStringLiteral("percent")).toInt();
+                // Without a monitor it is the global override: reported as
+                // such, and applied to every display.
+                const QString id = req.value(QStringLiteral("monitor_id")).toString();
+                const int percent = req.value(QStringLiteral("percent")).toInt();
+                if (id.isEmpty()) {
+                    m_global = percent;
+                    m_percent[QStringLiteral("DP-1")] = m_percent[QStringLiteral("DP-3")] = percent;
+                } else {
+                    m_percent[id] = percent;
+                }
             } else if (slowMs > 0 && name == QLatin1String("set_monitor_limits")) {
                 m_limits[req.value(QStringLiteral("monitor_id")).toString()] = {
                     req.value(QStringLiteral("min_pct")).toInt(), req.value(QStringLiteral("max_pct")).toInt()};
@@ -101,6 +110,7 @@ private:
         });
     }
 
+    int m_global = -1;
     QHash<QString, int> m_percent;
     QHash<QString, QPair<int, int>> m_limits;
 
@@ -144,7 +154,7 @@ private:
         ++statuses;
         const QJsonObject widget{{QStringLiteral("renderer"), renderer},
                                  {QStringLiteral("density"), QStringLiteral("comfortable")}};
-        return {{QStringLiteral("now_epoch_s"), 1700046000 + statuses},
+        QJsonObject out{{QStringLiteral("now_epoch_s"), 1700046000 + statuses},
                 {QStringLiteral("theme"),
                  QJsonObject{{QStringLiteral("id"), themeId},
                              {QStringLiteral("name"), themeId},
@@ -153,6 +163,11 @@ private:
                 {QStringLiteral("monitors"),
                  QJsonArray{monitor(QStringLiteral("DP-1"), slowMs > 0 ? 40 : 30 + statuses % 20),
                             monitor(QStringLiteral("DP-3"), 50)}}};
+        if (m_global >= 0) {
+            out[QStringLiteral("global_override_percent")] = m_global;
+            out[QStringLiteral("manual_override_active")] = true;
+        }
+        return out;
     }
 
     QLocalServer m_server;
@@ -484,9 +499,12 @@ private Q_SLOTS:
         QString broke = releaseOnSlowDaemon(stage, sliders.last(), QStringLiteral("set_monitor_limits"));
         QVERIFY2(broke.isEmpty(), qPrintable(QStringLiteral("limit: ") + broke));
         sliders = stage.sliders();
-        // Not the first: that is "All displays", which this daemon does not echo.
         broke = releaseOnSlowDaemon(stage, sliders.at(1), QStringLiteral("set_override"));
         QVERIFY2(broke.isEmpty(), qPrintable(QStringLiteral("brightness: ") + broke));
+        // "All displays" comes first where there is one.
+        sliders = stage.sliders();
+        broke = releaseOnSlowDaemon(stage, sliders.first(), QStringLiteral("set_override"));
+        QVERIFY2(broke.isEmpty(), qPrintable(QStringLiteral("all displays: ") + broke));
     }
 
     void refusedReturnsToTheDaemon_data() { skinRows(); }
