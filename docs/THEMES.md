@@ -371,6 +371,10 @@ tab line in both schemes; on the light track it is well below 3:1, so the knob
 and the percentage carry the value there. Its checked buttons take dark text:
 the original's near-white on `#00ba93` is about 2.5:1.
 
+Arc keeps its blue for sliders, marks and focus (3.5:1 on the dark background,
+2.9:1 on the light one); checked buttons are filled a step deeper (`#3674c4`) so
+that Arc's white text on them reaches 4.7:1.
+
 **Light and dark.** "Follow the desktop" follows the Plasma colour scheme, the
 desktop the widget runs in. A GTK setting (`org.gnome.desktop.interface
 color-scheme`) is not read, and the terminal UI always uses the dark palette: it
@@ -387,6 +391,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `yaru` | Ubuntu's Yaru 26.10.3, `gtk/src/default/gtk-4.0` and the compiled package | GPL-3.0, LGPL, CC-BY-SA |
 | `material` | Material Components for Android 1.14.0: baseline scheme, slider, button group, tab and card tokens | Apache-2.0 |
 | `sweet` | EliverLara's Sweet, commit c405a6a (2026-08-13), `gtk-4.0/gtk.css` and `gtk-dark.css` | GPL-3.0 |
+| `arc` | jnsh's Arc 20221218 (Debian `arc-theme` build), `Arc` and `Arc-Dark` gtk-4.0 | GPL-3.0 |
 
 ## 7. Built-in themes and flagship skins
 
@@ -411,6 +416,7 @@ The registry contains the built-in themes below, in list order:
 | `material` | Material 3 | Desktop | desktop | native | native skin, own style |
 | `sweet` | Sweet | Desktop | desktop | native | native skin, own style |
 | `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
+| `arc` | Arc | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |

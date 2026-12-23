@@ -7,6 +7,7 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
     ("adwaita", include_str!("builtin/adwaita.toml")),
     ("amber", include_str!("builtin/amber.toml")),
     ("amiga", include_str!("builtin/amiga.toml")),
+    ("arc", include_str!("builtin/arc.toml")),
     ("ayudark", include_str!("builtin/ayudark.toml")),
     ("ayumirage", include_str!("builtin/ayumirage.toml")),
     ("braun", include_str!("builtin/braun.toml")),
