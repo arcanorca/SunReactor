@@ -164,6 +164,7 @@ fn a_sleeping_display_is_waiting_not_unavailable() {
         let asleep = with(|m| {
             m.problem = Some(problem(code));
             m.topology = Some(String::from("temporarily_unavailable"));
+            m.backoff_until_epoch_s = Some(NOW + 5);
         });
         assert_eq!(state(&asleep), DisplayState::Waiting);
         assert!(asleep.is_drivable(NOW));

@@ -85,7 +85,8 @@ impl MonitorStatus {
         }
     }
 
-    /// Whether a control for this display may write.
+    /// Whether a control for this display may write. A waiting display may,
+    /// even while gone or backing off: the value is applied when it is back.
     #[must_use]
     pub fn is_drivable(&self, now_epoch_s: u64) -> bool {
         self.enabled && self.display_state(now_epoch_s) != DisplayState::Unavailable
