@@ -439,6 +439,18 @@ impl ProcessRunner for Answers {
     }
 }
 
+/// No bus to inspect and nothing configured: ddcutil's refusal is all there is.
+#[test]
+fn a_refused_bus_that_hid_every_monitor_is_not_healthy() {
+    let machine = Machine::new();
+    let mut report = nothing_found(machine.dir.path());
+    report.backends.ddcutil.status = BackendStatusKind::Error;
+    report.ddc_problem = Some(crate::ipc::ProblemCode::I2cPermissionDenied);
+    let check = ddcutil_check(&report, None, SYSTEM);
+    assert_eq!(check.status, CheckStatus::Error);
+    assert_complete(&check);
+}
+
 #[test]
 fn hardware_checks_read_the_session_groups_and_the_connectors() {
     let machine = Machine::new();
