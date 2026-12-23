@@ -123,13 +123,9 @@ PlasmaExtras.Representation {
         gutterEpoch += 1;
     }
     onThemeChanged: resetGutter()
-    Connections {
-        target: root.theme
-
-        function onSkinIdentityChanged(): void {
-            root.resetGutter();
-        }
-    }
+    // skinIdentity is rebuilt on every status: only another skin starts over.
+    readonly property string skinKey: theme.themeId + "/" + theme.skinIdentity.renderer
+    onSkinKeyChanged: resetGutter()
 
     /*! The width the terminal skins' grid spans (Theme.gridContentWidth): the page column. */
     Binding {
@@ -683,13 +679,14 @@ PlasmaExtras.Representation {
         readonly property int epoch: root.gutterEpoch
 
         // Removing asks for the gutter-free height, never for the narrowed one,
-        // so adding and removing cannot chase each other.
+        // so adding and removing cannot chase each other. The scrollbar shows
+        // from any overflow, so any overflow gets the gutter.
         function decideGutter(): void {
             if (!visible || height <= 0) {
                 return;
             }
             if (gutter === 0) {
-                if (columnHeight > height + 1) {
+                if (columnHeight > height) {
                     freeHeight = columnHeight;
                     gutteredHeight = -1;
                     gutter = PlasmaComponents3.ScrollBar.vertical.implicitWidth;
@@ -700,7 +697,7 @@ PlasmaExtras.Representation {
             if (gutteredHeight < 0) {
                 gutteredHeight = columnHeight;
             }
-            if (gutterFreeHeight <= height + 1) {
+            if (gutterFreeHeight <= height) {
                 gutter = 0;
             }
         }

@@ -453,7 +453,8 @@ void TestDesktopLayout::pageGutterFollowsWhetherThePageFits_data()
 
 // A page that fits has no gutter and equal side margins, a page that scrolls has
 // the gutter, a popup that was short only while growing keeps none, and no
-// height makes the two alternate.
+// height makes the two alternate. Status updates leave a gutter alone, and one
+// pixel of overflow is enough for it: the scrollbar already shows then.
 void TestDesktopLayout::pageGutterFollowsWhetherThePageFits()
 {
     QFETCH(QString, themeId);
@@ -559,6 +560,29 @@ void TestDesktopLayout::pageGutterFollowsWhetherThePageFits()
         QTest::qWait(700);
         QVERIFY2(changes.isEmpty(), qPrintable(QStringLiteral("the gutter alternates at offset %1").arg(offset)));
     }
+
+    // 5. A status update while the page scrolls.
+    popup->setHeight(fits - 190);
+    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, 3000);
+    QTest::qWait(500);
+    {
+        QSignalSpy changes(popup, property.notifySignal());
+        QSignalSpy statuses(client, SIGNAL(statusChanged()));
+        for (const int percent : {41, 42, 43}) {
+            daemon.setM1Percent(percent);
+            QMetaObject::invokeMethod(client, "queryStatus");
+            QTest::qWait(300);
+        }
+        QVERIFY(!statuses.isEmpty());
+        QVERIFY2(changes.isEmpty(), "a status update reset the gutter");
+    }
+
+    // 6. One pixel short.
+    popup->setHeight(fits);
+    QTRY_COMPARE_WITH_TIMEOUT(gutter(), 0.0, 3000);
+    QTest::qWait(500);
+    popup->setHeight(needed() - 1);
+    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, 3000);
 }
 
 QTEST_MAIN(TestDesktopLayout)
