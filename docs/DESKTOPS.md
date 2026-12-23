@@ -11,37 +11,43 @@ Every statement carries its evidence:
 
 Versions read: Plasma 6.8.4 (PowerDevil, KWin, libkscreen), Mutter and
 gnome-shell development branches (51.x/52), gnome-settings-daemon, systemd 262,
-elogind, cosmic-settings-daemon, Hyprland, niri, wlroots. The only live desktop
-was Plasma 6.8.4 with two external monitors and DDC/CI disallowed in KDE.
+elogind, cosmic-settings-daemon, Hyprland, niri, wlroots, and the default
+branches of xfce4-power-manager, cinnamon-settings-daemon, Cinnamon,
+mate-power-manager, budgie-desktop, lxqt-powermanagement, lxqt-config and
+liblxqt as of December 2026. The only live desktop was Plasma 6.8.4 with two
+external monitors and DDC/CI disallowed in KDE.
 
 ## What SunReactor does
 
-The path is chosen per monitor at every write, so hotplug, a restarted desktop
-service or a changed KDE setting is followed without a restart.
+SunReactor reads and writes the hardware itself. No desktop service is ever
+asked what a display's brightness is.
 
-| Monitor | Order |
-|---|---|
-| Internal panel | KDE, logind, sysfs, brightnessctl |
-| External monitor | KDE, ddcutil |
+| Monitor | Written through, in order | Read from |
+|---|---|---|
+| Internal panel | logind, sysfs, brightnessctl (optional) | sysfs, then brightnessctl |
+| External monitor | ddcutil (DDC/CI) | ddcutil, on the bus proven by EDID |
 
 A path that cannot serve the monitor is skipped and the next one is used in the
-same write. `sunreactorctl status` shows `path=` with the reason once the daemon
-has written the monitor, and `sunreactorctl doctor` reports the path a write
-would take (`SR-PATH`).
+same write. The choice is made at every write, so hotplug or a restarted service
+is followed without a restart. `sunreactorctl status` shows `path=` with the
+reason once the daemon has written the monitor, and `sunreactorctl doctor`
+reports the path a write would take (`SR-PATH`).
 
-One path can be pinned per monitor. A pinned path has no fallback.
+One path can be pinned per monitor. A pinned path has no fallback, and the
+desktop is not told of its writes.
 
 ```toml
 [[monitors]]
-control_path = "ddcutil"  # desktop | logind | sysfs | brightnessctl | ddcutil
+control_path = "ddcutil"  # logind | sysfs | brightnessctl | ddcutil
 ```
 
 `ddcutil` applies to `ddc` monitors; `logind`, `sysfs` and `brightnessctl` to
-`backlight` panels. `desktop` currently means KDE.
+`backlight` panels.
 
-A brightness the user sets with the desktop's own controls opens the usual
-external-change hold at once (KDE and GNOME). Without a session bus (TTY,
-system service, daemon started before the desktop) the direct paths are used and
+On KDE the value is also reported to KWin after the hardware write (below). On
+KDE and GNOME a brightness the user sets with the desktop's own controls opens
+the usual external-change hold at once. Without a session bus (TTY, system
+service, daemon started before the desktop) only the hardware is written, and
 the desktop is tried again at the next write.
 
 ## KDE Plasma
@@ -61,44 +67,82 @@ One object per KWin output with `Label`, `IsInternal`, `Brightness`,
   alone does not say whether a write reaches the hardware. [tested]
 - Object names (`displayN`) are counters and change when a monitor returns.
   `Label` is the EDID vendor and model, without a serial number. [source]
-- `Brightness` is KWin's stored setting, not a reading of the monitor. [source]
 
 **Idle dimming.** A KWin dimming ratio; `Brightness` keeps the undimmed value.
 On DDC/CI monitors the dimming is applied in software only. [source]
 
 **Wake.** KWin applies its stored value to a brightness device when it assigns
-the device and when its own value changes. With DDC/CI allowed this is what
-competes with a daemon that writes DDC behind its back. [source] for the
-assignment, [not verified] for the timing on wake.
+the device. [source] Timing on wake is [not verified].
 
-**Path.** KDE is used when all of these hold, otherwise the next path:
+### Why KDE is not the way SunReactor writes
+
+It was the obvious design, and it is worse than plain ddcutil:
+
+- `Brightness` is KWin's stored setting, not a reading. A monitor that woke at
+  0 or 15 % looks correct, a sleeping one looks awake, and the monitor's own
+  buttons are invisible. [source]
+- KWin ignores a write equal to its stored value, so it cannot repair such a
+  monitor either. [source]
+- A write is asynchronous (next frame, Wayland, PowerDevil, which starts after
+  50 ms and then waits 500 ms) and reports no error to the caller. [source]
+- A ddcutil write is finished when it returns, its errors are seen and it is
+  read back.
+
+Its one advantage, that KDE knows the value, is had by telling KDE afterwards.
+
+### Keeping KDE in step
+
+After a successful hardware write, and only once a fade has ended, the same
+value is sent with `SetBrightnessWithContext`. PowerDevil reads the monitor
+first and does not write a value it already shows [source], so the monitor is
+not written twice, KWin's stored value is ours, and what KWin restores after a
+wake is what SunReactor wants anyway.
+
+KDE is told only when all of these hold:
 
 1. The configured monitor is proven by EDID to be on one connector, and exactly
    one KDE display carries its model name. Two connected monitors with the same
    model are never guessed. A panel needs exactly one internal connector and one
    internal KDE display. [tested against mocks]
 2. `kscreen-doctor -j` shows that output enabled, with a brightness, not in HDR,
-   and for external monitors with `ddcCiAllowed`. [source]
+   and for external monitors with `ddcCiAllowed`. [source] Where KWin only dims
+   the picture, telling it would dim a second time.
 
 `kscreen-doctor` reports those two fields since Plasma 6.4, so external
-monitors on 6.2 and 6.3 stay on ddcutil. [source] It needs a Wayland session;
-on Plasma X11 the KDE path is not used. A daemon started before the desktop
-takes `WAYLAND_DISPLAY` from the systemd user manager. [tested against mocks]
+monitors on 6.2 and 6.3 are not told. [source] It needs a Wayland session; on
+Plasma X11 nothing is told. A daemon started before the desktop takes
+`WAYLAND_DISPLAY` from the systemd user manager. [tested against mocks]
 
-Writes carry the context `sunreactor` and suppress the on-screen indicator.
-Counted as the user's choice: brightness keys and other clients such as the
-Plasma applet. Not counted: our own writes, power-profile switches, and changes
-without a sender (values KWin restores or observes, including the System
-Settings slider, which the regular probe still notices). [source]
+The write carries the context `sunreactor` and suppresses the on-screen
+indicator. Counted as the user's choice, on monitors that are in step: brightness
+keys and other clients such as the Plasma applet. Not counted: our own reports,
+power-profile switches, and changes without a sender (values KWin restores or
+observes, including the System Settings slider, which the regular probe still
+notices). [source]
 
-Limits on this path:
+`status` adds a note, and `doctor` a check, when KDE's slider only dims the
+picture (`SR-KDE-PICTURE-ONLY`) or the display cannot be matched
+(`SR-KDE-NOT-IN-STEP`).
 
-- Changes made with the monitor's own buttons are not seen: KDE answers reads
-  with its stored value. [source]
-- A sleeping monitor still "answers", so it is not detected as unreachable.
-  [source]
-- KWin ignores a write equal to its stored value, so it does not reach the
-  hardware again. [source]
+Limits:
+
+- KWin restores its stored value after a wake even when a hold is active and the
+  user had chosen something else on the monitor's buttons. [source]
+- A monitor that rounds (reads 44 after 43 was written) is written once more by
+  PowerDevil when told 43. [source]
+- KWin and SunReactor share the I2C bus. SunReactor writes first and tells KDE
+  afterwards, so PowerDevil's read follows our write; a collision with a later
+  probe costs one unanswered read, and one is not treated as a disconnection.
+  [not verified] on hardware.
+- HDR content shown in SDR mode can make KWin raise the backlight by itself.
+  SunReactor reads that as a change. [not verified]
+- No live test with DDC/CI allowed in KDE: the behaviour with KWin driving a
+  monitor comes from source and mocks. [not verified]
+
+**Cost.** Ten fade steps on two monitors ask KDE nothing; afterwards one
+`kscreen-doctor` call (mocked at 130 ms) and the D-Bus calls took 145 ms in
+total. A hung KDE service costs one 2 s deadline and is then left alone for a
+minute. The IPC client waits 15 s. [tested against mocks]
 
 ## GNOME
 
@@ -151,7 +195,24 @@ change. [not verified]
 
 ## Xfce, Cinnamon, MATE, Budgie, LXQt
 
-Not researched. SunReactor uses logind for panels and ddcutil for monitors.
+None of them has DDC/CI: external monitors are nobody's. [source] All of them
+manage an internal panel only.
+
+| Desktop | Owner and how it writes | Idle dimming | Change notification |
+|---|---|---|---|
+| Xfce | xfce4-power-manager: the XRandR `Backlight` property on X11, else a `pkexec` helper writing sysfs | yes, lowers the panel | none (`org.xfce.Power.Manager` has get and set only) |
+| Cinnamon | cinnamon-settings-daemon: logind `SetBrightness`, else RandR through muffin (X11 only) | yes | `org.cinnamon.SettingsDaemon.Power.Screen` `Changed`, no value |
+| MATE | mate-power-manager: XRandR `Backlight`, else a `pkexec` helper writing sysfs | yes | `org.mate.PowerManager.Backlight` `BrightnessChanged(percent)` |
+| Budgie | budgie-desktop's own daemon (labwc session): logind `SetBrightness`; it also still starts gsd-power | yes | watches the sysfs file itself |
+| LXQt | lxqt-powermanagement through liblxqt: `pkexec lxqt-backlight_backend`; `lxqt-config-brightness` is an X11 tool that can also change gamma | yes | liblxqt watches the sysfs file; no D-Bus interface found |
+
+All rows [source], none [tested] or run.
+
+**Path.** logind for panels, ddcutil for monitors, on all five. Every panel write
+above ends in the same sysfs value, which SunReactor reads. Their signals are not
+subscribed to: Cinnamon's and MATE's are also sent for idle dimming, which would
+be taken for the user's choice. A change made there is noticed by the ordinary
+readback. How a probe during idle dimming is judged is [not verified].
 
 ## logind and the service sandbox
 
