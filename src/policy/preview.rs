@@ -182,9 +182,7 @@ pub fn day_curve(
 
     // Milestones for the cycle containing solar noon, i.e. today's cycle
     // even when the request arrives before sunrise.
-    let reference = sun
-        .solar_noon
-        .unwrap_or(day.start_utc + Duration::hours(12));
+    let reference = events.noon.with_timezone(&Utc);
     let (schedules, milestones_error) = match inputs.milestones(reference) {
         Ok(schedules) => (schedules, None),
         Err(error) => (Vec::new(), Some(error)),

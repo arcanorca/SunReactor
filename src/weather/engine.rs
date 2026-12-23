@@ -149,11 +149,9 @@ fn run_weather_worker(
         );
         next_refresh_at_epoch_s = resolution.next_refresh_at_epoch_s;
 
-        // Without a key nothing is attempted and the same error comes back
-        // every minute; the journal needs it once.
         let message = resolution.error.as_ref().map(ToString::to_string);
         if let Some(error) = &message {
-            if resolution.refresh_attempted || logged_error != message {
+            if worth_logging(resolution.refresh_attempted, logged_error.as_deref(), error) {
                 tracing::warn!(state = ?next_state, error = %error, "weather_fetch_failed");
             }
         }
@@ -193,6 +191,12 @@ fn count_failures(previous: u32, failed: bool, attempted: bool) -> u32 {
     }
 }
 
+/// Without a key nothing is attempted and the same error comes back every
+/// minute; the journal needs it once.
+fn worth_logging(attempted: bool, last_logged: Option<&str>, error: &str) -> bool {
+    attempted || last_logged != Some(error)
+}
+
 fn set_loading(status: &RwLock<WeatherServiceStatus>) {
     if let Ok(mut current) = status.write() {
         current.state = WeatherState::Loading;
@@ -222,13 +226,21 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::{
-        count_failures, set_loading, status_after_resolution, WeatherEngine, WeatherResolution,
-        WeatherServiceStatus, WeatherState,
+        count_failures, set_loading, status_after_resolution, worth_logging, WeatherEngine,
+        WeatherResolution, WeatherServiceStatus, WeatherState,
     };
     use crate::config::WeatherConfig;
     use crate::solar::Location;
     use crate::state::WeatherSnapshotMetadata;
     use crate::weather::WeatherError;
+
+    #[test]
+    fn an_error_is_logged_per_attempt_and_once_without_one() {
+        assert!(worth_logging(false, None, "no key"));
+        assert!(!worth_logging(false, Some("no key"), "no key"));
+        assert!(worth_logging(false, Some("no key"), "offline"));
+        assert!(worth_logging(true, Some("offline"), "offline"));
+    }
 
     /// Enabled, but without a key: the worker runs and never reaches the
     /// network.

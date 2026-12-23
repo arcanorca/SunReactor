@@ -161,10 +161,7 @@ impl<'a> Calendar<'a> {
     /// Full-daylight elevation at `at`: each noon has its own, blended linearly
     /// from one noon to the next so that it never steps.
     fn plateau_at(&self, at: LocalTime) -> f64 {
-        let configured = self
-            .config
-            .day_elevation_full
-            .max(self.config.twilight_elevation_start + 0.1);
+        let configured = self.config.day_elevation_full;
         if !self.config.use_adaptive_zenith {
             return configured;
         }
@@ -211,4 +208,99 @@ fn elevation_at(at: LocalTime, location: &Location) -> f64 {
         location.latitude,
         location.longitude,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn location(latitude: f64) -> Location {
+        Location::from_timezone_name(latitude, 19.0, "Europe/Oslo").expect("timezone")
+    }
+
+    fn config(adaptive: bool) -> SolarPolicyConfig {
+        SolarPolicyConfig {
+            use_adaptive_zenith: adaptive,
+            ..SolarPolicyConfig::default()
+        }
+    }
+
+    fn date(month: u32, day: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, month, day).expect("date")
+    }
+
+    #[test]
+    fn the_minimum_waits_for_both_sunset_and_dusk() {
+        let config = config(true);
+        // Civil twilight is short at 41° north and over an hour at 58°.
+        for (latitude, dusk_decides) in [(41.0, false), (58.0, true)] {
+            let location = location(latitude);
+            let calendar = Calendar::new(&location, &config);
+            let day = calendar.day(date(6, 1)).expect("day");
+            let sunset = day.sun.sunset.expect("sunset");
+            let after_sunset = sunset + Duration::minutes(90);
+            let after_dusk = day.sun.dusk.expect("dusk") + Duration::minutes(30);
+            assert_eq!(after_dusk > after_sunset, dusk_decides);
+
+            let end = if dusk_decides {
+                after_dusk
+            } else {
+                after_sunset
+            };
+            assert_eq!(calendar.evening_ramp(&day), Some((sunset, end)));
+        }
+    }
+
+    #[test]
+    fn a_day_after_a_white_night_takes_over_at_the_solar_midnight_before_it() {
+        let location = location(65.0);
+        let config = config(true);
+        let calendar = Calendar::new(&location, &config);
+        let day = calendar.day(date(6, 21)).expect("day");
+        let midnight = day.sun.noon - Duration::hours(12);
+
+        assert_eq!(day.takeover(), midnight);
+        let cycle = calendar.cycle_at(midnight).expect("cycle");
+        assert_eq!(cycle.date, date(6, 21));
+    }
+
+    #[test]
+    fn the_adaptive_plateau_runs_straight_from_one_noon_to_the_next() {
+        let location = location(52.0);
+        let config = config(true);
+        let calendar = Calendar::new(&location, &config);
+        let days = [19, 20, 21].map(|day| calendar.day(date(3, day)).expect("day"));
+
+        for pair in days.windows(2) {
+            let (from, to) = (&pair[0], &pair[1]);
+            assert!(to.plateau_deg - from.plateau_deg > 0.3);
+            assert_eq!(calendar.plateau_at(from.sun.noon), from.plateau_deg);
+            for quarter in 1..4 {
+                let at = from.sun.noon + (to.sun.noon - from.sun.noon) * quarter / 4;
+                let expected = from.plateau_deg
+                    + (to.plateau_deg - from.plateau_deg) * f64::from(quarter) / 4.0;
+                assert!((calendar.plateau_at(at) - expected).abs() < 1e-6);
+            }
+        }
+    }
+
+    #[test]
+    fn a_dim_polar_noon_is_full_daylight_and_a_dark_one_is_not() {
+        let config = config(true);
+        let december = date(12, 21);
+
+        // The noon sun stays below the horizon but above the night threshold.
+        let dim = location(70.0);
+        let calendar = Calendar::new(&dim, &config);
+        let day = calendar.day(december).expect("day");
+        assert_eq!(day.plateau_deg, elevation_at(day.sun.noon, &dim));
+        assert_eq!(calendar.factor(day.sun.noon, 1.0), 1.0);
+
+        // Here it never gets above the threshold at all.
+        let dark = location(75.0);
+        let calendar = Calendar::new(&dark, &config);
+        let day = calendar.day(december).expect("day");
+        assert!(day.plateau_deg > config.twilight_elevation_start);
+        assert_eq!(calendar.factor(day.sun.noon, 1.0), 0.0);
+    }
 }

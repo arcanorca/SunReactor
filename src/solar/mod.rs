@@ -321,6 +321,38 @@ mod tests {
         Ok(resolve_local_datetime(datetime, location)?.fixed_offset())
     }
 
+    /// Kiribati keeps UTC+14 at 157° west, more than half a day off the sun.
+    #[test]
+    fn a_zone_far_from_its_longitude_gets_the_events_of_its_own_date() {
+        let location = Location::from_timezone_name(1.87, -157.4, "Pacific/Kiritimati").unwrap();
+        for month in [1, 4, 7, 10] {
+            let date = NaiveDate::from_ymd_opt(2026, month, 15).unwrap();
+            let events = safe_get_sun_events(date, &location).unwrap();
+            assert_eq!(events.noon.date_naive(), date);
+            assert_eq!(events.sunrise.unwrap().date_naive(), date);
+            assert_eq!(events.sunset.unwrap().date_naive(), date);
+        }
+    }
+
+    #[test]
+    fn a_zone_without_data_for_a_date_says_out_of_range() {
+        // One transition and no rule for what comes after it.
+        let zone = tz::TimeZone::new(
+            vec![tz::timezone::Transition::new(0, 0)],
+            vec![tz::LocalTimeType::new(0, false, None).unwrap()],
+            Vec::new(),
+            None,
+        )
+        .unwrap();
+        let noon = NaiveDate::from_ymd_opt(2026, 6, 15)
+            .and_then(|date| date.and_hms_opt(12, 0, 0))
+            .unwrap();
+        assert!(matches!(
+            resolve_local_datetime_in_timezone(noon, &zone, "test"),
+            Err(SolarError::DateOutOfRange)
+        ));
+    }
+
     /// Sun events are exact to the second: past the threshold at the instant,
     /// short of it one second earlier; noon is the highest of its day.
     #[test]
