@@ -15,6 +15,37 @@ use super::{
 
 const SYSFS_BACKLIGHT_ROOT: &str = "/sys/class/backlight";
 
+/// Where the kernel lists backlight devices.
+fn backlight_root() -> &'static Path {
+    if cfg!(test) {
+        // Unit tests must never read or write the host's panel.
+        Path::new("/nonexistent/sunreactor-test-backlight")
+    } else {
+        Path::new(SYSFS_BACKLIGHT_ROOT)
+    }
+}
+
+/// Raw backlight step for a percent: the nearest step, and never 0 for a
+/// non-zero percent (raw 0 switches many panels off).
+pub(crate) fn percent_to_raw(percent: u8, max: u64) -> u64 {
+    let percent = u64::from(clamp_percent(percent));
+    if percent == 0 {
+        return 0;
+    }
+    (percent.saturating_mul(max).saturating_add(50) / 100).clamp(1.min(max), max)
+}
+
+/// Percent for a raw backlight step, rounded like [`percent_to_raw`]. On a
+/// coarse panel (7 or 15 steps) this differs from the percent that was asked
+/// for, so writes report it rather than the wish.
+pub(crate) fn raw_to_percent(raw: u64, max: u64) -> u8 {
+    if max == 0 {
+        return 0;
+    }
+    let percent = raw.min(max).saturating_mul(100).saturating_add(max / 2) / max;
+    u8::try_from(percent).unwrap_or(100)
+}
+
 /// Compares two backlight device paths and returns `true` when they are
 /// provably different pins.
 ///
@@ -122,11 +153,6 @@ fn resolve_backlight_device_name_with_roots(
             expected: "sysfs_path (an explicit /sys/class/backlight/<device> path)",
         }),
     }
-}
-
-#[cfg(test)]
-fn resolve_device_name(selector: &MonitorSelector) -> Result<String, BackendError> {
-    resolve_backlight_device_name(selector)
 }
 
 /// Resolves a legacy connector-only backlight selector using authoritative
@@ -339,9 +365,17 @@ pub(crate) fn apply_with_runner<R: ProcessRunner>(
         monitor,
         percent,
         timeout,
-        Path::new("/sys/class/drm"),
-        Path::new(SYSFS_BACKLIGHT_ROOT),
+        drm_root(),
+        backlight_root(),
     )
+}
+
+fn drm_root() -> &'static Path {
+    if cfg!(test) {
+        Path::new("/nonexistent/sunreactor-test-drm")
+    } else {
+        Path::new("/sys/class/drm")
+    }
 }
 
 #[cfg(all(test, target_os = "linux"))]
@@ -362,50 +396,22 @@ pub(crate) fn read_with_runner<R: ProcessRunner>(
     monitor: &MonitorConfig,
     _timeout: Duration,
 ) -> Result<super::BackendObservation, BackendError> {
-    let Some(path) = normalized(&monitor.selector.sysfs_path) else {
-        return Err(BackendError::MissingSelector {
-            backend: BackendKind::Backlight,
-            expected: "sysfs_path for brightness readback",
-        });
-    };
-    let device_dir = Path::new(&path);
-    let brightness =
-        fs::read_to_string(device_dir.join("brightness")).map_err(|error| BackendError::Io {
-            backend: BackendKind::Backlight,
-            program: String::from("sysfs"),
-            message: format!("failed to read brightness: {error}"),
-            attempts: 1,
-        })?;
-    let max = fs::read_to_string(device_dir.join("max_brightness"))
-        .map_err(|error| BackendError::Io {
-            backend: BackendKind::Backlight,
-            program: String::from("sysfs"),
-            message: format!("failed to read max_brightness: {error}"),
-            attempts: 1,
-        })?
-        .trim()
-        .parse::<u64>()
-        .map_err(|_| BackendError::Io {
-            backend: BackendKind::Backlight,
-            program: String::from("sysfs"),
-            message: String::from("invalid max_brightness value"),
-            attempts: 1,
-        })?;
-    let current = brightness
-        .trim()
-        .parse::<u64>()
-        .map_err(|_| BackendError::Io {
-            backend: BackendKind::Backlight,
-            program: String::from("sysfs"),
-            message: String::from("invalid brightness value"),
-            attempts: 1,
-        })?;
+    read_with_roots(monitor, drm_root(), backlight_root())
+}
+
+#[cfg(target_os = "linux")]
+fn read_with_roots(
+    monitor: &MonitorConfig,
+    drm_root: &Path,
+    backlight_root: &Path,
+) -> Result<super::BackendObservation, BackendError> {
+    let (device_name, _) =
+        resolve_backlight_device_name_with_roots(&monitor.selector, drm_root, backlight_root)?;
+    let device_dir = backlight_root.join(device_name);
+    let max = read_attribute(&device_dir, "max_brightness")?;
+    let current = read_attribute(&device_dir, "brightness")?;
     Ok(super::BackendObservation {
-        percent: if max == 0 {
-            0
-        } else {
-            ((current.saturating_mul(100)).checked_div(max).unwrap_or(0)).min(100) as u8
-        },
+        percent: raw_to_percent(current, max),
     })
 }
 
@@ -420,6 +426,13 @@ fn apply_with_runner_roots<R: ProcessRunner>(
     let percent = clamp_percent(percent);
     let (device_name, diagnostic) =
         resolve_backlight_device_name_with_roots(&monitor.selector, drm_root, backlight_root)?;
+    // brightnessctl gets the raw step whenever the device's range is known, so
+    // its own rounding cannot disagree with ours or land on 0.
+    let step = read_attribute(&backlight_root.join(&device_name), "max_brightness")
+        .ok()
+        .filter(|max| *max > 0)
+        .map(|max| (percent_to_raw(percent, max), max));
+    let applied_percent = step.map_or(percent, |(raw, max)| raw_to_percent(raw, max));
     let args = vec![
         String::from("--quiet"),
         String::from("--class"),
@@ -427,13 +440,13 @@ fn apply_with_runner_roots<R: ProcessRunner>(
         String::from("--device"),
         device_name.clone(),
         String::from("set"),
-        format!("{percent}%"),
+        step.map_or_else(|| format!("{percent}%"), |(raw, _)| raw.to_string()),
     ];
 
     match runner.run("brightnessctl", &args, timeout) {
         Ok(output) if output.success() => Ok(BackendWrite {
             backend: BackendKind::Backlight,
-            applied_percent: percent,
+            applied_percent,
             attempts: 1,
             detail: format!(
                 "applied via brightnessctl device `{device_name}`{suffix}",
@@ -489,13 +502,13 @@ fn apply_sysfs_fallback_with_roots(
         resolve_backlight_device_name_with_roots(&monitor.selector, drm_root, backlight_root)?;
     let device_dir = backlight_root.join(&device_name);
 
-    let max_brightness = read_max_brightness(&device_dir, &device_name)?;
-    let raw_value = (u64::from(percent) * max_brightness) / 100;
+    let max_brightness = read_attribute(&device_dir, "max_brightness")?;
+    let raw_value = percent_to_raw(percent, max_brightness);
     write_brightness(&device_dir, &device_name, raw_value)?;
 
     Ok(BackendWrite {
         backend: BackendKind::Backlight,
-        applied_percent: percent,
+        applied_percent: raw_to_percent(raw_value, max_brightness),
         attempts: 1,
         detail: format!("applied via sysfs direct write to {device_name}"),
     })
@@ -507,29 +520,28 @@ fn sysfs_device_dir(device_name: &str) -> PathBuf {
     Path::new(SYSFS_BACKLIGHT_ROOT).join(device_name)
 }
 
-/// Reads and parses the `max_brightness` value from sysfs.
-fn read_max_brightness(device_dir: &Path, _device_name: &str) -> Result<u64, BackendError> {
-    let path = device_dir.join("max_brightness");
-    let content = fs::read_to_string(&path).map_err(|err| BackendError::Io {
+/// Reads one numeric attribute of a backlight device.
+fn read_attribute(device_dir: &Path, name: &str) -> Result<u64, BackendError> {
+    let path = device_dir.join(name);
+    let failed = |message: String| BackendError::Io {
         backend: BackendKind::Backlight,
         program: String::from("sysfs"),
-        message: format!(
+        message,
+        attempts: 1,
+    };
+    let content = fs::read_to_string(&path).map_err(|err| {
+        failed(format!(
             "failed to read {}: {}",
             path.display(),
             classify_io_error(&err),
-        ),
-        attempts: 1,
+        ))
     })?;
-
-    content.trim().parse::<u64>().map_err(|_| BackendError::Io {
-        backend: BackendKind::Backlight,
-        program: String::from("sysfs"),
-        message: format!(
-            "invalid max_brightness value '{}' in {}",
+    content.trim().parse::<u64>().map_err(|_| {
+        failed(format!(
+            "invalid {name} value '{}' in {}",
             content.trim(),
             path.display(),
-        ),
-        attempts: 1,
+        ))
     })
 }
 
@@ -1001,8 +1013,8 @@ mod tests {
     }
 
     #[test]
-    fn sysfs_fallback_rounding_truncates() {
-        // 33% of 255 = 84.15, should truncate to 84 via integer division
+    fn sysfs_fallback_rounds_to_the_nearest_step() {
+        // 33% of 255 = 84.15, the nearest step is 84
         let tmpdir = tempdir_with_backlight("panel0", 255);
         let sysfs_path = tmpdir.path().join("panel0");
         let monitor = backlight_monitor_with_root(
@@ -1015,7 +1027,7 @@ mod tests {
 
         let written = fs::read_to_string(sysfs_path.join("brightness"))
             .expect("brightness file should exist");
-        assert_eq!(written, "84"); // (33 * 255) / 100 = 8415 / 100 = 84
+        assert_eq!(written, "84");
     }
 
     // --- sysfs error handling ---
@@ -1072,6 +1084,69 @@ mod tests {
         }
     }
 
+    // --- coarse panels ---
+
+    #[test]
+    fn a_coarse_panel_reports_and_reads_back_the_step_it_really_holds() {
+        for (max, percent, raw, held) in [
+            (7_u64, 50_u8, "4", 57_u8),
+            (15, 50, "8", 53),
+            // 10% of 7 rounds to step 1, never to 0 (panel off).
+            (7, 10, "1", 14),
+            (7, 1, "1", 14),
+            (7, 0, "0", 0),
+            (255, 50, "128", 50),
+        ] {
+            let root = tempdir_with_backlight("panel0", max);
+            let monitor = backlight_monitor(Some(String::from("panel0")));
+
+            let write =
+                apply_sysfs_fallback_with_root(&monitor, percent, root.path().to_str().unwrap())
+                    .expect("sysfs write");
+            let read = super::read_with_roots(&monitor, Path::new("/nonexistent/drm"), root.path())
+                .expect("sysfs read through a relative sysfs_path");
+
+            assert_eq!(
+                fs::read_to_string(root.path().join("panel0/brightness")).unwrap(),
+                raw,
+                "raw step for {percent}% of max {max}"
+            );
+            assert_eq!(write.applied_percent, held, "{percent}% of max {max}");
+            assert_eq!(read.percent, held, "{percent}% of max {max}");
+        }
+    }
+
+    #[test]
+    fn brightnessctl_is_given_the_raw_step_when_the_range_is_known() {
+        let root = tempdir_with_backlight("intel_backlight", 7);
+        let monitor = backlight_monitor(Some(String::from("intel_backlight")));
+        let runner = FakeRunner::new().with_success(
+            "brightnessctl",
+            &[
+                "--quiet",
+                "--class",
+                "backlight",
+                "--device",
+                "intel_backlight",
+                "set",
+                "1",
+            ],
+            "",
+        );
+
+        let write = apply_with_runner_roots_for_test(
+            &runner,
+            &monitor,
+            10,
+            std::time::Duration::from_secs(2),
+            Path::new("/nonexistent/drm"),
+            root.path(),
+        )
+        .expect("brightnessctl write");
+
+        assert_eq!(write.applied_percent, 14);
+    }
+
     // --- apply() fallback behavior ---
 
     #[test]
@@ -1111,7 +1186,7 @@ mod tests {
                 "--device",
                 "intel_backlight",
                 "set",
-                "50%",
+                "500",
             ],
             Err(CommandError::Missing {
                 program: String::from("brightnessctl"),
@@ -1150,30 +1225,18 @@ mod tests {
         tmpdir
     }
 
-    /// Variant of `apply_sysfs_fallback` that overrides `SYSFS_BACKLIGHT_ROOT`
-    /// by using a custom root directory. This avoids touching real `/sys/`
-    /// during tests.
+    /// The sysfs write against a temp root instead of the real `/sys`.
     fn apply_sysfs_fallback_with_root(
         monitor: &MonitorConfig,
         percent: u8,
         root: &str,
     ) -> Result<super::BackendWrite, BackendError> {
-        use super::{clamp_percent, BackendKind};
-
-        let percent = clamp_percent(percent);
-        let device_name = super::resolve_device_name(&monitor.selector)?;
-        let device_dir = std::path::Path::new(root).join(&device_name);
-
-        let max_brightness = super::read_max_brightness(&device_dir, &device_name)?;
-        let raw_value = (u64::from(percent) * max_brightness) / 100;
-        super::write_brightness(&device_dir, &device_name, raw_value)?;
-
-        Ok(super::BackendWrite {
-            backend: BackendKind::Backlight,
-            applied_percent: percent,
-            attempts: 1,
-            detail: format!("applied via sysfs direct write to {device_name}"),
-        })
+        super::apply_sysfs_fallback_with_roots(
+            monitor,
+            percent,
+            Path::new("/nonexistent/drm"),
+            Path::new(root),
+        )
     }
 
     /// Helper to create a monitor config targeting a given sysfs path.

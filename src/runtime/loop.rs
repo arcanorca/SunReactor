@@ -378,14 +378,18 @@ impl DaemonRuntime {
         record_attempted_hardware_write(
             &mut self.state,
             &target.logical_id,
+            percent,
             now_epoch_s,
             &result,
             "hardware_write_fade_step",
         );
         match result {
-            Ok(_) => {
-                self.state
-                    .record_apply_success(&target.logical_id, percent, now_epoch_s);
+            Ok(write) => {
+                self.state.record_apply_success(
+                    &target.logical_id,
+                    write.applied_percent,
+                    now_epoch_s,
+                );
             }
             Err(error) => {
                 tracing::warn!(

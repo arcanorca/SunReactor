@@ -92,7 +92,7 @@ fn legacy_connector_only_resolves_through_backend_and_surfaces_diagnostic() {
             "--device",
             "ddcci_backlight_0",
             "set",
-            "50%",
+            "50",
         ],
         "",
     );

@@ -216,9 +216,14 @@ pub(crate) fn admit_write(
 /// Counts actual `setvcp` / sysfs write attempts after a backend write is
 /// attempted and records a rolling budget event only when at least one hardware
 /// write attempt occurred (`attempts > 0`).
+///
+/// A coarse control (a panel with 8 steps, a DDC maximum below 100) cannot hold
+/// every percent. What it made of `requested_percent` is remembered, so the same
+/// target is neither rewritten for ever nor mistaken for someone else's change.
 pub(crate) fn record_attempted_hardware_write(
     state: &mut RuntimeState,
     logical_id: &str,
+    requested_percent: u8,
     now_epoch_s: u64,
     result: &Result<BackendWrite, BackendError>,
     log_tag: &'static str,
@@ -236,6 +241,11 @@ pub(crate) fn record_attempted_hardware_write(
             writes_total,
             "{log_tag}"
         );
+    }
+    if let Ok(write) = result {
+        if write.applied_percent != requested_percent {
+            state.accept_quantization(logical_id, requested_percent, write.applied_percent);
+        }
     }
     attempts
 }
@@ -287,6 +297,20 @@ mod tests {
     }
 
     #[test]
+    fn a_coarse_write_is_remembered_as_that_targets_rounding() {
+        let mut state = RuntimeState::default();
+        let ok = Ok(BackendWrite {
+            backend: BackendKind::Backlight,
+            applied_percent: 57,
+            attempts: 1,
+            detail: String::new(),
+        });
+        record_attempted_hardware_write(&mut state, "panel", 50, 1_000, &ok, "hardware_write");
+        assert!(state.quantization_accepted("panel", 50, 57));
+        assert!(!state.quantization_accepted("panel", 60, 57));
+    }
+
+    #[test]
     fn failed_write_with_zero_attempts_does_not_consume_budget() {
         let mut state = RuntimeState::default();
         let err: Result<BackendWrite, BackendError> = Err(BackendError::MissingSelector {
@@ -294,7 +318,7 @@ mod tests {
             expected: "serial",
         });
         let attempts =
-            record_attempted_hardware_write(&mut state, "panel", 1_000, &err, "hardware_write");
+            record_attempted_hardware_write(&mut state, "panel", 50, 1_000, &err, "hardware_write");
         assert_eq!(attempts, 0);
         assert_eq!(state.budget_events_in_window("panel", 1_000, 600), 0);
         assert_eq!(

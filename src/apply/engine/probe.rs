@@ -443,6 +443,7 @@ fn write_correction(
     record_attempted_hardware_write(
         sinks.state,
         &monitor.logical_id,
+        requested,
         env.now_epoch_s,
         &outcome,
         "hardware_write",

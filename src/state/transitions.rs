@@ -378,6 +378,11 @@ impl RuntimeState {
         seen_before
     }
 
+    /// Records that the hardware holds `observed` when `requested` is written.
+    pub fn accept_quantization(&mut self, logical_id: &str, requested: u8, observed: u8) {
+        self.monitor_mut(logical_id).ledger.accepted_quantization = Some((requested, observed));
+    }
+
     /// True when `observed` is a learned rounding of `requested`.
     pub fn quantization_accepted(&self, logical_id: &str, requested: u8, observed: u8) -> bool {
         self.monitor(logical_id)

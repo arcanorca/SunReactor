@@ -59,6 +59,7 @@ fn commit_write(
     crate::apply::decision::record_attempted_hardware_write(
         state,
         &monitor.logical_id,
+        write.applied_percent,
         now_epoch_s,
         &result,
         "hardware_write",
