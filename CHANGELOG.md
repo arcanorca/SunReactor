@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `sunreactorctl status --json`, and a Waybar module with keyboard-shortcut recipes for desktops without Plasma ([contrib/waybar](contrib/waybar/README.md)).
+- Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
+
+### Fixed
+- Uninstalling without a systemd user manager stops the running daemon, and upgrading restarts it on the new version.
+- Fix commands for Alpine, Void and eudev systems run as printed.
+- Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.
+
 ### Brightness defaults
 - A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.
 - 0% no longer switches a built-in panel off: it is the lowest level that is lit.

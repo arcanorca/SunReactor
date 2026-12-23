@@ -109,6 +109,18 @@ print_dark_banner() {
     sleep 0.5
 }
 
+# Stops a daemon started from BIN_DIR by hand or by XDG autostart; without a
+# systemd user manager nothing else would.
+stop_running_daemon() {
+    local exe
+    for exe in /proc/[0-9]*/exe; do
+        if [[ "$exe" -ef "$BIN_DIR/sunreactord" ]]; then
+            exe=${exe%/exe}
+            kill "${exe#/proc/}" 2>/dev/null || true
+        fi
+    done
+}
+
 uninstall_sunreactor() {
     local erase=0
     local removed_plasma=0
@@ -146,6 +158,7 @@ uninstall_sunreactor() {
     fi
     erase_line
 
+    stop_running_daemon
     rm -f "$BIN_DIR/sunreactord" "$BIN_DIR/sunreactorctl"
     rm -f "$AUTOSTART_FILE"
     erase_line

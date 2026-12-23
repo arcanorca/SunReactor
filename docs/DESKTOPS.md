@@ -17,6 +17,44 @@ mate-power-manager, budgie-desktop, lxqt-powermanagement, lxqt-config and
 liblxqt as of December 2026. The only live desktop was Plasma 6.8.4 with two
 external monitors and DDC/CI disallowed in KDE.
 
+## Tested in containers
+
+December 24, 2026, x86_64, `tests/distros/run.sh desktop` and `widget`. Each
+desktop runs headless against the real daemon with a fake ddcutil, a fake panel
+and a mock logind, so this shows which signals a compositor delivers, not what a
+monitor does. All rows are [tested]; nothing here involved a real display.
+
+| Desktop | Idle dim and return (ext-idle-notify) | Its locker reaches logind | Screens off reaches SunReactor | Result | Known limit |
+|---|---|---|---|---|---|
+| KWin 6.8.4 | yes | yes | yes (`org_kde_kwin_dpms`) | pass | |
+| sway 1.12 | yes | no (swaylock) | no | pass | |
+| labwc 0.20.3 | yes | no (swaylock) | no | pass | |
+| river 0.5.2 | yes | no (swaylock) | no | pass | |
+| GNOME Shell 51.2 | no: not offered | not verified | no | pass | no idle dim or away detection by SunReactor |
+| X11 (Xvfb 26.1) | no | not run | not verified (no DPMS in Xvfb) | pass | `xprintidle` idle dim not verified |
+| no desktop | no | not run | no | pass | |
+| Hyprland 0.57.2 | not verified | not verified | not verified | cannot run | opens no socket headless |
+
+"pass" means: after lock and unlock, screens off and on, and a connector leaving
+and returning, every display held the scheduled brightness again (within 2 s
+here), none was unknown and none was held as a user's choice. Where a compositor
+reports nothing, a sleeping display shows `display_not_answering` until it
+answers. Lock was also set directly in the mock logind, which every desktop
+obeyed. Connector hotplug is faked through `status`; kernel uevents were not
+tested.
+
+A DDC monitor whose connector exposes no readable EDID is only read at the slow
+reassert. A value changed while locked can then be taken for the user's choice
+and held for 30 minutes.
+
+Status bar: the [Waybar module](../contrib/waybar/README.md) was run in Waybar
+0.16.0 on sway; its actions were run as commands, not clicked.
+
+| Plasma widget | Result |
+|---|---|
+| Plasma 6.8.4, Qt 6.12.1 | released widget on the desktop and the panel popup open, Breeze light and dark, no QML errors |
+| Plasma 6.3.6, Qt 6.8.2 (Debian 13) | the same passes; Plasma's own TabButton prints binding loop warnings |
+
 ## What SunReactor does
 
 SunReactor reads and writes the hardware itself. No desktop service is ever

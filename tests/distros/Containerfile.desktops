@@ -1,0 +1,12 @@
+FROM docker.io/library/archlinux:latest
+LABEL sunreactor-w8=1
+# Compositors, a Plasma session, the daemon's optional idle tools and the pieces
+# the scenario driver uses (mock logind, synthetic input, output control).
+RUN pacman -Syu --noconfirm --needed \
+    kwin plasma-workspace plasma-desktop plasma-activities libplasma kirigami kcmutils kpackage libkscreen kscreen \
+    gnome-shell mutter sway swayidle swaylock labwc river hyprland \
+    xorg-server-xvfb xorg-xset xdotool \
+    wtype wlopm wlr-randr waybar grim jq \
+    dbus python python-dbus python-gobject mesa ttf-dejavu procps-ng >/dev/null \
+    && pacman -Scc --noconfirm >/dev/null
+RUN useradd -m tester && mkdir -m 1777 -p /tmp/.X11-unix

@@ -22,6 +22,7 @@ const SYSTEM: System = System {
     doas: false,
     ddcutil_installed: true,
     ddcutil_rules: true,
+    udev: true,
 };
 
 /// A machine with no programs installed at all.
