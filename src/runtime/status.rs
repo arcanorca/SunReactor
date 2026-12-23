@@ -98,7 +98,77 @@ impl DaemonRuntime {
         (access || wants_ddc).then_some(code)
     }
 
-    #[allow(clippy::too_many_lines)]
+    fn monitor_status(
+        &self,
+        monitor: &MonitorConfig,
+        action: Option<ReconcileAction>,
+        override_percent: Option<u8>,
+        now_epoch_s: u64,
+    ) -> ipc::MonitorStatus {
+        let id = &monitor.logical_id;
+        let monitor_state = self.state.monitor(id);
+        let (problem, last_known) = self.status_reason(monitor, action);
+        let waiting = problem
+            .as_ref()
+            .is_some_and(|problem| problem.code.is_waiting());
+        let contested_until = self.state.health.contested_until(id, now_epoch_s);
+        ipc::MonitorStatus {
+            logical_id: id.clone(),
+            backend: monitor.backend,
+            enabled: monitor.enabled,
+            override_percent,
+            last_applied_percent: monitor_state
+                .and_then(|state| state.last_applied_percent)
+                .or(last_known),
+            last_applied_at_epoch_s: monitor_state.and_then(|state| state.last_applied_at_epoch_s),
+            backoff_until_epoch_s: monitor_state
+                .and_then(|state| state.backoff.as_ref())
+                // A display that is only waiting is not in failure.
+                .filter(|backoff| !waiting && backoff.backend == monitor.backend)
+                .and_then(|backoff| backoff.suppress_until_epoch_s),
+            topology: action.map(|action| action.name().to_owned()),
+            min_pct: Some(monitor.min_pct),
+            max_pct: Some(monitor.max_pct),
+            external_hold: self
+                .external_holds
+                .get(id)
+                .filter(|hold| hold.until_epoch_s > now_epoch_s)
+                .map(|hold| ipc::ExternalHoldStatus {
+                    remaining_s: hold.until_epoch_s.saturating_sub(now_epoch_s),
+                    observed_percent: hold.observed_percent,
+                }),
+            writes: Some(self.write_budget_status(id, now_epoch_s)),
+            contested: contested_until.is_some(),
+            contested_until_epoch_s: contested_until,
+            control_path: control_path_of(monitor),
+            control_path_note: control_path_note(monitor),
+            manual_deferred_until_epoch_s: self.state.health.deferred_manual_until(id, now_epoch_s),
+            problem,
+        }
+    }
+
+    /// Today's sunrise and sunset at the configured place; a polar day has
+    /// neither.
+    fn sun_times(&self, now_utc: chrono::DateTime<chrono::Utc>) -> (Option<u64>, Option<u64>) {
+        let day = crate::solar::local_datetime_at_utc(now_utc, &self.config.location)
+            .ok()
+            .and_then(|now_local| {
+                crate::policy::schedule::day_schedule(
+                    now_local.date_naive(),
+                    &self.config.location,
+                    &self.config.solar,
+                )
+                .ok()
+            });
+        let epoch = |at: chrono::DateTime<chrono::FixedOffset>| u64::try_from(at.timestamp()).ok();
+        day.map_or((None, None), |day| {
+            (
+                day.sun.sunrise.and_then(epoch),
+                day.sun.sunset.and_then(epoch),
+            )
+        })
+    }
+
     pub(super) fn status_response(&self, now_epoch_s: u64) -> ipc::StatusResponse {
         let control = self.state.effective_control(now_epoch_s);
         let weather = self.weather_status(now_epoch_s);
@@ -112,80 +182,17 @@ impl DaemonRuntime {
             .iter()
             .enumerate()
             .map(|(index, monitor)| {
-                let monitor_state = self.state.monitor(&monitor.logical_id);
                 let action = topology
                     .as_ref()
                     .and_then(|actions| actions.get(index))
                     .copied();
-                let (problem, last_known) = self.status_reason(monitor, action);
-                let waiting = problem
-                    .as_ref()
-                    .is_some_and(|problem| problem.code.is_waiting());
-                ipc::MonitorStatus {
-                    logical_id: monitor.logical_id.clone(),
-                    backend: monitor.backend,
-                    enabled: monitor.enabled,
-                    override_percent: control.monitor_override_percent(&monitor.logical_id),
-                    last_applied_percent: monitor_state
-                        .and_then(|state| state.last_applied_percent)
-                        .or(last_known),
-                    last_applied_at_epoch_s: monitor_state
-                        .and_then(|state| state.last_applied_at_epoch_s),
-                    backoff_until_epoch_s: monitor_state
-                        .and_then(|state| state.backoff.as_ref())
-                        // A display that is only waiting is not in failure.
-                        .filter(|_| !waiting)
-                        .and_then(|backoff| {
-                            if backoff.backend == monitor.backend {
-                                backoff.suppress_until_epoch_s
-                            } else {
-                                None
-                            }
-                        }),
-                    topology: action.map(|action| action.name().to_owned()),
-                    min_pct: Some(monitor.min_pct),
-                    max_pct: Some(monitor.max_pct),
-                    external_hold: self
-                        .external_holds
-                        .get(&monitor.logical_id)
-                        .filter(|hold| hold.until_epoch_s > now_epoch_s)
-                        .map(|hold| ipc::ExternalHoldStatus {
-                            remaining_s: hold.until_epoch_s.saturating_sub(now_epoch_s),
-                            observed_percent: hold.observed_percent,
-                        }),
-                    writes: Some(self.write_budget_status(&monitor.logical_id, now_epoch_s)),
-                    contested: self
-                        .state
-                        .health
-                        .contested_until(&monitor.logical_id, now_epoch_s)
-                        .is_some(),
-                    contested_until_epoch_s: self
-                        .state
-                        .health
-                        .contested_until(&monitor.logical_id, now_epoch_s),
-                    control_path: control_path_of(monitor),
-                    control_path_note: control_path_note(monitor),
-                    manual_deferred_until_epoch_s: self
-                        .state
-                        .health
-                        .deferred_manual_until(&monitor.logical_id, now_epoch_s),
-                    problem,
-                }
+                let override_percent = control.monitor_override_percent(&monitor.logical_id);
+                self.monitor_status(monitor, action, override_percent, now_epoch_s)
             })
             .collect();
 
         let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
-        let today = crate::solar::local_datetime_at_utc(now_utc, &self.config.location)
-            .ok()
-            .and_then(|now_local| {
-                crate::policy::schedule::day_schedule(
-                    now_local.date_naive(),
-                    &self.config.location,
-                    &self.config.solar,
-                )
-                .ok()
-            });
-        let epoch = |at: chrono::DateTime<chrono::FixedOffset>| u64::try_from(at.timestamp()).ok();
+        let (sunrise_epoch_s, sunset_epoch_s) = self.sun_times(now_utc);
 
         ipc::StatusResponse {
             daemon_alive: true,
@@ -205,12 +212,8 @@ impl DaemonRuntime {
             monitors,
             solar_elevation: self.last_solar_elevation,
             now_epoch_s,
-            sunrise_epoch_s: today
-                .as_ref()
-                .and_then(|day| day.sun.sunrise.and_then(epoch)),
-            sunset_epoch_s: today
-                .as_ref()
-                .and_then(|day| day.sun.sunset.and_then(epoch)),
+            sunrise_epoch_s,
+            sunset_epoch_s,
             lunar_phase: Some(crate::solar::calculate_lunar_phase(now_utc)),
             theme: Some(ipc::ThemeStatus::from_theme(&self.config.tui_theme)),
             theme_warning: self.config.tui_theme_warning.clone(),
