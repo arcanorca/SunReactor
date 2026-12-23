@@ -18,7 +18,7 @@
         model.config.weather.enabled = true;
         model.config.location.city = String::from("Istanbul");
         model.config.location.timezone = String::from("Europe/Istanbul");
-        model.status = Some(StatusResponse { display_problem: None, location_approximate: false,
+        model.status = Some(StatusResponse { display_problem: None, location_approximate: false, blocking_problem: None,
             daemon_alive: true,
             config_path: String::new(),
             tick_seconds: 60,

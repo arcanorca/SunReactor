@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "response": "status",
+  "status": {
+    "daemon_alive": true,
+    "config_path": "/home/user/.config/sunreactor/config.toml",
+    "tick_seconds": 60,
+    "dry_run": true,
+    "suspended": false,
+    "desktop_idle_dimmed": false,
+    "suspend_until_epoch_s": null,
+    "manual_override_active": false,
+    "per_monitor_override_until_epoch_s": null,
+    "global_override_percent": null,
+    "global_override_until_epoch_s": null,
+    "configured_monitors": 2,
+    "stateful_monitors": 0,
+    "weather": null,
+    "monitors": [
+      {
+        "logical_id": "desk",
+        "backend": "ddc",
+        "enabled": true,
+        "override_percent": null,
+        "last_applied_percent": null,
+        "last_applied_at_epoch_s": null,
+        "backoff_until_epoch_s": null,
+        "topology": "present",
+        "min_pct": 15,
+        "max_pct": 50,
+        "writes": {
+          "writes_total": 0,
+          "window_used": 0,
+          "window_max": 12,
+          "window_seconds": 600,
+          "deferred": false
+        }
+      },
+      {
+        "logical_id": "spare",
+        "backend": "ddc",
+        "enabled": false,
+        "override_percent": null,
+        "last_applied_percent": null,
+        "last_applied_at_epoch_s": null,
+        "backoff_until_epoch_s": null,
+        "topology": "temporarily_unavailable",
+        "min_pct": 15,
+        "max_pct": 50,
+        "writes": {
+          "writes_total": 0,
+          "window_used": 0,
+          "window_max": 12,
+          "window_seconds": 600,
+          "deferred": false
+        }
+      }
+    ],
+    "solar_elevation": -60.099910736083984,
+    "now_epoch_s": 1798067157,
+    "sunrise_epoch_s": 1798013048,
+    "sunset_epoch_s": 1798041242,
+    "lunar_phase": "full_moon",
+    "theme": {
+      "name": "Amber",
+      "accent": "#ffb000",
+      "secondary_accent": "#dc8c00",
+      "bg": "#0f0a05",
+      "fg": "#ffd296",
+      "text_muted": "#b47832",
+      "id": "amber",
+      "family": "instrument",
+      "glyph_style": "rounded",
+      "palette": {
+        "bg": "#0f0a05",
+        "fg": "#ffd296",
+        "accent": "#ffb000",
+        "secondary_accent": "#dc8c00",
+        "border_active": "#ffb000",
+        "border_inactive": "#785014",
+        "text_muted": "#b47832",
+        "success": "#aadc64",
+        "warning": "#ffb000",
+        "error": "#ff3c3c"
+      },
+      "widget": {
+        "renderer": "vector",
+        "font": "mono",
+        "pixel_scale": 0,
+        "shades": [
+          "#0f0a05",
+          "#785014",
+          "#b47832",
+          "#ffd296"
+        ],
+        "density": "comfortable",
+        "border": "line",
+        "radius": 4,
+        "dither": "none",
+        "glow": 0.3,
+        "modules": [
+          "telemetry",
+          "curve",
+          "displays",
+          "automation",
+          "weather",
+          "forecast",
+          "suntimes"
+        ]
+      }
+    },
+    "temperature_unit": "celsius"
+  }
+}

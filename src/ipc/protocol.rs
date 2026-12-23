@@ -339,6 +339,10 @@ pub struct StatusResponse {
     /// The location was never set and is estimated from the system timezone.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub location_approximate: bool,
+    /// The problem that blocks every enabled display until the user acts.
+    /// Omitted when there is none, and by older daemons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocking_problem: Option<DisplayProblem>,
 }
 
 /// A resolved theme as sent in `status.theme` and the `theme` response.
@@ -640,6 +644,17 @@ pub struct MonitorStatus {
     /// Something about that path the user would want to know; usually absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub control_path_note: Option<String>,
+    /// The daemon's verdict on all of the above; omitted by older daemons.
+    /// Read it through [`MonitorStatus::display_state`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<crate::ipc::DisplayState>,
+    /// Whether a control for this display may write; omitted by older daemons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drivable: Option<bool>,
+    /// Where the automatic curve wants the display now; omitted by older
+    /// daemons and when the policy cannot be computed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_percent: Option<u8>,
 }
 
 /// Stable machine codes for [`DisplayProblem`].
@@ -721,6 +736,12 @@ pub struct WriteBudgetStatus {
 pub struct ExternalHoldStatus {
     pub remaining_s: u64,
     pub observed_percent: u8,
+    /// When the outside change was first seen; omitted by older daemons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since_epoch_s: Option<u64>,
+    /// When automatic writes resume; omitted by older daemons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until_epoch_s: Option<u64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -852,6 +873,7 @@ mod tests {
         StatusResponse {
             display_problem: None,
             location_approximate: false,
+            blocking_problem: None,
             daemon_alive: true,
             config_path: String::from("/c.toml"),
             tick_seconds: 60,
@@ -881,6 +903,8 @@ mod tests {
                 external_hold: Some(ExternalHoldStatus {
                     remaining_s: 60,
                     observed_percent: 22,
+                    since_epoch_s: None,
+                    until_epoch_s: None,
                 }),
                 writes: Some(WriteBudgetStatus {
                     writes_total: 17,
@@ -894,6 +918,9 @@ mod tests {
                 control_path: None,
                 control_path_note: None,
                 manual_deferred_until_epoch_s: None,
+                state: None,
+                drivable: None,
+                target_percent: None,
             }],
             solar_elevation: Some(12.5),
             now_epoch_s: 100,
