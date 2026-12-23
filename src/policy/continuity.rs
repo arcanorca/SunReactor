@@ -95,17 +95,30 @@ no_step! {
     ushuaia: -54.80, -68.30, "America/Argentina/Ushuaia";
 }
 
+// One test per year of minutes, so that they run side by side.
+fn assert_no_step_with_twilight(twilight_elevation_start: f64) {
+    let config = SolarPolicyConfig {
+        twilight_elevation_start,
+        day_elevation_full: 25.0,
+        use_adaptive_zenith: false,
+        ..SolarPolicyConfig::default()
+    };
+    assert_no_step(64.50, -165.41, "America/Nome", &config);
+}
+
 #[test]
-fn a_configured_plateau_and_other_twilights() {
-    for twilight in [-12.0, -3.0, 0.0] {
-        let config = SolarPolicyConfig {
-            twilight_elevation_start: twilight,
-            day_elevation_full: 25.0,
-            use_adaptive_zenith: false,
-            ..SolarPolicyConfig::default()
-        };
-        assert_no_step(64.50, -165.41, "America/Nome", &config);
-    }
+fn a_configured_plateau_from_nautical_twilight() {
+    assert_no_step_with_twilight(-12.0);
+}
+
+#[test]
+fn a_configured_plateau_from_minus_three_degrees() {
+    assert_no_step_with_twilight(-3.0);
+}
+
+#[test]
+fn a_configured_plateau_from_the_horizon() {
+    assert_no_step_with_twilight(0.0);
 }
 
 #[test]
