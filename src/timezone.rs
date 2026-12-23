@@ -72,7 +72,9 @@ fn parse_iso6709(value: &str) -> Option<(f64, f64)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{from_embedded_iana, system_timezone_name, zone_coordinates};
+    use super::from_embedded_iana;
+    #[cfg(unix)]
+    use super::{system_timezone_name, zone_coordinates};
 
     #[cfg(unix)]
     #[test]

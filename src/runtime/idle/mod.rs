@@ -155,6 +155,7 @@ impl DesktopIdleSync {
         self.last_tick_utc = now_utc;
     }
 
+    #[cfg_attr(not(target_os = "linux"), allow(clippy::unused_self))]
     pub(super) fn maintain_watcher(&mut self) {
         #[cfg(target_os = "linux")]
         {

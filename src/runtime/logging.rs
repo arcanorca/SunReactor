@@ -12,6 +12,7 @@ use crate::runtime::orchestrator::{RuntimeError, TickReport};
 
 /// How the drain loop reacts to an error from `accept()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(unix), allow(dead_code))]
 pub(super) enum AcceptErrorAction {
     /// One connection was bad (foreign UID, peer reset, configure failure):
     /// log it, drop it, keep serving.
@@ -26,6 +27,8 @@ pub(super) enum AcceptErrorAction {
 pub(super) const ACCEPT_BACKOFF: Duration = Duration::from_millis(50);
 
 pub(super) fn classify_ipc_accept_error(error: &ipc::IpcError) -> AcceptErrorAction {
+    #[cfg(not(unix))]
+    let _ = error;
     #[cfg(unix)]
     if let ipc::IpcError::Io { source, .. } = error {
         match source.raw_os_error() {
