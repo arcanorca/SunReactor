@@ -489,6 +489,7 @@ PlasmaExtras.Representation {
                 explanation: root.offlineExplanation
                 showStartCommand: root.showStartCommand
                 showInstallCommand: root.showStartCommand
+                startCommand: root.client.startDaemonCommand
                 domain: root.domain
             }
 
