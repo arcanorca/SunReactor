@@ -35,10 +35,10 @@ QtObject {
     readonly property int arrow: style.mac || style.amiga ? thickness : 0
 
     readonly property Loader handle: Loader {
-        sourceComponent: parts.drawn ? handleComponent : null
+        sourceComponent: parts.drawn ? parts.handleComponent : null
     }
     readonly property Loader track: Loader {
-        sourceComponent: parts.drawn ? trackComponent : null
+        sourceComponent: parts.drawn ? parts.trackComponent : null
     }
 
     // Qt hides an item it replaces and never shows it again: whatever is now in
