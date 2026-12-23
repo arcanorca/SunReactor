@@ -48,6 +48,21 @@ jobs:
         run: cargo clippy --workspace --all-targets --all-features -- -D warnings -D clippy::dbg_macro -D clippy::todo
       - name: Test
         run: cargo test --workspace --all-targets --all-features
+      - name: Test without default features
+        run: cargo test --workspace --no-default-features
+
+  audit:
+    name: Dependency advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-audit
+        # The repository pins an older toolchain than cargo-audit may need.
+        run: cargo +stable install cargo-audit --locked
+      - name: Audit Cargo.lock
+        run: cargo audit
 
   installer:
     name: Installer & Packaging Staging Invariants
