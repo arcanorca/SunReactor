@@ -7,7 +7,7 @@ use ratatui::{
 };
 
 use super::super::weather_art::{weather_art, ART_ROWS, ART_WIDTH};
-use super::super::weather_model::WeatherViewModel;
+use super::super::weather_model::{WeatherViewModel, WeatherViewState};
 use super::super::{fonts, kit};
 use crate::tui::theme::SemanticStyles;
 use crate::tui::Model;
@@ -20,8 +20,10 @@ pub(super) fn freshness_spans(
         ("✕", styles.status_error)
     } else if view.state.is_warning() || view.refresh_due {
         (kit::WARN, styles.status_warning)
-    } else {
+    } else if view.state == WeatherViewState::Ready {
         (kit::DOT, styles.status_success)
+    } else {
+        (kit::HOLLOW, styles.text_muted)
     };
     let mut spans = vec![
         Span::styled(format!("{glyph} "), style),

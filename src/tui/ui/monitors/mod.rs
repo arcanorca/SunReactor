@@ -1,5 +1,6 @@
 mod detail;
 mod layout;
+pub(crate) use detail::wrapped;
 mod state;
 
 pub(super) use detail::{monitor_limits, valid_applied_percent};

@@ -460,16 +460,11 @@ fn check_ipc(system: System) -> CheckResult {
 
 fn ping_check(system: System, reply: Result<ResponseEnvelope, String>) -> CheckResult {
     let how = "pinging the daemon's control socket";
-    let (start, restart) = if system.systemd {
-        (
-            "systemctl --user enable --now sunreactord.service",
-            "systemctl --user restart sunreactord.service",
-        )
+    let start = system.start_daemon_command();
+    let restart = if system.systemd {
+        "systemctl --user restart sunreactord.service"
     } else {
-        (
-            "Run `sunreactord &` (the installer also adds a login autostart entry)",
-            "Stop sunreactord and start it again",
-        )
+        "Stop sunreactord and start it again"
     };
     match reply {
         Ok(envelope) if matches!(envelope.response, Response::Pong { .. }) => {

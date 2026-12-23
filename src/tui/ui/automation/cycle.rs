@@ -39,10 +39,10 @@ pub(crate) fn render_small_cycle(
     area: Rect,
     styles: &SemanticStyles,
 ) {
-    let noon = anchors
-        .noon
-        .as_ref()
-        .map_or_else(|| String::from("—"), |time| format_time(time, false));
+    let noon = anchors.noon.as_ref().map_or_else(
+        || String::from("—"),
+        |time| format_time(time, app.config.tui.use_12h_time),
+    );
     let peak = schedule
         .and_then(|schedule| milestone(schedule, AutomationMilestone::Peak))
         .map_or_else(

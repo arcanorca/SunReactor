@@ -271,6 +271,22 @@ const AUTOMATION_SELECTOR_COMMANDS: &[CommandSpec] = &[
     },
 ];
 
+const ADD_MONITORS_COMMANDS: &[CommandSpec] = &[CommandSpec {
+    id: CommandId::FocusDetail,
+    keys: "Enter",
+    compact_keys: "↵",
+    action: "Add the discovered monitors",
+    footer_label: "Add",
+}];
+
+const SCAN_COMMANDS: &[CommandSpec] = &[CommandSpec {
+    id: CommandId::FocusDetail,
+    keys: "Enter",
+    compact_keys: "↵",
+    action: "Scan for monitors again",
+    footer_label: "Scan",
+}];
+
 const MONITORS_LIST_COMMANDS: &[CommandSpec] = &[
     CommandSpec {
         id: CommandId::SelectMonitor,
@@ -673,7 +689,35 @@ pub fn commands_for_workspace(app: &Model) -> ContextCommands {
 #[must_use]
 pub fn commands_for_footer(app: &Model) -> ContextCommands {
     let context = UiCommandContext::for_footer(app);
-    commands_for_app(app, context)
+    let mut commands = commands_for_app(app, context);
+    if app.monitors_count() == 0 {
+        use UiCommandContext as C;
+        if matches!(
+            context,
+            C::MonitorsList
+                | C::MonitorsDetail
+                | C::Automation
+                | C::AutomationCurve
+                | C::AutomationSelector
+        ) {
+            commands.current_commands = empty_workspace_commands(app);
+        }
+    }
+    commands
+}
+
+/// With no monitor there is only the setup action, when one is on screen.
+fn empty_workspace_commands(app: &Model) -> &'static [CommandSpec] {
+    use crate::tui::model::MonitorWorkspaceState as State;
+    match app.monitor_workspace_state() {
+        State::DiscoveredButUnconfigured {
+            importable_count,
+            incomplete_ddc_probe: false,
+            ..
+        } if importable_count > 0 => ADD_MONITORS_COMMANDS,
+        State::DiscoveredButUnconfigured { .. } | State::NoCompatibleHardware => SCAN_COMMANDS,
+        _ => &[],
+    }
 }
 
 fn commands_for_app(app: &Model, context: UiCommandContext) -> ContextCommands {

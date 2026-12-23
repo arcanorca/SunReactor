@@ -86,7 +86,7 @@ ColumnLayout {
                     condition: root.client.weatherCondition
                     night: root.client.weatherIsNight
                     glyphStyle: "line"
-                    palette: root.glyphColours
+                    inks: root.glyphColours
                     size: Math.round(root.style.unit * 1.7)
                 }
             }

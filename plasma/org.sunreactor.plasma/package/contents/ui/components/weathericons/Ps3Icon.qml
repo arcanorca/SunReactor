@@ -66,7 +66,7 @@ Item {
         condition: root.condition
         night: root.night
         glyphStyle: "line"
-        palette: root.mono
+        inks: root.mono
         size: Math.round(root.size)
     }
 }

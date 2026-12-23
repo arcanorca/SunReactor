@@ -45,7 +45,7 @@ Item {
         condition: root.condition
         night: root.night
         glyphStyle: "line"
-        palette: style.glyphPalette
+        inks: style.glyphPalette
         size: Math.round(root.size * 0.78)
     }
 }

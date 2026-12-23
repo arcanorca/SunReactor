@@ -237,6 +237,16 @@ impl System {
         )
     }
 
+    /// The command or step that starts a daemon that is not answering.
+    #[must_use]
+    pub fn start_daemon_command(self) -> &'static str {
+        if self.systemd {
+            "systemctl --user enable --now sunreactord.service"
+        } else {
+            "Run `sunreactord &` (the installer also adds a login autostart entry)"
+        }
+    }
+
     /// The command or step that fixes `code` here, if there is one.
     #[must_use]
     pub fn fix_command(self, code: ProblemCode) -> Option<String> {
@@ -410,6 +420,16 @@ mod tests {
         ] {
             assert_eq!(Distro::from_os_release(content), distro, "{content}");
         }
+    }
+
+    #[test]
+    fn the_daemon_is_started_the_way_this_system_starts_things() {
+        assert!(PLAIN.start_daemon_command().starts_with("systemctl --user"));
+        let other = System {
+            systemd: false,
+            ..PLAIN
+        };
+        assert!(other.start_daemon_command().contains("sunreactord &"));
     }
 
     const PLAIN: System = System {

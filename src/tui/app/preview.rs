@@ -20,6 +20,7 @@ pub(crate) struct PreviewInputs {
 pub(crate) struct PreviewOutcome {
     pub(crate) generation: u64,
     pub(crate) milestones: Result<Vec<MonitorMilestoneSchedule>, String>,
+    pub(crate) tomorrow: Vec<MonitorMilestoneSchedule>,
     pub(crate) previews: Result<PolicyPreviews, String>,
 }
 
@@ -81,10 +82,14 @@ impl Model {
             .date_naive()
             .and_hms_opt(0, 0, 0)
             .expect("midnight is a valid time");
-        let midnight_utc = chrono::DateTime::<Utc>::from_naive_utc_and_offset(
-            midnight - chrono::Duration::seconds(i64::from(local.offset().local_minus_utc())),
-            Utc,
-        );
+        let to_utc = |offset: chrono::FixedOffset| {
+            chrono::DateTime::<Utc>::from_naive_utc_and_offset(
+                midnight - chrono::Duration::seconds(i64::from(offset.local_minus_utc())),
+                Utc,
+            )
+        };
+        // Midnight may have had another offset than now (a DST change today).
+        let midnight_utc = to_utc(*self.local_time_at(to_utc(*local.offset())).offset());
         PreviewInputs {
             generation: self.preview_generation,
             config: self.config.clone(),
@@ -100,6 +105,7 @@ impl Model {
 
     fn apply_preview_outcome(&mut self, outcome: PreviewOutcome) {
         let curve_changed = self.apply_policy_previews(outcome.previews);
+        self.tomorrow_milestones = outcome.tomorrow;
         match outcome.milestones {
             Ok(milestones) => {
                 self.monitor_milestone_error = None;
@@ -182,6 +188,11 @@ fn compute_preview_outcome(inputs: &PreviewInputs) -> PreviewOutcome {
             inputs.weather_multiplier,
         ),
         milestones: super::milestones::build_monitor_milestones(&inputs.config, inputs.now_utc),
+        tomorrow: super::milestones::build_monitor_milestones(
+            &inputs.config,
+            inputs.now_utc + chrono::Duration::days(1),
+        )
+        .unwrap_or_default(),
     }
 }
 
