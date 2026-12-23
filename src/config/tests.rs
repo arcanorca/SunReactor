@@ -572,3 +572,17 @@ fn unset_location_is_estimated_from_the_timezone_and_user_values_are_kept() {
         assert!((location.latitude - set.latitude).abs() < f64::EPSILON);
     }
 }
+
+#[test]
+fn keys_that_do_not_exist_say_to_delete_the_line() {
+    for key in ["minimum_brightness_start_local", "sleep_start_local"] {
+        let raw = format!("[solar_policy]\n{key} = \"23:00\"\n");
+        let error = super::parse_text(&raw, std::path::Path::new("config.toml"))
+            .expect_err("unknown key")
+            .to_string();
+        assert!(
+            error.contains(key) && error.contains("delete this line"),
+            "{error}"
+        );
+    }
+}

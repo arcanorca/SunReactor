@@ -91,6 +91,10 @@ fn setting_groups(app: &Model) -> Vec<Group> {
     } else {
         format!("{} min", app.config.daemon.desktop_idle_timeout_minutes)
     };
+    let hold = match app.config.daemon.external_change_hold_minutes {
+        0 => String::from("Off"),
+        minutes => format!("{minutes} min"),
+    };
     let suspend = if app.form.suspend_minutes_input.value().trim().is_empty() {
         String::from("Until resumed")
     } else {
@@ -149,6 +153,7 @@ fn setting_groups(app: &Model) -> Vec<Group> {
     ];
     let power = vec![
         Row::editable(setting::IDLE_DIM, "Dim when idle", idle, FieldKind::Text),
+        Row::editable(setting::MANUAL_HOLD, "Manual hold", hold, FieldKind::Text),
         Row::editable(
             setting::SUSPEND_DURATION,
             "Suspend for",
@@ -357,6 +362,9 @@ fn render_about(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles
         setting::TEMPERATURE_UNIT => String::from("Weather temperatures."),
         setting::IDLE_DIM => String::from(
             "Dims displays after this many minutes without desktop input. 0 turns it off.",
+        ),
+        setting::MANUAL_HOLD => String::from(
+            "After you change brightness yourself, automatic control waits this many minutes. 0 corrects it right away.",
         ),
         setting::SUSPEND_DURATION => String::from(
             "How long s pauses brightness writes. Leave it empty to pause until you resume with r.",

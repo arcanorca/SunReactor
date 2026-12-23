@@ -2,12 +2,14 @@ pub mod math;
 pub mod milestones;
 pub mod modifiers;
 pub mod preview;
+pub(crate) mod schedule;
 
 pub(crate) use math::*;
 pub(crate) use milestones::*;
 pub(crate) use modifiers::*;
 
 use crate::config::SolarPolicyConfig;
+use crate::policy::schedule::{curve_factor, day_schedule, factor_at, LocalTime};
 use crate::solar::{self, Location, SolarError};
 use chrono::{DateTime, Utc};
 
@@ -25,9 +27,6 @@ pub struct PolicyContext<'a> {
     pub weather_multiplier: Option<f64>,
 }
 
-/// Fixed milestone set used to explain and calibrate the automation curve.
-/// One milestone entry for one monitor.
-/// Daily monitor schedule preview derived from the pure policy curve.
 /// Per-monitor target output.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PerMonitorTarget {
@@ -72,6 +71,8 @@ pub enum PolicyError {
         "monitor `{logical_id}` has invalid gain {gain}; expected a finite value greater than 0"
     )]
     InvalidMonitorGain { logical_id: String, gain: f64 },
+    #[error("the sun does not both rise and set on {date}; the plain sun curve applies")]
+    NoSunCycle { date: chrono::NaiveDate },
     #[error(transparent)]
     Solar(#[from] SolarError),
 }
@@ -81,61 +82,25 @@ pub enum PolicyError {
 pub fn compute_policy(input: &PolicyContext) -> Result<PolicyOutput, PolicyError> {
     validate_policy_input(input)?;
 
-    let zenith_deg = compute_adaptive_zenith(
+    let now_local = solar::local_datetime_at_utc(input.now_utc, input.location)?;
+    let sample = solar::sample_at_utc(
         input.now_utc,
         input.location,
+        input.config.twilight_elevation_start,
         input.config.day_elevation_full,
-        input.config.use_adaptive_zenith,
-        input.config.twilight_elevation_start,
-    );
-
-    let solar_sample = solar::sample_at_utc(
-        input.now_utc,
-        input.location,
-        input.config.twilight_elevation_start,
-        zenith_deg,
     )?;
+    let today = day_schedule(now_local.date_naive(), input.location, input.config)?;
 
-    // Use the resolved plateau for the remainder of policy evaluation.
-    let mut effective_config = input.config.clone();
-    effective_config.day_elevation_full = zenith_deg;
-
-    let effective_input = PolicyContext {
-        now_utc: input.now_utc,
-        location: input.location,
-        config: &effective_config,
-        monitors: input.monitors,
-        weather_multiplier: input.weather_multiplier,
-    };
-
-    compute_policy_for_elevation(&effective_input, f64::from(solar_sample.elevation_deg))
+    evaluate(
+        input,
+        now_local,
+        f64::from(sample.elevation_deg),
+        today.plateau_deg,
+    )
 }
 
-// --- STEP 3: The Zenith Logic ---
-// Computes the dynamic zenith (target elevation for 100% brightness).
-// If `use_adaptive_zenith` is true, it finds the solar noon for the day.
-// If it's a polar region, it falls back safely.
-
-// --- STEP 4: Linear Daylight Factor ---
-// Computes a clamped [0.0, 1.0] linear factor from the current elevation.
-
-// --- STEP 5: Perceptual Curve ---
-// Maps the linear [0.0, 1.0] factor to a human-perceptual [0.0, 1.0] curve using gamma correction.
-
-// --- STEP 6: Hardware Projection ---
-// Projects the perceptual [0.0, 1.0] factor into actual hardware percentages [min_pct, max_pct].
-
-// --- STEP 7: Unified Policy Engine ---
-// Pure API that takes environmental inputs and returns the hardware percentage directly.
-
-/// Maps a solar elevation to a normalized daylight factor in `[0, 1]`.
-///
-/// Values at or below `twilight_elevation_start_deg` clamp to `0`. Values at
-/// or above `day_elevation_full_deg` clamp to `1`. Values in between are mapped
-/// linearly and then shaped by `transition_gamma`.
-///
 /// Computes per-monitor target brightness percentages from an explicit solar
-/// elevation.
+/// elevation, with the configured `day_elevation_full` as the daytime plateau.
 ///
 /// This keeps the policy engine reusable in tests or higher-level code that
 /// already has a trusted solar sample and only needs the brightness mapping.
@@ -144,77 +109,58 @@ pub fn compute_policy_for_elevation(
     solar_elevation_deg: f64,
 ) -> Result<PolicyOutput, PolicyError> {
     validate_policy_input(input)?;
-    compute_policy_with_elevation(input, solar_elevation_deg)
-}
-
-// Builds a per-monitor daily milestone preview for the local date implied by
-// `input.now_utc`. Weather is intentionally excluded so the schedule remains a
-// stable automation preview rather than a transient forecast snapshot.
-
-pub(crate) fn compute_policy_with_elevation(
-    input: &PolicyContext,
-    solar_elevation_deg: f64,
-) -> Result<PolicyOutput, PolicyError> {
-    let base_linear_factor = daylight_factor_from_elevation(
-        solar_elevation_deg,
-        input.config.twilight_elevation_start,
-        input.config.day_elevation_full,
-        1.0, // base linear factor
-    )?;
-
-    // We compute the global weather multiplier based on the linear factor to determine
-    // if the solar phase allows weather modifiers (daylight > 0).
-    let weather_multiplier =
-        weather_multiplier_for_solar_phase(input.weather_multiplier, base_linear_factor)?;
 
     let now_local = solar::local_datetime_at_utc(input.now_utc, input.location)?;
-    let shared_schedule = input
-        .monitors
-        .iter()
-        .any(|monitor| !monitor.milestone_adjustments.is_empty())
-        .then(|| {
-            let context = resolve_base_milestone_context(input)?;
-            let base = resolve_base_milestones(input, &context);
-            Ok::<_, PolicyError>((context, base))
-        })
-        .transpose()?;
+    evaluate(
+        input,
+        now_local,
+        solar_elevation_deg,
+        input.config.day_elevation_full,
+    )
+}
+
+/// Nothing per monitor can fail here: one monitor never stops the others.
+fn evaluate(
+    input: &PolicyContext,
+    now_local: LocalTime,
+    solar_elevation_deg: f64,
+    plateau_deg: f64,
+) -> Result<PolicyOutput, PolicyError> {
+    let (location, config) = (input.location, input.config);
+    let factor_for = |gamma| {
+        daylight_factor_from_elevation(
+            solar_elevation_deg,
+            config.twilight_elevation_start,
+            plateau_deg,
+            gamma,
+        )
+    };
+    // Weather modifiers only apply while the linear factor says there is daylight.
+    let weather_multiplier =
+        weather_multiplier_for_solar_phase(input.weather_multiplier, factor_for(1.0)?)?;
 
     let mut targets = Vec::with_capacity(input.monitors.len());
     for monitor in input.monitors {
-        validate_monitor(monitor)?;
-
-        let monitor_solar_factor = daylight_factor_from_elevation(
-            solar_elevation_deg,
-            input.config.twilight_elevation_start,
-            input.config.day_elevation_full,
-            monitor.transition_gamma,
-        )?;
-
-        let adjusted_daylight_factor =
-            match adjust_evening_daylight_factor(input, monitor, monitor_solar_factor) {
-                Ok(factor) => factor,
-                Err(PolicyError::Solar(SolarError::SunNeverCrossesThreshold { .. })) => {
-                    monitor_solar_factor
-                }
-                Err(err) => return Err(err),
-            };
-
-        let monitor_daylight_factor = if let Some((context, base)) = shared_schedule.as_ref() {
-            if monitor.milestone_adjustments.is_empty() {
-                adjusted_daylight_factor
-            } else {
-                daylight_factor_with_adjustments(input, monitor, now_local, context, base)?
-            }
+        let gamma = monitor.transition_gamma;
+        let at = unadjusted_instant(monitor, location, config, now_local);
+        let daylight_factor = if at == now_local {
+            curve_factor(
+                at,
+                location,
+                config,
+                solar_elevation_deg,
+                plateau_deg,
+                gamma,
+            )
         } else {
-            adjusted_daylight_factor
+            factor_at(at, location, config, gamma)
         };
-
-        let effective_factor = (monitor_daylight_factor * weather_multiplier).clamp(0.0, 1.0);
+        let effective_factor = (daylight_factor * weather_multiplier).clamp(0.0, 1.0);
 
         targets.push(PerMonitorTarget {
             logical_id: monitor.logical_id.clone(),
             percent: compute_monitor_target_percent(monitor, effective_factor),
-            solar_daylight_factor: monitor_solar_factor,
+            solar_daylight_factor: factor_for(gamma)?,
             effective_daylight_factor: effective_factor,
         });
     }
@@ -224,90 +170,6 @@ pub(crate) fn compute_policy_with_elevation(
         weather_multiplier,
         targets,
     })
-}
-
-pub(crate) fn base_linear_effective_daylight_factor_at_local(
-    input: &PolicyContext,
-    context: &BaseMilestoneContext,
-    datetime_local: DateTime<chrono::FixedOffset>,
-) -> Result<f64, PolicyError> {
-    base_linear_effective_daylight_factor_at_utc(input, context, datetime_local.with_timezone(&Utc))
-}
-
-pub(crate) fn base_linear_effective_daylight_factor_at_utc(
-    input: &PolicyContext,
-    context: &BaseMilestoneContext,
-    datetime_utc: DateTime<Utc>,
-) -> Result<f64, PolicyError> {
-    let datetime_local = crate::solar::local_datetime_at_utc(datetime_utc, input.location)?;
-    if datetime_local <= context.day_start_local
-        || datetime_local >= context.minimum_brightness_start_local
-    {
-        return Ok(0.0);
-    }
-
-    if datetime_local <= context.sunset_local {
-        return linear_daylight_factor_at_utc(input, datetime_utc);
-    }
-
-    let total_seconds =
-        (context.minimum_brightness_start_local - context.sunset_local).num_seconds();
-    if total_seconds <= 0 {
-        return Ok(0.0);
-    }
-
-    let elapsed_seconds = (datetime_local - context.sunset_local)
-        .num_seconds()
-        .clamp(0, total_seconds);
-    let remaining_ratio = 1.0 - (elapsed_seconds as f64 / total_seconds as f64);
-    Ok((context.sunset_linear_factor * remaining_ratio).clamp(0.0, context.peak_linear_factor))
-}
-
-pub(crate) fn linear_daylight_factor_at_local(
-    input: &PolicyContext,
-    datetime_local: DateTime<chrono::FixedOffset>,
-) -> Result<f64, PolicyError> {
-    linear_daylight_factor_at_utc(input, datetime_local.with_timezone(&Utc))
-}
-
-pub(crate) fn linear_daylight_factor_at_utc(
-    input: &PolicyContext,
-    datetime_utc: DateTime<Utc>,
-) -> Result<f64, PolicyError> {
-    let zenith_deg = compute_adaptive_zenith(
-        datetime_utc,
-        input.location,
-        input.config.day_elevation_full,
-        input.config.use_adaptive_zenith,
-        input.config.twilight_elevation_start,
-    );
-
-    let sample = solar::sample_at_utc(
-        datetime_utc,
-        input.location,
-        input.config.twilight_elevation_start,
-        zenith_deg,
-    )?;
-
-    daylight_factor_from_elevation(
-        f64::from(sample.elevation_deg),
-        input.config.twilight_elevation_start,
-        zenith_deg,
-        1.0, // Calculate linear factor only; gamma is applied per-monitor later
-    )
-}
-
-pub(crate) fn solar_elevation_at_utc(
-    input: &PolicyContext,
-    datetime_utc: DateTime<Utc>,
-) -> Result<f64, PolicyError> {
-    let sample = solar::sample_at_utc(
-        datetime_utc,
-        input.location,
-        input.config.twilight_elevation_start,
-        input.config.day_elevation_full,
-    )?;
-    Ok(f64::from(sample.elevation_deg))
 }
 
 #[cfg(test)]
@@ -457,9 +319,8 @@ mod tests {
     #[test]
     fn auto_minimum_brightness_start_delays_minimum_after_dusk() {
         let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
-        let events = solar::get_sun_events(input.now_utc.date_naive(), &input.location)
-            .expect("sun events should resolve");
-        input.now_utc = (events.dusk + Duration::minutes(10)).with_timezone(&chrono::Utc);
+        let (_, dusk) = sunset_and_dusk(&input);
+        input.now_utc = (dusk + Duration::minutes(10)).with_timezone(&chrono::Utc);
 
         let output = compute_policy(&input.as_context()).expect("policy should evaluate");
 
@@ -476,10 +337,8 @@ mod tests {
     #[test]
     fn auto_minimum_brightness_start_reaches_monitor_minimum_after_default_delay() {
         let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
-        let events = solar::get_sun_events(input.now_utc.date_naive(), &input.location)
-            .expect("sun events should resolve");
-        let auto_minimum_start =
-            (events.sunset + Duration::minutes(90)).max(events.dusk + Duration::minutes(30));
+        let (sunset, dusk) = sunset_and_dusk(&input);
+        let auto_minimum_start = (sunset + Duration::minutes(90)).max(dusk + Duration::minutes(30));
         input.now_utc = (auto_minimum_start + Duration::minutes(5)).with_timezone(&chrono::Utc);
 
         let output = compute_policy(&input.as_context()).expect("policy should evaluate");
@@ -490,9 +349,8 @@ mod tests {
     #[test]
     fn weather_is_ignored_after_total_dark_even_during_evening_ramp() {
         let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
-        let events = solar::get_sun_events(input.now_utc.date_naive(), &input.location)
-            .expect("sun events should resolve");
-        input.now_utc = (events.dusk + Duration::minutes(10)).with_timezone(&chrono::Utc);
+        let (_, dusk) = sunset_and_dusk(&input);
+        input.now_utc = (dusk + Duration::minutes(10)).with_timezone(&chrono::Utc);
 
         let baseline = compute_policy(&input.as_context()).expect("policy should evaluate");
 
@@ -614,6 +472,12 @@ mod tests {
             compute_policy(&baseline_input.as_context()).expect("policy should evaluate");
 
         assert!(delayed_output.targets[0].percent < baseline_output.targets[0].percent);
+    }
+
+    fn sunset_and_dusk(input: &TestPolicyInput) -> (super::LocalTime, super::LocalTime) {
+        let events = solar::safe_get_sun_events(input.now_utc.date_naive(), &input.location)
+            .expect("day resolves");
+        (events.sunset.unwrap(), events.dusk.unwrap())
     }
 
     // Test helper: callers pass `vec![...]` literals inline for readability.

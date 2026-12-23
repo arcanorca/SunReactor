@@ -41,7 +41,7 @@ impl DaemonRuntime {
         force_immediate: bool,
     ) -> Result<TickReport, RuntimeError> {
         let tick_started = Instant::now();
-        let inputs = self.collect_tick_inputs(now_utc, force_immediate)?;
+        let inputs = self.collect_tick_inputs(now_utc)?;
         let computed = self.compute_tick_policy(inputs)?;
         let applied = self.apply_tick_policy(computed, runner, force_immediate);
 
@@ -51,7 +51,6 @@ impl DaemonRuntime {
     pub(super) fn collect_tick_inputs(
         &mut self,
         now_utc: DateTime<Utc>,
-        force_weather_refresh: bool,
     ) -> Result<CollectedTickInputs, RuntimeError> {
         let now_epoch_s = now_utc.timestamp().max(0) as u64;
         self.clamp_future_windows(now_epoch_s);
@@ -62,8 +61,7 @@ impl DaemonRuntime {
             self.config.solar.twilight_elevation_start,
             self.config.solar.day_elevation_full,
         )?;
-        let weather_multiplier =
-            self.refresh_weather_modifier(&location, now_epoch_s, force_weather_refresh);
+        let weather_multiplier = self.refresh_weather_modifier(now_epoch_s);
 
         Ok(CollectedTickInputs {
             now_utc,

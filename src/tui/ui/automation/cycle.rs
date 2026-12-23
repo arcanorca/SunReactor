@@ -94,7 +94,7 @@ pub(crate) fn cycle_anchors(
         &app.config.location.timezone,
     )
     .ok()
-    .and_then(|location| solar::get_sun_events(date, &location).ok());
+    .and_then(|location| solar::safe_get_sun_events(date, &location).ok());
 
     let fallback_sunrise = schedule
         .and_then(|schedule| milestone(schedule, AutomationMilestone::RiseStart))
@@ -107,18 +107,18 @@ pub(crate) fn cycle_anchors(
         .map(|entry| entry.base_time_local - Duration::minutes(90));
 
     CycleAnchors {
-        dawn: solar_events.as_ref().map(|events| events.dawn),
+        dawn: solar_events.as_ref().and_then(|events| events.dawn),
         sunrise: status_sunrise
-            .or_else(|| solar_events.as_ref().map(|events| events.sunrise))
+            .or_else(|| solar_events.as_ref().and_then(|events| events.sunrise))
             .or(fallback_sunrise),
         noon: solar_events
             .as_ref()
             .map(|events| events.noon)
             .or(fallback_noon),
         sunset: status_sunset
-            .or_else(|| solar_events.as_ref().map(|events| events.sunset))
+            .or_else(|| solar_events.as_ref().and_then(|events| events.sunset))
             .or(fallback_sunset),
-        dusk: solar_events.as_ref().map(|events| events.dusk),
+        dusk: solar_events.as_ref().and_then(|events| events.dusk),
     }
 }
 

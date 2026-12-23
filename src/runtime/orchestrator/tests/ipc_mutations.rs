@@ -483,6 +483,11 @@ fn ipc_set_monitor_limits_edits_only_that_monitor_without_reloading_disk_config(
     on_disk.daemon.tick_seconds = 120;
     on_disk.location.latitude = 52.52;
     config::save_to_path(&on_disk, &config_path).expect("user edit should save");
+    let noted = format!(
+        "# the user's note\n{}",
+        std::fs::read_to_string(&config_path).expect("config should be readable")
+    );
+    std::fs::write(&config_path, noted).expect("user note should save");
 
     let (response, outcome) = runtime.handle_ipc_request_with_runner(
         Request::SetMonitorLimits {
@@ -513,6 +518,9 @@ fn ipc_set_monitor_limits_edits_only_that_monitor_without_reloading_disk_config(
         &config_path,
     )
     .expect("persisted config should validate");
+    assert!(std::fs::read_to_string(&config_path)
+        .expect("config should be readable")
+        .starts_with("# the user's note\n"));
     assert_eq!(persisted.daemon.tick_seconds, 120);
     assert!((persisted.location.latitude - 52.52).abs() < 1e-9);
     let persisted_monitor = persisted
