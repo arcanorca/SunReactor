@@ -183,9 +183,10 @@ PlasmaComponents3.ItemDelegate {
                     elide: Text.ElideRight
                 }
 
-                // Keep a fixed-height slot so a hold never changes the row's
-                // measured height; its width is reserved to avoid reflow too.
+                // A fixed slot, shown only during a hold: the name has the room
+                // otherwise, and the row's height stays the same.
                 Item {
+                    visible: root.showExternalHold
                     Layout.preferredWidth: root.externalHoldSlotWidth
                     Layout.minimumWidth: root.externalHoldSlotWidth
                     Layout.maximumWidth: root.externalHoldSlotWidth
@@ -238,8 +239,11 @@ PlasmaComponents3.ItemDelegate {
                     visible: root.hasOverride
                     icon.name: "edit-undo"
                     text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-                    display: PlasmaComponents3.AbstractButton.TextBesideIcon
+                    display: PlasmaComponents3.AbstractButton.IconOnly
                     onClicked: root.clearOverrideRequested()
+                    QQC2.ToolTip.visible: hovered || visualFocus
+                    QQC2.ToolTip.text: i18nd(root.domain, "Return this display to automatic")
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
 
                 PlasmaComponents3.Label {

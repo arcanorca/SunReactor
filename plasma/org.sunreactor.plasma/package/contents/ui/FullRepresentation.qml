@@ -111,14 +111,28 @@ PlasmaExtras.Representation {
     readonly property real popupMaxHeight: Math.max(root.popupMinHeight, Math.min(
         root.theme.gridUnit * 34,
         Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight * 0.75 : root.theme.gridUnit * 34))
-    /*! The width the terminal skins' grid spans (Theme.gridContentWidth): the page
-        column less one grid unit, the width of a page's scrollbar. A page that
-        scrolls keeps this width, so its rows and the popup height do not feed
-        back into each other. */
+    /*! Room kept right of the pages for a scrollbar: none until a page really
+        scrolls, then kept while the popup is open. It only ever narrows the
+        content between two resets, so a scrollbar, the text it re-wraps and the
+        page height cannot chase each other (the handheld stall). */
+    property real gutter: 0
+    function resetGutter(): void {
+        gutter = 0;
+    }
+    onThemeChanged: resetGutter()
+    Connections {
+        target: root.theme
+
+        function onSkinIdentityChanged(): void {
+            root.resetGutter();
+        }
+    }
+
+    /*! The width the terminal skins' grid spans (Theme.gridContentWidth): the page column. */
     Binding {
         target: root.theme
         property: "gridContentWidth"
-        value: Math.max(1, pages.width - 2 * root.edgeInset - root.theme.gridUnit)
+        value: Math.max(1, pages.width - 2 * root.edgeInset - root.gutter)
     }
 
     /*! Status line, tab row and the gap above the pages. */
@@ -438,6 +452,7 @@ PlasmaExtras.Representation {
             function onPopupOpenChanged(): void {
                 if (root.client.popupOpen) {
                     root.currentPage = root.startPage;
+                    root.resetGutter();
                 } else {
                     root.closePopups();
                 }
@@ -534,7 +549,9 @@ PlasmaExtras.Representation {
                 StatusLamp {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.rightMargin: Kirigami.Units.smallSpacing
+                    // The native skin's mode buttons already say "automatic".
                     visible: !root.statusLineShown
+                        && !(root.theme.isNative && root.client.mode === SunReactorClient.Automatic)
                     theme: root.theme
                     client: root.client
                 }
@@ -620,16 +637,25 @@ PlasmaExtras.Representation {
             }
         }
 
-        // The content column, inset by the same margin on both sides inside the
-        // viewport. Its width never depends on the scrollbar: one grid unit is
-        // always kept for it, scrolling or not. A scrollbar that appears narrows
-        // availableWidth, which re-wraps the text, which changes the page height
-        // and so whether the page scrolls: a feedback loop (the handheld stall).
+        // A page that scrolls asks for the gutter once its size has held still:
+        // while the popup is still growing every page is briefly too tall.
+        readonly property bool overflows: visible && height > 0 && columnHeight > height + 1
+        onOverflowsChanged: overflows ? gutterDelay.restart() : gutterDelay.stop()
+        Timer {
+            id: gutterDelay
+
+            interval: 150
+            onTriggered: root.gutter = panel.PlasmaComponents3.ScrollBar.vertical.implicitWidth
+        }
+
+        // The content column, inset by the same margin on both sides; a scrolling
+        // page also leaves the gutter. Its width never follows the scrollbar's
+        // visibility (see gutter).
         ColumnLayout {
             id: pageColumn
 
             x: root.edgeInset
-            width: Math.max(1, panel.width - 2 * root.edgeInset - root.theme.gridUnit)
+            width: Math.max(1, panel.width - 2 * root.edgeInset - root.gutter)
             spacing: root.theme.sectionSpacing
 
             EmptyDisplaysGuide {

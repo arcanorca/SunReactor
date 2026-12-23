@@ -301,14 +301,18 @@ Item {
 
     readonly property real spacing: Math.round((compact ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing) * scaleFactor)
     readonly property real padding: Math.round((compact ? Kirigami.Units.smallSpacing * 2 : Kirigami.Units.largeSpacing * 1.5) * scaleFactor)
-    readonly property real sectionSpacing: compact ? Math.round(Kirigami.Units.smallSpacing * 2 * scaleFactor) : gridUnit
+    /*! Between modules; the native skin spaces them as Plasma's applets do. */
+    readonly property real sectionSpacing: compact || isNative
+        ? Math.round(Kirigami.Units.smallSpacing * 2 * scaleFactor) : gridUnit
     /*! One device pixel, for hairlines that must stay crisp in vector themes. */
     readonly property real hairline: 1 / grid.devicePixelRatio
     readonly property real lineWidth: Math.max(1, Math.round(grid.devicePixelRatio)) / grid.devicePixelRatio
 
     // --- fonts ---------------------------------------------------------------------
 
-    readonly property string fontRole: available ? (widget.font || "sans") : "sans"
+    /*! The native renderer always speaks in the desktop's own font, whatever the
+        theme (a terminal palette drawn natively is not a terminal). */
+    readonly property string fontRole: !available ? "sans" : (isNative ? "system" : widget.font || "sans")
 
     FontLoader { id: pressStart; source: Qt.resolvedUrl("../../fonts/PressStart2P.ttf") }
     FontLoader { id: unscii; source: Qt.resolvedUrl("../../fonts/unscii-16.ttf") }
@@ -331,7 +335,8 @@ Item {
     readonly property int bitmapPixelSize: fontRole === "bitmap_vga" ? 16 : 8
 
     readonly property string monoFont: plexMono.status === FontLoader.Ready ? plexMono.font.family : "monospace"
-    readonly property string sansFont: plexSans.status === FontLoader.Ready ? plexSans.font.family : ""
+    readonly property string sansFont: fontRole === "system" ? Kirigami.Theme.defaultFont.family
+        : (plexSans.status === FontLoader.Ready ? plexSans.font.family : "")
     /*! Body text in vector form. Bitmap themes get mono here: a bitmap font at a
         non-native size blurs, so vector text never uses one. */
     readonly property string bodyFont: {
@@ -339,6 +344,8 @@ Item {
             return "";
         }
         switch (fontRole) {
+        case "system":
+            return Kirigami.Theme.defaultFont.family;
         case "sans":
         case "display":
             return sansFont;
@@ -349,6 +356,9 @@ Item {
     readonly property string digitsFont: {
         if (!available) {
             return "";
+        }
+        if (fontRole === "system") {
+            return Kirigami.Theme.defaultFont.family;
         }
         if (fontRole === "display") {
             return orbitron.status === FontLoader.Ready ? orbitron.font.family : monoFont;
