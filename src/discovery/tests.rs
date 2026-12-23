@@ -808,3 +808,14 @@ fn zero_exit_access_failure_keeps_found_displays_and_reports_the_denied_bus() {
         Some(crate::ipc::ProblemCode::I2cPermissionDenied)
     );
 }
+
+#[test]
+fn a_phantom_display_block_does_not_overwrite_the_previous_bus() {
+    let monitors = crate::ddcutil::parser::parse_ddc_detect(
+        "Display 1\n   I2C bus:  /dev/i2c-4\n   DRM connector:  card1-DP-1\n\n\
+         Phantom display\n   I2C bus:  /dev/i2c-9\n   DRM connector:  card1-DP-9\n",
+    );
+    assert_eq!(monitors.len(), 1);
+    assert_eq!(monitors[0].bus_number, Some(4));
+    assert_eq!(monitors[0].connector.as_deref(), Some("card1-DP-1"));
+}

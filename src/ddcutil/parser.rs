@@ -4,7 +4,6 @@ use crate::discovery::model::RawDdcMonitor;
 enum DetectSection {
     None,
     ValidDisplay(RawDdcMonitor),
-    InvalidDisplay,
 }
 
 pub(crate) fn parse_ddc_detect(output: &str) -> Vec<RawDdcMonitor> {
@@ -23,9 +22,10 @@ pub(crate) fn parse_ddc_detect(output: &str) -> Vec<RawDdcMonitor> {
             continue;
         }
 
-        if trimmed == "Invalid display" {
+        // Any other unindented header ("Invalid display", "Phantom display",
+        // ...) ends the block, so its fields cannot overwrite the last one's.
+        if !line.starts_with(char::is_whitespace) {
             finalize_valid_display(&mut section, &mut monitors);
-            section = DetectSection::InvalidDisplay;
             continue;
         }
 
