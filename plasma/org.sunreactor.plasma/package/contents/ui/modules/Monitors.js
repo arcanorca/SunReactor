@@ -111,6 +111,25 @@ function problemTag(code) {
     }
 }
 
+/*! The problem to explain above the display rows: { code, message, fix } when
+    every enabled display is blocked until the user acts, else null. A display
+    that is asleep, waking, timing out or in backoff is not blocked. */
+function blockingProblem(monitors) {
+    var blocking = ["ddcutil_missing", "i2c_dev_missing", "i2c_permission_denied", "display_not_found"];
+    var first = null;
+    for (var i = 0; monitors && i < monitors.length; ++i) {
+        var monitor = monitors[i];
+        if (monitor.enabled === false) {
+            continue;
+        }
+        if (blocking.indexOf(monitor.problemCode) < 0) {
+            return null;
+        }
+        first = first || { code: monitor.problemCode, message: monitor.problemText, fix: monitor.problemFix };
+    }
+    return first;
+}
+
 /*! Why the display cannot be driven, else the contested or deferred notice, or "". */
 function monitorNotice(monitor, contestedText, deferredText) {
     if (!monitor) {

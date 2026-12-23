@@ -691,13 +691,14 @@ PlasmaExtras.Representation {
             spacing: root.theme.sectionSpacing
 
             EmptyDisplaysGuide {
+                client: root.client
                 Layout.fillWidth: true
                 Layout.topMargin: Kirigami.Units.smallSpacing
                 theme: root.theme
                 domain: root.domain
                 visible: panel.modelData === "brightness"
                     && root.hasLiveOrStale
-                    && (!root.client.monitors || root.client.monitors.length === 0)
+                    && wanted
             }
 
             Repeater {

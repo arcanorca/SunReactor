@@ -13,6 +13,7 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
 import "../engine"
+import "../modules/Monitors.js" as Monitors
 
 Item {
     id: root
@@ -21,8 +22,12 @@ Item {
     property string domain: "plasma_applet_org.sunreactor.plasma"
     /*! The SunReactorClient; var so the guide also renders without the plugin. */
     property var client: null
+    readonly property bool configured: root.client !== null && root.client.monitors.length > 0
+    /*! Shown with nothing configured, or when no configured display can be driven. */
+    readonly property bool wanted: !root.configured || Monitors.blockingProblem(root.client.monitors) !== null
     /*! { code, message, fix }; empty when nothing is wrong. */
-    readonly property var problem: root.client ? root.client.displayProblem : null
+    readonly property var problem: root.configured ? Monitors.blockingProblem(root.client.monitors)
+        : (root.client ? root.client.displayProblem : null)
     readonly property bool blocked: root.problem !== null && root.problem !== undefined && root.problem.code !== undefined
 
     readonly property string tuiCommand: "sunreactorctl tui"
@@ -38,7 +43,7 @@ Item {
         ? root.theme.fg
         : Kirigami.Theme.textColor
     readonly property color mutedColor: root.theme.available
-        ? root.theme.fgMuted
+        ? root.theme.textMuted
         : Kirigami.Theme.disabledTextColor
     readonly property color accentColor: root.theme.available
         ? root.theme.accent
@@ -103,7 +108,8 @@ Item {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
-                        text: root.blocked ? root.tr("Your displays can't be reached yet")
+                        text: root.configured ? root.tr("Displays cannot be controlled")
+                            : root.blocked ? root.tr("Your displays can't be reached yet")
                             : root.tr("No displays configured yet")
                         textFormat: Text.PlainText
                         color: root.inkColor
@@ -150,6 +156,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                visible: !root.configured
                 spacing: Kirigami.Units.smallSpacing / 2
 
                 PlasmaComponents3.Label {

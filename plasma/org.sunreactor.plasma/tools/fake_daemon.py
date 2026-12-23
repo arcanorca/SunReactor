@@ -13,7 +13,8 @@ refuses to bind the real daemon socket.
                  triple (3rd display unavailable) | longnames (+ override) |
                  offline (stops answering after two status replies) |
                  denied (no I2C access for one display, a timeout on the
-                 other) | denied-empty (no access, nothing configured)
+                 other) | denied-all (no access for any display) |
+                 denied-empty (no access, nothing configured)
   --live         report the real clock instead of the fixed demo moment
   --theme-warning TEXT   status.theme_warning, as when a user theme is broken
   --log FILE     append every request as one JSON line (the harness waits on it)
@@ -108,7 +109,7 @@ class FakeDaemon:
         ]
         scenario = args.scenario
         self.display_problem = None
-        if scenario in ("denied", "denied-empty"):
+        if scenario in ("denied", "denied-all", "denied-empty"):
             self.display_problem = {
                 "code": "i2c_permission_denied",
                 "message": "Permission denied: /dev/i2c bus.",
@@ -118,6 +119,9 @@ class FakeDaemon:
         if scenario == "denied":
             self.monitors[0].update(topology="temporarily_unavailable", problem=self.display_problem)
             self.monitors[1]["problem"] = {"code": "ddc_timeout", "message": "Monitor timed out."}
+        if scenario == "denied-all":
+            for m in self.monitors:
+                m.update(topology="temporarily_unavailable", problem=self.display_problem)
         if scenario == "denied-empty":
             self.monitors = []
         if scenario == "empty":
@@ -444,7 +448,7 @@ def main() -> None:
     ap.add_argument("--scenario", default="default",
                     choices=["default", "manual", "paused", "single", "empty", "unknown", "noweather",
                              "triple", "longnames", "offline",
-                             "denied", "denied-empty"])
+                             "denied", "denied-all", "denied-empty"])
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--theme-warning", default="",
                     help="send this as status.theme_warning (the daemon fell back to another theme)")

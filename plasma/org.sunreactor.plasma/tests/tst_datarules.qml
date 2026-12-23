@@ -418,6 +418,14 @@ Item {
             compare(Monitors.monitorNotice({ contested: true, writesDeferred: true }, "P", "Q"), "P");
             compare(Monitors.monitorNotice({ contested: false, writesDeferred: true }, "P", "Q"), "Q");
             compare(Monitors.monitorTag({ contested: true, writesDeferred: false }, "Paused", "Queued"), "Paused");
+            const denied = { enabled: true, problemCode: "i2c_permission_denied", problemText: "No.", problemFix: "x" };
+            const off = { enabled: false, problemCode: "" };
+            compare(Monitors.blockingProblem([denied, off]).fix, "x");
+            compare(Monitors.blockingProblem([denied, { enabled: true, problemCode: "" }]), null);
+            compare(Monitors.blockingProblem([{ enabled: true, problemCode: "ddc_timeout" }]), null);
+            compare(Monitors.blockingProblem([{ enabled: true, problemCode: "ddc_not_responding" }]), null);
+            compare(Monitors.blockingProblem([{ enabled: true, unreachable: true }]), null);
+            compare(Monitors.blockingProblem([off]), null);
             const broken = { contested: true, problemCode: "i2c_permission_denied", problemText: "Why." };
             compare(Monitors.monitorTag(broken, "Paused", "Queued"), "No access");
             compare(Monitors.monitorNotice(broken, "Paused", "Queued"), "Why.");
