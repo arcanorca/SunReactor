@@ -45,9 +45,6 @@ Item {
 
         theme: root.theme
     }
-    HgCrt {
-        theme: root.theme
-    }
 
     readonly property string effect: Term.firstFit(weatherText.effectForms(client, false), textCells)
 

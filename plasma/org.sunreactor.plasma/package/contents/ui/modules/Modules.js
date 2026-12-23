@@ -327,6 +327,20 @@ var OVERLAY = {
     "id:wii": "skins/wii/Overlay.qml"
 };
 
+/*
+ * Top overlays: static art a skin draws over the whole popup, content included
+ * (a CRT's scanlines). Keys as for BACKDROP; the native renderer has no id and
+ * therefore never gets one.
+ */
+var TOP_OVERLAY = {
+    "id:hackergreen": "skins/hackergreen/HgCrtLayer.qml"
+};
+
+/*! Path (relative to ui/) of a theme's top overlay, or "" for none. */
+function topOverlaySource(themeId) {
+    return TOP_OVERLAY["id:" + themeId] || "";
+}
+
 /*! Path (relative to ui/) of a theme's popup overlay, or "" for none. */
 function overlaySource(themeId) {
     return OVERLAY["id:" + themeId] || "";

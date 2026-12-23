@@ -263,6 +263,16 @@ PlasmaExtras.Representation {
         wanted: Modules.backdropSource(root.theme.skinIdentity.available ? root.theme.skinIdentity.id : "")
     }
 
+    /*! A skin's top overlay (Modules.TOP_OVERLAY), over header, pages and footer. */
+    ThemeSlot {
+        parent: root
+        anchors.fill: parent
+        z: 1000
+        enabled: false
+        wanted: !root.desktopCompact && root.theme.skinIdentity.available
+            ? Modules.topOverlaySource(root.theme.skinIdentity.id) : ""
+    }
+
     background: Frame {
         theme: root.theme
         visible: root.theme.available
