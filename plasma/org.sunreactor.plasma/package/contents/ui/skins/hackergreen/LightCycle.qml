@@ -268,7 +268,7 @@ Item {
         title: i18ndc(root.domain, "Section title of the light cycle", "BRIGHTNESS")
         bracket: true
         metaRuns: root.available
-            ? [{ t: Qt.formatDate(new Date(day.now * 1000), "ddd d MMM").toLocaleUpperCase(), c: root.theme.textMuted }]
+            ? [{ t: new Date(day.now * 1000).toLocaleDateString(Qt.locale(), "ddd d MMM").toLocaleUpperCase(), c: root.theme.textMuted }]
             : []
         bodyHeight: term.cy(4 + root.chartRows)
 

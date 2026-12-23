@@ -82,7 +82,7 @@ function repeat(glyph, count) {
     uses the first word of the display name ("mi-monitor" -> "Mi"). */
 function shortName(logicalId) {
     const head = String(logicalId).split(/[-_ .]/)[0] || String(logicalId);
-    return head.charAt(0).toUpperCase() + head.slice(1, 8);
+    return head.charAt(0).toLocaleUpperCase() + head.slice(1, 8);
 }
 
 function smoothstep(t) {

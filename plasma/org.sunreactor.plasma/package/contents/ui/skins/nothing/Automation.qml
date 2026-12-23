@@ -40,7 +40,7 @@ Rectangle {
     }
     /*! The sentence with its note, as the skin sets it (lower case). */
     readonly property string fullSentence: (root.control.displayText
-        + (root.control.note.length > 0 ? " · " + root.control.note : "")).toLowerCase()
+        + (root.control.note.length > 0 ? " · " + root.control.note : "")).toLocaleLowerCase()
     /*! The sentence from all of its " · " segments down to the first: the note
         goes first, then the least important segment, never a cut word. */
     readonly property var sentenceChoices: {

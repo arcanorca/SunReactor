@@ -60,7 +60,7 @@ Rectangle {
         if (root.fresh) {
             parts.push(root.dimText);
         }
-        return parts.join(" · ").toLowerCase();
+        return parts.join(" · ").toLocaleLowerCase();
     }
 
     readonly property string dimText: {

@@ -694,7 +694,7 @@ KCM.SimpleKCM {
                 model: [
                     { value: 0, label: i18ndc(root.domain, "Scale option", "Automatic (screen-based)") },
                     { value: 85, label: "85%" },
-                    { value: 100, label: i18ndc(root.domain, "Scale option", "100% (Standard)") },
+                    { value: 100, label: i18ndc(root.domain, "Scale option", "%1% (Standard)", 100) },
                     { value: 115, label: "115%" },
                     { value: 125, label: "125%" },
                     { value: 135, label: "135%" },

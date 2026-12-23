@@ -178,7 +178,7 @@ Rectangle {
                 ? i18ndc(root.domain, "Placeholder is an angle in degrees",
                          "Sun %1° above the horizon", root.client.solarElevation.toFixed(1))
                 : i18ndc(root.domain, "Placeholder is an angle in degrees",
-                         "Sun %1° below the horizon", (-root.client.solarElevation).toFixed(1))).toLowerCase()
+                         "Sun %1° below the horizon", (-root.client.solarElevation).toFixed(1))).toLocaleLowerCase()
             textFormat: Text.PlainText
             font: root.style.sentence
             color: root.style.muted

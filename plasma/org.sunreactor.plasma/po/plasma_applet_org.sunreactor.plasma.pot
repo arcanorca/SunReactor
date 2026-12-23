@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-23 23:34+0300\n"
+"POT-Creation-Date: 2026-12-23 23:39+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1018,8 +1018,9 @@ msgid "Automatic (screen-based)"
 msgstr ""
 
 #: package/contents/ui/config/ConfigGeneral.qml:697
+#, javascript-format
 msgctxt "Scale option"
-msgid "100% (Standard)"
+msgid "%1% (Standard)"
 msgstr ""
 
 #: package/contents/ui/config/ConfigGeneral.qml:709
@@ -1477,18 +1478,11 @@ msgid "Rise Start"
 msgstr ""
 
 #: package/contents/ui/modules/ModuleSettings.qml:50
-msgctxt "Name of a step of the day's brightness curve"
-msgid "Rise 25%"
-msgstr ""
-
 #: package/contents/ui/modules/ModuleSettings.qml:51
-msgctxt "Name of a step of the day's brightness curve"
-msgid "Rise 50%"
-msgstr ""
-
 #: package/contents/ui/modules/ModuleSettings.qml:52
+#, javascript-format
 msgctxt "Name of a step of the day's brightness curve"
-msgid "Rise 75%"
+msgid "Rise %1%"
 msgstr ""
 
 #: package/contents/ui/modules/ModuleSettings.qml:53
@@ -1497,18 +1491,11 @@ msgid "Peak"
 msgstr ""
 
 #: package/contents/ui/modules/ModuleSettings.qml:54
-msgctxt "Name of a step of the day's brightness curve"
-msgid "Fall 75%"
-msgstr ""
-
 #: package/contents/ui/modules/ModuleSettings.qml:55
-msgctxt "Name of a step of the day's brightness curve"
-msgid "Fall 50%"
-msgstr ""
-
 #: package/contents/ui/modules/ModuleSettings.qml:56
+#, javascript-format
 msgctxt "Name of a step of the day's brightness curve"
-msgid "Fall 25%"
+msgid "Fall %1%"
 msgstr ""
 
 #: package/contents/ui/modules/ModuleSettings.qml:57
@@ -2128,6 +2115,13 @@ msgstr ""
 #: package/contents/ui/skins/terminal/Displays.qml:306
 msgctxt "Key hint: back to automatic brightness"
 msgid "auto"
+msgstr ""
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:263
+#: package/contents/ui/skins/terminal/Displays.qml:300
+#, javascript-format
+msgctxt "Placeholder is the brightness the curve targets now"
+msgid "target %1%"
 msgstr ""
 
 #: package/contents/ui/skins/hackergreen/Displays.qml:329
@@ -3231,12 +3225,6 @@ msgstr ""
 #: package/contents/ui/skins/terminal/Displays.qml:283
 msgctxt "Placeholder is a time of day"
 msgid "until %1"
-msgstr ""
-
-#: package/contents/ui/skins/terminal/Displays.qml:300
-#, javascript-format
-msgctxt "Placeholder is the brightness the curve targets now"
-msgid "target %1%"
 msgstr ""
 
 #: package/contents/ui/skins/terminal/Displays.qml:401

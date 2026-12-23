@@ -59,7 +59,7 @@ Item {
         const out = [];
         if (client.isConnected || client.statusStale) {
             client.monitors.forEach(m => {
-                out.push([{ t: Term.shortName(m.logicalId).toLowerCase() + " ", c: root.theme.textMuted },
+                out.push([{ t: Term.shortName(m.logicalId).toLocaleLowerCase() + " ", c: root.theme.textMuted },
                           { t: m.appliedPercent >= 0 ? i18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
                             c: root.theme.fg, b: true }]);
             });

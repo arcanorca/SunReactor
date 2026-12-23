@@ -260,7 +260,7 @@ FocusScope {
                                                 c: autoHit.containsMouse ? t.accent : t.textMuted, k: "auto2" });
                                 }
                                 // The target goes first when the line is too long: the way back (the key hint) stays.
-                                const target = { t: " target " + block.target + "%", c: t.textMuted };
+                                const target = { t: " " + i18ndc(root.domain, "Placeholder is the brightness the curve targets now", "target %1%", block.target), c: t.textMuted };
                                 const used = out.concat(tail).reduce((n, r) => n + term.len(r.t), 0);
                                 if (block.target >= 0 && m.enabled && !block.unavailable
                                         && used + term.len(target.t) <= Math.max(0, root.innerCols - 2)) {

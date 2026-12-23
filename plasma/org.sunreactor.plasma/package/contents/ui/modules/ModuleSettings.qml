@@ -47,13 +47,13 @@ QtObject {
     function milestoneText(milestone: var): string {
         switch (milestone.id) {
         case "rise_start": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise Start");
-        case "rise_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise 25%");
-        case "rise_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise 50%");
-        case "rise_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise 75%");
+        case "rise_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise %1%", 25);
+        case "rise_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise %1%", 50);
+        case "rise_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise %1%", 75);
         case "peak": return i18ndc(domain, "Name of a step of the day's brightness curve", "Peak");
-        case "fall_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall 75%");
-        case "fall_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall 50%");
-        case "fall_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall 25%");
+        case "fall_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall %1%", 75);
+        case "fall_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall %1%", 50);
+        case "fall_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall %1%", 25);
         case "night_floor": return i18ndc(domain, "Name of a step of the day's brightness curve", "Night Floor");
         default: return milestone.label;
         }
