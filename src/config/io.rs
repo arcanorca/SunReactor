@@ -51,9 +51,7 @@ pub(crate) fn load_from_path(path: &Path) -> Result<ConfigReport, ConfigError> {
             path: path.to_path_buf(),
             source,
         })?;
-        let mut warnings = super::compat::compatibility_warnings(&raw);
-        let (config, normalize_warnings) = parse_str_with_warnings(&raw, path)?;
-        warnings.extend(normalize_warnings);
+        let (config, warnings) = parse_str_with_warnings(&raw, path)?;
 
         Ok(ConfigReport {
             path: path.to_path_buf(),

@@ -535,3 +535,17 @@ fn save_rejects_out_of_range_operational_values() {
     assert!(error.to_string().contains("daemon.ddc_timeout_seconds"));
     assert!(!path.exists());
 }
+
+#[test]
+fn keys_that_do_not_exist_say_to_delete_the_line() {
+    for key in ["minimum_brightness_start_local", "sleep_start_local"] {
+        let raw = format!("[solar_policy]\n{key} = \"23:00\"\n");
+        let error = super::parse_text(&raw, std::path::Path::new("config.toml"))
+            .expect_err("unknown key")
+            .to_string();
+        assert!(
+            error.contains(key) && error.contains("delete this line"),
+            "{error}"
+        );
+    }
+}

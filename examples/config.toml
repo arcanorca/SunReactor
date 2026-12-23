@@ -25,15 +25,10 @@ timezone = "UTC"
 
 [solar_policy]
 twilight_elevation_start = -6.0
+# true: full brightness is reached at each day's solar noon.
+# false: full brightness is reached when the sun is day_elevation_full degrees up.
+use_adaptive_zenith = true
 day_elevation_full = 20.0
-
-
-# Optional local time when monitors should finally reach their configured
-# minimum brightness. Omit this or set it to "auto" to use sunreactor's
-# delayed evening default after local sunset.
-# Legacy `sleep_start_local` is still accepted only as a migration alias until
-# June 1, 2026. Rewrite old configs to `minimum_brightness_start_local`.
-# minimum_brightness_start_local = "23:00"
 max_step_pct_per_tick = 6
 min_write_delta_pct = 1
 
