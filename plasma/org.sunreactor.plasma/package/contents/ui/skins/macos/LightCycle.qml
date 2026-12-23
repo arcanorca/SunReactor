@@ -33,28 +33,20 @@ ColumnLayout {
     readonly property MacStyle style: MacStyle {
         theme: root.theme
     }
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property var curve: day.curve
+    readonly property bool available: day.available
 
-    /*! Index into `curves` of the display on the chart. */
-    property int selected: 0
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current && current.samples ? current.samples : []
-    readonly property real now: client.nowEpochS
-    readonly property var sun: available && curve.sun ? curve.sun : ({})
-
-    readonly property real targetNow: current ? DayCurve.valueAt(samples, now, "pct") : -1
-    readonly property int appliedNow: current ? DayCurve.appliedFor(root.client.monitors, current.monitorId) : -1
+    CurveModel {
+        id: day
+        client: root.client
+        scrubTime: chart.scrubbing ? chart.hoverTime : -1
+    }
+    property alias selected: day.selected
+    readonly property real now: day.now
+    readonly property var sun: day.sun
 
     // While the pointer is over the chart, the figures read the day at that time.
-    readonly property bool scrubbing: chart.scrubbing
-    readonly property real readTime: scrubbing ? chart.hoverTime : now
-    readonly property real readTarget: scrubbing ? chart.hoverValue : targetNow
-    readonly property real readClearSky: current ? DayCurve.valueAt(samples, readTime, "pctNoWeather") : -1
-    readonly property real readCost: readTarget >= 0 && readClearSky >= 0 ? readClearSky - readTarget : 0
+    readonly property bool scrubbing: day.scrubbing
 
     /*! The marks under the chart: sunrise and sunset, when known. */
     readonly property var marks: [
@@ -100,12 +92,12 @@ ColumnLayout {
             }
 
             Segmented {
-                visible: root.curves.length > 1
+                visible: day.curves.length > 1
                 Layout.alignment: Qt.AlignVCenter
                 Layout.maximumWidth: root.width * 0.6
                 Layout.preferredHeight: root.style.snap(20)
                 style: root.style
-                segments: root.curves.map((curve, i) => ({ id: String(i), text: DayCurve.shortName(curve.monitorId) }))
+                segments: day.curves.map((curve, i) => ({ id: String(i), text: DayCurve.shortName(curve.monitorId) }))
                 current: String(root.selected)
 
                 onPicked: id => root.selected = Number(id)
@@ -124,7 +116,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.pctText(root.readTarget)
+                    text: root.pctText(day.readTarget)
                     textFormat: Text.PlainText
                     font: root.style.hero
                     color: root.style.ink
@@ -133,7 +125,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: root.scrubbing
-                        ? Format.timeText(root.readTime)
+                        ? Format.timeText(day.readTime)
                         : i18nd(root.domain, "Target now")
                     textFormat: Text.PlainText
                     font: root.style.caption
@@ -142,7 +134,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: i18ndc(root.domain, "Brightness the daemon last applied", "Applied %1",
-                                 root.appliedNow >= 0 ? Math.round(root.appliedNow) : "—")
+                                 day.appliedNow >= 0 ? Math.round(day.appliedNow) : "—")
                     textFormat: Text.PlainText
                     font: root.style.caption
                     color: root.style.inkSecondary
@@ -150,10 +142,10 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     text: i18ndc(root.domain, "Brightness the weather takes away, in percent points", "Weather %1",
-                                 Math.round(root.readCost) >= 1 ? "−" + Math.round(root.readCost) : "0")
+                                 Math.round(day.readCost) >= 1 ? "−" + Math.round(day.readCost) : "0")
                     textFormat: Text.PlainText
                     font: root.style.caption
-                    color: Math.round(root.readCost) >= 1 ? root.style.warning : root.style.inkSecondary
+                    color: Math.round(day.readCost) >= 1 ? root.style.warning : root.style.inkSecondary
                 }
             }
 
@@ -163,7 +155,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.style.snap(92)
                 style: root.style
-                samples: root.samples
+                samples: day.samples
                 now: root.now
                 marks: root.marks
             }

@@ -34,9 +34,7 @@ Item {
     signal requested(int value)
 
     readonly property bool dragging: pointer.pressed
-    property real dragValue: 0
-    readonly property real shown: dragging ? dragValue
-        : (throttle.pending ? throttle.pendingValue : value)
+    readonly property int shown: held.shown
 
     readonly property real thumbD: style.snap(style.unit * 1.2)
     readonly property real trackH: style.snap(style.unit * 0.42)
@@ -52,12 +50,9 @@ Item {
         return Math.round(from + r * (to - from));
     }
     function nudge(step) {
-        if (!root.known) {
-            return;
+        if (root.known) {
+            held.step(step);
         }
-        const base = throttle.pending ? throttle.pendingValue : Math.round(root.value);
-        const v = Math.max(from, Math.min(to, base + step));
-        throttle.nudge(v);
     }
 
     implicitWidth: 120
@@ -81,18 +76,21 @@ Item {
             root.nudge(10);
             event.accepted = true;
         } else if (event.key === Qt.Key_Home) {
-            throttle.nudge(root.from);
+            held.set(root.from);
             event.accepted = true;
         } else if (event.key === Qt.Key_End) {
-            throttle.nudge(root.to);
+            held.set(root.to);
             event.accepted = true;
         }
     }
 
-    CommitThrottle {
-        id: throttle
+    SliderValue {
+        id: held
 
-        reportedValue: Math.round(root.value)
+        value: Math.round(root.value)
+        from: root.from
+        to: root.to
+        pressed: pointer.pressed
         onCommitted: val => root.requested(val)
     }
 
@@ -187,16 +185,14 @@ Item {
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressed: mouse => {
             root.forceActiveFocus(Qt.MouseFocusReason);
-            root.dragValue = root.valueAt(mouse.x);
-            throttle.schedule(Math.round(root.dragValue));
+            held.drag(root.valueAt(mouse.x));
         }
         onPositionChanged: mouse => {
             if (pointer.pressed) {
-                root.dragValue = root.valueAt(mouse.x);
-                throttle.schedule(Math.round(root.dragValue));
+                held.drag(root.valueAt(mouse.x));
             }
         }
-        onReleased: throttle.release(Math.round(root.dragValue))
-        onCanceled: throttle.release(Math.round(root.dragValue))
+        onReleased: held.finish()
+        onCanceled: held.finish()
     }
 }

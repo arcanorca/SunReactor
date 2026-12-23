@@ -30,13 +30,14 @@ Item {
         theme: root.theme
     }
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
     /*! The automation controls sit under the panels on this screen when the theme lists them. */
     readonly property bool hostsModes: root.theme.modules.indexOf("automation") >= 0
-    readonly property bool available: Monitors.hasStatus(client) && (monitors.length > 0 || hostsModes)
-    readonly property var rows: Monitors.rowsWithMaster(
-        monitors, client.globalPercent, client.isOverrideActive, settings.allDisplaysLabel)
-    property var expandedLimits: ({})
+    readonly property bool available: Monitors.hasStatus(client) && (list.count > 0 || hostsModes)
 
     readonly property real gu: style.gu
     readonly property real pad: Math.round(gu * 0.35)
@@ -72,7 +73,7 @@ Item {
             spacing: root.gap
 
             Repeater {
-                model: root.rows
+                model: list.count + (list.showAll ? 1 : 0)
 
                 delegate: DisplayPanel {
                     width: panelsCol.width
@@ -100,35 +101,36 @@ Item {
     component DisplayPanel: NdsPanel {
         id: panel
 
-        required property var modelData
         required property int index
-        readonly property bool expanded: !master && Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
+        readonly property DisplayRowModel entry: DisplayRowModel {
+            displays: list
+            // "All displays" leads the list once there is more than one.
+            index: panel.index - (list.showAll ? 1 : 0)
+        }
+        readonly property bool expanded: entry.limitsOpen
 
-        readonly property bool master: modelData.master === true
-        readonly property bool unavailable: Monitors.unavailable(modelData)
-        readonly property bool controllable: root.client.isConnected && modelData.enabled !== false && !unavailable
-        readonly property int percent: modelData.percent !== undefined ? modelData.percent : -1
-        readonly property int minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-        readonly property int maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-        readonly property bool hasLimits: !master && Monitors.hasValidLimits(modelData)
-        readonly property string notice: master ? "" : Monitors.monitorNotice(
-            modelData, root.settings.contestedNotice, root.settings.deferredNotice)
-        readonly property string tagNotice: master ? "" : Monitors.monitorTag(
-            modelData, root.settings.pausedTag, root.settings.queuedTag)
+        readonly property bool master: entry.master
+        readonly property bool unavailable: entry.unavailable
+        readonly property bool controllable: entry.controllable
+        readonly property int percent: entry.percent
+        readonly property int minPct: entry.minPct
+        readonly property int maxPct: entry.maxPct
+        readonly property bool hasLimits: entry.hasLimits
+        readonly property string notice: entry.notice
         readonly property string hint: {
-            if (modelData.enabled === false) {
+            if (entry.off) {
                 return i18ndc(root.domain, "This display is excluded from automation", "Off");
             }
             if (unavailable) {
                 return i18ndc(root.domain, "This display is not answering, compact", "N/A");
             }
-            if (tagNotice.length > 0) {
-                return tagNotice;
+            if (entry.tag.length > 0) {
+                return entry.tag;
             }
             return "";
         }
-        readonly property bool overridden: modelData.hasOverride === true || knob.dragValue >= 0
-        readonly property string name: master ? root.settings.allDisplaysLabel : String(modelData.logicalId)
+        readonly property bool overridden: entry.manual || knob.editing
+        readonly property string name: entry.name
 
         style: root.style
         kind: controllable ? "panel" : "quiet"
@@ -174,7 +176,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, panel.modelData.logicalId)
+                onClicked: panel.entry.toggleLimits()
             }
         }
         Text {
@@ -187,7 +189,7 @@ Item {
             font.family: root.style.family
             font.weight: Font.Bold
             font.pixelSize: Math.round(root.gu * (panel.hint.length > 0 ? 0.85 : 1.2))
-            color: panel.tagNotice.length > 0 ? root.style.accentInk
+            color: panel.entry.tag.length > 0 ? root.style.accentInk
                 : (panel.hint.length > 0 ? root.style.muted
                 : (panel.overridden ? root.style.accentInk : root.style.ink))
 
@@ -211,9 +213,7 @@ Item {
             maxMark: panel.master ? -1 : panel.maxPct
             editable: panel.controllable
             accessibleName: panel.name
-            onCommitted: v => panel.master
-                ? root.client.setGlobalOverride(v, root.settings.overrideMinutes)
-                : root.client.setMonitorOverride(panel.modelData.logicalId, v, root.settings.overrideMinutes)
+            onCommitted: v => panel.entry.request(v)
         }
 
         Column {
@@ -265,10 +265,8 @@ Item {
                             ? i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                             : i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                         onCommitted: v => limitRow.modelData.which === 0
-                            ? root.client.setMonitorLimits(panel.modelData.logicalId,
-                                                           Math.min(v, panel.maxPct), panel.maxPct)
-                            : root.client.setMonitorLimits(panel.modelData.logicalId,
-                                                           panel.minPct, Math.max(v, panel.minPct))
+                            ? panel.entry.setLimits(Math.min(v, panel.maxPct), panel.maxPct)
+                            : panel.entry.setLimits(panel.minPct, Math.max(v, panel.minPct))
                     }
                     Text {
                         id: limitVal
@@ -301,9 +299,8 @@ Item {
         property bool editable: true
         property string accessibleName: ""
         /*! The value under the finger while it is held, -1 when it is not. */
-        property real dragValue: -1
-        readonly property real shown: dragValue >= 0 ? dragValue
-            : (throttle.pending ? throttle.pendingValue : value)
+        readonly property int shown: held.shown
+        readonly property bool editing: held.editing
         readonly property real knobW: Math.round(root.gu * 0.85)
         readonly property real knobH: Math.round(root.gu * 1.15)
         readonly property real travelX0: knobW / 2
@@ -323,25 +320,18 @@ Item {
         }
 
         function step(delta) {
-            if (!editable || shown < 0) {
-                return;
-            }
-            const base = throttle.pending ? throttle.pendingValue : Math.round(shown);
-            const v = Math.max(slider.from, Math.min(slider.to, base + delta));
-            dragValue = v;
-            throttle.nudge(v);
-        }
-
-        onValueChanged: {
-            if (!mouse.pressed && !throttle.pending) {
-                dragValue = -1;
+            if (editable && shown >= 0) {
+                held.step(delta);
             }
         }
 
-        CommitThrottle {
-            id: throttle
+        SliderValue {
+            id: held
 
-            reportedValue: slider.value
+            value: slider.value
+            from: slider.from
+            to: slider.to
+            pressed: mouse.pressed
             onCommitted: val => slider.committed(val)
         }
 
@@ -441,28 +431,18 @@ Item {
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             onPressed: event => {
                 slider.forceActiveFocus(Qt.MouseFocusReason);
-                slider.dragValue = slider.fromX(event.x);
-                throttle.schedule(slider.dragValue);
+                held.drag(slider.fromX(event.x));
             }
             onPositionChanged: event => {
                 if (mouse.pressed) {
-                    slider.dragValue = slider.fromX(event.x);
-                    throttle.schedule(slider.dragValue);
+                    held.drag(slider.fromX(event.x));
                 }
             }
             onReleased: event => {
-                slider.dragValue = slider.fromX(event.x);
-                throttle.release(slider.dragValue);
-                if (!throttle.pending) {
-                    slider.dragValue = -1;
-                }
+                held.drag(slider.fromX(event.x));
+                held.finish();
             }
-            onCanceled: {
-                throttle.release(slider.dragValue >= 0 ? slider.dragValue : undefined);
-                if (!throttle.pending) {
-                    slider.dragValue = -1;
-                }
-            }
+            onCanceled: held.finish()
         }
     }
 }

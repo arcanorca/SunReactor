@@ -27,8 +27,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
-import "../../modules/Monitors.js" as Monitors
 
 Rectangle {
     id: root
@@ -41,10 +39,18 @@ Rectangle {
     readonly property NothingStyle style: NothingStyle {
         theme: root.theme
     }
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
+    readonly property bool available: list.available
 
     implicitHeight: content.implicitHeight + 2 * style.pad
     radius: style.radius
@@ -266,56 +272,55 @@ Rectangle {
         // --- the master row: every display at once -------------------------------------
         Channel {
             visible: root.showAllDisplays
-            name: root.settings.allDisplaysLabel
-            percent: root.client.globalPercent
+            name: all.name
+            percent: all.percent
             controllable: root.client.isConnected
             detail: ""
             accessibleValue: percent >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", percent)
                                           : i18ndc(root.domain, "No value is known yet", "—")
-            onRequested: percent => root.client.setGlobalOverride(percent, root.settings.overrideMinutes)
+            onRequested: percent => all.request(percent)
         }
 
         // --- one block per display ------------------------------------------------------
         Repeater {
-            model: root.monitors
+            model: list.count
 
             delegate: Channel {
                 id: strip
 
-                required property var modelData
                 required property int index
+                readonly property DisplayRowModel entry: DisplayRowModel {
+                    displays: list
+                    index: strip.index
+                }
 
-                readonly property string monitorId: modelData.logicalId
-                readonly property bool unavailable: Monitors.unavailable(modelData)
-                readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
+                readonly property string monitorId: entry.logicalId
                 /*! What the slider shows: the override, else the applied value; -1 unknown. */
-                readonly property int level: modelData.percent !== undefined ? modelData.percent : -1
-                readonly property real aimAt: DayCurve.targetAt(root.client.dayCurve, monitorId,
-                                                                  root.client.nowEpochS)
+                readonly property int level: entry.percent
+                readonly property real aimAt: entry.target
 
                 ruled: root.showAllDisplays || index > 0
                 name: monitorId
                 percent: strip.level
-                minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-                maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-                hasLimits: Monitors.hasValidLimits(modelData)
-                limitsOpen: Monitors.isExpanded(root.expandedLimits, monitorId)
-                controllable: root.client.isConnected && modelData.enabled === true && !unavailable
-                hasOverride: modelData.hasOverride === true || hasHold
-                notice: Monitors.monitorNotice(
-                    modelData, root.settings.contestedNotice, root.settings.deferredNotice)
-                overrideBadge: hasHold
+                minPct: entry.minPct
+                maxPct: entry.maxPct
+                hasLimits: entry.hasLimits
+                limitsOpen: entry.limitsOpen
+                controllable: entry.controllable
+                hasOverride: entry.manual || entry.held
+                notice: entry.notice
+                overrideBadge: entry.held
                     ? i18ndc(root.domain, "External brightness hold badge, compact", "EXT · %1",
-                             Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)))
+                             entry.holdAge)
                     : (root.client.overrideUntilEpochS > root.client.nowEpochS
                         ? i18ndc(root.domain, "Override badge: set by hand until a time of day", "MAN until %1",
                                  Format.timeText(root.client.overrideUntilEpochS))
                         : i18ndc(root.domain, "Override badge: set by hand, no end time", "MAN"))
                 detail: {
-                    if (!modelData.enabled) {
+                    if (entry.off) {
                         return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
                     }
-                    if (unavailable) {
+                    if (entry.unavailable) {
                         return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
                     }
                     const aim = aimAt >= 0 ? String(Math.round(aimAt)) : "—";
@@ -323,12 +328,10 @@ Rectangle {
                 }
                 accessibleValue: level >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", level)
                                             : i18ndc(root.domain, "No value is known yet", "—")
-                onRequested: percent => root.client.setMonitorOverride(monitorId, percent, root.settings.overrideMinutes)
-                onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, monitorId)
-                onLimitsRequested: (lo, hi) => root.client.setMonitorLimits(monitorId, lo, hi)
-                onClearRequested: strip.hasHold
-                    ? root.client.clearExternalHold(monitorId)
-                    : root.client.clearMonitorOverride(monitorId)
+                onRequested: percent => entry.request(percent)
+                onLimitsToggled: entry.toggleLimits()
+                onLimitsRequested: (lo, hi) => entry.setLimits(lo, hi)
+                onClearRequested: entry.clear()
             }
         }
     }

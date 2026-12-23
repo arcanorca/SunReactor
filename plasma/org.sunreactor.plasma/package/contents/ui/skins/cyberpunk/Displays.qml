@@ -15,7 +15,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/DayCurve.js" as DayCurve
 import "../../modules/Monitors.js" as Monitors
 
 ColumnLayout {
@@ -29,12 +28,20 @@ ColumnLayout {
     readonly property CyberStyle style: CyberStyle {
         theme: root.theme
     }
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAll: monitors.length > 1
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAll: list.showAll
     /*! The automation controls close this panel when the theme lists them; Automation.qml then stays away. */
     readonly property bool hostsModes: root.theme.modules.indexOf("automation") >= 0
-    readonly property bool available: Monitors.hasStatus(client) && (monitors.length > 0 || hostsModes)
-    property var expandedLimits: ({})
+    readonly property bool available: Monitors.hasStatus(client) && (list.count > 0 || hostsModes)
 
     spacing: style.rowGap
 
@@ -42,7 +49,7 @@ ColumnLayout {
         Layout.fillWidth: true
         style: root.style
         title: i18ndc(root.domain, "Panel title: the display channels", "Displays")
-        tag: root.monitors.length > 0 ? i18ndc(root.domain, "Number of display channels", "%1 CH", root.monitors.length) : ""
+        tag: list.count > 0 ? i18ndc(root.domain, "Number of display channels", "%1 CH", list.count) : ""
         contentSpacing: 0
 
         CyberChannel {
@@ -51,73 +58,68 @@ ColumnLayout {
             style: root.style
             domain: root.domain
             channel: ""
-            name: root.settings.allDisplaysLabel
-            percent: root.client.globalPercent
+            name: all.name
+            percent: all.percent
             controllable: root.client.isConnected
-            onRequested: v => root.client.setGlobalOverride(v, root.settings.overrideMinutes)
+            onRequested: v => all.request(v)
         }
 
         Repeater {
-            model: root.monitors
+            model: list.count
 
             delegate: CyberChannel {
                 id: strip
 
-                required property var modelData
                 required property int index
+                readonly property DisplayRowModel entry: DisplayRowModel {
+                    displays: list
+                    index: strip.index
+                }
 
-                readonly property bool unavailable: Monitors.unavailable(modelData)
-                readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
-                readonly property string fullNotice: Monitors.monitorNotice(
-                    modelData, root.settings.contestedNotice, root.settings.deferredNotice)
-                readonly property string tagNotice: Monitors.monitorTag(
-                    modelData, root.settings.pausedTag, root.settings.queuedTag)
 
                 Layout.fillWidth: true
                 style: root.style
                 domain: root.domain
                 channel: String(index + 1).padStart(2, "0")
                 ruled: root.showAll || index > 0
-                name: modelData.logicalId
-                percent: modelData.percent
-                applied: modelData.appliedPercent
-                target: DayCurve.targetAt(root.client.dayCurve, modelData.logicalId, root.client.nowEpochS)
-                minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-                maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-                hasLimits: Monitors.hasValidLimits(modelData)
-                limitsOpen: Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-                hasOverride: modelData.hasOverride === true
-                canClear: modelData.hasOverride === true || hasHold
-                controllable: root.client.isConnected && modelData.enabled && !unavailable
-                notice: fullNotice
+                name: entry.logicalId
+                percent: entry.percent
+                applied: entry.applied
+                target: entry.target
+                minPct: entry.minPct
+                maxPct: entry.maxPct
+                hasLimits: entry.hasLimits
+                limitsOpen: entry.limitsOpen
+                hasOverride: entry.manual
+                canClear: entry.manual || entry.held
+                controllable: entry.controllable
+                notice: entry.notice
                 stateText: {
-                    if (!modelData.enabled) {
+                    if (entry.off) {
                         return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
                     }
-                    if (unavailable) {
+                    if (entry.unavailable) {
                         return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
                     }
-                    if (tagNotice.length > 0) {
-                        return tagNotice;
+                    if (entry.tag.length > 0) {
+                        return entry.tag;
                     }
-                    if (modelData.hasOverride) {
+                    if (entry.manual) {
                         return i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN");
                     }
-                    if (hasHold) {
+                    if (entry.held) {
                         return i18ndc(root.domain, "External brightness hold badge, compact", "EXT %1",
-                                      Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)));
+                                      entry.holdAge);
                     }
                     return "";
                 }
-                stateTone: !modelData.enabled ? root.style.faint
-                    : ((hasHold || tagNotice.length > 0) ? root.style.yellow : root.style.red)
+                stateTone: entry.off ? root.style.faint
+                    : ((entry.held || entry.tag.length > 0) ? root.style.yellow : root.style.red)
 
-                onRequested: v => root.client.setMonitorOverride(modelData.logicalId, v, root.settings.overrideMinutes)
-                onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, modelData.logicalId)
-                onLimitsRequested: (lo, hi) => root.client.setMonitorLimits(modelData.logicalId, lo, hi)
-                onClearRequested: hasHold
-                    ? root.client.clearExternalHold(modelData.logicalId)
-                    : root.client.clearMonitorOverride(modelData.logicalId)
+                onRequested: v => entry.request(v)
+                onLimitsToggled: entry.toggleLimits()
+                onLimitsRequested: (lo, hi) => entry.setLimits(lo, hi)
+                onClearRequested: entry.clear()
             }
         }
 

@@ -17,7 +17,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 
 WinWindow {
     id: root
@@ -33,10 +32,18 @@ WinWindow {
     width: parent ? parent.width : 0
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
+    readonly property bool available: list.available
     title: i18ndc(domain, "Window title of the display brightness", "Displays")
 
     /*! One display: name, trackbar, value and range; the range trackbars open below. */
@@ -198,68 +205,64 @@ WinWindow {
             Layout.fillWidth: true
             visible: root.showAllDisplays
             style: root.ui
-            name: root.settings.allDisplaysLabel
-            percent: root.client.globalPercent
+            name: all.name
+            percent: all.percent
             controllable: root.client.isConnected
-            hasOverride: root.client.isOverrideActive
-            hint: root.client.isOverrideActive
+            hasOverride: all.manual
+            hint: all.manual
                 ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
-            onRequested: v => root.client.setGlobalOverride(v, root.settings.overrideMinutes)
-            onClearOverrideRequested: root.client.clearAllOverrides()
+            onRequested: v => all.request(v)
+            onClearOverrideRequested: all.clear()
         }
 
         Repeater {
-            model: root.monitors
+            model: list.count
 
             delegate: DisplayRow {
                 id: display
 
-                required property var modelData
+                required property int index
+                readonly property DisplayRowModel entry: DisplayRowModel {
+                    displays: list
+                    index: display.index
+                }
 
-                readonly property bool unavailable: Monitors.unavailable(modelData)
-                readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
-                readonly property string tagNotice: Monitors.monitorTag(
-                    modelData, root.settings.pausedTag, root.settings.queuedTag)
 
                 Layout.fillWidth: true
                 style: root.ui
-                name: modelData.logicalId
-                percent: modelData.percent
-                minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-                maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-                hasLimits: Monitors.hasValidLimits(modelData)
-                limitsOpen: Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-                hasOverride: modelData.hasOverride === true || hasHold
-                controllable: root.client.isConnected && modelData.enabled && !unavailable
-                notice: Monitors.monitorNotice(
-                    modelData, root.settings.contestedNotice, root.settings.deferredNotice)
+                name: entry.logicalId
+                percent: entry.percent
+                minPct: entry.minPct
+                maxPct: entry.maxPct
+                hasLimits: entry.hasLimits
+                limitsOpen: entry.limitsOpen
+                hasOverride: entry.manual || entry.held
+                controllable: entry.controllable
+                notice: entry.notice
                 hint: {
-                    if (!modelData.enabled) {
+                    if (entry.off) {
                         return i18ndc(root.domain, "Display tag: excluded from automation", "Off");
                     }
-                    if (unavailable) {
+                    if (entry.unavailable) {
                         return i18ndc(root.domain, "Display tag: not answering", "No link");
                     }
-                    if (tagNotice.length > 0) {
-                        return tagNotice;
+                    if (entry.tag.length > 0) {
+                        return entry.tag;
                     }
-                    if (modelData.hasOverride) {
+                    if (entry.manual) {
                         return i18ndc(root.domain, "This brightness was set by hand", "Manual");
                     }
-                    if (hasHold) {
+                    if (entry.held) {
                         return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                      Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)));
+                                      entry.holdAge);
                     }
                     return "";
                 }
 
-                onRequested: v => root.client.setMonitorOverride(modelData.logicalId, v,
-                                                                 root.settings.overrideMinutes)
-                onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, modelData.logicalId)
-                onLimitsRequested: (lo, hi) => root.client.setMonitorLimits(modelData.logicalId, lo, hi)
-                onClearOverrideRequested: hasHold
-                    ? root.client.clearExternalHold(modelData.logicalId)
-                    : root.client.clearMonitorOverride(modelData.logicalId)
+                onRequested: v => entry.request(v)
+                onLimitsToggled: entry.toggleLimits()
+                onLimitsRequested: (lo, hi) => entry.setLimits(lo, hi)
+                onClearOverrideRequested: entry.clear()
             }
         }
     }

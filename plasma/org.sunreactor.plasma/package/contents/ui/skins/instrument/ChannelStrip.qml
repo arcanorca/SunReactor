@@ -57,40 +57,23 @@ ColumnLayout {
     spacing: style.snap(style.gap * 0.5)
     Layout.fillWidth: true
 
-    CommitThrottle {
-        id: throttle
-
+    SliderCommit {
+        target: fader
         reportedValue: root.hasValue ? root.percent : -1
-        onCommitted: val => {
-            root.requested(val);
-            if (!fader.pressed) {
-                fader.value = Qt.binding(() => root.hasValue ? root.percent : 0);
-            }
-        }
+        onCommitted: val => root.requested(val)
     }
 
-    CommitThrottle {
-        id: minThrottle
-
+    SliderCommit {
+        target: minFader
         reportedValue: root.minPct
-        onCommitted: val => {
-            root.limitsRequested(val, Math.round(maxFader.value));
-            if (!minFader.pressed) {
-                minFader.value = Qt.binding(() => root.minPct >= 0 ? root.minPct : 0);
-            }
-        }
+        onCommitted: val => root.limitsRequested(val, Math.round(maxFader.value))
     }
 
-    CommitThrottle {
-        id: maxThrottle
-
+    SliderCommit {
+        target: maxFader
         reportedValue: root.maxPct
-        onCommitted: val => {
-            root.limitsRequested(Math.round(minFader.value), val);
-            if (!maxFader.pressed) {
-                maxFader.value = Qt.binding(() => root.maxPct >= 0 ? root.maxPct : 100);
-            }
-        }
+        unknownValue: 100
+        onCommitted: val => root.limitsRequested(Math.round(minFader.value), val)
     }
 
     TextMetrics {
@@ -192,17 +175,6 @@ ColumnLayout {
         limitMin: root.hasLimits ? root.minPct : -1
         limitMax: root.hasLimits ? root.maxPct : -1
         value: root.hasValue ? root.percent : 0
-
-        // While dragging, ignore status updates: the daemon reports the value
-        // it has written, which lags behind the thumb.
-        onPressedChanged: {
-            if (pressed) {
-                return;
-            }
-            throttle.release(Math.round(value));
-            value = Qt.binding(() => root.hasValue ? root.percent : 0);
-        }
-        onMoved: pressed ? throttle.schedule(Math.round(value)) : throttle.nudge(Math.round(value))
 
         Accessible.name: root.name
         Accessible.description: root.hasValue ? i18ndc(root.domain, "Brightness percentage", "%1%", root.percent)
@@ -324,13 +296,6 @@ ColumnLayout {
             from: Math.max(0, Math.round(minFader.value))
             to: 100
             value: root.maxPct >= 0 ? root.maxPct : 100
-            onMoved: pressed ? maxThrottle.schedule(Math.round(value)) : maxThrottle.nudge(Math.round(value))
-            onPressedChanged: {
-                if (!pressed) {
-                    maxThrottle.release(Math.round(value));
-                    value = Qt.binding(() => root.maxPct >= 0 ? root.maxPct : 100);
-                }
-            }
             Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
         }
         Text {
@@ -360,13 +325,6 @@ ColumnLayout {
             from: 0
             to: Math.min(100, Math.round(maxFader.value))
             value: root.minPct >= 0 ? root.minPct : 0
-            onMoved: pressed ? minThrottle.schedule(Math.round(value)) : minThrottle.nudge(Math.round(value))
-            onPressedChanged: {
-                if (!pressed) {
-                    minThrottle.release(Math.round(value));
-                    value = Qt.binding(() => root.minPct >= 0 ? root.minPct : 0);
-                }
-            }
             Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
         }
         Text {
