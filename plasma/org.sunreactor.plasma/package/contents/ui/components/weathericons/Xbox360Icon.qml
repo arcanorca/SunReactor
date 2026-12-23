@@ -25,7 +25,7 @@ Item {
     implicitHeight: size
 
     readonly property bool iconMode: size >= 16
-    readonly property bool isDark: theme.xboxDarkMode || theme.luminance(surface) < 0.35
+    readonly property bool isDark: theme.luminance(surface) < 0.35
     readonly property string assetName: {
         switch (condition) {
         case "clear": return night ? "clear_night" : "clear_day";

@@ -25,17 +25,17 @@ Item {
 
     // list_themes entries, the shape the client gives (families in pixel, instrument, terminal).
     readonly property var stubThemes: [
-        { id: "handheld", name: "Handheld", family: "pixel", bg: "#141c12", fg: "#9bbc0f", accent: "#8b1d42", secondaryAccent: "#8bac0f" },
-        { id: "commodore64", name: "Commodore 64", family: "pixel", bg: "#101225", fg: "#a7b7ff", accent: "#ffffff", secondaryAccent: "#7fe5e5" },
-        { id: "braun", name: "Braun", family: "instrument", bg: "#161616", fg: "#f2f2f0", accent: "#ff5500", secondaryAccent: "#f0b01e" },
-        { id: "nord", name: "Nord", family: "instrument", bg: "#2e3440", fg: "#d8dee9", accent: "#88c0d0", secondaryAccent: "#81a1c1" },
-        { id: "synthwave84", name: "Synthwave '84", family: "instrument", bg: "#262335", fg: "#ffffff", accent: "#ff7edb", secondaryAccent: "#36f9f6" },
-        { id: "amber", name: "Amber", family: "instrument", bg: "#1a1100", fg: "#ffb000", accent: "#ff8c00", secondaryAccent: "#ffd27f" },
-        { id: "nixie", name: "Nixie", family: "instrument", bg: "#0d0d0d", fg: "#ff9a3c", accent: "#ff4d00", secondaryAccent: "#ffc78a" },
-        { id: "oscilloscope", name: "Oscilloscope", family: "instrument", bg: "#050a05", fg: "#39ff14", accent: "#00ff88", secondaryAccent: "#0f3d0f" },
-        { id: "cyberpunk", name: "Cyberpunk", family: "instrument", bg: "#0a0a12", fg: "#fcee0a", accent: "#00f0ff", secondaryAccent: "#ff003c" },
-        { id: "dracula", name: "Dracula", family: "terminal", bg: "#282a36", fg: "#f8f8f2", accent: "#bd93f9", secondaryAccent: "#ff79c6" },
-        { id: "vfdhifi", name: "VFD Hi-Fi", family: "instrument", bg: "#06100c", fg: "#7fffd4", accent: "#00d19a", secondaryAccent: "#1e4d40" },
+        { id: "handheld", name: "Handheld", family: "pixel", group: "retro", bg: "#141c12", fg: "#9bbc0f", accent: "#8b1d42", secondaryAccent: "#8bac0f" },
+        { id: "commodore64", name: "Commodore 64", family: "pixel", group: "retro", bg: "#101225", fg: "#a7b7ff", accent: "#ffffff", secondaryAccent: "#7fe5e5" },
+        { id: "braun", name: "Braun", family: "instrument", group: "hardware", bg: "#161616", fg: "#f2f2f0", accent: "#ff5500", secondaryAccent: "#f0b01e" },
+        { id: "nord", name: "Nord", family: "instrument", group: "hardware", bg: "#2e3440", fg: "#d8dee9", accent: "#88c0d0", secondaryAccent: "#81a1c1" },
+        { id: "synthwave84", name: "Synthwave '84", family: "instrument", group: "hardware", bg: "#262335", fg: "#ffffff", accent: "#ff7edb", secondaryAccent: "#36f9f6" },
+        { id: "amber", name: "Amber", family: "instrument", group: "hardware", bg: "#1a1100", fg: "#ffb000", accent: "#ff8c00", secondaryAccent: "#ffd27f" },
+        { id: "nixie", name: "Nixie", family: "instrument", group: "hardware", bg: "#0d0d0d", fg: "#ff9a3c", accent: "#ff4d00", secondaryAccent: "#ffc78a" },
+        { id: "oscilloscope", name: "Oscilloscope", family: "instrument", group: "hardware", bg: "#050a05", fg: "#39ff14", accent: "#00ff88", secondaryAccent: "#0f3d0f" },
+        { id: "cyberpunk", name: "Cyberpunk", family: "instrument", group: "hardware", bg: "#0a0a12", fg: "#fcee0a", accent: "#00f0ff", secondaryAccent: "#ff003c" },
+        { id: "dracula", name: "Dracula", family: "terminal", group: "editor", bg: "#282a36", fg: "#f8f8f2", accent: "#bd93f9", secondaryAccent: "#ff79c6" },
+        { id: "vfdhifi", name: "VFD Hi-Fi", family: "instrument", group: "hardware", bg: "#06100c", fg: "#7fffd4", accent: "#00d19a", secondaryAccent: "#1e4d40" },
     ]
 
     // What the widget keeps in its settings; the stub's handlers write here.

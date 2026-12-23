@@ -37,7 +37,7 @@ QtObject {
 
     // --- colour --------------------------------------------------------------
 
-    readonly property bool isLight: theme.macosLightMode || theme.luminance(theme.bg) > 0.5
+    readonly property bool isLight: theme.luminance(theme.bg) > 0.5
     readonly property color panel: theme.bg
     readonly property color ink: theme.fg
     /*! Secondary labels (#98989d dark, #636366 light). */

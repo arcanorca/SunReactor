@@ -1,6 +1,6 @@
 /*
- * One brightness row: icon, name, state, value and slider. Used both for a
- * single display and for the "All displays" master row, so it knows nothing
+ * One brightness row, laid out like a row of Plasma's Brightness applet: icon,
+ * name, state, value and slider. Used both for a single display and for the "All displays" master row, so it knows nothing
  * about monitors or the daemon - it reports the value the user asked for and
  * lets the Displays module decide what that means.
  */
@@ -13,12 +13,14 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
-import "../engine"
+import "../../engine"
+import "../../components"
 
 PlasmaComponents3.ItemDelegate {
     id: root
 
     required property Theme theme
+    readonly property NativeStyle style: theme.nativeStyle
     /*! Percentage to display, or -1 when the daemon has no value for it. */
     required property int percent
     property string iconName: "video-display-brightness"
@@ -92,6 +94,8 @@ PlasmaComponents3.ItemDelegate {
 
     Layout.fillWidth: true
 
+    // The row is the slider's Tab stop; an ItemDelegate is none by default.
+    focusPolicy: Qt.TabFocus
     background.visible: highlighted
     highlighted: activeFocus
     hoverEnabled: false
@@ -181,9 +185,10 @@ PlasmaComponents3.ItemDelegate {
                     elide: Text.ElideRight
                 }
 
-                // Keep a fixed-height slot so a hold never changes the row's
-                // measured height; its width is reserved to avoid reflow too.
+                // A fixed slot, shown only during a hold: the name has the room
+                // otherwise, and the row's height stays the same.
                 Item {
+                    visible: root.showExternalHold
                     Layout.preferredWidth: root.externalHoldSlotWidth
                     Layout.minimumWidth: root.externalHoldSlotWidth
                     Layout.maximumWidth: root.externalHoldSlotWidth
@@ -207,9 +212,10 @@ PlasmaComponents3.ItemDelegate {
                             elide: Text.ElideRight
                         }
 
-                        PlasmaComponents3.ToolButton {
+                        NativeToolButton {
                             id: clearHoldButton
 
+                            style: root.style
                             Layout.preferredWidth: root.theme.gridUnit
                             Layout.preferredHeight: root.theme.gridUnit
                             visible: root.showExternalHold
@@ -230,12 +236,16 @@ PlasmaComponents3.ItemDelegate {
                 }
 
                 // In a manual override, one click returns to the solar curve.
-                PlasmaComponents3.Button {
+                NativeButton {
+                    style: root.style
                     visible: root.hasOverride
                     icon.name: "edit-undo"
                     text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-                    display: PlasmaComponents3.AbstractButton.TextBesideIcon
+                    display: PlasmaComponents3.AbstractButton.IconOnly
                     onClicked: root.clearOverrideRequested()
+                    QQC2.ToolTip.visible: hovered || visualFocus
+                    QQC2.ToolTip.text: i18nd(root.domain, "Return this display to automatic")
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
 
                 PlasmaComponents3.Label {
@@ -243,7 +253,7 @@ PlasmaComponents3.ItemDelegate {
                     textFormat: Text.PlainText
                     font.family: root.theme.bodyFont
                     font.pixelSize: root.theme.fontSizeSmall
-                    color: root.notice.length > 0 ? root.theme.warning : root.theme.textMuted
+                    color: root.notice.length > 0 ? root.theme.warning : root.style.secondaryText
                     visible: root.hint.length > 0 && (!root.hasOverride || root.notice.length > 0)
 
                     HoverHandler {
@@ -255,7 +265,8 @@ PlasmaComponents3.ItemDelegate {
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
 
-                PlasmaComponents3.ToolButton {
+                NativeToolButton {
+                    style: root.style
                     visible: root.hasLimits
                     checkable: true
                     checked: root.limitsExpanded
@@ -272,14 +283,14 @@ PlasmaComponents3.ItemDelegate {
                     font.features: ({ "tnum": 1 })
                     font.family: root.theme.digitsFont
                     font.pixelSize: root.theme.fontSizeBody
-                    color: root.hasValue && (slider.pressed || root.activeFocus) ? root.theme.accent : root.theme.fg
+                    color: root.theme.fg
                 }
             }
 
-            ThemeSlider {
+            NativeSlider {
                 id: slider
 
-                theme: root.theme
+                style: root.style
                 Layout.fillWidth: true
                 from: 0
                 to: 100
@@ -321,13 +332,13 @@ PlasmaComponents3.ItemDelegate {
                 PlasmaComponents3.Label {
                     text: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     font.pixelSize: root.theme.fontSizeSmall
-                    color: root.theme.textMuted
+                    color: root.style.secondaryText
                 }
 
-                ThemeSlider {
+                NativeSlider {
                     id: minSlider
 
-                    theme: root.theme
+                    style: root.style
                     Layout.fillWidth: true
                     from: 0
                     to: Math.min(100, Math.round(maxSlider.value))
@@ -363,13 +374,13 @@ PlasmaComponents3.ItemDelegate {
                 PlasmaComponents3.Label {
                     text: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     font.pixelSize: root.theme.fontSizeSmall
-                    color: root.theme.textMuted
+                    color: root.style.secondaryText
                 }
 
-                ThemeSlider {
+                NativeSlider {
                     id: maxSlider
 
-                    theme: root.theme
+                    style: root.style
                     Layout.fillWidth: true
                     from: Math.max(0, Math.round(minSlider.value))
                     to: 100

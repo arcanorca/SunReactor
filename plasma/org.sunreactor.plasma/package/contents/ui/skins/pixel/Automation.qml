@@ -1,9 +1,11 @@
 /*
- * Pixel Automation: the mode as three framed cells, Automatic | Manual |
- * Paused with a pixel arrow for other durations, then what the daemon is doing
- * and until when. The lit cell is reverse video; while the daemon is not
- * automatic, AUTOMATIC gets the hot colour: the way back. The rules are in
- * modules/ModeControl.qml. Module contract: modules/Modules.js.
+ * Pixel Automation: Automatic | Manual | Paused as the machine's own set of
+ * choices (radio buttons, a gadget row, reverse video, the menu cursor), a
+ * drop-down beside Paused for other durations, then what the daemon is doing
+ * and until when. On the C64 the choices are its function keys: F1, F3 and F5
+ * press them from anywhere in the popup. The rules are in
+ * modules/ModeControl.qml. Module contract:
+ * modules/Modules.js.
  */
 
 pragma ComponentBehavior: Bound
@@ -14,7 +16,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../components"
-import "PixelChrome.js" as Chrome
 
 Item {
     id: root
@@ -31,11 +32,25 @@ Item {
 
     PixelStyle {
         id: pstyle
-
         theme: root.theme
     }
 
     implicitHeight: surface.implicitHeight
+
+    Repeater {
+        model: pstyle.c64 ? root.control.choices : []
+
+        delegate: Item {
+            required property var modelData
+            required property int index
+
+            Shortcut {
+                sequence: "F" + (1 + 2 * index)
+                enabled: root.visible && root.client.isConnected
+                onActivated: root.control.pick(modelData.id, cells.itemAt(index) ?? root)
+            }
+        }
+    }
 
     Accessible.role: Accessible.Grouping
     Accessible.name: i18ndc(control.domain, "Accessible name of the automation mode switch", "Automation mode")
@@ -44,55 +59,15 @@ Item {
         const count = control.order.length;
         const cell = cells.itemAt((index + count) % count);
         if (cell) {
-            cell.forceActiveFocus(Qt.TabFocusReason);
+            cell.button.forceActiveFocus(Qt.TabFocusReason);
         }
-    }
-
-    /*! The segment captions: the full names do not fit three cells in a 19 gu popup. */
-    readonly property var captions: ({
-        automatic: i18ndc(control.domain, "Mode segment, compact: follow the sun again", "Auto"),
-        manual: i18ndc(control.domain, "Mode segment, compact: set brightness by hand", "Manual"),
-        paused: i18ndc(control.domain, "Mode segment, compact: stop adjusting for a while", "Pause"),
-    })
-
-    /*! The sentence in the 5x7 face: the middle dot and the arrow have no glyph there,
-        so they become ASCII, and the no-break spaces become plain spaces. */
-    readonly property string shownLine: control.statusLine.replace(/·/g, "-").replace(/→/g, ">")
-        .replace(/[  ]/g, " ")
-
-    /*! Art pixels of one cell, its frame, and the pixel arrow when it has one. */
-    function chromeOf(cell) {
-        const out = [];
-        const W = cell.width;
-        const H = cell.height;
-        if (cell.lit) {
-            Chrome.push(out, 0, 0, W, H, cell.face);
-        } else {
-            Chrome.ring(out, 0, 0, W, H, cell.call ? pstyle.hot : pstyle.ink, 1);
-            // The way back is drawn with a double frame.
-            if (cell.call) {
-                Chrome.ring(out, 1, 1, W - 2, H - 2, pstyle.hot, 1);
-            }
-        }
-        if (cell.caret) {
-            const color = cell.lit ? pstyle.inverse : (cell.call ? pstyle.hot : pstyle.ink);
-            const x = cell.caretX;
-            const y = Math.floor((H - 3) / 2);
-            Chrome.push(out, x, y, 5, 1, color);
-            Chrome.push(out, x + 1, y + 1, 3, 1, color);
-            Chrome.push(out, x + 2, y + 2, 1, 1, color);
-        }
-        if (cell.activeFocus && !cell.lit) {
-            Chrome.ring(out, -2, -2, W + 4, H + 4, pstyle.hot, 1);
-        }
-        return out;
     }
 
     PixelSurface {
         id: surface
 
         width: parent.width
-        grid: root.theme.grid
+        grid: pstyle.grid
         fillsWidth: true
         artHeight: panel.implicitHeight
         regionName: "automation"
@@ -104,124 +79,100 @@ Item {
             style: pstyle
             width: surface.artWidth
             title: i18ndc(root.control.domain, "Title of the automation panel", "Mode")
-            contentHeight: cellRow.height + 3 + status.height
+            contentHeight: column.height
 
-            Row {
-                id: cellRow
+            Column {
+                id: column
 
-                x: 0
-                y: 0
-                spacing: 4
+                width: panel.contentWidth
+                spacing: pstyle.gap
 
-                Repeater {
-                    id: cells
+                // Gadgets and radio buttons share lines where they fit; a menu
+                // has one choice per line.
+                Flow {
+                    id: choices
 
-                    model: root.control.choices
+                    readonly property bool menu: !pstyle.amiga && !pstyle.mac
 
-                    delegate: Item {
-                        id: cell
+                    width: column.width
+                    spacing: pstyle.amiga ? 4 : (pstyle.mac ? 2 : (pstyle.c64 ? 8 : 1))
 
-                        required property var modelData
-                        required property int index
+                    Repeater {
+                        id: cells
 
-                        readonly property string choiceId: modelData.id
-                        readonly property bool lit: root.control.choice === choiceId
-                        readonly property bool call: choiceId === "automatic" && root.control.choice !== ""
-                            && root.control.choice !== "automatic"
-                        readonly property bool caret: choiceId === "paused"
-                        readonly property int padX: 4
-                        readonly property int caretX: padX + label.artWidth + 3
-                        readonly property color face: choiceId === "automatic" ? pstyle.ink : pstyle.hot
-                        readonly property color ink: lit ? pstyle.inverse : (call ? pstyle.hot : pstyle.ink)
+                        model: root.control.choices
 
-                        width: label.artWidth + 2 * padX + (caret ? 3 + 5 : 0)
-                        height: label.capHeight + 4
-                        activeFocusOnTab: true
+                        delegate: Row {
+                            id: cell
 
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.name: modelData.label
-                        Accessible.description: modelData.tip
-                        Accessible.checkable: true
-                        Accessible.checked: lit
-                        Accessible.onPressAction: root.control.pick(choiceId, root)
+                            required property var modelData
+                            required property int index
+                            readonly property alias button: choice
 
-                        Keys.onLeftPressed: root.focusCell(index - 1)
-                        Keys.onRightPressed: root.focusCell(index + 1)
-                        Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                root.control.pick(choiceId, root);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Down && caret) {
-                                durations.openBelow(cell, root);
-                                event.accepted = true;
+                            spacing: pstyle.c64 ? 8 : 6
+                            rightPadding: pstyle.mac ? 16 : 0
+                            width: choices.menu ? choices.width : implicitWidth
+
+                            PixelButton {
+                                id: choice
+
+                                theme: root.theme
+                                style: pstyle
+                                choice: true
+                                checked: root.control.choice === cell.modelData.id
+                                callOut: pstyle.amiga && cell.modelData.id === "automatic"
+                                    && root.control.choice !== "" && root.control.choice !== "automatic"
+                                text: (pstyle.c64 ? "F" + (1 + 2 * cell.index) + " " : "") + cell.modelData.label
+                                accessibleName: cell.modelData.label
+                                Accessible.description: cell.modelData.tip
+                                onClicked: root.control.pick(cell.modelData.id, choice)
+
+                                Keys.onLeftPressed: root.focusCell(cell.index - 1)
+                                Keys.onUpPressed: root.focusCell(cell.index - 1)
+                                Keys.onRightPressed: root.focusCell(cell.index + 1)
+                                Keys.onDownPressed: {
+                                    if (cell.modelData.id === "paused") {
+                                        durations.openBelow(choice, root);
+                                    } else {
+                                        root.focusCell(cell.index + 1);
+                                    }
+                                }
                             }
-                        }
-
-                        Repeater {
-                            model: root.chromeOf(cell)
-
-                            delegate: Rectangle {
-                                required property var modelData
-
-                                x: modelData.x
-                                y: modelData.y
-                                width: modelData.w
-                                height: modelData.h
-                                color: modelData.c
-                                antialiasing: false
-                            }
-                        }
-
-                        PixelLabel {
-                            id: label
-
-                            theme: root.theme
-                            x: cell.padX
-                            y: Math.floor((cell.height - capHeight) / 2)
-                            text: root.captions[cell.choiceId] || cell.modelData.label
-                            face: pstyle.bodyFace
-                            capitals: true
-                            color: cell.ink
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                cell.forceActiveFocus(Qt.MouseFocusReason);
-                                root.control.pick(cell.choiceId, root);
-                            }
-                        }
-
-                        // The arrow has its own hit area: a click there opens the durations.
-                        MouseArea {
-                            visible: cell.caret
-                            x: cell.caretX - 2
-                            width: 9
-                            height: parent.height
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                cell.forceActiveFocus(Qt.MouseFocusReason);
-                                durations.openBelow(cell, root);
+                            PixelButton {
+                                visible: cell.modelData.id === "paused"
+                                y: Math.floor((choice.height - height) / 2)
+                                theme: root.theme
+                                style: pstyle
+                                caret: true
+                                accessibleName: i18ndc(root.control.domain,
+                                                       "Accessible name of the drop-down next to Paused", "Pause for")
+                                onClicked: durations.openBelow(this, root)
                             }
                         }
                     }
                 }
-            }
 
-            // What the daemon is doing, and until when, wrapped over up to three lines
-            // in the body face; a dimmed-while-idle note follows it.
-            PixelLabel {
-                id: status
+                // What the daemon is doing, and until when.
+                Column {
+                    width: column.width
+                    spacing: pstyle.linePitch - pstyle.textHeight
 
-                theme: root.theme
-                x: 0
-                y: cellRow.height + 3
-                text: root.shownLine
-                face: pstyle.bodyFace
-                color: root.control.hinting ? pstyle.hot : pstyle.ink
-                maximumArtWidth: panel.contentWidth
-                maximumLines: 3
+                    Repeater {
+                        model: [root.control.primaryText, root.control.scheduleText, root.control.note]
+                            .filter(line => line.length > 0)
+
+                        delegate: PixelLabel {
+                            required property string modelData
+
+                            theme: root.theme
+                            style: pstyle
+                            text: modelData
+                            color: root.control.hinting ? pstyle.hot : pstyle.ink
+                            maximumArtWidth: column.width
+                            maximumLines: 3
+                        }
+                    }
+                }
             }
         }
     }

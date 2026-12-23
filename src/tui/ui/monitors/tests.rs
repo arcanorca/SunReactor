@@ -250,6 +250,29 @@
     }
 
     #[test]
+    fn the_detail_names_the_brightness_path_wrapped_in_its_column() {
+        let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        let mut model = Model::new();
+        configure_monitor_fixture(&mut model, vec![named_monitor_config("desk", "Mi Monitor", 10, 90)]);
+        let mut status = dummy_status(1);
+        status.monitors[0].logical_id = String::from("desk");
+        status.monitors[0].control_path = Some(String::from(
+            "sysfs (logind refused: the session is not active on its seat)",
+        ));
+        status.monitors[0].control_path_note = Some(String::from("KDE is not kept in step: why."));
+        model.status = Some(status);
+        model.daemon_connection = DaemonConnection::Connected;
+        model.active_tab = Tab::Monitors;
+
+        terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
+        let text = buffer_text(terminal.backend().buffer());
+
+        for part in ["Path", "sysfs (logind", "on its seat)", "not kept in step"] {
+            assert!(text.contains(part), "{part}\n{text}");
+        }
+    }
+
+    #[test]
     fn test_monitors_workspace_compact_and_minimal_viewports() {
         // Compact: 60x18
         {
@@ -528,6 +551,20 @@
         assert!(find_in_buffer(&explained, "No access").is_some());
         assert!(find_in_buffer(&explained, "Permission denied:").is_some());
         assert!(find_in_buffer(&explained, "Fix: ").is_some());
+
+        // A sleeping display is named as such, with nothing to fix.
+        let status = model.status.as_mut().unwrap();
+        status.monitors[0].problem = Some(crate::diagnosis::waiting(
+            crate::apply::DisplayWait::DisplayOff,
+            Some(40),
+        ));
+        status.monitors[0].last_applied_percent = Some(40);
+        unavailable_terminal
+            .draw(|f| ui::ui(f, &mut model))
+            .unwrap();
+        let asleep = unavailable_terminal.backend().buffer().clone();
+        assert!(find_in_buffer(&asleep, "Display off").is_some());
+        assert!(find_in_buffer(&asleep, "Fix: ").is_none());
     }
 
     #[test]

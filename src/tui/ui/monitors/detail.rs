@@ -43,11 +43,12 @@ pub(crate) fn monitor_state(
         return (kit::HOLLOW, String::from("Disabled"), styles.text_muted);
     }
     if let Some(problem) = &monitor.problem {
-        return (
-            kit::WARN,
-            String::from(problem_tag(problem.code)),
-            styles.status_warning,
-        );
+        let tag = String::from(problem_tag(problem.code));
+        return if problem.code.is_waiting() {
+            (kit::HOLLOW, tag, styles.text_muted)
+        } else {
+            (kit::WARN, tag, styles.status_warning)
+        };
     }
     if let Some(until) = monitor
         .backoff_until_epoch_s
@@ -126,6 +127,9 @@ fn problem_tag(code: ProblemCode) -> &'static str {
         ProblemCode::DdcTimeout => "Timeout",
         ProblemCode::BacklightNotWritable => "Read-only",
         ProblemCode::WriteFailed => "Write failed",
+        ProblemCode::DisplayOff => "Display off",
+        ProblemCode::DisplayNotAnswering => "Waiting",
+        ProblemCode::DisplayWaking => "Waking",
         ProblemCode::Unknown => "Unavailable",
     }
 }
@@ -147,6 +151,25 @@ fn wrapped(text: &str, width: u16, style: ratatui::style::Style) -> Vec<Line<'st
     }
     rows.into_iter()
         .map(|row| Line::from(vec![Span::raw(kit::BLANK_CURSOR), Span::styled(row, style)]))
+        .collect()
+}
+
+/// `Path` and its value, wrapped under its own column.
+fn path_lines(path: &str, width: u16, styles: &SemanticStyles) -> Vec<Line<'static>> {
+    let column = kit::BLANK_CURSOR.chars().count() + LABEL_WIDTH + 4;
+    let room = width.saturating_sub(column as u16);
+    wrapped(path, room, styles.text_muted)
+        .into_iter()
+        .enumerate()
+        .map(|(row, mut line)| {
+            let value = line.spans.split_off(1);
+            if row == 0 {
+                return kit::data_line("Path", LABEL_WIDTH, value, styles);
+            }
+            let mut spans = vec![Span::raw(" ".repeat(column))];
+            spans.extend(value);
+            Line::from(spans)
+        })
         .collect()
 }
 
@@ -212,7 +235,12 @@ pub(crate) fn render_monitor_detail(
     // ── Brightness ────────────────────────────────────────────────────────
     let mut brightness = vec![kit::heading("Brightness", width, styles)];
     if let Some(problem) = &monitor.problem {
-        brightness.extend(wrapped(&problem.message, width, styles.status_warning));
+        let style = if problem.code.is_waiting() {
+            styles.text_muted
+        } else {
+            styles.status_warning
+        };
+        brightness.extend(wrapped(&problem.message, width, style));
         if let Some(fix) = &problem.fix {
             brightness.extend(wrapped(&format!("Fix: {fix}"), width, styles.text_primary));
         }
@@ -263,6 +291,12 @@ pub(crate) fn render_monitor_detail(
         vec![mode_span(app, monitor, styles)],
         styles,
     ));
+    if let Some(path) = &monitor.control_path {
+        brightness.extend(path_lines(path, width, styles));
+    }
+    if let Some(note) = &monitor.control_path_note {
+        brightness.extend(wrapped(note, width, styles.status_warning));
+    }
 
     // ── Range ─────────────────────────────────────────────────────────────
     let min_focused = detail_focused && app.monitor_control_index == 0;

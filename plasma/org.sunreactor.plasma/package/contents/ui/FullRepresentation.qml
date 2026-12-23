@@ -19,6 +19,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
@@ -31,6 +32,7 @@ import "engine"
 import "Format.js" as Format
 import "modules"
 import "modules/Modules.js" as Modules
+import "skins/native"
 
 PlasmaExtras.Representation {
     id: root
@@ -46,27 +48,17 @@ PlasmaExtras.Representation {
         id: engine
 
         client: root.client
-        xboxDarkModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.xboxDarkMode : false) || root.harnessXboxDark
-        nothingLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.nothingLightMode : false) || root.harnessNothingLight
-        macosLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.macosLightMode : false) || root.harnessMacosLight
-        braunLightModeOverride: (root.plasmoidCfg ? root.plasmoidCfg.braunLightMode : false) || root.harnessBraunLight
     }
 
-    readonly property bool harnessXboxDark: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.xboxDark === true || cfg.xboxDark === "true"));
-    }
-    readonly property bool harnessNothingLight: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.nothingLight === true || cfg.nothingLight === "true"));
-    }
-    readonly property bool harnessMacosLight: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.macosLight === true || cfg.macosLight === "true"));
-    }
-    readonly property bool harnessBraunLight: {
-        const cfg = client.harnessConfig();
-        return !!(cfg && (cfg.braunLight === true || cfg.braunLight === "true"));
+    // A skin's own light/dark button sets the common colour mode.
+    Connections {
+        target: root.theme
+
+        function onColorModeChosen(mode: string): void {
+            if (root.plasmoidCfg) {
+                root.plasmoidCfg.colorMode = mode;
+            }
+        }
     }
 
     ModuleSettings {
@@ -97,8 +89,9 @@ PlasmaExtras.Representation {
         id: popupHover
     }
 
-    /*! The preferred width of the popup: 19 scaled grid units. */
-    readonly property real popupWidth: root.theme.gridUnit * 19
+    /*! The preferred width of the popup: 19 scaled grid units, or for a normal
+        desktop widget the 22 of Plasma's own, unscaled applets. */
+    readonly property real popupWidth: root.theme.gridUnit * (root.theme.isNative ? 22 : 19)
     Layout.minimumWidth: root.theme.gridUnit * 16
     Layout.preferredWidth: root.popupWidth
     Layout.maximumWidth: root.theme.gridUnit * 40
@@ -121,14 +114,28 @@ PlasmaExtras.Representation {
     readonly property real popupMaxHeight: Math.max(root.popupMinHeight, Math.min(
         root.theme.gridUnit * 34,
         Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight * 0.75 : root.theme.gridUnit * 34))
-    /*! The width the terminal skins' grid spans (Theme.gridContentWidth): the page
-        column less one grid unit, the width of a page's scrollbar. A page that
-        scrolls keeps this width, so its rows and the popup height do not feed
-        back into each other. */
+    /*! Room kept right of the pages for a scrollbar: none until a page really
+        scrolls, then kept while the popup is open. It only ever narrows the
+        content between two resets, so a scrollbar, the text it re-wraps and the
+        page height cannot chase each other (the handheld stall). */
+    property real gutter: 0
+    function resetGutter(): void {
+        gutter = 0;
+    }
+    onThemeChanged: resetGutter()
+    Connections {
+        target: root.theme
+
+        function onSkinIdentityChanged(): void {
+            root.resetGutter();
+        }
+    }
+
+    /*! The width the terminal skins' grid spans (Theme.gridContentWidth): the page column. */
     Binding {
         target: root.theme
         property: "gridContentWidth"
-        value: Math.max(1, pages.width - 2 * root.edgeInset - root.theme.gridUnit)
+        value: Math.max(1, pages.width - 2 * root.edgeInset - root.gutter)
     }
 
     /*! Status line, tab row and the gap above the pages. */
@@ -448,6 +455,7 @@ PlasmaExtras.Representation {
             function onPopupOpenChanged(): void {
                 if (root.client.popupOpen) {
                     root.currentPage = root.startPage;
+                    root.resetGutter();
                 } else {
                     root.closePopups();
                 }
@@ -562,23 +570,6 @@ PlasmaExtras.Representation {
                         function onPicked(id: string): void {
                             root.showPage(id);
                         }
-                        function onDarkModeToggled(dark: bool): void {
-                            if (root.plasmoidCfg) {
-                                root.plasmoidCfg.xboxDarkMode = dark;
-                            }
-                        }
-                        function onLightModeToggled(light: bool): void {
-                            if (!root.plasmoidCfg) {
-                                return;
-                            }
-                            if (root.theme.themeId === "nothing") {
-                                root.plasmoidCfg.nothingLightMode = light;
-                            } else if (root.theme.themeId === "macos") {
-                                root.plasmoidCfg.macosLightMode = light;
-                            } else if (root.theme.themeId === "braun") {
-                                root.plasmoidCfg.braunLightMode = light;
-                            }
-                        }
                     }
                 }
 
@@ -592,7 +583,9 @@ PlasmaExtras.Representation {
                 StatusLamp {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.rightMargin: Kirigami.Units.smallSpacing
+                    // The native skin's mode buttons already say "automatic".
                     visible: !root.statusLineShown
+                        && !(root.theme.isNative && root.client.mode === SunReactorClient.Automatic)
                     theme: root.theme
                     client: root.client
                 }
@@ -678,16 +671,30 @@ PlasmaExtras.Representation {
             }
         }
 
-        // The content column, inset by the same margin on both sides inside the
-        // viewport. Its width never depends on the scrollbar: one grid unit is
-        // always kept for it, scrolling or not. A scrollbar that appears narrows
-        // availableWidth, which re-wraps the text, which changes the page height
-        // and so whether the page scrolls: a feedback loop (the handheld stall).
+        // A page that scrolls asks for the gutter once its size has held still:
+        // while the popup is still growing every page is briefly too tall.
+        readonly property bool overflows: visible && height > 0 && columnHeight > height + 1
+        onOverflowsChanged: overflows ? gutterDelay.restart() : gutterDelay.stop()
+        Timer {
+            id: gutterDelay
+
+            interval: 150
+            onTriggered: root.gutter = panel.PlasmaComponents3.ScrollBar.vertical.implicitWidth
+        }
+
+        NativeScrollBarParts {
+            control: panel.PlasmaComponents3.ScrollBar.vertical as T.ScrollBar
+            style: root.theme.nativeStyle
+        }
+
+        // The content column, inset by the same margin on both sides; a scrolling
+        // page also leaves the gutter. Its width never follows the scrollbar's
+        // visibility (see gutter).
         ColumnLayout {
             id: pageColumn
 
             x: root.edgeInset
-            width: Math.max(1, panel.width - 2 * root.edgeInset - root.theme.gridUnit)
+            width: Math.max(1, panel.width - 2 * root.edgeInset - root.gutter)
             spacing: root.theme.sectionSpacing
 
             EmptyDisplaysGuide {
@@ -748,9 +755,10 @@ PlasmaExtras.Representation {
 
         Layout.fillWidth: true
         // No module widens the page: a slot is at most its column's width, and
-        // whatever a module paints past its slot is clipped.
+        // whatever a module paints past its slot is clipped. Not under the native
+        // renderer, where Plasma draws shadows and focus rings around controls.
         Layout.maximumWidth: parent ? parent.width : 0
-        clip: true
+        clip: !root.theme.isNative
         // Every module exposes `available` (modules/Modules.js); the
         // loaded type is only known at run time.
         visible: status === Loader.Ready && item !== null && item.available === true // qmllint disable missing-property

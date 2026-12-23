@@ -61,6 +61,27 @@ impl DaemonRuntime {
         }
     }
 
+    /// What status says about one monitor, with the last brightness it
+    /// reported when that stands in for an unknown one. A display that is off,
+    /// silent or waking is only waiting, unless access to it is broken.
+    fn status_reason(
+        &self,
+        monitor: &MonitorConfig,
+        action: Option<ReconcileAction>,
+    ) -> (Option<ipc::DisplayProblem>, Option<u8>) {
+        if !monitor.enabled {
+            return (None, None);
+        }
+        let problem = self.monitor_problem(monitor, action);
+        match self.display_wait(&monitor.logical_id) {
+            (Some(wait), last_known) if !problem.is_some_and(ProblemCode::is_access) => (
+                Some(crate::diagnosis::waiting(wait, last_known)),
+                last_known,
+            ),
+            _ => (problem.map(crate::diagnosis::problem), None),
+        }
+    }
+
     /// A discovery-wide problem, shown even when no monitor is configured.
     fn display_problem(&self) -> Option<ProblemCode> {
         let code = self.last_capabilities.as_ref()?.ddc_problem?;
@@ -92,17 +113,28 @@ impl DaemonRuntime {
             .enumerate()
             .map(|(index, monitor)| {
                 let monitor_state = self.state.monitor(&monitor.logical_id);
+                let action = topology
+                    .as_ref()
+                    .and_then(|actions| actions.get(index))
+                    .copied();
+                let (problem, last_known) = self.status_reason(monitor, action);
+                let waiting = problem
+                    .as_ref()
+                    .is_some_and(|problem| problem.code.is_waiting());
                 ipc::MonitorStatus {
                     logical_id: monitor.logical_id.clone(),
                     backend: monitor.backend,
                     enabled: monitor.enabled,
                     override_percent: control.monitor_override_percent(&monitor.logical_id),
                     last_applied_percent: monitor_state
-                        .and_then(|state| state.last_applied_percent),
+                        .and_then(|state| state.last_applied_percent)
+                        .or(last_known),
                     last_applied_at_epoch_s: monitor_state
                         .and_then(|state| state.last_applied_at_epoch_s),
                     backoff_until_epoch_s: monitor_state
                         .and_then(|state| state.backoff.as_ref())
+                        // A display that is only waiting is not in failure.
+                        .filter(|_| !waiting)
                         .and_then(|backoff| {
                             if backoff.backend == monitor.backend {
                                 backoff.suppress_until_epoch_s
@@ -110,10 +142,7 @@ impl DaemonRuntime {
                                 None
                             }
                         }),
-                    topology: topology
-                        .as_ref()
-                        .and_then(|actions| actions.get(index))
-                        .map(|action| action.name().to_owned()),
+                    topology: action.map(|action| action.name().to_owned()),
                     min_pct: Some(monitor.min_pct),
                     max_pct: Some(monitor.max_pct),
                     external_hold: self
@@ -130,23 +159,13 @@ impl DaemonRuntime {
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
+                    control_path: control_path_of(monitor),
+                    control_path_note: control_path_note(monitor),
                     manual_deferred_until_epoch_s: crate::apply::deferred_manual_until(
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
-                    problem: monitor
-                        .enabled
-                        .then(|| {
-                            self.monitor_problem(
-                                monitor,
-                                topology
-                                    .as_ref()
-                                    .and_then(|actions| actions.get(index))
-                                    .copied(),
-                            )
-                        })
-                        .flatten()
-                        .map(crate::diagnosis::problem),
+                    problem,
                 }
             })
             .collect();
@@ -195,8 +214,8 @@ impl DaemonRuntime {
         let registry = crate::theme::registry();
         ipc::ResponseEnvelope::themes(
             registry
-                .themes()
-                .iter()
+                .grouped()
+                .into_iter()
                 .map(|theme| ipc::ThemeSummary::from_theme(theme))
                 .collect(),
         )
@@ -369,5 +388,56 @@ impl DaemonRuntime {
             multiplier,
             details: snapshot.map(|weather| weather.details).unwrap_or_default(),
         })
+    }
+}
+
+/// The path the last write took, with what qualifies it: a better path passed
+/// over, a pin, or a desktop slider that does something else.
+fn control_path_of(monitor: &crate::config::MonitorConfig) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::backends::desktop::Mirror;
+        let link = crate::backends::desktop::link()?;
+        let report = link.path_of(&monitor.logical_id)?;
+        let mut why = Vec::new();
+        if !report.why.is_empty() {
+            why.push(report.why);
+        }
+        if monitor.control_path.is_some() {
+            why.push(String::from("pinned by control_path"));
+        } else if matches!(
+            link.mirror_of(&monitor.logical_id),
+            Some(Mirror::PictureOnly(_))
+        ) {
+            why.push(String::from("KDE's slider only dims the picture"));
+        }
+        Some(if why.is_empty() {
+            report.path.to_owned()
+        } else {
+            format!("{} ({})", report.path, why.join("; "))
+        })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = monitor;
+        None
+    }
+}
+
+/// Only what the user would want to be told unasked: KDE's slider drives this
+/// display too, but cannot be kept in step with it.
+fn control_path_note(monitor: &crate::config::MonitorConfig) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::backends::desktop::Mirror;
+        match crate::backends::desktop::link()?.mirror_of(&monitor.logical_id)? {
+            Mirror::Ambiguous(why) => Some(format!("KDE slider not synced: {why}.")),
+            Mirror::InStep | Mirror::PictureOnly(_) | Mirror::Failed(_) => None,
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = monitor;
+        None
     }
 }

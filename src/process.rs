@@ -82,11 +82,22 @@ pub(crate) trait ProcessRunner {
         args: &[String],
         timeout: Duration,
     ) -> Result<CommandOutput, CommandError>;
+
+    /// The desktop and logind brightness paths, where this runner has them.
+    #[cfg(target_os = "linux")]
+    fn desktop(&self) -> Option<&crate::backends::desktop::Link> {
+        None
+    }
 }
 
 pub(crate) struct RealProcessRunner;
 
 impl ProcessRunner for RealProcessRunner {
+    #[cfg(target_os = "linux")]
+    fn desktop(&self) -> Option<&crate::backends::desktop::Link> {
+        crate::backends::desktop::link()
+    }
+
     /// Runs a command as an isolated process group while retaining ownership of
     /// its direct child until cleanup is complete. Stdout and stderr are drained
     /// concurrently (each capped at [`MAX_CAPTURE_BYTES`]) so verbose children

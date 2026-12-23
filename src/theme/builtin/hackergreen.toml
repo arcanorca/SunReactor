@@ -2,6 +2,7 @@ id = "hackergreen"
 name = "Hacker Green"
 aliases = []
 family = "terminal"
+group = "retro"
 
 [palette]
 bg = "#000000"

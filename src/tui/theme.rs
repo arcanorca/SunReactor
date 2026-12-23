@@ -22,11 +22,11 @@ pub(crate) fn mix(from: Color, to: Color, amount: f64) -> Color {
 /// [theme registry](crate::theme); names that no longer resolve fall back to
 /// the default theme so rendering never fails.
 impl ThemeId {
-    /// Every registry theme id, in registry (id) order.
+    /// Every registry theme id, in picker order (by group, then name).
     #[must_use]
     pub fn all() -> Vec<Self> {
         crate::theme::registry()
-            .themes()
+            .grouped()
             .iter()
             .map(|theme| Self::new(theme.id.clone()))
             .collect()
@@ -640,13 +640,15 @@ mod tests {
             "zenburn",
         ];
 
-        assert_eq!(ThemeId::all().len(), 41);
+        assert_eq!(ThemeId::all().len(), 42);
         assert_eq!(legacy_names.len(), 35);
 
-        let added = ["ps3", "winxp", "macos", "wii", "nds", "xbox360"];
-        let legacy_ids = ThemeId::all()
+        let added = ["breeze", "ps3", "winxp", "macos", "wii", "nds", "xbox360"];
+        let mut legacy_ids: Vec<ThemeId> = ThemeId::all()
             .into_iter()
-            .filter(|id| !added.contains(&id.as_str()));
+            .filter(|id| !added.contains(&id.as_str()))
+            .collect();
+        legacy_ids.sort_by(|a, b| a.as_str().cmp(b.as_str()));
         for (key, expected) in legacy_names.into_iter().zip(legacy_ids) {
             let toml_str = format!("theme = \"{key}\"\n");
             let parsed: Result<crate::config::TuiConfig, _> = toml::from_str(&toml_str);
@@ -740,7 +742,7 @@ mod tests {
         assert!(toml::to_string(&legacy)
             .unwrap()
             .contains("theme = \"amiga\""));
-        assert_eq!(crate::config::TuiConfig::default().theme.as_str(), "amber");
+        assert_eq!(crate::config::TuiConfig::default().theme.as_str(), "breeze");
     }
 
     #[test]

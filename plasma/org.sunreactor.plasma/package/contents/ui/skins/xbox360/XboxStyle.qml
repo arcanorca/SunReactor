@@ -30,7 +30,7 @@ QtObject {
     }
 
     // --- colours --------------------------------------------------------------
-    readonly property bool isDark: theme.xboxDarkMode || theme.luminance(theme.bg) < 0.35
+    readonly property bool isDark: theme.luminance(theme.bg) < 0.35
     readonly property string assetPrefix: isDark ? "assets/dark/" : "assets/"
     function asset(name) {
         return assetPrefix + name;

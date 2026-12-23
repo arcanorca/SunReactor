@@ -2,6 +2,7 @@ id = "winxp"
 name = "Windows XP"
 aliases = ["xp", "luna", "windowsxp"]
 family = "instrument"
+group = "retro"
 
 [palette]
 bg = "#ece9d8"
