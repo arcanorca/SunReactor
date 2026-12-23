@@ -522,6 +522,10 @@ impl DaemonRuntime {
         let now_utc = Utc::now();
         self.handle_pending_display_event();
         #[cfg(target_os = "linux")]
+        if let Some(link) = crate::backends::desktop::link() {
+            self.adopt_desktop_changes(link);
+        }
+        #[cfg(target_os = "linux")]
         desktop_idle.maintain_watcher(&self.socket.path);
         #[cfg(not(target_os = "linux"))]
         desktop_idle.maintain_watcher(Path::new(""));

@@ -160,6 +160,42 @@ impl DaemonRuntime {
         let _ = self.persist_state_if_changed();
     }
 
+    /// A brightness the user chose with the desktop's own controls is held at
+    /// once, instead of waiting for a probe to notice it.
+    #[cfg(target_os = "linux")]
+    pub(super) fn adopt_desktop_changes(&mut self, link: &crate::backends::desktop::Link) {
+        let changes = link.take_user_changes(&self.config.monitors);
+        let hold_seconds = self.max_hold_seconds();
+        if changes.is_empty() || hold_seconds == 0 {
+            return;
+        }
+        let now = state::current_epoch_s();
+        for (logical_id, percent) in changes {
+            let ours = self
+                .state
+                .monitor(&logical_id)
+                .and_then(|monitor| monitor.last_applied_percent);
+            if ours == Some(percent) {
+                continue;
+            }
+            tracing::info!(
+                logical_id = %logical_id,
+                observed_percent = percent,
+                "desktop_brightness_change; holding"
+            );
+            self.fade_engine.active_fades.remove(&logical_id);
+            self.external_holds.insert(
+                logical_id,
+                apply::ExternalHold {
+                    since_epoch_s: now,
+                    until_epoch_s: now.saturating_add(hold_seconds),
+                    observed_percent: percent,
+                },
+            );
+        }
+        let _ = self.persist_state_if_changed();
+    }
+
     /// Forgets the "another controller is fighting this monitor" verdict for
     /// every configured monitor (config reload, resume, clear-override).
     pub(super) fn clear_all_contested(&self) {
