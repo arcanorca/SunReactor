@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use serde::Serialize;
 
+use crate::diagnosis::Distro;
 use crate::discovery::{self, BackendStatusKind, DiscoveryReport};
-use crate::ipc::{ControlSocket, Request, RequestEnvelope, Response};
+use crate::ipc::{ControlSocket, ProblemCode, Request, RequestEnvelope, Response};
 use crate::process::{CommandError, ProcessRunner, RealProcessRunner};
 
 #[derive(Debug, Clone, Serialize)]
@@ -23,6 +24,9 @@ pub struct CheckResult {
     pub code: String,
     pub status: CheckStatus,
     pub message: String,
+    /// A command that resolves the check on this distro.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fix: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -66,6 +70,8 @@ pub fn run_diagnostics() -> DoctorReport {
         &discovery,
         Path::new("/dev"),
         Path::new("/sys/class/i2c-dev"),
+        Path::new("/sys/class/drm"),
+        Distro::detect(),
     )
 }
 
@@ -74,6 +80,8 @@ fn run_diagnostics_with<R: ProcessRunner>(
     discovery: &DiscoveryReport,
     dev_root: &Path,
     i2c_sysfs_root: &Path,
+    drm_root: &Path,
+    distro: Distro,
 ) -> DoctorReport {
     let mut checks = Vec::new();
 
@@ -84,19 +92,33 @@ fn run_diagnostics_with<R: ProcessRunner>(
         current_groups.as_deref(),
         configured_i2c_membership(),
         discovery,
+        &connected_display_buses(drm_root),
     );
-    checks.push(i2c_check(i2c_access));
+    checks.push(i2c_check(i2c_access).with_fix(match i2c_access {
+        I2cAccessState::DeviceExistsButPermissionDenied => {
+            distro.fix_command(ProblemCode::I2cPermissionDenied)
+        }
+        I2cAccessState::I2cDevModuleMissing => distro.fix_command(ProblemCode::I2cDevMissing),
+        _ => None,
+    }));
 
     let backlight_access = classify_backlight_access(runner, discovery, current_groups.as_deref());
     checks.push(backlight_check(backlight_access));
 
-    checks.push(backend_check(
-        "SR-DDCUTIL",
-        "external DDC/CI discovery",
-        discovery.backends.ddcutil.status,
-        &discovery.backends.ddcutil.message,
-        discovery.summary.backlight_devices > 0,
-    ));
+    checks.push(
+        backend_check(
+            "SR-DDCUTIL",
+            "external DDC/CI discovery",
+            discovery.backends.ddcutil.status,
+            &discovery.backends.ddcutil.message,
+            discovery.summary.backlight_devices > 0,
+        )
+        .with_fix(
+            discovery
+                .ddc_problem
+                .and_then(|code| distro.fix_command(code)),
+        ),
+    );
     checks.push(backend_check(
         "SR-BACKLIGHT",
         "internal backlight discovery",
@@ -205,11 +227,17 @@ fn daemon_executable() -> String {
 }
 
 impl CheckResult {
+    fn with_fix(mut self, fix: Option<String>) -> Self {
+        self.fix = fix;
+        self
+    }
+
     fn pass(code: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
             code: code.into(),
             status: CheckStatus::Pass,
             message: message.into(),
+            fix: None,
         }
     }
 
@@ -218,6 +246,7 @@ impl CheckResult {
             code: code.into(),
             status: CheckStatus::Warn,
             message: message.into(),
+            fix: None,
         }
     }
 
@@ -226,6 +255,7 @@ impl CheckResult {
             code: code.into(),
             status: CheckStatus::Error,
             message: message.into(),
+            fix: None,
         }
     }
 }
@@ -236,6 +266,7 @@ fn classify_i2c_access(
     current_groups: Option<&[String]>,
     configured_i2c: bool,
     discovery: &DiscoveryReport,
+    display_buses: &[Vec<String>],
 ) -> I2cAccessState {
     let Ok(entries) = fs::read_dir(dev_root) else {
         return I2cAccessState::Unknown;
@@ -250,6 +281,25 @@ fn classify_i2c_access(
         } else {
             I2cAccessState::I2cDevModuleMissing
         };
+    }
+
+    // Any other adapter opening says nothing about the monitors: every
+    // connected external output needs one of its own buses.
+    let opens = |name: &str| {
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(dev_root.join(name))
+            .is_ok()
+    };
+    if let Some(buses) = display_buses
+        .iter()
+        .find(|buses| !buses.iter().any(|bus| opens(bus)))
+    {
+        if !buses.iter().any(|bus| dev_root.join(bus).exists()) {
+            return I2cAccessState::I2cDevModuleMissing;
+        }
+        return denied_state(current_groups, configured_i2c);
     }
 
     for device in &devices {
@@ -279,6 +329,47 @@ fn classify_i2c_access(
         }
     }
 
+    denied_state(current_groups, configured_i2c)
+}
+
+/// The i2c adapters behind each connected external connector: the `ddc` link
+/// and, for DisplayPort, the AUX adapter below the connector. Only `status` is
+/// trusted; `enabled` and `dpms` lie for lit monitors.
+fn connected_display_buses(drm_root: &Path) -> Vec<Vec<String>> {
+    let is_bus = |name: &str| {
+        name.strip_prefix("i2c-")
+            .is_some_and(|number| number.parse::<u32>().is_ok())
+    };
+    fs::read_dir(drm_root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = entry.path();
+            if !name.contains('-') || discovery::is_internal_panel_connector(&name) {
+                return None;
+            }
+            if fs::read_to_string(path.join("status")).ok()?.trim() != "connected" {
+                return None;
+            }
+            let ddc = fs::read_link(path.join("ddc"))
+                .ok()
+                .and_then(|target| Some(target.file_name()?.to_string_lossy().into_owned()));
+            let buses = fs::read_dir(&path)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|child| child.file_name().to_string_lossy().into_owned())
+                .chain(ddc)
+                .filter(|name| is_bus(name))
+                .collect::<Vec<_>>();
+            (!buses.is_empty()).then_some(buses)
+        })
+        .collect()
+}
+
+fn denied_state(current_groups: Option<&[String]>, configured_i2c: bool) -> I2cAccessState {
     if configured_i2c
         && !current_groups.is_some_and(|groups| groups.iter().any(|group| group == "i2c"))
     {
@@ -472,6 +563,34 @@ fn group_name_for_gid(gid: u32) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn denied_bus_of_a_connected_output_is_not_hidden_by_another_adapter() {
+        use std::fs;
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let (dev, drm) = (dir.path().join("dev"), dir.path().join("drm"));
+        fs::create_dir_all(&dev).expect("dev");
+        // An SMBus node that opens; the DP monitor's bus is a directory, which
+        // cannot be opened for writing.
+        fs::write(dev.join("i2c-0"), "").expect("smbus");
+        fs::create_dir(dev.join("i2c-7")).expect("display bus");
+        for (connector, status) in [("card1-DP-1", "connected"), ("card1-DP-2", "disconnected")] {
+            fs::create_dir_all(drm.join(connector).join("i2c-7")).expect("connector");
+            fs::write(drm.join(connector).join("status"), status).expect("status");
+        }
+        let buses = super::connected_display_buses(&drm);
+        assert_eq!(buses, vec![vec![String::from("i2c-7")]]);
+        let report = crate::discovery::discover_with_runner(
+            &crate::backends::testutil::FakeRunner::new(),
+            dir.path(),
+        );
+        let access = super::classify_i2c_access(&dev, dir.path(), None, false, &report, &buses);
+        assert_eq!(
+            access,
+            super::I2cAccessState::DeviceExistsButPermissionDenied
+        );
+    }
+
     use super::{
         backlight_check, i2c_check, theme_checks, BacklightAccessState, CheckStatus, I2cAccessState,
     };
