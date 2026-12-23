@@ -45,10 +45,6 @@ ColumnLayout {
         }
     }
 
-    function pctText(v) {
-        return v >= 0 ? String(Math.round(v)) : "—";
-    }
-
     spacing: 0
 
     Accessible.role: Accessible.Chart
@@ -99,7 +95,7 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignBaseline
-                    text: root.pctText(day.readTarget)
+                    text: Format.pctText(day.readTarget, "—")
                     textFormat: Text.PlainText
                     font: root.style.heroFont
                     color: root.style.greenBright

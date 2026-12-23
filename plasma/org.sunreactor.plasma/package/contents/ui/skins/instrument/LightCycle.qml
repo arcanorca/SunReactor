@@ -57,10 +57,6 @@ ColumnLayout {
     // update one after the other (t1 new, t0 still 0) a difference of t1 - t0 is
     // ~497 000 h, which made the tick scales instantiate that many items.
 
-    function pctText(v) {
-        return v >= 0 ? String(Math.round(v)) : i18ndc(domain, "No value is known yet", "—");
-    }
-
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
@@ -183,7 +179,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
                     Layout.minimumWidth: rangeMetrics.width
                     horizontalAlignment: Text.AlignRight
-                    text: day.scrubbing ? root.pctText(day.readClear) : root.pctText(day.appliedNow)
+                    text: day.scrubbing ? Format.pctText(day.readClear, i18ndc(root.domain, "No value is known yet", "—")) : Format.pctText(day.appliedNow, i18ndc(root.domain, "No value is known yet", "—"))
                     textFormat: Text.PlainText
                     font: root.style.dataFont
                     color: root.style.ink

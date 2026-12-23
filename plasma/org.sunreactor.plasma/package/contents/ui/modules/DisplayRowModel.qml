@@ -135,6 +135,24 @@ QtObject {
         setLimits(minPct, Math.max(percent, minPct));
     }
 
+    /*! The state in a word, "" while it simply follows the curve. */
+    readonly property string stateText: {
+        const domain = displays.settings.domain;
+        if (off) {
+            return i18ndc(domain, "Display state: excluded from automation", "Off");
+        }
+        if (unavailable) {
+            return i18ndc(domain, "Display state: not answering", "No link");
+        }
+        if (tag.length > 0) {
+            return tag;
+        }
+        if (manual) {
+            return i18ndc(domain, "Display state: set by hand", "Manual");
+        }
+        return held ? i18ndc(domain, "Display state: changed outside SunReactor", "Ext · %1", holdAge) : "";
+    }
+
     function _number(key) {
         return monitor !== null && monitor[key] !== undefined ? monitor[key] : -1;
     }

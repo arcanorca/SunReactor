@@ -51,10 +51,6 @@ ColumnLayout {
 
     readonly property bool sunKnown: available && day.sun.sunrise > 0 && day.sun.sunset > 0
 
-    function pctText(v) {
-        return v >= 0 ? String(Math.round(v)) : "--";
-    }
-
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
@@ -198,7 +194,7 @@ ColumnLayout {
                     Bracket {
                         anchors.verticalCenter: parent.verticalCenter
                         style: root.style
-                        value: root.pctText(day.readTarget)
+                        value: Format.pctText(day.readTarget, "--")
                         font: root.style.techFont
                         color: root.style.ink
                     }
@@ -221,7 +217,7 @@ ColumnLayout {
                     Bracket {
                         anchors.verticalCenter: parent.verticalCenter
                         style: root.style
-                        value: day.scrubbing ? root.pctText(day.readClear) : root.pctText(day.appliedNow)
+                        value: day.scrubbing ? Format.pctText(day.readClear, "--") : Format.pctText(day.appliedNow, "--")
                         font: root.style.techFont
                         color: root.style.ink
                     }

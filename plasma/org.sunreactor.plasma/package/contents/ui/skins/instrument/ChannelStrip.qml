@@ -41,23 +41,21 @@ ColumnLayout {
     spacing: style.snap(style.gap * 0.5)
     Layout.fillWidth: true
 
-    SliderCommit {
+    RowCommit {
         target: fader
-        reportedValue: root.hasValue ? root.entry.percent : -1
-        onCommitted: val => root.entry.request(val)
+        entry: root.entry
     }
 
-    SliderCommit {
+    RowCommit {
         target: minFader
-        reportedValue: root.entry.minPct
-        onCommitted: val => root.entry.setLimits(val, Math.round(maxFader.value))
+        entry: root.entry
+        field: "minPct"
     }
 
-    SliderCommit {
+    RowCommit {
         target: maxFader
-        reportedValue: root.entry.maxPct
-        unknownValue: 100
-        onCommitted: val => root.entry.setLimits(Math.round(minFader.value), val)
+        entry: root.entry
+        field: "maxPct"
     }
 
     TextMetrics {

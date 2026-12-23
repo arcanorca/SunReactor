@@ -252,22 +252,20 @@ Item {
 
     // DDC/CI writes travel over an I2C bus that does not like packet storms,
     // so a drag sends one request every quarter second, not one per pixel.
-    SliderCommit {
+    RowCommit {
         target: slider
-        reportedValue: row.hasValue ? row.entry.percent : -1
-        onCommitted: val => row.entry.request(val)
+        entry: row.entry
     }
 
-    SliderCommit {
+    RowCommit {
         target: minSlider
-        reportedValue: row.entry.minPct
-        onCommitted: val => row.entry.setLimits(val, Math.round(maxSlider.value))
+        entry: row.entry
+        field: "minPct"
     }
 
-    SliderCommit {
+    RowCommit {
         target: maxSlider
-        reportedValue: row.entry.maxPct
-        unknownValue: 100
-        onCommitted: val => row.entry.setLimits(Math.round(minSlider.value), val)
+        entry: row.entry
+        field: "maxPct"
     }
 }

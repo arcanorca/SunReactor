@@ -215,25 +215,7 @@ WinWindow {
                 Layout.fillWidth: true
                 style: root.ui
                 hasOverride: entry.manual || entry.held
-                hint: {
-                    if (entry.off) {
-                        return i18ndc(root.domain, "Display tag: excluded from automation", "Off");
-                    }
-                    if (entry.unavailable) {
-                        return i18ndc(root.domain, "Display tag: not answering", "No link");
-                    }
-                    if (entry.tag.length > 0) {
-                        return entry.tag;
-                    }
-                    if (entry.manual) {
-                        return i18ndc(root.domain, "This brightness was set by hand", "Manual");
-                    }
-                    if (entry.held) {
-                        return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                      entry.holdAge);
-                    }
-                    return "";
-                }
+                hint: entry.stateText
             }
         }
     }
