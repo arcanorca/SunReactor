@@ -37,7 +37,6 @@ ColumnLayout {
         theme: root.theme
     }
 
-    readonly property var curve: day.curve
     readonly property bool available: day.available
 
     CurveModel {
@@ -45,23 +44,14 @@ ColumnLayout {
         client: root.client
     }
     property alias selected: day.selected
-    readonly property var current: day.current
-    readonly property var sun: day.sun
-    readonly property real now: day.now
-
-    readonly property real readTarget: day.readTarget
-
-    function pctText(v) {
-        return v >= 0 ? String(Math.round(v)) : "—";
-    }
 
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
     Accessible.name: i18nd(domain, "Today's brightness curve")
-    Accessible.description: current && readTarget >= 0
+    Accessible.description: day.current && day.readTarget >= 0
         ? i18ndc(domain, "Display name, then the brightness the curve targets now",
-                 "%1: %2% now", current.monitorId, Math.round(readTarget))
+                 "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
     WiiTile {
@@ -86,7 +76,7 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignBaseline
-                    text: root.pctText(root.readTarget)
+                    text: Format.pctText(day.readTarget, "—")
                     textFormat: Text.PlainText
                     font: root.style.heroFont
                     color: root.style.accentInk
@@ -183,11 +173,11 @@ ColumnLayout {
 
                 // Night is a pale band, twilight a lighter one.
                 Repeater {
-                    model: root.sun.sunrise > 0 && root.sun.sunset > 0 ? [
-                        { from: day.t0, to: root.sun.dawn > 0 ? root.sun.dawn : root.sun.sunrise, shade: 1.0 },
-                        { from: root.sun.dawn > 0 ? root.sun.dawn : root.sun.sunrise, to: root.sun.sunrise, shade: 0.5 },
-                        { from: root.sun.sunset, to: root.sun.dusk > 0 ? root.sun.dusk : root.sun.sunset, shade: 0.5 },
-                        { from: root.sun.dusk > 0 ? root.sun.dusk : root.sun.sunset, to: day.t1, shade: 1.0 },
+                    model: day.sun.sunrise > 0 && day.sun.sunset > 0 ? [
+                        { from: day.t0, to: day.sun.dawn > 0 ? day.sun.dawn : day.sun.sunrise, shade: 1.0 },
+                        { from: day.sun.dawn > 0 ? day.sun.dawn : day.sun.sunrise, to: day.sun.sunrise, shade: 0.5 },
+                        { from: day.sun.sunset, to: day.sun.dusk > 0 ? day.sun.dusk : day.sun.sunset, shade: 0.5 },
+                        { from: day.sun.dusk > 0 ? day.sun.dusk : day.sun.sunset, to: day.t1, shade: 1.0 },
                     ] : []
 
                     delegate: Rectangle {
@@ -248,7 +238,7 @@ ColumnLayout {
                     visible: day.nowInDay && !day.scrubbing && day.targetNow >= 0
                     width: d
                     height: d
-                    x: Math.max(0, Math.min(plot.width - d, plot.xAt(root.now) - d / 2))
+                    x: Math.max(0, Math.min(plot.width - d, plot.xAt(day.now) - d / 2))
                     y: Math.max(0, Math.min(plot.height - d, plot.yAt(day.targetNow) - d / 2))
 
                     Rectangle {
@@ -278,12 +268,12 @@ ColumnLayout {
 
                 // The hover read-out: a small dot on the curve at the pointer's time.
                 Rectangle {
-                    visible: day.scrubbing && root.readTarget >= 0
+                    visible: day.scrubbing && day.readTarget >= 0
                     width: root.style.snap(root.style.unit * 0.5)
                     height: width
                     radius: width / 2
                     x: plot.xAt(day.readTime) - width / 2
-                    y: plot.yAt(root.readTarget) - height / 2
+                    y: plot.yAt(day.readTarget) - height / 2
                     antialiasing: true
                     color: root.style.accentLine
                     border.width: root.style.line2

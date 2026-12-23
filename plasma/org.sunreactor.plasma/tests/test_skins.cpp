@@ -15,6 +15,7 @@
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QTest>
 
 #include <algorithm>
@@ -34,6 +35,10 @@ public:
     QString renderer;
     QList<QJsonObject> writes;
     int statuses = 0;
+    /*! Answer this late, keep what was written, and leave DP-1 still. */
+    int slowMs = 0;
+    /*! Refuse every write with an error. */
+    bool refuse = false;
 
     explicit FakeDaemon(const QString &path)
     {
@@ -78,10 +83,26 @@ private:
                 writes.append(req);
             }
             resp[QStringLiteral("response")] = QStringLiteral("ack");
+            if (refuse) {
+                resp[QStringLiteral("response")] = QStringLiteral("error");
+                resp[QStringLiteral("code")] = QStringLiteral("internal_error");
+                resp[QStringLiteral("message")] = QStringLiteral("no");
+            } else if (slowMs > 0 && name == QLatin1String("set_override")) {
+                m_percent[req.value(QStringLiteral("monitor_id")).toString()] = req.value(QStringLiteral("percent")).toInt();
+            } else if (slowMs > 0 && name == QLatin1String("set_monitor_limits")) {
+                m_limits[req.value(QStringLiteral("monitor_id")).toString()] = {
+                    req.value(QStringLiteral("min_pct")).toInt(), req.value(QStringLiteral("max_pct")).toInt()};
+            }
         }
-        sock->write(QJsonDocument(resp).toJson(QJsonDocument::Compact) + '\n');
-        sock->flush();
+        const QByteArray line = QJsonDocument(resp).toJson(QJsonDocument::Compact) + '\n';
+        QTimer::singleShot(slowMs, sock, [sock, line]() {
+            sock->write(line);
+            sock->flush();
+        });
     }
+
+    QHash<QString, int> m_percent;
+    QHash<QString, QPair<int, int>> m_limits;
 
     static QJsonObject dayCurve()
     {
@@ -108,13 +129,14 @@ private:
                  QJsonArray{entry(QStringLiteral("DP-1")), entry(QStringLiteral("DP-3"))}}};
     }
 
-    static QJsonObject monitor(const QString &id, int percent)
+    QJsonObject monitor(const QString &id, int percent) const
     {
+        const auto limits = m_limits.value(id, {20, 90});
         return {{QStringLiteral("logical_id"), id},
                 {QStringLiteral("enabled"), true},
-                {QStringLiteral("last_applied_percent"), percent},
-                {QStringLiteral("min_pct"), 20},
-                {QStringLiteral("max_pct"), 90}};
+                {QStringLiteral("last_applied_percent"), m_percent.value(id, percent)},
+                {QStringLiteral("min_pct"), limits.first},
+                {QStringLiteral("max_pct"), limits.second}};
     }
 
     QJsonObject status()
@@ -129,7 +151,7 @@ private:
                              {QStringLiteral("family"), renderer},
                              {QStringLiteral("widget"), widget}}},
                 {QStringLiteral("monitors"),
-                 QJsonArray{monitor(QStringLiteral("DP-1"), 30 + statuses % 20),
+                 QJsonArray{monitor(QStringLiteral("DP-1"), slowMs > 0 ? 40 : 30 + statuses % 20),
                             monitor(QStringLiteral("DP-3"), 50)}}};
     }
 
@@ -314,6 +336,66 @@ void openLimits(QQuickItem *module)
     }
 }
 
+QImage sliderPicture(Stage &stage, QQuickItem *slider)
+{
+    // The middle band: the handle and the fill, without the neighbours' edges.
+    const QRectF all = slider->mapRectToScene(slider->boundingRect());
+    const QRect area = all.adjusted(0, all.height() / 4, 0, -all.height() / 4).toAlignedRect();
+    return stage.view.grabWindow().copy(area);
+}
+
+/*! Equal but for faint glows; a handle that moved changes far more. */
+bool samePicture(const QImage &a, const QImage &b)
+{
+    // A slider between two device pixels crops one wider or narrower.
+    if (qAbs(a.width() - b.width()) > 1 || qAbs(a.height() - b.height()) > 1) {
+        return false;
+    }
+    int changed = 0;
+    for (int y = 0; y < qMin(a.height(), b.height()); ++y) {
+        for (int x = 0; x < qMin(a.width(), b.width()); ++x) {
+            const QRgb p = a.pixel(x, y), q = b.pixel(x, y);
+            changed += qAbs(qGray(p) - qGray(q)) > 40;
+        }
+    }
+    return changed <= 4;
+}
+
+/*! Lets go of a slider while the daemon takes 800 ms per answer: the handle
+    must rest where it was left until the daemon reports that value. */
+QString releaseOnSlowDaemon(Stage &stage, QQuickItem *slider, const QString &request)
+{
+    QPointer<QQuickItem> held(slider);
+    stage.daemon.writes.clear();
+    const QPoint end = along(slider, 0.7);
+    QTest::mousePress(&stage.view, Qt::LeftButton, {}, along(slider, 0.4));
+    QTest::mouseMove(&stage.view, end);
+    QTest::mouseRelease(&stage.view, Qt::LeftButton, {}, end);
+    QSignalSpy reported(stage.client, SIGNAL(monitorsChanged()));
+    QList<QImage> samples;
+    for (int i = 0; i < 100 && reported.isEmpty(); ++i) {
+        QTest::qWait(100);
+        if (held && reported.isEmpty()) {
+            samples.append(sliderPicture(stage, held));
+        }
+        // What the poll would do.
+        if (!stage.daemon.writesOf(request).isEmpty() && i % 20 == 19) {
+            QMetaObject::invokeMethod(stage.client, "queryStatus");
+        }
+    }
+    if (reported.isEmpty() || !held) {
+        return QStringLiteral("the daemon's new value never arrived");
+    }
+    QTest::qWait(400);
+    const QImage settled = sliderPicture(stage, held);
+    for (int i = 0; i < samples.size(); ++i) {
+        if (!samePicture(samples.at(i), settled)) {
+            return QStringLiteral("the handle left the user's value %1 ms after release").arg((i + 1) * 100);
+        }
+    }
+    return QString();
+}
+
 } // namespace
 
 class TestSkins : public QObject
@@ -382,6 +464,55 @@ private Q_SLOTS:
         QVERIFY2(!sliders.isEmpty(), "no slider found");
         const QString broke = dragThroughStatuses(stage, sliders.last(), QStringLiteral("set_override"));
         QVERIFY2(broke.isEmpty(), qPrintable(broke));
+    }
+
+    void releaseKeepsTheValue_data() { skinRows(); }
+    void releaseKeepsTheValue()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        Stage stage;
+        QVERIFY(stage.load(QString::fromLatin1(QTest::currentDataTag()), QStringLiteral("Displays.qml"),
+                           themeId, renderer));
+        stage.daemon.slowMs = 800;
+        openLimits(stage.module);
+        QTest::qWait(400);
+        QVERIFY(stage.refresh());
+        auto sliders = stage.sliders();
+        QVERIFY2(!sliders.isEmpty(), "no slider found");
+        // The last one is a limit of DP-3, the first a brightness.
+        QString broke = releaseOnSlowDaemon(stage, sliders.last(), QStringLiteral("set_monitor_limits"));
+        QVERIFY2(broke.isEmpty(), qPrintable(QStringLiteral("limit: ") + broke));
+        sliders = stage.sliders();
+        // Not the first: that is "All displays", which this daemon does not echo.
+        broke = releaseOnSlowDaemon(stage, sliders.at(1), QStringLiteral("set_override"));
+        QVERIFY2(broke.isEmpty(), qPrintable(QStringLiteral("brightness: ") + broke));
+    }
+
+    void refusedReturnsToTheDaemon_data() { skinRows(); }
+    void refusedReturnsToTheDaemon()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        Stage stage;
+        QVERIFY(stage.load(QString::fromLatin1(QTest::currentDataTag()), QStringLiteral("Displays.qml"),
+                           themeId, renderer));
+        stage.daemon.slowMs = 100;
+        stage.daemon.refuse = true;
+        QVERIFY(stage.refresh());
+        const auto sliders = stage.sliders();
+        QVERIFY2(!sliders.isEmpty(), "no slider found");
+        QQuickItem *slider = sliders.first();
+        const QPoint end = along(slider, 0.75);
+        slider->forceActiveFocus(Qt::MouseFocusReason);
+        QTest::mouseMove(&stage.view, end);
+        QTest::qWait(400);
+        const QImage before = sliderPicture(stage, slider);
+        stage.daemon.writes.clear();
+        QTest::mousePress(&stage.view, Qt::LeftButton, {}, end);
+        QTest::mouseRelease(&stage.view, Qt::LeftButton, {}, end);
+        QTRY_VERIFY_WITH_TIMEOUT(!stage.daemon.writesOf(QStringLiteral("set_override")).isEmpty(), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(sliderPicture(stage, slider) == before, 3000);
     }
 
     void limitsSurviveStatuses_data() { skinRows(); }

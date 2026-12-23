@@ -55,14 +55,11 @@ ColumnLayout {
     }
 
     DisplayRow {
+        entry: all
         visible: root.showAllDisplays
         style: root.style
-        name: all.name
-        percent: all.percent
-        controllable: root.client.isConnected
         stateText: all.manual
             ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
-        onRequested: percent => all.request(percent)
     }
 
     Repeater {
@@ -72,22 +69,13 @@ ColumnLayout {
             id: display
 
             required property int index
-            readonly property DisplayRowModel entry: DisplayRowModel {
+            entry: DisplayRowModel {
                 displays: list
                 index: display.index
             }
 
-
             style: root.style
-            name: entry.logicalId
-            percent: entry.percent
-            target: entry.target
-            minPct: entry.minPct
-            maxPct: entry.maxPct
-            hasLimits: entry.hasLimits
-            limitsExpanded: entry.limitsOpen
             hasOverride: entry.manual || entry.held
-            controllable: entry.controllable
             stateText: {
                 if (entry.off) {
                     return i18ndc(root.domain, "This display is excluded from automation", "Off");
@@ -107,11 +95,6 @@ ColumnLayout {
                 }
                 return "";
             }
-
-            onRequested: percent => entry.request(percent)
-            onLimitsToggled: entry.toggleLimits()
-            onLimitsRequested: (minVal, maxVal) => entry.setLimits(minVal, maxVal)
-            onClearOverrideRequested: () => entry.clear()
         }
     }
 

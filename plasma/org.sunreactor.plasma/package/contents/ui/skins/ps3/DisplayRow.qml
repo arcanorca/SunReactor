@@ -1,5 +1,5 @@
 /*
- * One XMB list item for a display (or the master row): the name with its value
+ * One XMB list item for a display (or the master row): the row.entry.name with its value
  * on one line, a thin slider under them, and when there is something to say the
  * state and the actions beneath. The item the pointer or the keyboard is on
  * grows a little, gets a soft white halo and brightens; every item has a faint
@@ -13,38 +13,25 @@ import QtQuick
 import QtQuick.Layouts
 
 import "../../components"
+import "../../modules"
 
 Item {
     id: row
 
+    required property DisplayRowModel entry
     required property XmbStyle style
-    property string name: ""
-    /*! Percentage to display, or -1 when the daemon has no value for it. */
-    property int percent: -1
-    /*! Where the automatic curve wants this display now; -1 for none. */
-    property real target: -1
-    property int minPct: -1
-    property int maxPct: -1
-    property bool hasLimits: false
     property bool hasOverride: false
-    /*! False disables the slider: a display that is off, or not responding. */
-    property bool controllable: true
     /*! Short state note, e.g. "Manual" or "Off". */
     property string stateText: ""
-    property bool limitsExpanded: false
 
-    readonly property bool hasValue: percent >= 0
+    readonly property bool hasValue: row.entry.percent >= 0
     readonly property bool emphasised: hover.hovered || slider.visualFocus || minSlider.visualFocus
         || maxSlider.visualFocus || range.activeFocus || auto.activeFocus
     readonly property string valueText: hasValue
-        ? i18ndc("plasma_applet_org.sunreactor.plasma", "Brightness percentage", "%1%", percent)
+        ? i18ndc("plasma_applet_org.sunreactor.plasma", "Brightness percentage", "%1%", row.entry.percent)
         : "—"
 
     /*! The user asked for a brightness (throttled while dragging, once on release). */
-    signal requested(int percent)
-    signal limitsRequested(int minPct, int maxPct)
-    signal limitsToggled()
-    signal clearOverrideRequested()
 
     /*! A text action: Tab reaches it, Space or Enter runs it, a click too. */
     component Link: FocusScope {
@@ -164,7 +151,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: row.name
+                text: row.entry.name
                 textFormat: Text.PlainText
                 font: row.style.labelFont
                 color: row.emphasised ? row.style.ink : row.style.inkSoft
@@ -177,10 +164,10 @@ Item {
             Link {
                 id: range
 
-                visible: row.hasLimits
-                label: row.minPct + "–" + row.maxPct
+                visible: row.entry.hasLimits
+                label: row.entry.minPct + "–" + row.entry.maxPct
                 tone: row.style.inkSoft
-                onTriggered: row.limitsToggled()
+                onTriggered: row.entry.toggleLimits()
             }
 
             Text {
@@ -188,7 +175,7 @@ Item {
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignRight
                 font: row.style.valueFont
-                color: row.controllable ? row.style.ink : row.style.inkSoft
+                color: row.entry.controllable ? row.style.ink : row.style.inkSoft
                 style: Text.Raised
                 styleColor: row.style.textShadow
             }
@@ -199,12 +186,12 @@ Item {
 
             Layout.fillWidth: true
             style: row.style
-            enabled: row.controllable && row.hasValue
+            enabled: row.entry.controllable && row.hasValue
             known: row.hasValue
-            target: row.target
-            limitMin: row.hasLimits ? row.minPct : -1
-            limitMax: row.hasLimits ? row.maxPct : -1
-            value: row.hasValue ? row.percent : 0
+            target: row.entry.target
+            limitMin: row.entry.hasLimits ? row.entry.minPct : -1
+            limitMax: row.entry.hasLimits ? row.entry.maxPct : -1
+            value: row.hasValue ? row.entry.percent : 0
 
         }
 
@@ -229,14 +216,14 @@ Item {
                 visible: row.hasOverride
                 label: i18ndc("plasma_applet_org.sunreactor.plasma",
                               "Return to automatic solar tracking", "Auto")
-                onTriggered: row.clearOverrideRequested()
+                onTriggered: row.entry.clear()
             }
         }
 
         // The limits, when the range is open: a minimum and a maximum slider.
         ColumnLayout {
             Layout.fillWidth: true
-            visible: row.hasLimits && row.limitsExpanded
+            visible: row.entry.hasLimits && row.entry.limitsOpen
             spacing: row.style.gap
 
             XmbSlider {
@@ -244,10 +231,10 @@ Item {
 
                 Layout.fillWidth: true
                 style: row.style
-                enabled: row.controllable && row.hasLimits
+                enabled: row.entry.controllable && row.entry.hasLimits
                 from: 0
                 to: Math.min(100, Math.round(maxSlider.value))
-                value: row.minPct >= 0 ? row.minPct : 0
+                value: row.entry.minPct >= 0 ? row.entry.minPct : 0
             }
 
             XmbSlider {
@@ -255,32 +242,30 @@ Item {
 
                 Layout.fillWidth: true
                 style: row.style
-                enabled: row.controllable && row.hasLimits
+                enabled: row.entry.controllable && row.entry.hasLimits
                 from: Math.max(0, Math.round(minSlider.value))
                 to: 100
-                value: row.maxPct >= 0 ? row.maxPct : 100
+                value: row.entry.maxPct >= 0 ? row.entry.maxPct : 100
             }
         }
     }
 
     // DDC/CI writes travel over an I2C bus that does not like packet storms,
     // so a drag sends one request every quarter second, not one per pixel.
-    SliderCommit {
+    RowCommit {
         target: slider
-        reportedValue: row.hasValue ? row.percent : -1
-        onCommitted: val => row.requested(val)
+        entry: row.entry
     }
 
-    SliderCommit {
+    RowCommit {
         target: minSlider
-        reportedValue: row.minPct
-        onCommitted: val => row.limitsRequested(val, Math.round(maxSlider.value))
+        entry: row.entry
+        field: "minPct"
     }
 
-    SliderCommit {
+    RowCommit {
         target: maxSlider
-        reportedValue: row.maxPct
-        unknownValue: 100
-        onCommitted: val => row.limitsRequested(Math.round(minSlider.value), val)
+        entry: row.entry
+        field: "maxPct"
     }
 }

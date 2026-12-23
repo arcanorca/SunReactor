@@ -59,14 +59,18 @@ FocusScope {
         theme: root.theme
     }
 
-    // --- cursor, pending values and writes: shared with the other terminal skin ----
+    // --- cursor and keys: shared with the other terminal skin ----
+    // Untyped: the delegate is an inline type.
+    function entryOf(block) {
+        return block.entry;
+    }
+
     DisplaysControl {
         id: ctl
 
-        client: root.client
-        settings: root.settings
+        displays: list
+        rowFor: mon => root.entryOf(blocks.itemAt(root.showAll ? mon + 1 : mon))
         scope: root
-        monitors: root.monitors
         showAll: root.showAll
         jumpKeys: true
         interactive: root.client.isConnected
@@ -81,7 +85,7 @@ FocusScope {
         monitors.forEach((m, i) => out.push({ mon: i }));
         return out;
     }
-    readonly property int openRanges: monitors.filter(m => ctl.expanded[m.logicalId] === true).length
+    readonly property int openRanges: monitors.filter(m => list.expandedLimits[m.logicalId] === true).length
     readonly property int contentRows: Math.max(1, rows.length * controlRows + openRanges * rangeRows)
 
     activeFocusOnTab: true
@@ -128,6 +132,8 @@ FocusScope {
 
             // --- one block per control: All displays, then each display -------------
             Repeater {
+                id: blocks
+
                 model: root.rows
 
                 delegate: Column {
@@ -143,16 +149,14 @@ FocusScope {
                         index: block.mon
                     }
                     readonly property var m: entry.monitor
-                    readonly property string key: isAll ? "*" : m.logicalId
                     readonly property bool canWrite: isAll ? (root.client.isConnected && root.client.globalPercent >= 0)
                                                              : entry.controllable
-                    readonly property int shown: isAll ? ctl.shownPct("*", root.client.globalPercent)
-                                                       : ctl.shownPct(m.logicalId, m.percent)
+                    readonly property int shown: entry.percent
                     readonly property bool hasLimits: entry.hasLimits
-                    readonly property var limits: isAll || !hasLimits ? [0, 100] : ctl.shownLimits(m)
-                    readonly property int target: isAll ? -1 : ctl.targetNow(m.logicalId)
+                    readonly property var limits: hasLimits ? [entry.minPct, entry.maxPct] : [0, 100]
+                    readonly property int target: entry.target
                     readonly property bool manual: entry.manual
-                    readonly property bool open: hasLimits && ctl.expanded[m.logicalId] === true
+                    readonly property bool open: hasLimits && entry.limitsOpen
                     readonly property bool unavailable: entry.unavailable
                     readonly property bool focusedHere: root.activeFocus && ctl.isCursor(mon, "value")
                     readonly property color fillColor: !canWrite ? root.theme.textMuted
@@ -224,11 +228,11 @@ FocusScope {
                         fillColor: block.fillColor
                         onMoved: value => {
                             ctl.select(block.mon, "value");
-                            ctl.setPct(block.key, value);
+                            ctl.drag(block.mon, value);
                         }
                         onReleased: value => {
-                            ctl.setPct(block.key, value);
-                            ctl.flush();
+                            ctl.drag(block.mon, value);
+                            ctl.release(block.mon);
                         }
                     }
 
@@ -317,7 +321,7 @@ FocusScope {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                ctl.toggleRange(block.m);
+                                ctl.toggleRange(block.mon);
                                 ctl.select(block.mon, block.open ? "min" : "value");
                             }
                         }
@@ -343,7 +347,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
-                            accessibleName: i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.key)
+                            accessibleName: block.isAll ? "" : i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
                             tm: term
                             theme: root.theme
                             x: term.cx(2)
@@ -355,11 +359,11 @@ FocusScope {
                                 && ctl.cursor.field !== "value" ? ctl.cursor.field : ""
                             onMoved: (minPct, maxPct) => {
                                 ctl.select(block.mon, minPct !== block.limits[0] ? "min" : "max");
-                                ctl.setLimits(block.m, minPct, maxPct);
+                                ctl.dragLimits(block.mon, minPct, maxPct);
                             }
                             onReleased: (minPct, maxPct) => {
-                                ctl.setLimits(block.m, minPct, maxPct);
-                                ctl.flush();
+                                ctl.dragLimits(block.mon, minPct, maxPct);
+                                ctl.release(block.mon);
                             }
                         }
                     }

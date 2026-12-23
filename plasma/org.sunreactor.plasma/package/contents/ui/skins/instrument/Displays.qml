@@ -55,17 +55,13 @@ ColumnLayout {
         spacing: root.style.snap(root.style.rowGap * 0.75)
 
         ChannelStrip {
+            entry: all
             visible: root.showAllDisplays
             style: root.style
             channel: i18ndc(root.domain, "Channel label of the master fader for every display", "All")
-            name: all.name
-            percent: all.percent
-            applied: -1
-            controllable: root.client.isConnected
             // The way back from a global override is the Automation module's.
             hasOverride: false
             stateText: ""
-            onRequested: percent => all.request(percent)
         }
 
         Rectangle {
@@ -82,26 +78,15 @@ ColumnLayout {
                 id: strip
 
                 required property int index
-                readonly property DisplayRowModel entry: DisplayRowModel {
+                entry: DisplayRowModel {
                     displays: list
                     index: strip.index
                 }
 
-
                 style: root.style
                 channel: String(index + 1).padStart(2, "0")
-                name: entry.logicalId
-                percent: entry.percent
-                applied: entry.applied
-                target: entry.target
-                minPct: entry.minPct
-                maxPct: entry.maxPct
-                hasLimits: entry.hasLimits
-                limitsExpanded: entry.limitsOpen
                 hasOverride: entry.manual || entry.held
                 overrideUntil: entry.manual ? root.client.overrideUntilEpochS : 0
-                controllable: entry.controllable
-                noticeText: entry.notice
                 stateText: {
                     if (entry.off) {
                         return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
@@ -120,11 +105,6 @@ ColumnLayout {
                 }
                 stateTone: entry.off ? root.style.inkMuted
                     : (entry.unavailable ? root.style.danger : root.style.warning)
-
-                onRequested: percent => entry.request(percent)
-                onLimitsToggled: entry.toggleLimits()
-                onLimitsRequested: (minVal, maxVal) => entry.setLimits(minVal, maxVal)
-                onClearOverrideRequested: () => entry.clear()
             }
         }
     }

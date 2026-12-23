@@ -31,7 +31,6 @@ Item {
     readonly property CasioStyle style: CasioStyle {
         theme: root.theme
     }
-    readonly property var curve: day.curve
     readonly property bool available: day.available
 
     CurveModel {
@@ -39,26 +38,22 @@ Item {
         client: root.client
     }
     property alias selected: day.selected
-    readonly property var samples: day.samples
-    readonly property real t0: day.t0
-    readonly property real t1: day.t1
-    readonly property real now: day.now
-    readonly property var clock: Casio.clockParts(Format.timeText(now))
+    readonly property var clock: Casio.clockParts(Format.timeText(day.now))
 
     readonly property int slots: 30
     /*! Target brightness at the middle of each slot, -1 where the day has no sample. */
     readonly property var levels: {
         const out = [];
-        const span = Math.max(1, t1 - t0);
+        const span = Math.max(1, day.t1 - day.t0);
         for (let i = 0; i < slots; ++i) {
-            const v = DayCurve.valueAt(samples, t0 + (i + 0.5) * span / slots, "pct");
+            const v = DayCurve.valueAt(day.samples, day.t0 + (i + 0.5) * span / slots, "pct");
             out.push(v < 0 ? -1 : v);
         }
         return out;
     }
     /*! The slot of now, or -1 outside the day. */
-    readonly property int nowSlot: now >= t0 && now <= t1 && t1 > t0
-        ? Math.min(slots - 1, Math.floor((now - t0) / (t1 - t0) * slots)) : -1
+    readonly property int nowSlot: day.now >= day.t0 && day.now <= day.t1 && day.t1 > day.t0
+        ? Math.min(slots - 1, Math.floor((day.now - day.t0) / (day.t1 - day.t0) * slots)) : -1
 
     implicitWidth: bezel.implicitWidth
     implicitHeight: bezel.implicitHeight
@@ -244,8 +239,8 @@ Item {
 
                     required property int modelData
 
-                    readonly property real fraction: root.t1 > root.t0
-                        ? Math.min(1, modelData * 3600 / (root.t1 - root.t0)) : 0
+                    readonly property real fraction: day.t1 > day.t0
+                        ? Math.min(1, modelData * 3600 / (day.t1 - day.t0)) : 0
 
                     x: Math.max(0, Math.min(parent.width - width, fraction * parent.width
                         - (modelData === 0 ? 0 : (modelData === 24 ? width : width / 2))))

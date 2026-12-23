@@ -66,25 +66,14 @@ Rectangle {
     component Channel: ColumnLayout {
         id: channel
 
-        required property string name
-        required property int percent
-        required property bool controllable
+        required property DisplayRowModel entry
         required property string detail
         property bool hasOverride: false
         property string overrideBadge: ""
-        property string notice: ""
         property string accessibleValue: ""
-        property int minPct: -1
-        property int maxPct: -1
-        property bool hasLimits: false
-        property bool limitsOpen: false
         /*! A hairline above the block, between two displays. */
         property bool ruled: false
 
-        signal requested(int percent)
-        signal limitsRequested(int minPct, int maxPct)
-        signal limitsToggled()
-        signal clearRequested()
 
         Layout.fillWidth: true
         spacing: root.style.gap * 0.35
@@ -103,10 +92,10 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.name
+                text: channel.entry.name
                 textFormat: Text.PlainText
                 font: root.style.body
-                color: channel.controllable ? root.style.ink : root.style.muted
+                color: channel.entry.controllable ? root.style.ink : root.style.muted
                 elide: Text.ElideMiddle
             }
 
@@ -116,10 +105,10 @@ Rectangle {
 
                 Text {
                     Layout.alignment: Qt.AlignBaseline
-                    text: channel.percent >= 0 ? String(channel.percent) : "--"
+                    text: channel.entry.percent >= 0 ? String(channel.entry.percent) : "--"
                     textFormat: Text.PlainText
                     font: root.style.dotValue
-                    color: channel.percent >= 0 ? root.style.ink : root.style.muted
+                    color: channel.entry.percent >= 0 ? root.style.ink : root.style.muted
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline
@@ -134,40 +123,40 @@ Rectangle {
         DotSlider {
             Layout.fillWidth: true
             style: root.style
-            value: channel.percent
-            enabled: channel.controllable
-            accessibleName: channel.name
+            value: channel.entry.percent
+            enabled: channel.entry.controllable
+            accessibleName: channel.entry.name
             accessibleDescription: channel.accessibleValue
-            onRequested: percent => channel.requested(percent)
+            onRequested: percent => channel.entry.request(percent)
         }
 
         // Only when there is something to say: the master row has no detail line. A
         // manual override replaces the target line with its badge and the way back.
         RowLayout {
             Layout.fillWidth: true
-            visible: channel.detail.length > 0 || channel.notice.length > 0 || channel.hasOverride
-                || (channel.hasLimits && channel.minPct >= 0 && channel.maxPct >= 0)
+            visible: channel.detail.length > 0 || channel.entry.notice.length > 0 || channel.hasOverride
+                || (channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0)
             spacing: root.style.gap * 0.5
 
             Text {
                 Layout.fillWidth: true
-                text: channel.notice.length > 0 ? channel.notice
+                text: channel.entry.notice.length > 0 ? channel.entry.notice
                     : (channel.hasOverride ? channel.overrideBadge : channel.detail)
                 textFormat: Text.PlainText
                 font: root.style.label
-                color: channel.notice.length > 0 ? root.style.accent
+                color: channel.entry.notice.length > 0 ? root.style.accent
                     : (channel.hasOverride ? root.style.ink : root.style.muted)
                 elide: Text.ElideRight
             }
 
             Pill {
                 Layout.alignment: Qt.AlignVCenter
-                visible: channel.hasLimits && channel.minPct >= 0 && channel.maxPct >= 0
+                visible: channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
                 style: root.style
-                active: channel.limitsOpen
-                text: i18ndc(root.domain, "Range limits", "RANGE %1–%2", channel.minPct, channel.maxPct)
+                active: channel.entry.limitsOpen
+                text: i18ndc(root.domain, "Range limits", "RANGE %1–%2", channel.entry.minPct, channel.entry.maxPct)
                 accessibleDescription: i18nd(root.domain, "Open brightness range limits")
-                onClicked: channel.limitsToggled()
+                onClicked: channel.entry.toggleLimits()
             }
 
             Pill {
@@ -176,13 +165,13 @@ Rectangle {
                 style: root.style
                 text: i18ndc(root.domain, "Return to automatic solar tracking", "AUTO")
                 accessibleDescription: i18nd(root.domain, "Return this display to automatic brightness")
-                onClicked: channel.clearRequested()
+                onClicked: channel.entry.clear()
             }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            visible: channel.hasLimits && channel.limitsOpen && channel.minPct >= 0 && channel.maxPct >= 0
+            visible: channel.entry.hasLimits && channel.entry.limitsOpen && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
             spacing: root.style.gap * 0.5
 
             RowLayout {
@@ -203,10 +192,10 @@ Rectangle {
                     style: root.style
                     from: 0
                     to: Math.max(0, maxDotSlider.shown)
-                    value: channel.minPct
-                    enabled: channel.controllable && channel.hasLimits && channel.minPct >= 0 && channel.maxPct >= 0
+                    value: channel.entry.minPct
+                    enabled: channel.entry.controllable && channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
                     accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                    onRequested: p => channel.limitsRequested(Math.min(p, channel.maxPct), channel.maxPct)
+                    onRequested: p => channel.entry.setLimits(Math.min(p, channel.entry.maxPct), channel.entry.maxPct)
                 }
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0
@@ -236,10 +225,10 @@ Rectangle {
                     style: root.style
                     from: Math.min(100, minDotSlider.shown)
                     to: 100
-                    value: channel.maxPct
-                    enabled: channel.controllable && channel.hasLimits && channel.minPct >= 0 && channel.maxPct >= 0
+                    value: channel.entry.maxPct
+                    enabled: channel.entry.controllable && channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
                     accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                    onRequested: p => channel.limitsRequested(channel.minPct, Math.max(p, channel.minPct))
+                    onRequested: p => channel.entry.setLimits(channel.entry.minPct, Math.max(p, channel.entry.minPct))
                 }
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0
@@ -271,14 +260,11 @@ Rectangle {
 
         // --- the master row: every display at once -------------------------------------
         Channel {
+            entry: all
             visible: root.showAllDisplays
-            name: all.name
-            percent: all.percent
-            controllable: root.client.isConnected
             detail: ""
-            accessibleValue: percent >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", percent)
+            accessibleValue: all.percent >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", all.percent)
                                           : i18ndc(root.domain, "No value is known yet", "—")
-            onRequested: percent => all.request(percent)
         }
 
         // --- one block per display ------------------------------------------------------
@@ -289,26 +275,14 @@ Rectangle {
                 id: strip
 
                 required property int index
-                readonly property DisplayRowModel entry: DisplayRowModel {
+                entry: DisplayRowModel {
                     displays: list
                     index: strip.index
                 }
 
-                readonly property string monitorId: entry.logicalId
-                /*! What the slider shows: the override, else the applied value; -1 unknown. */
-                readonly property int level: entry.percent
-                readonly property real aimAt: entry.target
 
                 ruled: root.showAllDisplays || index > 0
-                name: monitorId
-                percent: strip.level
-                minPct: entry.minPct
-                maxPct: entry.maxPct
-                hasLimits: entry.hasLimits
-                limitsOpen: entry.limitsOpen
-                controllable: entry.controllable
                 hasOverride: entry.manual || entry.held
-                notice: entry.notice
                 overrideBadge: entry.held
                     ? i18ndc(root.domain, "External brightness hold badge, compact", "EXT · %1",
                              entry.holdAge)
@@ -323,15 +297,11 @@ Rectangle {
                     if (entry.unavailable) {
                         return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
                     }
-                    const aim = aimAt >= 0 ? String(Math.round(aimAt)) : "—";
+                    const aim = entry.target >= 0 ? String(Math.round(entry.target)) : "—";
                     return i18ndc(root.domain, "Target of a display, in small caps", "TARGET %1", aim);
                 }
-                accessibleValue: level >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", level)
+                accessibleValue: entry.percent >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", entry.percent)
                                             : i18ndc(root.domain, "No value is known yet", "—")
-                onRequested: percent => entry.request(percent)
-                onLimitsToggled: entry.toggleLimits()
-                onLimitsRequested: (lo, hi) => entry.setLimits(lo, hi)
-                onClearRequested: entry.clear()
             }
         }
     }

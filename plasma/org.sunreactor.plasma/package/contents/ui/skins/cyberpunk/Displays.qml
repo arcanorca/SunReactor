@@ -53,15 +53,12 @@ ColumnLayout {
         contentSpacing: 0
 
         CyberChannel {
+            entry: all
             visible: root.showAll
             Layout.fillWidth: true
             style: root.style
             domain: root.domain
             channel: ""
-            name: all.name
-            percent: all.percent
-            controllable: root.client.isConnected
-            onRequested: v => all.request(v)
         }
 
         Repeater {
@@ -71,29 +68,18 @@ ColumnLayout {
                 id: strip
 
                 required property int index
-                readonly property DisplayRowModel entry: DisplayRowModel {
+                entry: DisplayRowModel {
                     displays: list
                     index: strip.index
                 }
-
 
                 Layout.fillWidth: true
                 style: root.style
                 domain: root.domain
                 channel: String(index + 1).padStart(2, "0")
                 ruled: root.showAll || index > 0
-                name: entry.logicalId
-                percent: entry.percent
-                applied: entry.applied
-                target: entry.target
-                minPct: entry.minPct
-                maxPct: entry.maxPct
-                hasLimits: entry.hasLimits
-                limitsOpen: entry.limitsOpen
                 hasOverride: entry.manual
                 canClear: entry.manual || entry.held
-                controllable: entry.controllable
-                notice: entry.notice
                 stateText: {
                     if (entry.off) {
                         return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
@@ -115,11 +101,6 @@ ColumnLayout {
                 }
                 stateTone: entry.off ? root.style.faint
                     : ((entry.held || entry.tag.length > 0) ? root.style.yellow : root.style.red)
-
-                onRequested: v => entry.request(v)
-                onLimitsToggled: entry.toggleLimits()
-                onLimitsRequested: (lo, hi) => entry.setLimits(lo, hi)
-                onClearRequested: entry.clear()
             }
         }
 

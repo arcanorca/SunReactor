@@ -130,10 +130,9 @@ ColumnLayout {
         style: root.style
         neon: root.style.cyan
 
-        SliderCommit {
+        RowCommit {
             target: masterSlider
-            reportedValue: all.percent
-            onCommitted: val => all.request(val)
+            entry: all
         }
 
         ChannelHead {
@@ -172,44 +171,24 @@ ColumnLayout {
             readonly property int minPct: card.entry.minPct
             readonly property int maxPct: card.entry.maxPct
             readonly property bool hasLimits: card.entry.hasLimits
-            readonly property string stateText: {
-                if (card.entry.off) {
-                    return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
-                }
-                if (card.entry.unavailable) {
-                    return i18ndc(root.domain, "Tag: this display is not answering", "No link");
-                }
-                if (card.entry.tag.length > 0) {
-                    return card.entry.tag;
-                }
-                if (card.entry.manual) {
-                    return i18ndc(root.domain, "Tag: this brightness was set by hand", "Manual");
-                }
-                if (card.entry.held) {
-                    return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                  card.entry.holdAge);
-                }
-                return "";
-            }
+            readonly property string stateText: card.entry.stateText
             readonly property color stateTone: card.entry.off ? root.style.muted
                 : (card.entry.unavailable ? root.style.red : root.style.yellow)
             readonly property bool limitsOpen: card.entry.limitsOpen
 
-            SliderCommit {
+            RowCommit {
                 target: slider
-                reportedValue: card.hasValue ? card.entry.percent : -1
-                onCommitted: val => card.entry.request(val)
+                entry: card.entry
             }
-            SliderCommit {
+            RowCommit {
                 target: minSlider
-                reportedValue: card.minPct
-                onCommitted: val => card.entry.setLimits(val, Math.round(maxSlider.value))
+                entry: card.entry
+                field: "minPct"
             }
-            SliderCommit {
+            RowCommit {
                 target: maxSlider
-                reportedValue: card.maxPct
-                unknownValue: 100
-                onCommitted: val => card.entry.setLimits(Math.round(minSlider.value), val)
+                entry: card.entry
+                field: "maxPct"
             }
 
             Layout.fillWidth: true
