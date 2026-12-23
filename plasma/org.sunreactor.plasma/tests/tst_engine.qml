@@ -367,6 +367,8 @@ Item {
             compare(overridden.screenScale, 1, "Plasma's own units unless a scale is chosen");
             overridden.overrides = { renderer: "native", uiScale: 150 };
             compare(overridden.screenScale, 1.5);
+            // A chosen scale applies at once; the next test starts from 1.
+            overridden.overrides = { uiScale: 100 };
             overridden.overrides = {};
         }
 
