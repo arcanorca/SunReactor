@@ -596,6 +596,10 @@ Face buildFace(const GlyphSource *begin, const GlyphSource *end)
         glyph.rows = y;
         face.insert(g->code, glyph);
     }
+    // The no-break space of "39 %": drawn as a space, never broken at.
+    if (face.contains(U' ')) {
+        face.insert(0x00A0, face.value(U' '));
+    }
     return face;
 }
 

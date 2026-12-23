@@ -158,8 +158,8 @@ ColumnLayout {
                 Bracket {
                     visible: !root.client.weatherStale
                     style: root.style
-                    value: root.change >= 2 ? i18ndc(root.domain, "Percent points removed", "−%1%", root.change)
-                        : (root.change <= -2 ? i18ndc(root.domain, "Percent points added", "+%1%", -root.change) : Format.percent(0))
+                    value: root.change >= 2 ? "−" + Format.percent(root.change)
+                        : (root.change <= -2 ? "+" + Format.percent(-root.change) : Format.percent(0))
                     font: root.style.techFont
                     color: root.style.cyan
                 }

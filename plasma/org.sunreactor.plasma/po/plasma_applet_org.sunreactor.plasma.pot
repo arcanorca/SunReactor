@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 02:07+0300\n"
+"POT-Creation-Date: 2026-12-24 02:12+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2045,25 +2045,6 @@ msgctxt "HUD caption: location"
 msgid "LOC // %1"
 msgstr ""
 
-#: package/contents/ui/skins/cyberpunk/Weather.qml:161
-#: package/contents/ui/skins/instrument/Weather.qml:190
-#: package/contents/ui/skins/macos/Weather.qml:86
-#: package/contents/ui/skins/nothing/Weather.qml:69
-#: package/contents/ui/skins/winxp/Weather.qml:176
-#, kde-format
-msgctxt "Percent points removed"
-msgid "−%1%"
-msgstr ""
-
-#: package/contents/ui/skins/cyberpunk/Weather.qml:162
-#: package/contents/ui/skins/instrument/Weather.qml:191
-#: package/contents/ui/skins/nothing/Weather.qml:73
-#: package/contents/ui/skins/winxp/Weather.qml:177
-#, kde-format
-msgctxt "Percent points added"
-msgid "+%1%"
-msgstr ""
-
 #: package/contents/ui/skins/hackergreen/Automation.qml:47
 msgctxt "Short mode button: follow the sun again"
 msgid "AUTO"
@@ -2410,7 +2391,6 @@ msgstr ""
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:249
 #: package/contents/ui/skins/native/DisplayItem.qml:303
-#: package/contents/ui/skins/terminal/TermRange.qml:39
 #, kde-format
 msgctxt "Range limits"
 msgid "%1%–%2%"
@@ -2623,6 +2603,23 @@ msgstr ""
 #: package/contents/ui/skins/nothing/Weather.qml:75
 msgctxt "Legend: weather has no effect now"
 msgid "No effect"
+msgstr ""
+
+#: package/contents/ui/skins/instrument/Weather.qml:190
+#: package/contents/ui/skins/macos/Weather.qml:86
+#: package/contents/ui/skins/nothing/Weather.qml:69
+#: package/contents/ui/skins/winxp/Weather.qml:176
+#, kde-format
+msgctxt "Percent points removed"
+msgid "−%1%"
+msgstr ""
+
+#: package/contents/ui/skins/instrument/Weather.qml:191
+#: package/contents/ui/skins/nothing/Weather.qml:73
+#: package/contents/ui/skins/winxp/Weather.qml:177
+#, kde-format
+msgctxt "Percent points added"
+msgid "+%1%"
 msgstr ""
 
 #: package/contents/ui/skins/macos/DisplayRow.qml:101

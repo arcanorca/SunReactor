@@ -97,6 +97,8 @@ class PixelRaster : public QQuickItem
     Q_PROPERTY(qreal artScale READ artScale WRITE setArtScale NOTIFY artScaleChanged)
     Q_PROPERTY(int artWidth READ artWidth NOTIFY rasterChanged)
     Q_PROPERTY(int artHeight READ artHeight NOTIFY rasterChanged)
+    /*! Art rows of ink above the item's box (a mark over a capital). */
+    Q_PROPERTY(int rise READ rise NOTIFY rasterChanged)
 
 public:
     explicit PixelRaster(QQuickItem *parent = nullptr);
@@ -105,6 +107,7 @@ public:
     void setArtScale(qreal scale);
     [[nodiscard]] int artWidth() const { return m_image.width(); }
     [[nodiscard]] int artHeight() const { return m_boxHeight > 0 ? m_boxHeight : m_image.height(); }
+    [[nodiscard]] int rise() const { return m_rise; }
 
 Q_SIGNALS:
     void artScaleChanged();

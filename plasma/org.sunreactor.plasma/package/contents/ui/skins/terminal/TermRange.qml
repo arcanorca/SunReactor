@@ -36,7 +36,7 @@ Item {
     property string accessibleName: ""
     Accessible.role: Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.description: i18ndc("plasma_applet_org.sunreactor.plasma", "Range limits", "%1%–%2%", minPct, maxPct)
+    Accessible.description: Format.percent(minPct) + "–" + Format.percent(maxPct)
 
     readonly property int track: Math.max(4, cells - 6)
     function pos(p) {

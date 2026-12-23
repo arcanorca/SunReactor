@@ -425,7 +425,7 @@ FocusScope {
     component HgValue: TermText {
         property string shownText: ""
 
-        value: Term.padStart(shownText, 4)
+        value: Term.padStart(shownText, Term.len(Format.percent(100)))
         strong: true
         color: root.theme.fg
     }

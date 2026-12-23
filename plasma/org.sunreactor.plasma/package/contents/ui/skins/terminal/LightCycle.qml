@@ -55,7 +55,7 @@ Item {
     // --- layout in cells -------------------------------------------------------
     readonly property bool tabs: day.curves.length > 1
     readonly property int chartRows: term.comfortable ? 6 : 3
-    readonly property int gutter: frame.innerCols >= 34 ? 5 : 0
+    readonly property int gutter: frame.innerCols >= 34 ? Term.len(Format.percent(100)) + 1 : 0
     readonly property int plotCols: Math.max(8, frame.innerCols - gutter - (gutter > 0 ? 1 : 0))
     readonly property int plotHDev: chartRows * term.chDev
     /*! Gutter labels and grid lines: the quarters when there are rows for them. */
@@ -200,7 +200,7 @@ Item {
                 // A label whose row a higher label already took is skipped.
                 visible: index === 0 || root.rowOf(root.labelPcts[index - 1]) !== row
                 y: term.cy(1 + row)
-                value: Term.padStart(Format.percent(modelData), 4)
+                value: Term.padStart(Format.percent(modelData), root.gutter - 1)
                 color: root.theme.textMuted
             }
         }

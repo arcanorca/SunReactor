@@ -59,8 +59,16 @@ Item {
         clipboard.copy();
     }
 
-    /*! Room for "100%" in the machine's type. */
-    readonly property int valueWidth: pstyle.mac ? 32 : (pstyle.kind === "plain" ? 26 : 32)
+    /*! Room for "100%" in the machine's type, or for "100 %" where that is wider. */
+    readonly property int valueWidth: Math.max(pstyle.kind === "plain" ? 26 : 32,
+                                               widestValue.measure(Format.percent(100)))
+
+    PixelLabel {
+        id: widestValue
+        visible: false
+        theme: root.theme
+        style: pstyle
+    }
 
     implicitHeight: surface.implicitHeight
 

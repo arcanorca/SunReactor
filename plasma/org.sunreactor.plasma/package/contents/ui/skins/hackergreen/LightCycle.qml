@@ -61,7 +61,7 @@ Item {
     readonly property bool tabs: day.curves.length > 1
     readonly property int chartRows: term.comfortable ? 9 : 7
     /*! Gutter of percent labels, "100% " (five cells). */
-    readonly property int gutter: 5
+    readonly property int gutter: Term.len(Format.percent(100)) + 1
     readonly property int cols: term.cols(root.width)
     readonly property int plotCols: Math.max(8, cols - gutter - 1)
     readonly property int plotHDev: chartRows * term.chDev
