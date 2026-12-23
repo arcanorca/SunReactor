@@ -1,0 +1,29 @@
+#!/bin/sh
+# Stateful stand-in for two DDC monitors. $FAKE_DDC holds `b<bus>` (brightness),
+# `writes` (a log) and, while the screens are off, `asleep`.
+dir=${FAKE_DDC:?}
+case "$*" in
+    *--version*) echo "ddcutil 2.2.1" ;;
+    *detect*)
+        printf 'Display 1\n   I2C bus:          /dev/i2c-7\n   DRM connector:    card1-DP-1\n   Monitor:          AAA:Fake Left:SN1\n\n'
+        printf 'Display 2\n   I2C bus:          /dev/i2c-9\n   DRM connector:    card1-DP-3\n   Monitor:          BBB:Fake Right:SN2\n' ;;
+    *capabilities*) echo '   Feature: 10 (Brightness)' ;;
+    *getvcp*|*setvcp*)
+        case "$*" in
+            *"--bus 7"*|*SN1*|*"Fake Left"*) bus=7 ;;
+            *"--bus 9"*|*SN2*|*"Fake Right"*) bus=9 ;;
+            *) echo "Display not found" >&2; exit 1 ;;
+        esac
+        if [ -e "$dir/asleep" ]; then
+            echo "DDC communication failed" >&2
+            exit 1
+        fi
+        case "$*" in
+            *setvcp*)
+                for value; do :; done
+                echo "$value" >"$dir/b$bus"
+                echo "$(date +%T) set $bus $value" >>"$dir/writes" ;;
+            *) echo "VCP 10 C $(cat "$dir/b$bus") 100" ;;
+        esac ;;
+    *) exit 1 ;;
+esac
