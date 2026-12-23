@@ -27,13 +27,20 @@ edit("driver.py", "def refuse_real_session():",
 if plugin == "popup":
     # The popup must be open before and after each picture, by the widget's own
     # window reports (KWin does not list a Plasma popup).
-    edit("driver.py", "        self.pump(TIMELINE)\n", """        for after in (0.5, 2.0, 6.0):
+    # The first reports are of the panel, which holds the widget until the popup
+    # opens: a popup report is narrower than the 1600 px screen.
+    edit("driver.py", "        self.pump(TIMELINE)\n", """        def popup_open():
+            last = windows()[-1][1]
+            return last != "hidden" and int(last.split()[2]) < 1600
+        self.wait(popup_open, 90, "the popup")
+        first = next(ms for ms, rest in windows() if rest != "hidden" and int(rest.split()[2]) < 1600)
+        for after in (0.5, 2.0, 6.0):
             self.pump(max(0.0, first / 1000 + after - time.time()))
-            open_before = windows()[-1][1] != "hidden"
+            open_before = popup_open()
             print("picture at %.1f s" % (time.time() - first / 1000))
             screenshot(os.environ["SR_SHOT"] + "-%g.png" % after)
             self.pump(0.3)
-            if not open_before or windows()[-1][1] == "hidden":
+            if not open_before or not popup_open():
                 raise RuntimeError("the popup is not open in the picture at %g s" % after)
 """)
 else:
