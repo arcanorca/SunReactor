@@ -609,7 +609,7 @@ mod tests {
             .record_apply_failure("desk", BackendKind::Ddc, FailureKind::Transient, NOON);
         let until = |runtime: &DaemonRuntime| {
             runtime
-                .monitor_status(&monitor, present, None, NOON)
+                .monitor_status(&monitor, present, None, None, NOON)
                 .backoff_until_epoch_s
         };
         assert!(until(&runtime).is_some());
@@ -638,7 +638,7 @@ mod tests {
                     observed_percent: 30,
                 },
             );
-            let status = runtime.monitor_status(&monitor, None, None, NOON);
+            let status = runtime.monitor_status(&monitor, None, None, None, NOON);
             assert_eq!(status.external_hold.is_some(), shown, "{until_epoch_s}");
         }
     }
