@@ -612,3 +612,77 @@ fn ipc_status_reports_why_the_first_weather_fetch_failed() {
     assert!(weather.last_error.is_some(), "{weather:?}");
     assert!(weather.consecutive_failures > 0, "{weather:?}");
 }
+
+#[test]
+fn a_bad_monitor_at_start_is_left_alone_and_the_others_run() {
+    let temp = TempDir::new();
+    let config_path = temp.path().join("config.toml");
+    std::fs::write(
+        &config_path,
+        "[[monitors]]\nlogical_id = \"good\"\nsysfs_path = \"/sys/class/backlight/a\"\n\
+         [[monitors]]\nlogical_id = \"bad\"\nmin_pct = 90\nmax_pct = 10\n\
+         sysfs_path = \"/sys/class/backlight/b\"\n",
+    )
+    .expect("config");
+    let mut runtime = DaemonRuntime::bootstrap_from_file(
+        &config_path,
+        temp.path().join("state.json"),
+        temp.path().join("control.sock"),
+    )
+    .expect("the daemon starts");
+
+    let status = runtime.status_response(1_800_000_000);
+    assert!(status.monitors[0].enabled);
+    assert_ne!(
+        status.monitors[0].problem.as_ref().map(|p| p.code),
+        Some(ipc::ProblemCode::ConfigInvalid)
+    );
+    assert!(!status.monitors[1].enabled);
+    let problem = status.monitors[1].problem.clone().expect("a reason");
+    assert_eq!(problem.code, ipc::ProblemCode::ConfigInvalid);
+    assert!(problem.message.contains("max_pct"), "{problem:?}");
+    let overall = status.display_problem.expect("a reason");
+    assert!(overall.message.ends_with("Left alone: bad"), "{overall:?}");
+
+    // Fixing the file and reloading clears it.
+    std::fs::write(&config_path, "").expect("config");
+    runtime
+        .reload_config_with(|| crate::config::load_from_path(&config_path))
+        .expect("reload");
+    let status = runtime.status_response(1_800_000_000);
+    assert!(status.display_problem.is_none());
+}
+
+#[test]
+fn an_unusable_config_at_start_drives_nothing_keeps_state_and_says_why() {
+    let temp = TempDir::new();
+    let config_path = temp.path().join("config.toml");
+    let state_path = temp.path().join("state.json");
+    for broken in ["[location\n", "[location]\nlatitude = 91.0\n"] {
+        std::fs::write(&config_path, broken).expect("config");
+        let mut state = crate::state::RuntimeState::default();
+        state.record_apply_success("desk", 40, 1_800_000_000);
+        state.save_to_path(&state_path).expect("state");
+
+        let mut runtime = DaemonRuntime::bootstrap_from_file(
+            &config_path,
+            state_path.clone(),
+            temp.path().join("control.sock"),
+        )
+        .expect("the daemon starts");
+        runtime.note_configured_monitors();
+
+        let status = runtime.status_response(1_800_000_000);
+        assert_eq!(status.configured_monitors, 0);
+        assert_eq!(status.stateful_monitors, 1, "the write ledger survives");
+        assert!(runtime.state.first_run.is_none());
+        let problem = status.display_problem.expect("a reason");
+        assert_eq!(problem.code, ipc::ProblemCode::ConfigInvalid);
+        assert!(problem.message.contains("config.toml"), "{problem:?}");
+        assert_eq!(
+            std::fs::read_to_string(&config_path).expect("config"),
+            broken
+        );
+        drop(runtime);
+    }
+}

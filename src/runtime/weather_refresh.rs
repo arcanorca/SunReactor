@@ -17,7 +17,7 @@ impl super::orchestrator::DaemonRuntime {
             return None;
         }
 
-        if let Ok(service) = self.weather_engine.latest_status() {
+        if let Some(service) = self.weather_engine.latest_status() {
             // A newly started worker is Loading before it has published its
             // first result. Keep a valid persisted snapshot during that gap so
             // policy does not abruptly fall back to pure solar input.

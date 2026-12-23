@@ -28,6 +28,10 @@ impl DaemonRuntime {
     /// the daemon left there. Call after a config reload and on each
     /// observation (the first one covers startup).
     pub(super) fn note_configured_monitors(&mut self) {
+        // An unusable file says nothing about the user's monitor list.
+        if matches!(self.config_problem, Some(config::LoadProblem::File(_))) {
+            return;
+        }
         let ids = self.configured_ids();
         match &mut self.state.first_run {
             None if ids.is_empty() => {}
@@ -54,7 +58,8 @@ impl DaemonRuntime {
     /// Adopts what a published observation found and sets the retry cadence.
     pub(super) fn finish_observation(&mut self, report: &DiscoveryReport) {
         self.note_configured_monitors();
-        if self.adoption_open() {
+        // Never write into a file that is waiting for the user to fix it.
+        if self.config_problem.is_none() && self.adoption_open() {
             self.adopt_displays(report);
         }
         let blocked = matches!(

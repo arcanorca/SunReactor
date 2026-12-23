@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fs;
 #[cfg(target_os = "linux")]
 use std::fs::File;
@@ -9,7 +10,60 @@ use std::path::{Path, PathBuf};
 
 use crate::paths;
 
-use super::{Config, ConfigError, ConfigReport, ConfigSource, DEFAULT_CONFIG_TEMPLATE};
+use super::{
+    Config, ConfigError, ConfigReport, ConfigSource, MonitorConfig, DEFAULT_CONFIG_TEMPLATE,
+};
+
+/// What kept part of the config file from being used when the daemon started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoadProblem {
+    /// These monitors, by logical id, are left alone; everything else applies.
+    Monitors(BTreeMap<String, String>),
+    /// Nothing of the file can be used, so no display is driven.
+    File(String),
+}
+
+/// [`load_from_path`] for a daemon that has no earlier configuration to keep:
+/// it never fails. A monitor with invalid values is disabled and the others
+/// keep working; anything else wrong means no monitors at all, so that no
+/// hardware is written on a guess.
+pub(crate) fn load_for_daemon(path: &Path) -> (ConfigReport, Option<LoadProblem>) {
+    let error = match load_from_path(path) {
+        Ok(report) => return (report, None),
+        Err(error) => error,
+    };
+    let (config, warnings, problem) = without_invalid_monitors(path).unwrap_or_else(|| {
+        let reason = error.to_string();
+        (Config::default(), Vec::new(), LoadProblem::File(reason))
+    });
+    let report = ConfigReport {
+        path: path.to_path_buf(),
+        source: ConfigSource::FilePresent,
+        config,
+        warnings,
+    };
+    (report, Some(problem))
+}
+
+fn without_invalid_monitors(path: &Path) -> Option<(Config, Vec<String>, LoadProblem)> {
+    let raw = fs::read_to_string(path).ok()?;
+    super::compat::reject_removed_legacy_fields(&raw).ok()?;
+    let mut config: Config = toml::from_str(&raw).ok()?;
+    let warnings = config.normalize();
+    let mut left_alone = BTreeMap::new();
+    for (index, reason) in config.invalid_monitors()? {
+        let monitor = &mut config.monitors[index];
+        left_alone.insert(monitor.logical_id.clone(), reason);
+        *monitor = MonitorConfig {
+            logical_id: std::mem::take(&mut monitor.logical_id),
+            backend: monitor.backend,
+            enabled: false,
+            ..MonitorConfig::default()
+        };
+    }
+    config.validate().ok()?;
+    Some((config, warnings, LoadProblem::Monitors(left_alone)))
+}
 
 pub fn load() -> Result<ConfigReport, ConfigError> {
     let path = paths::config_file()?;
@@ -28,11 +82,6 @@ pub fn save_to_path(config: &Config, path: &Path) -> Result<PathBuf, ConfigError
     config.validate()?;
     let rendered = render(config)?;
     write_rendered_to_path(path, &rendered)
-}
-
-pub fn save_raw(raw: &str) -> Result<PathBuf, ConfigError> {
-    let path = paths::config_file()?;
-    save_raw_to_path(raw, &path)
 }
 
 pub fn save_raw_to_path(raw: &str, path: &Path) -> Result<PathBuf, ConfigError> {

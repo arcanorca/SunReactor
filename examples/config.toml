@@ -14,6 +14,8 @@ probe_seconds = 15
 # Minutes to respect brightness changed by another controller before
 # resuming automatic control. Set to 0 for legacy always-correct behaviour.
 external_change_hold_minutes = 30
+# How much the daemon writes to its log: error, warn, info, debug or trace.
+# A reload applies it.
 log_level = "info"
 
 [location]

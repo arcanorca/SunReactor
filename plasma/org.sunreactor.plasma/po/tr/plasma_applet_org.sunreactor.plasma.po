@@ -1112,6 +1112,10 @@ msgid "Failed"
 msgstr "Başarısız"
 
 msgctxt "Short label for a display problem"
+msgid "Config error"
+msgstr "Ayar hatası"
+
+msgctxt "Short label for a display problem"
 msgid "Display off"
 msgstr "Ekran kapalı"
 

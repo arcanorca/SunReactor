@@ -77,3 +77,67 @@ fn reload_config_prunes_stale_state_without_crashing() {
     let persisted = RuntimeState::load_from_path(&state_path).expect("state should persist");
     assert!(persisted.monitor("stale").is_none());
 }
+
+#[derive(Clone, Default)]
+struct Sink(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Sink {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("sink").extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn the_log_follows_log_level_at_start_and_on_reload() {
+    let temp = TempDir::new();
+    let at = |log_level| {
+        let mut report = test_config_report();
+        report.config.daemon.log_level = log_level;
+        report
+    };
+    let sink = Sink::default();
+    let lines = sink.clone();
+    let (subscriber, handle) = crate::runtime::daemon_subscriber(move || lines.clone());
+
+    tracing::subscriber::with_default(subscriber, || {
+        let mut runtime = DaemonRuntime::bootstrap_with_paths(
+            at(LogLevel::Warn),
+            temp.path().join("state/runtime-state.json"),
+            temp.path().join("run/control.sock"),
+        )
+        .expect("runtime should bootstrap");
+        tracing::info!(n = 1, "before_the_config_is_followed");
+        runtime.follow_log_level(handle);
+        tracing::info!("info_at_warn");
+        tracing::warn!("warning_at_warn");
+
+        runtime
+            .reload_config_with(|| Ok(at(LogLevel::Debug)))
+            .expect("reload");
+        tracing::debug!("debug_at_debug");
+
+        runtime
+            .reload_config_with(|| Ok(at(LogLevel::Error)))
+            .expect("reload");
+        tracing::warn!("warning_at_error");
+        tracing::error!("error_at_error");
+    });
+
+    let log = String::from_utf8(sink.0.lock().expect("sink").clone()).expect("utf8");
+    for written in [
+        "before_the_config_is_followed n=1",
+        "warning_at_warn",
+        "debug_at_debug",
+        "error_at_error",
+    ] {
+        assert!(log.contains(written), "{written} missing from {log}");
+    }
+    for dropped in ["info_at_warn", "warning_at_error"] {
+        assert!(!log.contains(dropped), "{dropped} written: {log}");
+    }
+}

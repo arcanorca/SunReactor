@@ -662,7 +662,10 @@ mod tests {
             .validate()
             .expect("theme problems never fail core validation");
         // ... while the strict check used by `config validate` / doctor rejects it.
-        let error = config.validate_theme().unwrap_err().to_string();
+        let error = config
+            .validate_theme_with(&crate::theme::registry())
+            .unwrap_err()
+            .to_string();
         assert!(
             error.contains("tui.theme: unknown theme `no_such`"),
             "{error}"

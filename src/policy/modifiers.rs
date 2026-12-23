@@ -51,17 +51,6 @@ pub(crate) fn weather_multiplier(modifier: Option<f64>) -> Result<f64, PolicyErr
         None => Ok(1.0),
     }
 }
-pub(crate) fn weather_multiplier_for_solar_phase(
-    modifier: Option<f64>,
-    solar_daylight_factor: f64,
-) -> Result<f64, PolicyError> {
-    let multiplier = weather_multiplier(modifier)?;
-    if solar_daylight_factor <= 0.0 {
-        Ok(1.0)
-    } else {
-        Ok(multiplier)
-    }
-}
 pub(crate) fn validate_monitor(monitor: &crate::config::MonitorConfig) -> Result<(), PolicyError> {
     if !monitor.transition_gamma.is_finite() || monitor.transition_gamma <= 0.0 {
         return Err(PolicyError::InvalidMonitorConfig {
@@ -69,7 +58,7 @@ pub(crate) fn validate_monitor(monitor: &crate::config::MonitorConfig) -> Result
         });
     }
 
-    if monitor.min_pct > 100 || monitor.max_pct > 100 || monitor.min_pct > monitor.max_pct {
+    if monitor.max_pct > 100 || monitor.min_pct > monitor.max_pct {
         return Err(PolicyError::InvalidMonitorRange {
             logical_id: monitor.logical_id.clone(),
             min_pct: monitor.min_pct,

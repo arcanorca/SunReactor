@@ -75,7 +75,8 @@ fn apply_table(
                 let old = old.and_then(Value::as_table).unwrap_or(&empty);
                 apply_table(child, old, new)?;
             }
-            Value::Array(new) if holds_tables(new) || old.is_some_and(is_table_array) => {
+            // The only lists in `Config` are lists of tables.
+            Value::Array(new) => {
                 let old = old.and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
                 apply_entries(target, key, old, new)?;
             }
@@ -173,14 +174,6 @@ fn position(entries: &ArrayOfTables, id: Option<&str>) -> Option<usize> {
             .find_map(|key| table.get(key)?.as_str())
             == id
     })
-}
-
-fn holds_tables(array: &[Value]) -> bool {
-    !array.is_empty() && array.iter().all(Value::is_table)
-}
-
-fn is_table_array(value: &Value) -> bool {
-    value.as_array().is_some_and(|array| holds_tables(array))
 }
 
 fn invalid(field: &str, message: &str) -> ConfigError {
@@ -356,5 +349,17 @@ enabled = false
             save_changes_to_path(&loaded, &edited, &path).unwrap_err();
             assert_eq!(fs::read_to_string(&path).unwrap(), raw);
         }
+    }
+
+    #[test]
+    fn removing_every_entry_leaves_room_to_append_new_ones() {
+        let (text, config) = edit(TWO_MONITORS, |config| config.monitors.clear());
+        assert!(config.monitors.is_empty());
+        // `monitors = []` would make a later `[[monitors]]` a duplicate key.
+        let grown = format!(
+            "{text}\n[[monitors]]\nlogical_id = \"new\"\nsysfs_path = \"/sys/class/backlight/y\"\n"
+        );
+        let reread = parse_str(&grown, Path::new("config.toml")).expect("appendable");
+        assert_eq!(reread.monitors.len(), 1);
     }
 }
