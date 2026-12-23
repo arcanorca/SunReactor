@@ -226,6 +226,31 @@ fn rejects_removed_legacy_global_min_max_fields() {
 }
 
 #[test]
+fn rejects_elevations_that_are_not_numbers() {
+    for line in [
+        "twilight_elevation_start = nan",
+        "day_elevation_full = nan",
+        "twilight_elevation_start = -inf",
+        "day_elevation_full = inf",
+    ] {
+        let raw = format!("[solar_policy]\n{line}\n");
+        let error = parse_str(&raw, Path::new("config.toml")).expect_err(line);
+        assert!(error.to_string().contains("finite"), "{line}: {error}");
+    }
+}
+
+#[test]
+fn an_endless_tick_is_clamped_on_load_and_refused_on_save() {
+    let raw = "[daemon]\ntick_seconds = 9223372036854775807\n";
+    let config = parse_str(raw, Path::new("config.toml")).expect("loads");
+    assert_eq!(config.daemon.tick_seconds, 3600);
+
+    let mut edited = config;
+    edited.daemon.tick_seconds = 3601;
+    assert!(edited.validate().is_err());
+}
+
+#[test]
 fn rejects_tick_rate_that_busy_polls() {
     let raw = VALID_CONFIG.replace("tick_seconds = 60", "tick_seconds = 1");
     let error = parse_str(&raw, Path::new("daemon.toml")).expect_err("config should fail");

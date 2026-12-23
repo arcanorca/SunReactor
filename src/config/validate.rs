@@ -14,6 +14,8 @@ const MAX_GAIN: f64 = 4.0;
 /// persisted configuration validation would reject.
 pub const MAX_TRANSITION_GAMMA: f64 = 4.0;
 const MIN_TICK_SECONDS: u64 = 5;
+/// The daemon adds this to the monotonic clock; unbounded values overflow it.
+const MAX_TICK_SECONDS: u64 = 3600;
 /// Below this the daemon would keep the I2C bus needlessly busy.
 const MIN_PROBE_SECONDS: u64 = 2;
 const MAX_PROBE_SECONDS: u64 = 3600;
@@ -85,6 +87,15 @@ impl DaemonConfig {
     /// still validate without clamping.
     pub(super) fn clamp_legacy_operational_values(&mut self) -> Vec<String> {
         let mut warnings = Vec::new();
+        // Only the upper end: a tick below the minimum is an error.
+        clamp_legacy(
+            &mut warnings,
+            "daemon.tick_seconds",
+            &mut self.tick_seconds,
+            0,
+            MAX_TICK_SECONDS,
+            "seconds",
+        );
         clamp_legacy(
             &mut warnings,
             "daemon.desktop_idle_timeout_minutes",
@@ -150,6 +161,13 @@ fn validate_daemon(daemon: &DaemonConfig, errors: &mut Vec<ValidationError>) {
         errors.push(ValidationError::new(
             "daemon.tick_seconds",
             format!("must be at least {MIN_TICK_SECONDS} to avoid busy polling"),
+        ));
+    }
+
+    if daemon.tick_seconds > MAX_TICK_SECONDS {
+        errors.push(ValidationError::new(
+            "daemon.tick_seconds",
+            format!("must be at most {MAX_TICK_SECONDS}"),
         ));
     }
 
@@ -238,7 +256,14 @@ fn validate_solar_policy(solar: &SolarPolicyConfig, errors: &mut Vec<ValidationE
         solar.min_write_delta_pct,
     );
 
-    if solar.twilight_elevation_start >= solar.day_elevation_full {
+    // TOML writes `nan` and `inf`; neither orders, so the check below would
+    // let them through and every tick would fail.
+    if !solar.twilight_elevation_start.is_finite() || !solar.day_elevation_full.is_finite() {
+        errors.push(ValidationError::new(
+            "solar_policy",
+            "twilight_elevation_start and day_elevation_full must be finite numbers",
+        ));
+    } else if solar.twilight_elevation_start >= solar.day_elevation_full {
         errors.push(ValidationError::new(
             "solar_policy",
             "twilight_elevation_start must be lower than day_elevation_full",
