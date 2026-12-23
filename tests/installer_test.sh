@@ -42,6 +42,29 @@ test_default_paths_and_unit() {
     rm -rf "$home"
 }
 
+# Without a systemd user manager only the uninstaller can stop the daemon.
+test_uninstall_stops_a_hand_started_daemon() {
+    local script home pid other
+    for script in install.sh uninstall.sh; do
+        home=$(mktemp -d)
+        mkdir -p "$home/.local/bin" "$home/elsewhere"
+        cp "$(command -v sleep)" "$home/.local/bin/sunreactord"
+        cp "$(command -v sleep)" "$home/elsewhere/sunreactord"
+        "$home/.local/bin/sunreactord" 60 &
+        pid=$!
+        "$home/elsewhere/sunreactord" 60 &
+        other=$!
+        HOME="$home" SUNREACTOR_INSTALLER_LIBRARY=1 SUNREACTOR_UNINSTALLER_LIBRARY=1 \
+            bash -c 'source "$1"; stop_running_daemon' _ "$ROOT_DIR/$script"
+        wait "$pid" 2>/dev/null || true
+        if kill -0 "$pid" 2>/dev/null; then exit 1; fi
+        # Somebody else's daemon is not ours to stop.
+        kill -0 "$other"
+        kill "$other"
+        rm -rf "$home"
+    done
+}
+
 test_custom_paths_and_uninstall_paths() {
     local home unit
     home=$(mktemp -d)
@@ -124,6 +147,23 @@ SHIM
         exit 1
     }
     rm -rf "$home" "$fakebin"
+}
+
+test_upgrade_restarts_a_replaced_daemon() {
+    local home pid
+    home=$(mktemp -d)
+    mkdir -p "$home/.local/bin"
+    cp "$(command -v sleep)" "$home/.local/bin/sunreactord"
+    "$home/.local/bin/sunreactord" 30 &
+    pid=$!
+    printf '#!/bin/sh\necho new >%q\n' "$home/started" >"$home/new"
+    chmod 755 "$home/new"
+    mv "$home/new" "$home/.local/bin/sunreactord"
+    HOME="$home" SUNREACTOR_INSTALLER_LIBRARY=1 bash -c \
+        'source "$1"; restart_replaced_daemon; wait' _ "$ROOT_DIR/install.sh" >/dev/null
+    if wait "$pid" 2>/dev/null; then exit 1; fi
+    [[ $(<"$home/started") == new ]]
+    rm -rf "$home"
 }
 
 test_no_systemd_installs_autostart_entry() {
@@ -270,6 +310,9 @@ test_i2c_access_and_display_report() {
     ' _ "$ROOT_DIR/install.sh" 2>&1)
     assert_contains "$out" "zypper install ddcutil-i2c-udev-rules"
     assert_contains "$out" "udevadm trigger --subsystem-match=i2c-dev"
+    # eudev's udevadm has no --settle, and group tools differ: doctor knows them.
+    [[ "$out" != *--settle* && "$out" != *usermod* ]]
+    assert_contains "$out" "sunreactorctl doctor"
     # logind sets the panel's backlight: no helper is asked for.
     [[ "$out" != *brightnessctl* ]]
 
@@ -805,6 +848,8 @@ test_real_user_manager_qualification() {
 
 test_default_paths_and_unit
 test_custom_paths_and_uninstall_paths
+test_uninstall_stops_a_hand_started_daemon
+test_upgrade_restarts_a_replaced_daemon
 test_invalid_xdg_path_is_rejected
 test_no_service_and_unavailable_manager
 test_no_systemd_installs_autostart_entry

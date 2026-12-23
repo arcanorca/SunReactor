@@ -1,0 +1,10 @@
+FROM docker.io/library/debian:13
+LABEL sunreactor-w8=1
+# The oldest Plasma a distribution ships that the widget claims to run on.
+# The nest harness looks for kactivitymanagerd where Arch puts it.
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+    kwin-wayland plasma-workspace plasma-desktop kactivitymanagerd kpackagetool6 breeze \
+    qt6-wayland dbus dbus-user-session python3 python3-dbus python3-gi tzdata procps \
+    fonts-dejavu-core libgl1-mesa-dri >/dev/null \
+    && ln -sf "$(find /usr/lib /usr/libexec -name kactivitymanagerd -type f | head -1)" /usr/lib/kactivitymanagerd
+RUN useradd -m tester

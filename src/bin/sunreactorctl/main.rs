@@ -53,6 +53,7 @@ fn try_main() -> anyhow::Result<()> {
 fn run_command(command: CliCommand) -> anyhow::Result<String> {
     match command {
         CliCommand::Status => run_status_command(),
+        CliCommand::StatusJson => run_status_json_command(),
         CliCommand::Suspend { minutes } => run_ipc_command(Request::Suspend { minutes }),
         CliCommand::Resume => run_ipc_command(Request::Resume),
         CliCommand::IdleDim => run_ipc_command(Request::IdleDim),
@@ -421,6 +422,20 @@ fn run_status_command() -> anyhow::Result<String> {
     match socket.send_request(&RequestEnvelope::new(Request::Status)) {
         Ok(response) => render_ipc_response(response),
         Err(ipc::IpcError::Unavailable { .. }) => Ok(render_offline_status(&socket)),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn run_status_json_command() -> anyhow::Result<String> {
+    let socket = ipc::ControlSocket::from_runtime()?;
+
+    match socket.send_request(&RequestEnvelope::new(Request::Status)) {
+        Ok(ResponseEnvelope {
+            response: Response::Status { status },
+            ..
+        }) => Ok(serde_json::to_string(&status)?),
+        Ok(response) => render_ipc_response(response),
+        Err(ipc::IpcError::Unavailable { .. }) => Ok(String::from(r#"{"daemon_alive":false}"#)),
         Err(error) => Err(error.into()),
     }
 }

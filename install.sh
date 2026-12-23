@@ -375,6 +375,43 @@ i2c_nodes() {
     compgen -G '/dev/i2c-*' || true
 }
 
+# Stops a daemon started from BIN_DIR by hand or by XDG autostart; without a
+# systemd user manager nothing else would.
+stop_running_daemon() {
+    local exe
+    for exe in /proc/[0-9]*/exe; do
+        if [[ "$exe" -ef "$BIN_DIR/sunreactord" ]]; then
+            exe=${exe%/exe}
+            kill "${exe#/proc/}" 2>/dev/null || true
+        fi
+    done
+}
+
+# After an upgrade without systemd the replaced daemon would run until the next
+# login. Restarts the one that was running; the unit does this elsewhere.
+restart_replaced_daemon() {
+    local dir exe link pid old=() tries
+    dir=$(cd -- "$BIN_DIR" && pwd -P) || return 0
+    for exe in /proc/[0-9]*/exe; do
+        link=$(readlink "$exe" 2>/dev/null) || continue
+        if [[ "$link" == "$dir/sunreactord (deleted)" ]]; then
+            pid=${exe%/exe}
+            pid=${pid#/proc/}
+            kill "$pid" 2>/dev/null && old+=("$pid")
+        fi
+    done
+    [[ ${#old[@]} -gt 0 ]] || return 0
+    # The new one refuses to start while the old one holds the instance lock.
+    for pid in "${old[@]}"; do
+        for ((tries = 0; tries < 50; tries++)); do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.1
+        done
+    done
+    nohup "$BIN_DIR/sunreactord" >/dev/null 2>&1 </dev/null &
+    log_success "Restarted the running daemon on the new version."
+}
+
 # Tests real access, so a logind "uaccess" ACL counts as much as the i2c group.
 i2c_access_ok() {
     local node
@@ -426,16 +463,22 @@ print_dependency_hints() {
     fi
     if ! i2c_access_ok; then
         commands+=("${helper}modprobe i2c-dev")
+        # Alpine starts with mdev, which has no udevadm and reads no udev rules.
+        if [[ "$manager" == apk ]] && ! command -v udevadm >/dev/null 2>&1; then
+            commands+=("${helper}setup-devd udev")
+        fi
         commands+=("${helper}udevadm control --reload")
-        commands+=("${helper}udevadm trigger --subsystem-match=i2c-dev --settle")
+        # No --settle: eudev's udevadm (Devuan, Void, Gentoo) rejects it.
+        commands+=("${helper}udevadm trigger --subsystem-match=i2c-dev")
     fi
 
     local IFS=,
     log_warning "Display access is incomplete: ${missing[*]}. Run$root_note:"
     printf '    %s\n' "${commands[@]}" >&2
     if ! i2c_access_ok; then
-        printf '    If /dev/i2c-* is still not writable: %susermod -aG i2c %s, then log in again.\n' \
-            "$helper" "${USER:-\$USER}" >&2
+        # doctor knows each distribution's group tools; one place to keep right.
+        printf '    If /dev/i2c-* is still not writable: %s/sunreactorctl doctor prints the fix.\n' \
+            "$BIN_DIR" >&2
     fi
 }
 
@@ -1571,6 +1614,7 @@ uninstall_sunreactor() {
     fi
     erase_line
 
+    stop_running_daemon
     rm -f "$BIN_DIR/sunreactord" "$BIN_DIR/sunreactorctl"
     erase_line
 
@@ -1668,6 +1712,7 @@ main() {
             exit 1
         fi
         log_info "No usable systemd user manager found; XDG autostart will start the daemon in the next graphical session."
+        restart_replaced_daemon
     fi
     INSTALL_COMMITTED=1
     run_plasma_widget_step "$version"

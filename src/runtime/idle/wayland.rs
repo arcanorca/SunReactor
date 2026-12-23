@@ -268,6 +268,11 @@ fn watch_wayland_idle(
         outputs: std::collections::BTreeMap::new(),
     };
     if timers.is_none() && state.dpms.is_none() {
+        // Mutter offers neither. Ending here would only get the watcher
+        // restarted every minute, so it stays until it is stopped.
+        while !state.shutdown.load(Ordering::Relaxed) {
+            std::thread::park();
+        }
         return;
     }
     let outputs = globals.contents().clone_list();
