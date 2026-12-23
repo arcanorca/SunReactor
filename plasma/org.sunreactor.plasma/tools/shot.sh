@@ -8,7 +8,7 @@
 #                 [--config "panelMode=ring showTemperature=false"]
 #                 [--font-dpi N] [--units N] [--audit]
 #                 [--font "Inter:12"] [--fixed-font "Hack:12"] [--small-font "Inter Display:9"]
-#                 [--package DIR] [--qml DIR]
+#                 [--package DIR] [--qml DIR] [--lang tr]
 #
 # Output: DIR/<tag>_<theme>_<view>_<scale>.png plus a .log with the viewer's QML
 # warnings next to each PNG. The popup view crops to the popup at its own size:
@@ -23,6 +23,8 @@
 # 2400x2400: the popup's maximum height is 75% of the screen, so a smaller one
 # makes a page scroll), SHOT_SETTLE (s), SHOT_SERVERNUM (Xvfb display
 # number; default: pick a free one), SHOT_KEEP=1 keeps the work dir.
+# --lang LL runs the viewer in that language, with the translations built next
+# to --qml (<build>/locale). Default: English.
 # SHOT_STABLE=N waits for the picture to stop changing: after the settle time the
 # window is captured every 0.5 s until N consecutive captures are identical (at
 # most 60 tries), and that capture is kept. A slow machine then no longer
@@ -80,6 +82,7 @@ FONT="${SHOT_FONT:-}"
 FIXED_FONT="${SHOT_FIXED_FONT:-}"
 SMALL_FONT="${SHOT_SMALL_FONT:-}"
 STABLE="${SHOT_STABLE:-}"
+UILANG="${SHOT_LANG:-}"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -101,6 +104,7 @@ while [[ $# -gt 0 ]]; do
         --small-font) SMALL_FONT="$2"; shift 2 ;;
         --package) PACKAGE="$(cd "$2" && pwd)"; shift 2 ;;
         --qml) QMLDIR="$(cd "$2" && pwd)"; shift 2 ;;
+        --lang) UILANG="$2"; shift 2 ;;
         -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
@@ -193,6 +197,14 @@ if [[ -d "$SHELL_SRC" ]]; then
     cp "$HERE/harness/Desktop.qml" "$WORK/data/plasma/shells/org.kde.plasma.plasmoidviewershell/contents/views/Desktop.qml"
 fi
 mkdir -p "$WORK/data/plasma/plasmoids"
+VIEW_LANG="en_US.UTF-8"
+if [[ -n "$UILANG" ]]; then
+    LOCALE_BUILD="$(dirname "$QMLDIR")/locale"
+    [[ -d "$LOCALE_BUILD/$UILANG" ]] || { echo "no translations under $LOCALE_BUILD/$UILANG (build first)" >&2; exit 2; }
+    cp -r "$LOCALE_BUILD" "$WORK/data/locale"
+    VIEW_LANG="${UILANG}_${UILANG^^}.UTF-8"
+    extra_env+=("LANGUAGE=$UILANG")
+fi
 cp -r "$HERE/harness/containment" "$WORK/data/plasma/plasmoids/org.sunreactor.harness"
 # The layout audit is loaded by the containment only under --audit; it lives next to main.qml.
 cp "$HERE/harness/Audit.qml" "$WORK/data/plasma/plasmoids/org.sunreactor.harness/contents/ui/Audit.qml"
@@ -270,7 +282,7 @@ fi
 kill \$VP 2>/dev/null
 wait \$VP 2>/dev/null
 EOF
-    env -i HOME="$HOME" USER="${USER:-}" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="en_US.UTF-8" \
+    env -i HOME="$HOME" USER="${USER:-}" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="$VIEW_LANG" \
         TZ="Europe/Istanbul" \
         XDG_RUNTIME_DIR="$WORK/run" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data" \
         XDG_CACHE_HOME="$WORK/cache" QML_IMPORT_PATH="$QMLDIR" QT_SCALE_FACTOR="$scale" \

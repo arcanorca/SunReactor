@@ -45,17 +45,16 @@ QtObject {
 
     /*! The daemon's name for a step of the day curve, translated by its id. */
     function milestoneText(milestone: var): string {
-        const c = "Name of a step of the day's brightness curve";
         switch (milestone.id) {
-        case "rise_start": return i18ndc(domain, c, "Rise Start");
-        case "rise_25": return i18ndc(domain, c, "Rise 25%");
-        case "rise_50": return i18ndc(domain, c, "Rise 50%");
-        case "rise_75": return i18ndc(domain, c, "Rise 75%");
-        case "peak": return i18ndc(domain, c, "Peak");
-        case "fall_75": return i18ndc(domain, c, "Fall 75%");
-        case "fall_50": return i18ndc(domain, c, "Fall 50%");
-        case "fall_25": return i18ndc(domain, c, "Fall 25%");
-        case "night_floor": return i18ndc(domain, c, "Night Floor");
+        case "rise_start": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise Start");
+        case "rise_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise 25%");
+        case "rise_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise 50%");
+        case "rise_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Rise 75%");
+        case "peak": return i18ndc(domain, "Name of a step of the day's brightness curve", "Peak");
+        case "fall_75": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall 75%");
+        case "fall_50": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall 50%");
+        case "fall_25": return i18ndc(domain, "Name of a step of the day's brightness curve", "Fall 25%");
+        case "night_floor": return i18ndc(domain, "Name of a step of the day's brightness curve", "Night Floor");
         default: return milestone.label;
         }
     }
@@ -88,20 +87,19 @@ QtObject {
 
     /*! Short label for a daemon problem code. */
     function problemTag(code: string): string {
-        const c = "Short label for a display problem";
         switch (code) {
-        case "ddcutil_missing": return i18ndc(domain, c, "No ddcutil");
-        case "i2c_dev_missing": return i18ndc(domain, c, "No i2c-dev");
-        case "i2c_permission_denied": return i18ndc(domain, c, "No access");
-        case "display_not_found": return i18ndc(domain, c, "Not found");
-        case "ddc_not_responding": return i18ndc(domain, c, "No DDC/CI");
-        case "ddc_timeout": return i18ndc(domain, c, "Timeout");
-        case "backlight_not_writable": return i18ndc(domain, c, "Read-only");
-        case "write_failed": return i18ndc(domain, c, "Failed");
-        case "display_off": return i18ndc(domain, c, "Display off");
-        case "display_not_answering": return i18ndc(domain, c, "Waiting");
-        case "display_waking": return i18ndc(domain, c, "Waking");
-        default: return i18ndc(domain, c, "Error");
+        case "ddcutil_missing": return i18ndc(domain, "Short label for a display problem", "No ddcutil");
+        case "i2c_dev_missing": return i18ndc(domain, "Short label for a display problem", "No i2c-dev");
+        case "i2c_permission_denied": return i18ndc(domain, "Short label for a display problem", "No access");
+        case "display_not_found": return i18ndc(domain, "Short label for a display problem", "Not found");
+        case "ddc_not_responding": return i18ndc(domain, "Short label for a display problem", "No DDC/CI");
+        case "ddc_timeout": return i18ndc(domain, "Short label for a display problem", "Timeout");
+        case "backlight_not_writable": return i18ndc(domain, "Short label for a display problem", "Read-only");
+        case "write_failed": return i18ndc(domain, "Short label for a display problem", "Failed");
+        case "display_off": return i18ndc(domain, "Short label for a display problem", "Display off");
+        case "display_not_answering": return i18ndc(domain, "Short label for a display problem", "Waiting");
+        case "display_waking": return i18ndc(domain, "Short label for a display problem", "Waking");
+        default: return i18ndc(domain, "Short label for a display problem", "Error");
         }
     }
 

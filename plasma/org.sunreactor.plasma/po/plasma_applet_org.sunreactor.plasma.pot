@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-23 23:32+0300\n"
+"POT-Creation-Date: 2026-12-23 23:34+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1471,76 +1471,181 @@ msgctxt "Compact duration: hours and two-digit minutes"
 msgid "%1h %2m"
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:67
+#: package/contents/ui/modules/ModuleSettings.qml:49
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise Start"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:50
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise 25%"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:51
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise 50%"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:52
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise 75%"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:53
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Peak"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:54
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall 75%"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:55
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall 50%"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:56
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall 25%"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:57
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Night Floor"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:66
 msgctxt "Display notice; %1 is the daemon's reason"
 msgid "KDE slider not synced: %1"
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:75
+#: package/contents/ui/modules/ModuleSettings.qml:74
 msgctxt "Command error"
 msgid "The daemon stayed busy; the change was not applied"
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:77
+#: package/contents/ui/modules/ModuleSettings.qml:76
 msgctxt "Command error"
 msgid "The change was not sent: the background service is offline"
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:80
+#: package/contents/ui/modules/ModuleSettings.qml:79
 msgctxt "Command error; %1 is the daemon's reason"
 msgid "SunReactor refused the change: %1"
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:83
+#: package/contents/ui/modules/ModuleSettings.qml:82
 msgctxt "Command error"
 msgid "No terminal found. Run this yourself: %1"
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:113
+#: package/contents/ui/modules/ModuleSettings.qml:91
+msgctxt "Short label for a display problem"
+msgid "No ddcutil"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:92
+msgctxt "Short label for a display problem"
+msgid "No i2c-dev"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:93
+msgctxt "Short label for a display problem"
+msgid "No access"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:94
+msgctxt "Short label for a display problem"
+msgid "Not found"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:95
+msgctxt "Short label for a display problem"
+msgid "No DDC/CI"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:96
+msgctxt "Short label for a display problem"
+msgid "Timeout"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:97
+msgctxt "Short label for a display problem"
+msgid "Read-only"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:98
+msgctxt "Short label for a display problem"
+msgid "Failed"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:99
+msgctxt "Short label for a display problem"
+msgid "Display off"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:100
+msgctxt "Short label for a display problem"
+msgid "Waiting"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:101
+msgctxt "Short label for a display problem"
+msgid "Waking"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:102
+msgctxt "Short label for a display problem"
+msgid "Error"
+msgstr ""
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
 msgid "ddcutil is not installed."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:114
+#: package/contents/ui/modules/ModuleSettings.qml:112
 msgid "i2c-dev module not loaded."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:115
+#: package/contents/ui/modules/ModuleSettings.qml:113
 msgid "Permission denied: /dev/i2c bus."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:116
+#: package/contents/ui/modules/ModuleSettings.qml:114
 msgid "Display not found."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:118
+#: package/contents/ui/modules/ModuleSettings.qml:116
 msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:120
+#: package/contents/ui/modules/ModuleSettings.qml:118
 msgid "Monitor timed out."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:121
+#: package/contents/ui/modules/ModuleSettings.qml:119
 msgid "Permission denied: backlight."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:122
+#: package/contents/ui/modules/ModuleSettings.qml:120
 msgid "Brightness write failed."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:123
+#: package/contents/ui/modules/ModuleSettings.qml:121
 msgid "The display is off."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:124
+#: package/contents/ui/modules/ModuleSettings.qml:122
 msgid "Waiting for the display."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:125
+#: package/contents/ui/modules/ModuleSettings.qml:123
 msgid "The display is waking."
 msgstr ""
 
-#: package/contents/ui/modules/ModuleSettings.qml:129
+#: package/contents/ui/modules/ModuleSettings.qml:127
 #, javascript-format
 msgid "Last known brightness: %1%."
 msgstr ""
