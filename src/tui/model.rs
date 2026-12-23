@@ -29,7 +29,7 @@ pub enum ActiveModal {
     ThemeSelect(ratatui::widgets::ListState, crate::config::ThemeId),
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DaemonConnection {
     Unknown,
     Connected,
@@ -128,7 +128,6 @@ pub struct NextMilestoneInfo {
 pub enum ActiveInputKind {
     Decimal,
     Integer,
-    Time,
     Text,
     Secret,
     Toggle,
@@ -378,7 +377,23 @@ pub struct Model {
     /// It is rebuilt after the active keyboard adjustment settles, not for every key repeat.
     pub(crate) monitor_milestones_dirty: bool,
     pub config_dirty: bool,
-    pub(crate) pending_cloud_dimming_previous: Option<u8>,
+    /// Command id and the value to restore if the daemon refuses it.
+    pub(crate) pending_cloud_dimming: Option<(u64, u8)>,
+    /// The file the configuration is read from, and what it looked like then.
+    pub(crate) config_source: Option<std::path::PathBuf>,
+    pub(crate) config_stamp: Option<(std::time::SystemTime, u64)>,
+    pub(crate) config_checked_at: Instant,
+    /// Why the daemon cannot be reached.
+    pub(crate) daemon_error: Option<String>,
+    /// Why discovery could not see the displays.
+    pub(crate) discovery_problem: Option<crate::ipc::DisplayProblem>,
+    /// The masked API key field was edited, so leaving it empty removes it.
+    pub(crate) secret_edited: bool,
+    /// A quit was refused because a pending edit could not be saved.
+    pub(crate) quit_refused: bool,
+    /// The last frame was only the "too small" notice.
+    pub(crate) too_small: bool,
+    pub(crate) terminal_caps: super::caps::TerminalCaps,
     pub last_config_mutation: Option<Instant>,
     pub active_modal: ActiveModal,
     pub motion: super::motion::UiMotionState,

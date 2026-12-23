@@ -80,8 +80,6 @@ pub(crate) struct WeatherForecastPoint {
     pub epoch_s: u64,
     pub condition: WeatherCondition,
     pub day_phase: Option<WeatherDayPhase>,
-    #[allow(dead_code)]
-    pub precipitation_percent: Option<u8>,
 }
 
 #[must_use]
@@ -129,7 +127,6 @@ pub(crate) fn weather_view_model(app: &Model) -> WeatherViewModel {
                 epoch_s: point.dt_epoch_s,
                 condition: point.condition,
                 day_phase: point.day_phase,
-                precipitation_percent: point.precipitation_percent,
             })
             .collect()
     });
@@ -406,140 +403,6 @@ fn format_weather_time(time: chrono::DateTime<chrono::FixedOffset>, use_12h_time
     } else {
         time.format("%H:%M").to_string()
     }
-}
-
-// The broad TUI regression suite still characterizes the former telemetry
-// screen's time/freshness rules. Keep its small pure adapter test-only while
-// production rendering uses `WeatherViewModel` above.
-#[cfg(test)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum FreshnessState {
-    Disabled,
-    Fresh,
-    RefreshDue,
-    Stale,
-    RefreshFailedWithCache,
-    Unavailable,
-}
-
-#[cfg(test)]
-#[derive(Debug, Clone)]
-pub(crate) struct LegacyAtmosphericPolicy {
-    pub multiplier: Option<f64>,
-    pub solar_target_percent: Option<u8>,
-    pub effective_target_percent: Option<u8>,
-    pub delta_percent: Option<i16>,
-    pub explanation: String,
-}
-
-#[cfg(test)]
-#[derive(Debug, Clone)]
-pub(crate) struct LegacyAtmosphericTelemetry {
-    pub freshness: FreshnessState,
-    pub freshness_label: String,
-    pub policy: LegacyAtmosphericPolicy,
-}
-
-#[cfg(test)]
-pub(crate) fn compute_atmospheric_policy(app: &Model) -> LegacyAtmosphericPolicy {
-    let weather = app
-        .status
-        .as_ref()
-        .and_then(|status| status.weather.as_ref());
-    let normalized_state = weather.map(normalized_weather_state);
-    let stale = matches!(normalized_state, Some(WeatherState::Stale));
-    let multiplier = if app.config.weather.enabled && !stale {
-        weather.and_then(|weather| weather.multiplier)
-    } else {
-        None
-    };
-    let solar_target_percent = Some(0);
-    let effective_target_percent = if multiplier.is_some() {
-        Some(0)
-    } else {
-        solar_target_percent
-    };
-    let explanation = if !app.config.weather.enabled {
-        String::from("Weather disabled · solar policy drives display directly")
-    } else if stale {
-        String::from(
-            "Stale weather data excluded from automation · solar curve drives display directly",
-        )
-    } else if multiplier.is_some() {
-        String::from("Cloud cover attenuates solar daylight factor")
-    } else {
-        String::from("Weather modifier inactive · nominal solar curve active")
-    };
-
-    LegacyAtmosphericPolicy {
-        multiplier,
-        solar_target_percent,
-        effective_target_percent,
-        delta_percent: Some(0),
-        explanation,
-    }
-}
-
-#[cfg(test)]
-pub(crate) fn atmospheric_telemetry(app: &Model) -> LegacyAtmosphericTelemetry {
-    let weather = app
-        .status
-        .as_ref()
-        .and_then(|status| status.weather.as_ref());
-    let now_epoch_s = app.status.as_ref().map_or(0, |status| status.now_epoch_s);
-    let freshness = if !app.config.weather.enabled {
-        FreshnessState::Disabled
-    } else if let Some(weather) = weather {
-        if weather.last_error.is_some() && weather.cloud_cover_percent.is_some() {
-            FreshnessState::RefreshFailedWithCache
-        } else {
-            match normalized_weather_state(weather) {
-                WeatherState::Stale => FreshnessState::Stale,
-                WeatherState::Ready => {
-                    let age_s = weather.fetched_at_epoch_s.map_or(0, |fetched_at_epoch_s| {
-                        now_epoch_s.saturating_sub(fetched_at_epoch_s)
-                    });
-                    if age_s > u64::from(app.config.weather.refresh_minutes) * 60 {
-                        FreshnessState::RefreshDue
-                    } else {
-                        FreshnessState::Fresh
-                    }
-                }
-                _ => FreshnessState::Unavailable,
-            }
-        }
-    } else {
-        FreshnessState::Unavailable
-    };
-    let freshness_label = match freshness {
-        FreshnessState::Disabled => String::from("○ Disabled"),
-        FreshnessState::Fresh => String::from("● Fresh"),
-        FreshnessState::RefreshDue => String::from("○ Refresh Due"),
-        FreshnessState::Stale => String::from("▲ Stale"),
-        FreshnessState::RefreshFailedWithCache => String::from("! Refresh Failed"),
-        FreshnessState::Unavailable => String::from("○ Unavailable"),
-    };
-
-    LegacyAtmosphericTelemetry {
-        freshness,
-        freshness_label,
-        policy: compute_atmospheric_policy(app),
-    }
-}
-
-#[cfg(test)]
-pub(crate) fn forecast_time_label(epoch_s: u64, use_12h_time: bool, timezone: &str) -> String {
-    let datetime = chrono::DateTime::from_timestamp(epoch_s as i64, 0).unwrap_or_default();
-    let offset = crate::timezone::resolve_timezone(timezone)
-        .and_then(|timezone| {
-            timezone
-                .find_local_time_type(epoch_s as i64)
-                .map(tz::LocalTimeType::ut_offset)
-                .ok()
-        })
-        .and_then(chrono::FixedOffset::east_opt)
-        .unwrap_or_else(|| chrono::FixedOffset::east_opt(0).expect("UTC offset is valid"));
-    format_weather_time(datetime.with_timezone(&offset), use_12h_time)
 }
 
 #[cfg(test)]
