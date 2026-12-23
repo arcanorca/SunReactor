@@ -119,8 +119,51 @@ jobs:
           path: ${{ runner.temp }}/release
           if-no-files-found: error
 
+  widget:
+    name: Prebuilt Plasma widget ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Build on the oldest supported Qt (Debian 13)
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then version="${{ inputs.version }}"; fi
+          mkdir -p "$RUNNER_TEMP/widget"
+          docker run --rm -e WIDGET_INSTALL_DEPS=1 \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/widget:/out" debian:13 \
+            /src/scripts/build-widget.sh "$version" "${{ matrix.arch }}" /out /src
+      - name: Load the archive on clean distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          images=(debian:13 ubuntu:26.04 fedora:43 registry.opensuse.org/opensuse/tumbleweed:latest)
+          # The official Arch Linux image is x86_64 only.
+          [[ "${{ matrix.arch }}" != x86_64 ]] || images+=(archlinux:latest)
+          for image in "${images[@]}"; do
+            docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/widget:/out:ro" "$image" \
+              bash /src/scripts/test-prebuilt-widget.sh /src /out
+          done
+      - name: Name the ABI metadata for the publish job
+        run: mv "$RUNNER_TEMP/widget/ABI-METADATA" "$RUNNER_TEMP/widget/widget-${{ matrix.arch }}.abi"
+      - name: Upload qualification artifacts
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: release-widget-${{ matrix.arch }}
+          path: ${{ runner.temp }}/widget
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [build, widget]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
     permissions:
@@ -164,5 +207,5 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t archives < <(find . -type f -name '*.tar.gz' -print | sort)
-          [[ ${#archives[@]} -eq 4 ]] || { printf 'expected four qualified archives, found %s\n' "${#archives[@]}" >&2; exit 1; }
+          [[ ${#archives[@]} -eq 6 ]] || { printf 'expected six qualified archives, found %s\n' "${#archives[@]}" >&2; exit 1; }
           gh release upload "${GITHUB_REF_NAME}" "${archives[@]}" SHA256SUMS ABI-METADATA --repo "${GITHUB_REPOSITORY}" --clobber

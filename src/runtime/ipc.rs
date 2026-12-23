@@ -323,6 +323,7 @@ impl DaemonRuntime {
     {
         let next = loader()?;
         self.apply_reloaded_config(next)?;
+        self.note_configured_monitors();
         Ok(())
     }
 

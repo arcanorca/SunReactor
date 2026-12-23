@@ -13,12 +13,22 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
 import "../engine"
+import "../modules/Monitors.js" as Monitors
 
 Item {
     id: root
 
     required property Theme theme
     property string domain: "plasma_applet_org.sunreactor.plasma"
+    /*! The SunReactorClient; var so the guide also renders without the plugin. */
+    property var client: null
+    readonly property bool configured: root.client !== null && root.client.monitors.length > 0
+    /*! Shown with nothing configured, or when no configured display can be driven. */
+    readonly property bool wanted: !root.configured || Monitors.blockingProblem(root.client.monitors) !== null
+    /*! { code, message, fix }; empty when nothing is wrong. */
+    readonly property var problem: root.configured ? Monitors.blockingProblem(root.client.monitors)
+        : (root.client ? root.client.displayProblem : null)
+    readonly property bool blocked: root.problem !== null && root.problem !== undefined && root.problem.code !== undefined
 
     readonly property string tuiCommand: "sunreactorctl tui"
     readonly property string discoverCommand: "sunreactorctl discover --apply"
@@ -33,7 +43,7 @@ Item {
         ? root.theme.fg
         : Kirigami.Theme.textColor
     readonly property color mutedColor: root.theme.available
-        ? root.theme.fgMuted
+        ? root.theme.textMuted
         : Kirigami.Theme.disabledTextColor
     readonly property color accentColor: root.theme.available
         ? root.theme.accent
@@ -98,7 +108,9 @@ Item {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
-                        text: root.tr("No displays configured yet")
+                        text: root.configured ? root.tr("Displays cannot be controlled")
+                            : root.blocked ? root.tr("Your displays can't be reached yet")
+                            : root.tr("No displays configured yet")
                         textFormat: Text.PlainText
                         color: root.inkColor
                         font.weight: Font.DemiBold
@@ -107,7 +119,8 @@ Item {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
-                        text: root.tr("Launch the interactive setup in a terminal to add your displays, choose your city for sun & weather times, and tune brightness limits:")
+                        text: root.blocked ? root.problem.message
+                            : root.tr("SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:")
                         textFormat: Text.PlainText
                         font: Kirigami.Theme.smallFont
                         color: root.mutedColor
@@ -118,6 +131,32 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                visible: root.blocked && (root.problem.fix || "").length > 0
+                spacing: Kirigami.Units.smallSpacing / 2
+
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    text: root.tr("Run this; SunReactor retries by itself:")
+                    textFormat: Text.PlainText
+                    font: Kirigami.Theme.smallFont
+                    color: root.inkColor
+                    wrapMode: Text.WordWrap
+                }
+
+                CopyCommand {
+                    Layout.fillWidth: true
+                    expand: true
+                    domain: root.domain
+                    command: root.blocked ? (root.problem.fix || "") : ""
+                    fgColor: root.inkColor
+                    bgColor: root.fieldBg
+                    borderColor: Qt.alpha(root.accentColor, 0.5)
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: !root.configured
                 spacing: Kirigami.Units.smallSpacing / 2
 
                 PlasmaComponents3.Label {
@@ -143,6 +182,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                visible: !root.blocked
                 spacing: Kirigami.Units.smallSpacing / 2
 
                 PlasmaComponents3.Label {
@@ -162,6 +202,46 @@ Item {
                     fgColor: root.inkColor
                     bgColor: root.fieldBg
                     borderColor: Qt.alpha(root.inkColor, 0.18)
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                visible: root.client !== null
+                spacing: Kirigami.Units.smallSpacing
+
+                PlasmaComponents3.Label {
+                    id: reportState
+
+                    Layout.fillWidth: true
+                    text: root.tr("Reporting a problem? Copy a diagnosis to paste into it.")
+                    textFormat: Text.PlainText
+                    font: Kirigami.Theme.smallFont
+                    color: root.mutedColor
+                    wrapMode: Text.WordWrap
+                }
+
+                PlasmaComponents3.Button {
+                    id: reportButton
+
+                    icon.name: "edit-copy"
+                    text: root.tr("Copy report")
+                    onClicked: {
+                        enabled = false;
+                        reportState.text = root.tr("Collecting the report…");
+                        root.client.copyDoctorReport();
+                    }
+                }
+            }
+
+            Connections {
+                target: root.client
+                ignoreUnknownSignals: true
+
+                function onDoctorReportCopied(fullReport: bool): void {
+                    reportButton.enabled = true;
+                    reportState.text = fullReport ? root.tr("Report copied.")
+                        : root.tr("Could not run it here; the command was copied.");
                 }
             }
         }

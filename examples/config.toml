@@ -18,7 +18,8 @@ log_level = "info"
 
 [location]
 # Set your coordinates for accurate solar brightness.
-# Default (0, 0, UTC) uses an equatorial fallback.
+# While all of them are unset (0, 0, no city) SunReactor estimates the place
+# from the system timezone, marks it as approximate and never writes it here.
 latitude = 0.0
 longitude = 0.0
 timezone = "UTC"
@@ -38,6 +39,9 @@ max_step_pct_per_tick = 6
 min_write_delta_pct = 1
 
 # Add zero or more monitor entries below. Keep logical_id values unique.
+# If you add none, the daemon adds the displays it can control by itself
+# (min 15, max 50). Once the list has had entries it is yours: removing or
+# disabling a monitor is never undone.
 # DDC example:
 # [[monitors]]
 # logical_id = "desk"

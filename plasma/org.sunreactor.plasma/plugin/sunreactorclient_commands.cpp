@@ -6,7 +6,10 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QProcess>
+#include <QTimer>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -332,13 +335,46 @@ bool SunReactorClient::openThemesFolder() const
     return !path.isEmpty() && QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
+namespace
+{
+QString sunreactorctlPath()
+{
+    const QString found = QStandardPaths::findExecutable(QStringLiteral("sunreactorctl"));
+    if (!found.isEmpty()) {
+        return found;
+    }
+    const QString localBin = QDir::homePath() + QStringLiteral("/.local/bin/sunreactorctl");
+    return QFileInfo::exists(localBin) ? localBin : QStringLiteral("sunreactorctl");
+}
+}
+
+void SunReactorClient::copyDoctorReport()
+{
+    auto *process = new QProcess(this);
+    const auto finish = [this, process]() {
+        process->disconnect(this);
+        const bool succeeded = process->exitStatus() == QProcess::NormalExit && process->exitCode() == 0;
+        const QString report = succeeded ? QString::fromUtf8(process->readAllStandardOutput()) : QString();
+        QGuiApplication::clipboard()->setText(
+            report.isEmpty() ? QStringLiteral("sunreactorctl doctor --report") : report);
+        process->deleteLater();
+        Q_EMIT doctorReportCopied(!report.isEmpty());
+    };
+    connect(process, &QProcess::finished, this, finish);
+    connect(process, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
+        // Every other error is followed by finished().
+        if (error == QProcess::FailedToStart) {
+            finish();
+        }
+    });
+    // Doctor probes the displays; a wedged bus must not leave the button waiting.
+    QTimer::singleShot(45000, process, &QProcess::kill);
+    process->start(sunreactorctlPath(), {QStringLiteral("doctor"), QStringLiteral("--report")});
+}
+
 void SunReactorClient::openTerminal()
 {
-    QString cliPath = QStandardPaths::findExecutable(QStringLiteral("sunreactorctl"));
-    if (cliPath.isEmpty()) {
-        const QString localBin = QDir::homePath() + QStringLiteral("/.local/bin/sunreactorctl");
-        cliPath = QFileInfo::exists(localBin) ? localBin : QStringLiteral("sunreactorctl");
-    }
+    const QString cliPath = sunreactorctlPath();
 
     // xdg-terminal-exec is the desktop-independent entry point; the rest are
     // fallbacks for sessions that do not ship it.

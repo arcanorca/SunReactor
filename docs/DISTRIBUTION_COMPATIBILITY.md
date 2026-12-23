@@ -1,7 +1,7 @@
 # SunReactor Linux Distribution & Compatibility Specification
 
-**Effective Date:** September 27, 2026
-**Status:** Release-qualified Linux build and installer contract
+**Last updated:** December 23, 2026
+**Status:** Linux build and installer contract, with the evidence for each claim
 
 ---
 
@@ -18,49 +18,47 @@ Target Environment:
   Runtime Directory:    XDG_RUNTIME_DIR (/run/user/$UID)
   Display Recovery:     Linux DRM / KMS uevents via AF_NETLINK (unprivileged)
   Session Power:        systemd-logind via D-Bus (`org.freedesktop.login1`)
-  External Monitors:    DDC/CI via ddcutil (1.2.2 legacy profile; >= 2.2.0 recommended)
+  External Monitors:    DDC/CI via ddcutil (1.2.2 legacy profile; 2.2.x exercised most)
   Internal Backlights:  sysfs (`/sys/class/backlight`) or brightnessctl (>= 0.5.1)
 ```
 
-### Support Tiers (As of September 2026)
+## 2. Evidence
 
-* **Tier A — Certified & Release-Blocking:**
-  * **Arch Linux / CachyOS / EndeavourOS:** Rolling (glibc 2.41, systemd 257+, ddcutil 2.2.7, brightnessctl 0.5.1). Full hardware, physical multi-monitor DDC/CI, DRM netlink recovery, and interactive TUI validated.
-  * **Ubuntu 26.04 LTS:** Current modern LTS (glibc 2.43, systemd 259+, ddcutil 2.2.5, brightnessctl 0.5.1). Full runtime execution, modern `--noconfig` isolation, and installer staging qualified.
-  * **Ubuntu 24.04 LTS:** Current legacy LTS baseline (glibc 2.39, systemd 255, ddcutil 1.4.1, brightnessctl 0.5.1). Legacy `--noconfig` fallback qualified; installer staging verified.
-  * **Debian 13 (Trixie):** Current stable release (glibc 2.41, systemd 257+, ddcutil 2.2.0, brightnessctl 0.5.1). Clean artifact execution, user packaging, and runtime testing verified.
-  * **Fedora 44:** Current primary Fedora release (glibc 2.43, systemd 259+, ddcutil 2.2.1, brightnessctl 0.5.1). Container artifact runtime and installer staging qualified.
-  * **Fedora 43:** Current maintained previous Fedora release (glibc 2.42, systemd 258+, ddcutil 2.2.1, brightnessctl 0.5.1). Container artifact runtime qualified.
-  * **openSUSE Tumbleweed:** Rolling (glibc 2.41, systemd 257+, ddcutil 2.2.7, brightnessctl 0.5.1). Clean execution and installer idempotency qualified.
+Containers have no monitors, no logind seat and usually no user systemd. A container result says that files install and code loads, nothing about brightness control.
 
-* **Tier B — Compatible Derivatives & Extended LTS:**
-  * **Ubuntu 22.04 LTS:** Upstream-supported extended LTS (glibc 2.35, systemd 249, ddcutil 1.2.2). The conservative release binary (`GLIBC_2.34`) launches and executes cleanly. Source build and CLI/daemon verified.
-  * **Linux Mint 22.x & Pop!_OS 24.04:** Compatible derivatives inheriting Tier-A Ubuntu userspace.
-  * **Nobara Linux:** Compatible derivative inheriting Tier-A Fedora userspace.
+### Real hardware
 
-* **Tier C — Best-Effort / Unqualified:**
-  * **non-systemd Linux (Alpine, Void, Devuan, Gentoo/OpenRC):** The core calculation engine and CLI work. A graphical session gets `~/.config/autostart/sunreactord.desktop`; OpenRC and runit users can copy the examples in `contrib/openrc/` and `contrib/runit/`. Logind power-resume integration remains optional.
-  * **musl-based Linux (Alpine):** Static musl release artifacts are available and the installer works when Bash is installed; service startup uses XDG autostart or the host's OpenRC/runit setup.
-  * **Immutable Desktops (Fedora Silverblue, Bazzite, SteamOS):** User-local binary and QML installation (`~/.local/bin`, `~/.local/lib` or `~/.local/lib64`) functions without root. Direct DDC hardware access requires host-side `i2c-dev` module loading and `i2c` group or `uaccess` rules.
-  * **WSL (Windows Subsystem for Linux):** WSL does not expose physical display I2C buses (`/dev/i2c-*`) or native DRM connector hotplug events. WSL is unsupported for physical hardware brightness automation; the native Windows port is the designated solution.
+| Date | System | What was checked |
+| :--- | :--- | :--- |
+| September 2026 | CachyOS, KDE Plasma 6 Wayland, two external monitors, ddcutil 2.2.7 | DDC/CI brightness, DRM hotplug recovery, systemd user service, TUI |
+| December 23, 2026 | Same machine, ddcutil 3.0.2 | `sunreactorctl discover` only (read-only): both monitors found |
 
----
+No other distribution has been tested with a real display. ddcutil 3.0.2 has not been tested for brightness writes.
 
-## 2. Current Distribution Matrix (Evidence Audit)
+### Prebuilt Plasma widget (containers, December 23, 2026, x86_64)
 
-| Distribution | Release Status | glibc | systemd | ddcutil | brightnessctl | Artifact Runtime | Installer Staging | Evidence Level |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Arch / CachyOS** | Current Rolling | 2.41 | 257+ | 2.2.7 | 0.5.1 | OK | OK | **Physically Verified** (Hardware DDC + DRM) |
-| **Ubuntu 26.04 LTS** | Current Stable LTS | 2.43 | 259+ | 2.2.5 | 0.5.1 | OK | OK | **Container Verified** (Runtime + Installer) |
-| **Ubuntu 24.04 LTS** | Current Legacy LTS | 2.39 | 255 | 1.4.1 | 0.5.1 | OK | OK | **Container Verified** (Runtime + Installer) |
-| **Debian 13 (Trixie)** | Current Stable | 2.41 | 257 | 2.2.0 | 0.5.1 | OK | OK | **Container Verified** (Runtime + Installer) |
-| **Fedora 44** | Current Stable | 2.43 | 259 | 2.2.1 | 0.5.1 | OK | OK | **Container Verified** (Runtime + Installer) |
-| **Fedora 43** | Current Supported | 2.42 | 258 | 2.2.1 | 0.5.1 | OK | OK | **Container Verified** (Runtime + Installer) |
-| **openSUSE Tumbleweed** | Current Rolling | 2.41 | 257 | 2.2.7 | 0.5.1 | OK | OK | **Container Verified** (Runtime + Installer) |
-| **Ubuntu 22.04 LTS** | Extended LTS | 2.35 | 249 | 1.2.2 | 0.5.1 | OK | OK | **Container & Source Verified** |
-| **Alpine Linux** | Current Stable | musl | OpenRC | 2.2.0 | 0.5.1 | Static-musl artifact | XDG autostart; OpenRC/runit example | **Release build and smoke tested** |
+No compiler installed, unprivileged user, the archive installed by `install.sh`, then `org.sunreactor.plasma` imported offscreen and `SunReactorClient` created.
 
-*Note on Evidence Classification:* Full systemd user session lifecycle (PAM login session, logind seat creation, live socket activation) has been physically verified on Arch/CachyOS. On containerized test environments, installer staging, service unit syntax, and binary runtime have been verified via container execution; full-system VM/host lifecycle is marked as Architecture Certified.
+| Distribution | Qt | glibc | ddcutil in the distribution | Result |
+| :--- | :---: | :---: | :---: | :--- |
+| Debian 13 | 6.8.2 | 2.41 | 2.2.0 | loads |
+| Ubuntu 26.04 | 6.10.2 | 2.43 | 2.2.5 | loads |
+| Fedora 43 | 6.10.3 | 2.42 | 2.2.1 | loads |
+| openSUSE Tumbleweed | 6.12.1 | 2.44 | 3.0.2 | loads |
+| Arch Linux | 6.12.1 | 2.44 | 3.0.2 | loads |
+
+The plasmoid was not opened in a real `plasmashell` on these. The aarch64 archive is built and load-tested only by the release workflow, which has not run yet.
+
+### Daemon, CLI and installer (CI containers)
+
+CI runs the installer test suite and a dry run on Ubuntu 22.04 and 24.04, Fedora (latest), openSUSE Tumbleweed, Alpine and Arch, and runs the release binaries' `--help` on Ubuntu 22.04, 24.04 and 26.04, Debian 13, Fedora 43 and 44, Tumbleweed and Arch.
+
+### Not covered
+
+* **Non-systemd Linux (Alpine, Void, Devuan, Gentoo/OpenRC):** XDG autostart, or the examples in `contrib/openrc/` and `contrib/runit/`. Untested on hardware.
+* **musl:** static daemon and CLI. No prebuilt widget.
+* **Derivatives (Mint, Pop!_OS, Nobara) and immutable desktops:** not tested. DDC access still needs `i2c-dev` and a `uaccess` rule or the `i2c` group on the host.
+* **WSL:** unsupported, it exposes no display I2C buses.
 
 ---
 
@@ -77,9 +75,9 @@ SunReactor's core display lifecycle engine and daemon loop are desktop-environme
 | Desktop Environment | Display Server | DRM Recovery | logind Resume | Idle Dimming Support | Qualification Level |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **KDE Plasma 6** | Wayland | Verified (AF_NETLINK) | Verified (zbus logind) | Supplemental (ext-idle-notify) | **Physically Verified** (Dual-monitor DDC) |
-| **GNOME 46 / 47 / 48** | Wayland | Supported (AF_NETLINK) | Supported (zbus logind) | Supplemental (ext-idle-notify) | **Architecture Certified** |
-| **Hyprland / Sway** | Wayland (wlroots) | Supported (AF_NETLINK) | Supported (zbus logind) | Supplemental (ext-idle-notify) | **Architecture Certified** |
-| **XFCE / Cinnamon** | X11 | Supported (AF_NETLINK) | Supported (zbus logind) | Disabled (fail-soft) | **Architecture Certified** |
+| **GNOME 46 / 47 / 48** | Wayland | Supported (AF_NETLINK) | Supported (zbus logind) | Supplemental (ext-idle-notify) | Not tested |
+| **Hyprland / Sway** | Wayland (wlroots) | Supported (AF_NETLINK) | Supported (zbus logind) | Supplemental (ext-idle-notify) | Not tested |
+| **XFCE / Cinnamon** | X11 | Supported (AF_NETLINK) | Supported (zbus logind) | Disabled (fail-soft) | Not tested |
 | **Headless / SSH CLI**| None | Supported (AF_NETLINK) | Supported (zbus logind) | Disabled (fail-soft) | **Verified** (`sunreactorctl`, IPC status, config) |
 
 **Desktop Independence Invariant:**
@@ -106,6 +104,19 @@ Musl gate:                   static ELF with no interpreter or NEEDED entries
 
 `scripts/release.sh` creates the archive only after checking the Cargo version, both executable version strings, ELF ABI, and archive contents. The installer uses the tag for the GitHub download URL, removes its optional `v` prefix for the asset filename, verifies the matching checksum entries, and checks both binary versions before installation.
 
+### Prebuilt Plasma Widget
+
+```text
+Asset names:     sunreactor-widget-<version>-linux-<x86_64|aarch64>.tar.gz
+Archive members: package/ (the plasmoid), qml/org/sunreactor/plasma/ (the plugin)
+ABI metadata:    <asset> <minimum glibc> <minimum Qt>
+Build:           scripts/build-widget.sh in a Debian 13 container (Qt 6.8)
+```
+
+The plugin links only public Qt modules, so one build loads on every Qt from 6.8 up. The build fails if a `Qt_6_PRIVATE_API` symbol appears. The x86_64 build of December 23, 2026 needs Qt 6.8, glibc 2.14 and GLIBCXX 3.4. `scripts/test-prebuilt-widget.sh` loads it on a clean distribution. The archive is listed in `SHA256SUMS` and covered by the build attestation.
+
+`install.sh` uses it when the architecture matches, the installed Qt (read from `libQt6Core.so.6.*`, else `qtpaths6`) is new enough and every library resolves. Otherwise it builds from source. A checksum mismatch installs nothing.
+
 ### Release Runtime Matrix
 
 The release workflow smoke-tests each target's exact packaged binaries with `--version` and `--help`. GNU release archives are also tested against the following distributions:
@@ -115,8 +126,8 @@ The release workflow smoke-tests each target's exact packaged binaries with `--v
 - **Debian 13 (Trixie)** (glibc 2.41)
 - **Fedora 43** (glibc 2.42)
 - **Fedora 44** (glibc 2.43)
-- **openSUSE Tumbleweed** (glibc 2.41)
-- **Arch Linux / CachyOS** (glibc 2.41)
+- **openSUSE Tumbleweed** (glibc 2.44)
+- **Arch Linux / CachyOS** (glibc 2.44)
 
 ---
 
@@ -129,6 +140,10 @@ SunReactor executes `ddcutil` with explicit, bounded argument forms:
 3. **Brightness Readback:** `ddcutil [--noconfig] [--terse | --brief] [--bus <B> | --sn <S> | --model <M>] getvcp 10`
 4. **Brightness Apply:** `ddcutil [--noconfig] [--noverify] [--bus <B> | --sn <S> | --model <M>] setvcp 10 <val>`
 
+### Access to `/dev/i2c-*`
+
+ddcutil ships a udev `uaccess` rule and an `i2c-dev` autoload file. openSUSE splits them into `ddcutil-i2c-udev-rules`, which `ddcutil` only recommends. With the rule the logged-in user has access without joining the `i2c` group; the installer tests real access, not the group.
+
 ### Version Landscape & Policy
 
 | Distribution | Default Package | `--noconfig` Support | Invocation Mode |
@@ -138,8 +153,8 @@ SunReactor executes `ddcutil` with explicit, bounded argument forms:
 | **Ubuntu 26.04 LTS** | 2.2.5 | Yes | Preferred invocation (with `--noconfig`) |
 | **Debian 13** | 2.2.0 | Yes | Preferred invocation (with `--noconfig`) |
 | **Fedora 43 / 44** | 2.2.1 | Yes | Preferred invocation (with `--noconfig`) |
-| **openSUSE Tumbleweed**| 2.2.7 | Yes | Preferred invocation (with `--noconfig`) |
-| **Arch Linux** | 2.2.7 | Yes | Preferred invocation (with `--noconfig`) |
+| **openSUSE Tumbleweed**| 3.0.2 | not verified | see section 2 |
+| **Arch Linux** | 3.0.2 | not verified | see section 2 |
 
 ### Strict Fallback Invariant
 
@@ -154,4 +169,4 @@ All directives in `contrib/systemd/sunreactord.service` are supported by **syste
 - Process isolation (`UMask=0077`, `WorkingDirectory=%h`)
 - Lifecycle (`Restart=on-failure`, `TimeoutStopSec=20s`, `StartLimitIntervalSec=300`)
 
-Every supported distribution (Ubuntu 22.04 with systemd 249 up to Fedora 44 with systemd 259) fully supports this service unit without warnings.
+The distributions above, from Ubuntu 22.04 (systemd 249) on, are within this baseline.

@@ -156,6 +156,8 @@ fn ipc_status_reports_topology_unavailability_and_ambiguity_in_configured_order(
     let mut runtime = DaemonRuntime::bootstrap_with_paths(config, state_path, socket_path)
         .expect("runtime should bootstrap");
     runtime.last_capabilities = Some(CapabilitySnapshot {
+        ddc_problem: None,
+        ddc_unanswered: false,
         ddc_present: vec![
             crate::discovery::DdcMonitorDiscovery {
                 occurrence_id: String::from("first"),
@@ -494,4 +496,86 @@ fn ipc_day_curve_is_bounded_monotone_and_cached() {
             ..
         }
     ));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn status_names_why_a_display_cannot_be_driven() {
+    use crate::ipc::ProblemCode;
+
+    let temp = tempfile::tempdir().expect("tempdir");
+    let mut report = test_dry_run_config_report();
+    report.config.monitors[0].backend = BackendKind::Ddc;
+    report.config.monitors[0].selector = MonitorSelector {
+        serial: Some(String::from("SN1")),
+        ..MonitorSelector::default()
+    };
+    let mut runtime = DaemonRuntime::bootstrap_with_paths(
+        report,
+        temp.path().join("state.json"),
+        temp.path().join("control.sock"),
+    )
+    .expect("bootstrap");
+
+    let mut code = |snapshot: CapabilitySnapshot| {
+        runtime.last_capabilities = Some(snapshot);
+        runtime.status_response(0).monitors[0]
+            .problem
+            .as_ref()
+            .map(|problem| problem.code)
+    };
+    assert_eq!(
+        code(CapabilitySnapshot::default()),
+        Some(ProblemCode::DisplayNotFound)
+    );
+    assert_eq!(
+        code(CapabilitySnapshot {
+            ddc_unanswered: true,
+            ..CapabilitySnapshot::default()
+        }),
+        Some(ProblemCode::DdcNotResponding)
+    );
+    assert_eq!(
+        code(CapabilitySnapshot {
+            ddc_problem: Some(ProblemCode::I2cDevMissing),
+            ..CapabilitySnapshot::default()
+        }),
+        Some(ProblemCode::I2cDevMissing)
+    );
+
+    // A write failure shows while its backoff lasts.
+    let display = crate::discovery::DdcMonitorDiscovery {
+        occurrence_id: String::from("o"),
+        stable_id: String::from("s"),
+        identity_status: crate::discovery::PhysicalIdentityStatus::Unique,
+        manufacturer: None,
+        model: None,
+        serial: Some(String::from("SN1")),
+        display_number: 1,
+        bus_number: Some(4),
+        connector: None,
+        brightness_vcp_supported: Some(true),
+        backend_viable: true,
+        note: None,
+    };
+    let present = CapabilitySnapshot {
+        ddc_present: vec![display],
+        ..CapabilitySnapshot::default()
+    };
+    runtime
+        .state
+        .note_write_problem("internal", ProblemCode::DdcTimeout);
+    runtime
+        .state
+        .record_apply_failure("internal", BackendKind::Ddc, FailureKind::Transient, 0);
+    runtime.last_capabilities = Some(present);
+    let problem = |runtime: &DaemonRuntime| {
+        runtime.status_response(0).monitors[0]
+            .problem
+            .as_ref()
+            .map(|problem| problem.code)
+    };
+    assert_eq!(problem(&runtime), Some(ProblemCode::DdcTimeout));
+    runtime.state.record_apply_success("internal", 30, 1);
+    assert_eq!(problem(&runtime), None);
 }

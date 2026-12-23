@@ -1,0 +1,13 @@
+Device /dev/i2c-2 does not exist. Error = ENOENT(2): No such file or directory
+Device /dev/i2c-3 does not exist. Error = ENOENT(2): No such file or directory
+Device /dev/i2c-4 is not readable and writable.  Error = EACCES(13): Permission denied
+Device /dev/i2c-5 is not readable and writable.  Error = EACCES(13): Permission denied
+Device /dev/i2c-7 does not exist. Error = ENOENT(2): No such file or directory
+Device /dev/i2c-8 does not exist. Error = ENOENT(2): No such file or directory
+Device /dev/i2c-9 does not exist. Error = ENOENT(2): No such file or directory
+/sys/bus/i2c buses without /dev/i2c-N devices: /sys/bus/i2c/devices/i2c-2 /sys/bus/i2c/devices/i2c-3 /sys/bus/i2c/devices/i2c-7 /sys/bus/i2c/devices/i2c-8 /sys/bus/i2c/devices/i2c-9
+Driver i2c_dev must be loaded or builtin
+See https://www.ddcutil.com/kernel_module
+Devices possibly used for DDC/CI communication cannot be opened: /dev/i2c-4 /dev/i2c-5
+See https://www.ddcutil.com/i2c_permissions
+No displays found.

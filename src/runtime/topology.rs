@@ -82,6 +82,10 @@ pub struct CapabilitySnapshot {
     pub ddc_present: Vec<DdcMonitorDiscovery>,
     /// Backlights currently present with viable sysfs entries / driver.
     pub backlights_present: Vec<BacklightDeviceDiscovery>,
+    /// Why ddcutil could not see (all of) the displays.
+    pub ddc_problem: Option<crate::ipc::ProblemCode>,
+    /// ddcutil saw a display on the bus that it could not talk to.
+    pub ddc_unanswered: bool,
 }
 
 impl CapabilitySnapshot {
@@ -90,6 +94,8 @@ impl CapabilitySnapshot {
         Self {
             ddc_present: report.ddc_monitors.clone(),
             backlights_present: report.backlight_devices.clone(),
+            ddc_problem: report.ddc_problem,
+            ddc_unanswered: !report.ddc_observation_complete && report.ddc_problem.is_none(),
         }
     }
 
@@ -378,6 +384,8 @@ mod tests {
             ddc_monitor("external", "SN_ABC"),
         ];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -404,6 +412,8 @@ mod tests {
             ..MonitorConfig::default()
         }];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: Vec::new(),
         };
@@ -453,6 +463,8 @@ mod tests {
             },
         ];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed_with_fields("Mi Monitor", None, "card1-DP-1", 7, true),
@@ -498,6 +510,8 @@ mod tests {
         ];
         // external monitor physically unplugged -> ddcutil no longer reports it
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![],
         };
@@ -518,6 +532,8 @@ mod tests {
     fn external_returns_same_selector_regains_present() {
         let configured = vec![ddc_monitor("ddc", "SN_ABC")];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -535,6 +551,8 @@ mod tests {
         let original = configured.clone();
 
         let snapshot_a = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -547,6 +565,8 @@ mod tests {
         );
 
         let snapshot_b = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_LEFT", Some("card1-DP-1"), true)],
         };
@@ -559,6 +579,8 @@ mod tests {
         );
 
         let snapshot_c = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -590,6 +612,8 @@ mod tests {
     fn reconnect_with_non_unique_selector_stays_fail_closed() {
         let configured = vec![ddc_monitor("right", "SN_RIGHT")];
         let ambiguous_return = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_RIGHT", Some("card1-DP-2"), true),
@@ -621,6 +645,8 @@ mod tests {
         }];
 
         let snapshot_a = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("A", Some("card1-DP-1"), true)],
         };
@@ -636,6 +662,8 @@ mod tests {
         );
 
         let snapshot_c = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -660,6 +688,8 @@ mod tests {
             ..MonitorConfig::default()
         }];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -686,6 +716,8 @@ mod tests {
             ..crate::config::MonitorConfig::default()
         }];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-1"), true)],
         };
@@ -703,6 +735,8 @@ mod tests {
             backlight_monitor("external-ddcci", "ddcci_backlight_0"),
         ];
         let snapshot = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-2"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-2"))],
         };
@@ -732,6 +766,8 @@ mod tests {
         observed_monitor.bus_number = Some(9);
         observed_monitor.connector = Some(String::from("card1-DP-2"));
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![observed_monitor],
         };
@@ -745,6 +781,8 @@ mod tests {
         // never promoted to Present; the runtime has no topology to prove it.
         let configured = vec![ddc_monitor("ddc", "UNKNOWN_SN")];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_DIFFERENT", Some("card1-DP-1"), true)],
         };
@@ -764,6 +802,8 @@ mod tests {
             backlight_monitor("external-backlight", "ddcci_backlight_0"),
         ];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -788,6 +828,8 @@ mod tests {
             backlight_monitor("external-backlight", "ddcci_backlight_0"),
         ];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             ddc_present: vec![],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -815,6 +857,8 @@ mod tests {
         let mut observed_backlight = backlight_observed("ddcci_backlight_0", None);
         observed_backlight.backlight_type = Some(String::from("raw"));
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![observed_backlight],
         };
@@ -831,6 +875,8 @@ mod tests {
         // has no entry for it: the effective set must not adopt it.
         let configured = vec![ddc_monitor("external-ddc", "SN_ABC")];
         let observed = CapabilitySnapshot {
+            ddc_problem: None,
+            ddc_unanswered: false,
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("unexpected_panel", None)],
         };

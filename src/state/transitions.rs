@@ -287,6 +287,7 @@ impl RuntimeState {
         monitor.last_applied_percent = Some(applied_percent.min(100));
         monitor.last_applied_at_epoch_s = Some(now_epoch_s);
         monitor.last_integrity_check_at_epoch_s = None;
+        monitor.last_problem = None;
         monitor.backoff = None;
     }
 
@@ -402,6 +403,10 @@ impl RuntimeState {
 
     pub fn record_integrity_check(&mut self, logical_id: &str, now_epoch_s: u64) {
         self.monitor_mut(logical_id).last_integrity_check_at_epoch_s = Some(now_epoch_s);
+    }
+
+    pub(crate) fn note_write_problem(&mut self, logical_id: &str, code: crate::ipc::ProblemCode) {
+        self.monitor_mut(logical_id).last_problem = Some(code);
     }
 
     pub fn record_apply_failure(

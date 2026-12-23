@@ -1,6 +1,6 @@
 use ratatui::{
     layout::Rect,
-    text::Span,
+    text::{Line, Span},
     widgets::{Clear, Paragraph},
     Frame,
 };
@@ -86,6 +86,12 @@ pub(super) fn render_sun_panel(f: &mut Frame, app: &Model, area: Rect, styles: &
             value(format!("{elevation:+.1}°")),
             styles,
         ));
+    }
+    if status.is_some_and(|status| status.location_approximate) {
+        lines.push(Line::from(Span::styled(
+            "  Approximate: from timezone, set your city",
+            styles.status_warning,
+        )));
     }
     f.render_widget(Paragraph::new(lines), inner);
 }

@@ -18,6 +18,7 @@ use crate::{
 pub(crate) fn dummy_status(monitor_count: usize) -> StatusResponse {
     let monitors = (0..monitor_count)
         .map(|index| MonitorStatus {
+            problem: None,
             logical_id: format!("mon-{index}"),
             backend: BackendKind::Ddc,
             enabled: true,
@@ -37,6 +38,8 @@ pub(crate) fn dummy_status(monitor_count: usize) -> StatusResponse {
         .collect();
 
     StatusResponse {
+        display_problem: None,
+        location_approximate: false,
         config_path: String::from("/tmp/config.toml"),
         dry_run: false,
         tick_seconds: 30,

@@ -28,6 +28,19 @@ pub struct RuntimeState {
     /// compatible: absent in older files. Sanitized on load, see
     /// [`RuntimeState::restorable_holds`].
     pub external_holds: BTreeMap<String, PersistedHold>,
+    /// Where automatic display adoption stands; absent until monitors exist.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_run: Option<FirstRun>,
+}
+
+/// See `runtime::first_run` for the rule.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FirstRun {
+    /// The ids the daemon added by itself.
+    pub adopted: Vec<String>,
+    /// The monitor list belongs to the user now; never add to it again.
+    pub done: bool,
 }
 
 /// Persisted form of a runtime external-change hold.
@@ -61,6 +74,7 @@ impl Default for RuntimeState {
             manual_override: None,
             weather: None,
             external_holds: BTreeMap::new(),
+            first_run: None,
         }
     }
 }
@@ -75,6 +89,9 @@ pub struct MonitorRuntimeState {
     /// Write accounting. Only the rolling budget events are persisted (so a
     /// restart cannot hand out a fresh write budget); the rest is in-memory.
     pub ledger: WriteLedger,
+    /// Why the last write failed, for status. In-memory only.
+    #[serde(skip)]
+    pub last_problem: Option<crate::ipc::ProblemCode>,
 }
 
 /// Ephemeral per-monitor write accounting used by the write budget, learned

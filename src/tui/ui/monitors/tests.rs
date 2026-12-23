@@ -53,7 +53,7 @@
             guidance: None,
         };
 
-        DiscoveryReport {
+        DiscoveryReport { ddc_problem: None,
             summary: DiscoverySummary {
                 ddc_monitors: monitor_count,
                 backlight_devices: 0,
@@ -436,7 +436,7 @@
             message: String::new(),
             guidance: None,
         };
-        let report = DiscoveryReport {
+        let report = DiscoveryReport { ddc_problem: None,
             summary: DiscoverySummary {
                 ddc_monitors: 0,
                 backlight_devices: 1,
@@ -515,6 +515,19 @@
         let unavailable_buffer = unavailable_terminal.backend().buffer().clone();
         assert!(find_in_buffer(&unavailable_buffer, "Unavailable").is_some());
         assert!(find_in_buffer(&unavailable_buffer, "No compatible monitors").is_none());
+
+        // The daemon's reason and fix replace a bare "Unknown".
+        let status = model.status.as_mut().unwrap();
+        status.monitors[0].problem = Some(crate::diagnosis::problem(
+            crate::ipc::ProblemCode::I2cPermissionDenied,
+        ));
+        unavailable_terminal
+            .draw(|f| ui::ui(f, &mut model))
+            .unwrap();
+        let explained = unavailable_terminal.backend().buffer().clone();
+        assert!(find_in_buffer(&explained, "No access").is_some());
+        assert!(find_in_buffer(&explained, "Permission denied:").is_some());
+        assert!(find_in_buffer(&explained, "Fix: ").is_some());
     }
 
     #[test]

@@ -9,6 +9,8 @@ use super::model::{
 };
 use super::runner::{command_failure_detail, CommandError, ProcessRunner};
 use crate::ddcutil::DdcutilClient;
+use crate::diagnosis::classify_ddcutil_output;
+use crate::ipc::ProblemCode;
 use crate::process::CommandOutput;
 
 // `ddcutil detect` probes every I2C bus and routinely takes five seconds or
@@ -37,7 +39,12 @@ pub(crate) fn discover_with_roots<R: ProcessRunner>(
     let locked_runner = crate::backends::ddc::DdcLockedRunner::new(runner);
     #[cfg(all(unix, not(test)))]
     let runner = &locked_runner;
-    let (ddc_status, ddc_monitors, ddc_observation_complete) = discover_ddc_monitors(runner);
+    let DdcDiscovery {
+        status: ddc_status,
+        monitors: ddc_monitors,
+        complete: ddc_observation_complete,
+        problem: ddc_problem,
+    } = discover_ddc_monitors(runner);
     let (brightnessctl_status, brightnessctl_devices) =
         discover_brightnessctl_backlights(runner, sysfs_root);
     let (sysfs_status, sysfs_devices) = discover_sysfs_backlights(sysfs_root);
@@ -70,14 +77,20 @@ pub(crate) fn discover_with_roots<R: ProcessRunner>(
             sysfs: sysfs_status,
         },
         ddc_observation_complete,
+        ddc_problem,
         ddc_monitors,
         backlight_devices,
     }
 }
 
-fn discover_ddc_monitors<R: ProcessRunner>(
-    runner: &R,
-) -> (BackendStatus, Vec<DdcMonitorDiscovery>, bool) {
+struct DdcDiscovery {
+    status: BackendStatus,
+    monitors: Vec<DdcMonitorDiscovery>,
+    complete: bool,
+    problem: Option<ProblemCode>,
+}
+
+fn discover_ddc_monitors<R: ProcessRunner>(runner: &R) -> DdcDiscovery {
     let client = DdcutilClient::probe(
         runner,
         crate::ddcutil::DdcutilTimeouts {
@@ -94,18 +107,21 @@ fn discover_ddc_monitors<R: ProcessRunner>(
             BackendStatusKind::Missing,
             false,
             String::from("ddcutil is not installed."),
+            ProblemCode::DdcutilMissing,
             "Install `ddcutil` to discover external monitors and verify VCP 0x10 brightness support.",
         ),
         Err(CommandError::Timeout { after, .. }) => ddc_unavailable(
             BackendStatusKind::Timeout,
             true,
             format!("ddcutil detect timed out after {}s.", after.as_secs()),
+            ProblemCode::DdcTimeout,
             "Retry when the I2C bus is idle; busy or wedged DDC busses can stall discovery.",
         ),
         Err(error) => ddc_unavailable(
             BackendStatusKind::Error,
             true,
             error.to_string(),
+            ProblemCode::DdcNotResponding,
             "Check ddcutil access and monitor cabling, then rerun discovery.",
         ),
     }
@@ -116,40 +132,63 @@ fn ddc_unavailable(
     status: BackendStatusKind,
     available: bool,
     message: String,
+    problem: ProblemCode,
     guidance: &str,
-) -> (BackendStatus, Vec<DdcMonitorDiscovery>, bool) {
-    (
-        BackendStatus {
+) -> DdcDiscovery {
+    DdcDiscovery {
+        status: BackendStatus {
             backend: String::from("ddcutil"),
             status,
             available,
             message,
             guidance: Some(String::from(guidance)),
         },
-        Vec::new(),
-        false,
-    )
+        monitors: Vec::new(),
+        complete: false,
+        problem: Some(problem),
+    }
+}
+
+/// The sentence and fix command for an access failure.
+fn access_guidance(code: ProblemCode) -> (String, String) {
+    let problem = crate::diagnosis::problem(code);
+    let guidance = match problem.fix {
+        Some(fix) => format!("{} Fix: `{fix}`", problem.message),
+        None => problem.message.clone(),
+    };
+    (problem.message, guidance)
 }
 
 /// `ddcutil detect` ran but exited non-zero: map the output to guidance.
-fn ddc_detect_failed(output: &CommandOutput) -> (BackendStatus, Vec<DdcMonitorDiscovery>, bool) {
+fn ddc_detect_failed(output: &CommandOutput) -> DdcDiscovery {
     let detail = command_failure_detail(output);
-    let guidance = if detail.contains("i2c-dev")
-        || output.stderr.contains("i2c-dev")
-        || output.stdout.contains("i2c-dev")
-        || detail.contains("No /dev/i2c devices exist")
-    {
-        "Kernel module `i2c-dev` is not loaded. Load it with `sudo modprobe i2c-dev` or add it to `/etc/modules-load.d/i2c.conf`."
-    } else if detail.contains("Permission denied") || output.stderr.contains("Permission denied") {
-        "Permission denied accessing /dev/i2c-* devices. Add your user to the `i2c` group (`sudo usermod -aG i2c $USER`) or configure uaccess rules, then relogin."
-    } else {
-        "Ensure the user can access the relevant /dev/i2c-* devices and rerun discovery."
-    };
+    let text = format!("{}\n{}", output.stdout, output.stderr);
+    let problem = classify_ddcutil_output(&text, false).or_else(|| {
+        if text.contains("i2c-dev") {
+            Some(ProblemCode::I2cDevMissing)
+        } else if text.contains("Permission denied") {
+            Some(ProblemCode::I2cPermissionDenied)
+        } else {
+            None
+        }
+    });
+    let (problem, guidance) = problem.map_or_else(
+        || {
+            (
+                ProblemCode::DdcNotResponding,
+                String::from(
+                    "Ensure the user can access the relevant /dev/i2c-* devices and rerun discovery.",
+                ),
+            )
+        },
+        |code| (code, access_guidance(code).1),
+    );
     ddc_unavailable(
         BackendStatusKind::Error,
         true,
         format!("ddcutil detect failed: {detail}"),
-        guidance,
+        problem,
+        &guidance,
     )
 }
 
@@ -157,7 +196,7 @@ fn ddc_detect_failed(output: &CommandOutput) -> (BackendStatus, Vec<DdcMonitorDi
 fn probe_detected_monitors<R: ProcessRunner>(
     client: &DdcutilClient<'_, R>,
     output: &CommandOutput,
-) -> (BackendStatus, Vec<DdcMonitorDiscovery>, bool) {
+) -> DdcDiscovery {
     let mut monitors = crate::ddcutil::parser::parse_ddc_detect(&output.stdout)
         .into_iter()
         .map(super::model::RawDdcMonitor::into_discovery)
@@ -192,17 +231,33 @@ fn probe_detected_monitors<R: ProcessRunner>(
         )
     };
 
-    (
-        BackendStatus {
-            backend: String::from("ddcutil"),
-            status: BackendStatusKind::Ok,
-            available: true,
-            message,
-            guidance: None,
-        },
+    // ddcutil 3 reports denied or missing buses on exit status 0.
+    let text = format!("{}\n{}", output.stdout, output.stderr);
+    let problem = classify_ddcutil_output(&text, !monitors.is_empty());
+    let mut status = BackendStatus {
+        backend: String::from("ddcutil"),
+        status: BackendStatusKind::Ok,
+        available: true,
+        message,
+        guidance: None,
+    };
+    if let Some(code) = problem {
+        let (sentence, guidance) = access_guidance(code);
+        status.status = BackendStatusKind::Error;
+        status.message = if monitors.is_empty() {
+            sentence
+        } else {
+            format!("{} {sentence}", status.message)
+        };
+        status.guidance = Some(guidance);
+    }
+
+    DdcDiscovery {
+        status,
         monitors,
-        observation_complete,
-    )
+        complete: observation_complete && problem.is_none(),
+        problem,
+    }
 }
 
 /// Runs the capabilities probe; returns the number of failures (0 or 1).
@@ -327,7 +382,7 @@ fn has_invalid_display_record(output: &str) -> bool {
 ///
 /// # Allocations
 /// 0 heap allocations.
-fn is_internal_panel_connector(connector: &str) -> bool {
+pub(crate) fn is_internal_panel_connector(connector: &str) -> bool {
     let name = strip_drm_card_prefix(connector.trim());
     starts_with_connector_type(name, "edp")
         || starts_with_connector_type(name, "lvds")

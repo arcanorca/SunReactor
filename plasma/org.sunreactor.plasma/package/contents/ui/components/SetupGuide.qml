@@ -160,6 +160,28 @@ Item {
                 }
             }
 
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: !root.pluginMissing
+                spacing: Kirigami.Units.smallSpacing / 2
+
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    text: root.tr("Still stuck? This report helps with a bug report:")
+                    textFormat: Text.PlainText
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.85
+                    wrapMode: Text.WordWrap
+                }
+
+                CopyCommand {
+                    Layout.fillWidth: true
+                    expand: true
+                    domain: root.domain
+                    command: "sunreactorctl doctor --report"
+                }
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing

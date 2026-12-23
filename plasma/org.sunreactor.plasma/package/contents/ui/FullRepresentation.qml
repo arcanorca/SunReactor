@@ -478,6 +478,37 @@ PlasmaExtras.Representation {
                 domain: root.domain
             }
 
+            // A rejected or dropped command must not look like success.
+            PlasmaComponents3.Label {
+                id: commandError
+
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                visible: text.length > 0 && root.hasLiveOrStale
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                maximumLineCount: 4
+                elide: Text.ElideRight
+                font: Kirigami.Theme.smallFont
+                color: root.theme.warning
+
+                Timer {
+                    id: commandErrorExpiry
+
+                    interval: 12000
+                    onTriggered: commandError.text = ""
+                }
+
+                Connections {
+                    target: root.client
+
+                    function onErrorOccurred(errorMessage: string): void {
+                        commandError.text = errorMessage;
+                        commandErrorExpiry.restart();
+                    }
+                }
+            }
+
             Repeater {
                 id: topRepeater
 
@@ -660,13 +691,14 @@ PlasmaExtras.Representation {
             spacing: root.theme.sectionSpacing
 
             EmptyDisplaysGuide {
+                client: root.client
                 Layout.fillWidth: true
                 Layout.topMargin: Kirigami.Units.smallSpacing
                 theme: root.theme
                 domain: root.domain
                 visible: panel.modelData === "brightness"
                     && root.hasLiveOrStale
-                    && (!root.client.monitors || root.client.monitors.length === 0)
+                    && wanted
             }
 
             Repeater {

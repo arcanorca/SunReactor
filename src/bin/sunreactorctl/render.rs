@@ -1,3 +1,4 @@
+use sunreactor::ipc::DisplayProblem;
 use sunreactor::{
     config::{self, ConfigSource},
     ipc::{self, ExternalHoldStatus, Response, StatusResponse, WriteBudgetStatus},
@@ -154,6 +155,14 @@ pub(crate) fn render_status(status: &StatusResponse) -> String {
 
     push_theme_lines(&mut lines, status);
     push_weather_lines(&mut lines, status);
+    if status.location_approximate {
+        lines.push(String::from(
+            "location: approximate (from timezone, set your city)",
+        ));
+    }
+    if let Some(problem) = &status.display_problem {
+        push_problem_lines(&mut lines, "display_problem", problem);
+    }
     push_monitor_lines(&mut lines, status);
 
     lines.join("\n")
@@ -227,6 +236,20 @@ fn push_weather_lines(lines: &mut Vec<String>, status: &StatusResponse) {
     }
 }
 
+/// `<label>: <code>: <sentence>`, then the fix command on its own line.
+fn push_problem_lines(lines: &mut Vec<String>, label: &str, problem: &DisplayProblem) {
+    let code = serde_json::to_string(&problem.code).unwrap_or_default();
+    lines.push(format!(
+        "{label}: {}: {}",
+        code.trim_matches('"'),
+        problem.message
+    ));
+    if let Some(fix) = &problem.fix {
+        let indent = " ".repeat(label.len() - label.trim_start().len());
+        lines.push(format!("{indent}fix: {fix}"));
+    }
+}
+
 fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
     if status.monitors.is_empty() {
         lines.push(String::from("monitors: none"));
@@ -264,6 +287,9 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
                 optional_u64(monitor.last_applied_at_epoch_s),
                 optional_u64(monitor.backoff_until_epoch_s),
             ));
+            if let Some(problem) = &monitor.problem {
+                push_problem_lines(lines, "    problem", problem);
+            }
         }
     }
 }
@@ -453,6 +479,8 @@ mod tests {
     #[test]
     fn render_status_includes_weather_health_details() {
         let status = StatusResponse {
+            display_problem: None,
+            location_approximate: false,
             now_epoch_s: 0,
             sunrise_epoch_s: Some(0),
             sunset_epoch_s: Some(0),
@@ -492,6 +520,7 @@ mod tests {
                 ..Default::default()
             }),
             monitors: vec![MonitorStatus {
+                problem: None,
                 logical_id: String::from("desk"),
                 backend: BackendKind::Ddc,
                 enabled: true,
@@ -552,6 +581,8 @@ mod tests {
     #[test]
     fn render_status_shows_contested_and_manual_cap_reasons() {
         let mut status = StatusResponse {
+            display_problem: None,
+            location_approximate: false,
             now_epoch_s: 1_000,
             sunrise_epoch_s: None,
             sunset_epoch_s: None,
@@ -570,6 +601,7 @@ mod tests {
             stateful_monitors: 1,
             weather: None,
             monitors: vec![MonitorStatus {
+                problem: None,
                 logical_id: String::from("desk"),
                 backend: BackendKind::Ddc,
                 enabled: true,

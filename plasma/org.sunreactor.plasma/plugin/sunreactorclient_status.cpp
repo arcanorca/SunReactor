@@ -7,6 +7,26 @@
 
 using namespace SunReactorClientPrivate;
 
+namespace
+{
+// { code, message, fix } of a daemon DisplayProblem, empty when absent.
+QVariantMap displayProblemMap(const QJsonValue &value)
+{
+    const QJsonObject problem = value.toObject();
+    const QString code = displayString(problem.value(QStringLiteral("code")));
+    if (code.isEmpty()) {
+        return {};
+    }
+    // The command is copied by the user, so it must not be cut off.
+    const QString fix = problem.value(QStringLiteral("fix")).toString();
+    return {
+        {QStringLiteral("code"), code},
+        {QStringLiteral("message"), problem.value(QStringLiteral("message")).toString().left(200)},
+        {QStringLiteral("fix"), fix.size() <= 300 ? fix : QString()},
+    };
+}
+}
+
 void SunReactorClient::parseStatus(const QJsonObject &statusObj)
 {
     const QString previousThemeId = m_theme.value(QStringLiteral("id")).toString();
@@ -35,6 +55,7 @@ void SunReactorClient::parseStatus(const QJsonObject &statusObj)
     const double previousTemperature = m_temperatureC;
     const QString previousTemperatureUnit = m_temperatureUnit;
     const QString previousLocationCity = m_locationCity;
+    const QVariantMap previousDisplayProblem = m_displayProblem;
     const double previousWeatherMultiplier = m_weatherMultiplier;
     const QString previousThemeName = m_themeName;
     const QString previousThemeAccent = m_themeAccent;
@@ -77,6 +98,7 @@ void SunReactorClient::parseStatus(const QJsonObject &statusObj)
     m_locationCity = displayString(statusObj.value(QStringLiteral("location_city")));
 
     parseWeather(statusObj);
+    m_displayProblem = displayProblemMap(statusObj.value(QStringLiteral("display_problem")));
     parseMonitors(statusObj);
 
     if (previousNow != m_nowEpochS) {
@@ -96,6 +118,7 @@ void SunReactorClient::parseStatus(const QJsonObject &statusObj)
         || previousHasTemperature != m_hasTemperature || previousTemperature != m_temperatureC
         || previousTemperatureUnit != m_temperatureUnit
         || previousLocationCity != m_locationCity
+        || previousDisplayProblem != m_displayProblem
         || previousWeatherMultiplier != m_weatherMultiplier || previousThemeName != m_themeName
         || previousThemeAccent != m_themeAccent || previousThemeSecondaryAccent != m_themeSecondaryAccent
         || previousThemeBg != m_themeBg || previousThemeFg != m_themeFg
@@ -365,6 +388,10 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
 
         map[QStringLiteral("contested")] = monitor.value(QStringLiteral("contested")).toBool(false);
         map[QStringLiteral("contestedUntilS")] = optionalEpoch(monitor, "contested_until_epoch_s");
+        const QVariantMap problem = displayProblemMap(monitor.value(QStringLiteral("problem")));
+        map[QStringLiteral("problemCode")] = problem.value(QStringLiteral("code")).toString();
+        map[QStringLiteral("problemText")] = problem.value(QStringLiteral("message")).toString();
+        map[QStringLiteral("problemFix")] = problem.value(QStringLiteral("fix")).toString();
 
         const QJsonValue writesValue = monitor.value(QStringLiteral("writes"));
         if (writesValue.isObject()) {
@@ -515,6 +542,7 @@ void SunReactorClient::clearStatus()
     const double previousTemperature = m_temperatureC;
     const QString previousTemperatureUnit = m_temperatureUnit;
     const QString previousLocationCity = m_locationCity;
+    const QVariantMap previousDisplayProblem = m_displayProblem;
     const double previousWeatherMultiplier = m_weatherMultiplier;
     const QVariantList previousForecast = m_forecast;
     const QVariantMap previousDetails = m_weatherDetails;
@@ -555,6 +583,7 @@ void SunReactorClient::clearStatus()
     m_temperatureC = 0.0;
     m_temperatureUnit = QStringLiteral("celsius");
     m_locationCity.clear();
+    m_displayProblem.clear();
     m_weatherMultiplier = 1.0;
     m_forecast.clear();
     m_weatherDetails.clear();
@@ -592,6 +621,7 @@ void SunReactorClient::clearStatus()
         || previousHasTemperature != m_hasTemperature || previousTemperature != m_temperatureC
         || previousTemperatureUnit != m_temperatureUnit
         || previousLocationCity != m_locationCity
+        || previousDisplayProblem != m_displayProblem
         || previousWeatherMultiplier != m_weatherMultiplier || previousThemeName != m_themeName
         || previousThemeAccent != m_themeAccent || previousThemeSecondaryAccent != m_themeSecondaryAccent
         || previousThemeBg != m_themeBg || previousThemeFg != m_themeFg

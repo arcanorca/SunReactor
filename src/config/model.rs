@@ -88,6 +88,51 @@ impl Default for LocationConfig {
     }
 }
 
+impl LocationConfig {
+    /// The location to compute with, and whether it is only an estimate from
+    /// the timezone because coordinates and city were never set. The estimate
+    /// is never written back to the config.
+    #[must_use]
+    pub fn effective(&self) -> (Self, bool) {
+        // Unit tests must not depend on the machine's timezone.
+        if cfg!(test) {
+            return (self.clone(), false);
+        }
+        let system = crate::timezone::system_timezone_name(
+            std::path::Path::new("/etc/localtime"),
+            std::path::Path::new("/etc/timezone"),
+        );
+        self.effective_from(
+            system.as_deref(),
+            std::path::Path::new("/usr/share/zoneinfo"),
+        )
+    }
+
+    pub(super) fn effective_from(
+        &self,
+        system_zone: Option<&str>,
+        zoneinfo: &std::path::Path,
+    ) -> (Self, bool) {
+        let unset = self.latitude == 0.0 && self.longitude == 0.0 && self.city.trim().is_empty();
+        let configured = self.timezone.trim();
+        let zone = if configured.is_empty() || configured == "UTC" {
+            system_zone
+        } else {
+            Some(configured)
+        };
+        let estimate = zone.filter(|_| unset).and_then(|zone| {
+            let (latitude, longitude) = crate::timezone::zone_coordinates(zoneinfo, zone)?;
+            Some(Self {
+                city: String::new(),
+                latitude,
+                longitude,
+                timezone: zone.to_owned(),
+            })
+        });
+        estimate.map_or_else(|| (self.clone(), false), |estimate| (estimate, true))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SolarPolicyConfig {
