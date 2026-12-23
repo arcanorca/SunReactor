@@ -91,7 +91,8 @@ qt_add_qml_module(sunreactorplugin
 if (TARGET sunreactorpluginplugin)
     set_target_properties(sunreactorpluginplugin PROPERTIES
         PREFIX "lib"
-        INSTALL_RPATH "$ORIGIN;${CMAKE_INSTALL_PREFIX}/lib;${CMAKE_INSTALL_PREFIX}/lib/qt6/qml/org/sunreactor/plasma"
+        # The backing library sits beside the plugin; no build prefix is baked in.
+        INSTALL_RPATH "$ORIGIN"
     )
 endif()
 

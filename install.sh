@@ -98,7 +98,7 @@ Options:
       --uninstall  Remove the installed binaries and service integration.
       --purge      With --uninstall, also remove configuration and state data.
       --no-service Install files without configuring or starting a service.
-      --with-plasma Try to build and install the KDE Plasma widget.
+      --with-plasma Install the KDE Plasma widget even if Plasma is not detected.
       --no-plasma  Skip the KDE Plasma widget.
       --dry-run    Print the Plasma widget installation plan without changing files.
 EOF
@@ -331,7 +331,8 @@ detect_package_manager() {
 
 package_install_command() {
     local manager="$1" helper command_text
-    command_text=$(package_install_command_without_helper "$manager") || return 1
+    shift
+    command_text=$(package_install_command_without_helper "$manager" "$@") || return 1
     if [[ "$manager" == nix ]]; then
         printf '%s\n' "$command_text"
         return 0
@@ -344,49 +345,110 @@ package_install_command() {
 }
 
 package_install_command_without_helper() {
-    local manager="$1" packages="ddcutil brightnessctl i2c-tools"
+    local manager="$1" package
+    shift
     case "$manager" in
-        pacman) printf 'pacman -S %s' "$packages" ;;
-        apt) printf 'apt install %s' "$packages" ;;
-        dnf) printf 'dnf install %s' "$packages" ;;
-        zypper) printf 'zypper install %s' "$packages" ;;
-        xbps-install) printf 'xbps-install -S %s' "$packages" ;;
-        apk) printf 'apk add %s' "$packages" ;;
-        emerge) printf 'emerge app-misc/ddcutil app-misc/brightnessctl sys-apps/i2c-tools' ;;
-        nix) printf 'nix profile install nixpkgs#ddcutil nixpkgs#brightnessctl nixpkgs#i2c-tools' ;;
+        pacman) printf 'pacman -S --needed %s' "$*" ;;
+        apt) printf 'apt install %s' "$*" ;;
+        dnf) printf 'dnf install %s' "$*" ;;
+        zypper) printf 'zypper install %s' "$*" ;;
+        xbps-install) printf 'xbps-install -S %s' "$*" ;;
+        apk) printf 'apk add %s' "$*" ;;
+        emerge)
+            printf 'emerge'
+            for package; do
+                case "$package" in
+                    i2c-tools) printf ' sys-apps/i2c-tools' ;;
+                    *) printf ' app-misc/%s' "$package" ;;
+                esac
+            done
+            ;;
+        nix)
+            printf 'nix profile install'
+            for package; do printf ' nixpkgs#%s' "$package"; done
+            ;;
         *) return 1 ;;
     esac
 }
 
+i2c_nodes() {
+    compgen -G '/dev/i2c-*' || true
+}
+
+# Tests real access, so a logind "uaccess" ACL counts as much as the i2c group.
+i2c_access_ok() {
+    local node
+    while IFS= read -r node; do
+        [[ -n "$node" && -r "$node" && -w "$node" ]] && return 0
+    done < <(i2c_nodes)
+    return 1
+}
+
+# openSUSE ships ddcutil's uaccess rule and i2c-dev autoload separately.
+ddcutil_udev_rules_present() {
+    compgen -G '/usr/lib/udev/rules.d/*ddcutil-i2c*' >/dev/null 2>&1 ||
+        compgen -G '/etc/udev/rules.d/*ddcutil-i2c*' >/dev/null 2>&1
+}
+
+backlight_needs_brightnessctl() {
+    local device
+    command -v brightnessctl >/dev/null 2>&1 && return 1
+    for device in /sys/class/backlight/*; do
+        [[ -e "$device/brightness" && ! -w "$device/brightness" ]] && return 0
+    done
+    return 1
+}
+
+# Prints what is missing for display access and the commands that fix it
+# without a reboot. Prints nothing when nothing is missing. Never runs them.
 print_dependency_hints() {
-    local missing=() groups manager command_text
-    command -v ddcutil >/dev/null 2>&1 || missing+=(ddcutil)
-    command -v brightnessctl >/dev/null 2>&1 || missing+=(brightnessctl)
-    if [[ ! -d /sys/module/i2c_dev ]] && ! compgen -G '/dev/i2c-*' >/dev/null 2>&1; then
-        missing+=(i2c-dev)
+    local missing=() packages=() commands=() manager="" helper="" root_note="" command_text
+    manager=$(detect_package_manager) || manager=""
+    if ! command -v ddcutil >/dev/null 2>&1; then
+        missing+=(ddcutil)
+        packages+=(ddcutil)
     fi
-    groups=$(id -nG 2>/dev/null || true)
-    if [[ ${EUID:-1} -ne 0 ]] && compgen -G '/dev/i2c-*' >/dev/null 2>&1 &&
-        [[ " $groups " != *' i2c '* ]]; then
-        missing+=(i2c-group-membership)
+    if [[ "$manager" == zypper ]] && ! ddcutil_udev_rules_present; then
+        missing+=(udev-rules)
+        packages+=(ddcutil-i2c-udev-rules)
+    fi
+    if backlight_needs_brightnessctl; then
+        missing+=(brightnessctl)
+        packages+=(brightnessctl)
+    fi
+    if [[ ${EUID:-1} -ne 0 ]]; then
+        if helper=$(privilege_helper 2>/dev/null); then
+            helper+=" "
+        else
+            helper=""
+            root_note=" (run as root)"
+        fi
+    fi
+    if ! i2c_access_ok; then
+        if [[ -z "$(i2c_nodes)" ]]; then missing+=("no /dev/i2c-* device"); else missing+=("no access to /dev/i2c-*"); fi
     fi
     [[ ${#missing[@]} -gt 0 ]] || return 0
-    if ! manager=$(detect_package_manager); then
-        log_warning "Optional display dependencies missing (${missing[*]}). Install ddcutil, brightnessctl, i2c-dev/i2c-tools, and join the i2c group using your distribution's package manager."
-        return 0
+
+    if [[ ${#packages[@]} -gt 0 ]]; then
+        if [[ -z "$manager" ]]; then
+            commands+=("install with your package manager: ${packages[*]}")
+        else
+            command_text=$(package_install_command_without_helper "$manager" "${packages[@]}")
+            [[ "$manager" == nix ]] && commands+=("$command_text") || commands+=("$helper$command_text")
+        fi
     fi
-    command_text=$(package_install_command_without_helper "$manager")
-    if [[ "$manager" == nix || ${EUID:-1} -eq 0 ]]; then
-        log_warning "Optional display dependencies missing (${missing[*]}). Install with: $command_text"
-    elif privilege_helper >/dev/null 2>&1; then
-        local helper
-        helper=$(privilege_helper)
-        log_warning "Optional display dependencies missing (${missing[*]}). Install with: $helper $command_text"
-    else
-        log_warning "Optional display dependencies missing (${missing[*]}). Run as root: $command_text"
+    if ! i2c_access_ok; then
+        commands+=("${helper}modprobe i2c-dev")
+        commands+=("${helper}udevadm control --reload")
+        commands+=("${helper}udevadm trigger --subsystem-match=i2c-dev --settle")
     fi
-    if [[ " ${missing[*]} " == *' i2c-group-membership '* ]]; then
-        log_warning "After installing i2c support, add your user to the i2c group (for example: usermod -aG i2c $USER) and log in again."
+
+    local IFS=,
+    log_warning "Display access is incomplete: ${missing[*]}. Run$root_note:"
+    printf '    %s\n' "${commands[@]}" >&2
+    if ! i2c_access_ok; then
+        printf '    If /dev/i2c-* is still not writable: %susermod -aG i2c %s, then log in again.\n' \
+            "$helper" "${USER:-\$USER}" >&2
     fi
 }
 
@@ -661,7 +723,7 @@ wait_for_daemon() {
     [[ $attempts =~ ^[1-9][0-9]*$ ]] || attempts=100
 
     while (( attempts > 0 )); do
-        if "$BIN_DIR/sunreactorctl" status 2>/dev/null | grep -Fxq 'daemon_alive: true'; then
+        if grep -Fxq 'daemon_alive: true' <<<"$("$BIN_DIR/sunreactorctl" status 2>/dev/null)"; then
             return 0
         fi
         attempts=$((attempts - 1))
@@ -870,60 +932,84 @@ print_banner() {
     sleep 0.5
 }
 
-launch_dashboard() {
-    # Check if we need to run the setup wizard (interactive only)
-    local needs_setup=0
-    if [[ ! -f "$CFG_DIR/config.toml" ]]; then
-        needs_setup=1
+# Names of the controllable displays in `discover --json` (one key per line).
+discovered_display_names() {
+    awk '
+        /"(model|device_name)": / {
+            name = $0
+            sub(/^[^:]*: */, "", name)
+            sub(/,$/, "", name)
+            gsub(/^"|"$/, "", name)
+        }
+        /"backend_viable": / {
+            if ($0 ~ /true/) print (name == "" || name == "null") ? "unnamed display" : name
+            name = ""
+        }
+    '
+}
+
+ddcutil_status_message() {
+    awk '
+        /"ddcutil": *[{]/ { inside = 1 }
+        inside && /"message": / {
+            sub(/^[^:]*: *"/, "")
+            sub(/",?$/, "")
+            print
+            exit
+        }
+    '
+}
+
+# Saves found displays to a config that has none. The daemon must be running:
+# `discover --apply` verifies the reload and restores the old file otherwise.
+configure_monitors() {
+    if [[ -f "$CFG_DIR/config.toml" ]] && grep -q '^\[\[monitors\]\]' "$CFG_DIR/config.toml"; then
+        return 0
+    fi
+    if "$BIN_DIR/sunreactorctl" discover --apply >/dev/null; then
+        log_success "Displays saved to $CFG_DIR/config.toml."
     else
-        local status_output
-        status_output=$("$BIN_DIR/sunreactorctl" status 2>/dev/null || echo "")
-        if echo "$status_output" | grep -q "configured_monitors: 0"; then
-            needs_setup=1
-        fi
+        log_warning "Displays are not in the config yet. With sunreactord running, run: sunreactorctl discover --apply"
     fi
+}
 
-    if [[ $needs_setup -eq 1 && $QUIET -eq 0 && -t 1 ]]; then
-        log_info "No monitors configured. Auto-discovering displays..."
-        
-        # Safely extract the config_snippet from the JSON output
-        local snippet=""
-        if command -v python3 >/dev/null 2>&1; then
-            snippet=$("$BIN_DIR/sunreactorctl" discover --json 2>/dev/null | python3 -c 'import json, sys; d=json.load(sys.stdin); print(d.get("config_snippet") or "")' 2>/dev/null || true)
-        elif command -v jq >/dev/null 2>&1; then
-            snippet=$("$BIN_DIR/sunreactorctl" discover --json 2>/dev/null | jq -r '.config_snippet' || true)
-        fi
-
-        if [[ -n "$snippet" && "$snippet" != "null" ]]; then
-            # Ensure the config directory exists and initialize default settings
-            if [[ ! -f "$CFG_DIR/config.toml" ]]; then
-                mkdir -p "$CFG_DIR"
-                "$BIN_DIR/sunreactorctl" config init >/dev/null 2>&1 || true
-            fi
-
-            # Adjust default bounds based on user preference
-            snippet=$(echo "$snippet" | sed 's/min_pct = 0/min_pct = 15/g' | sed 's/max_pct = 100/max_pct = 60/g')
-            echo -e "\n$snippet" >> "$CFG_DIR/config.toml"
-            if systemd_user_manager_available; then
-                systemctl --user reload sunreactord.service || true
-            fi
-            log_success "Successfully detected and configured your monitors!"
-            sleep 1
-        else
-            log_error "Auto-discovery failed or no monitors found. You may need to configure manually."
-            sleep 2
-        fi
+# The last word of the install: the displays found, or why there are none.
+report_displays() {
+    local json names count reason
+    if ! json=$("$BIN_DIR/sunreactorctl" discover --json); then
+        log_warning "Display detection failed. Run: sunreactorctl doctor"
+        return 1
     fi
+    names=$(discovered_display_names <<<"$json")
+    if [[ -n "$names" ]]; then
+        configure_monitors
+        print_dependency_hints
+        count=$(grep -c . <<<"$names")
+        log_success "Displays found: $count ($(paste -sd, <<<"$names" | sed 's/,/, /g'))."
+        return 0
+    fi
+    reason=$(ddcutil_status_message <<<"$json")
+    log_warning "No controllable display found. ${reason:-}"
+    if command -v ddcutil >/dev/null 2>&1 && i2c_access_ok; then
+        log_warning "Enable DDC/CI in the monitor's on-screen menu, then run: sunreactorctl doctor"
+    else
+        print_dependency_hints
+        log_warning "Then run: sunreactorctl discover --apply"
+    fi
+    return 1
+}
 
-    echo ""
+launch_dashboard() {
+    local found=1
     log_success "Files installed successfully."
-    
-    if [ -t 1 ] && [[ $QUIET -eq 0 ]]; then
+    report_displays || found=0
+
+    if [[ $found -eq 1 && -t 1 && $QUIET -eq 0 ]]; then
         echo -e "Launching dashboard in 3 seconds..."
         sleep 3
         "$BIN_DIR/sunreactorctl" tui
-    else
-        echo -e "You can now open the dashboard by running: \033[1;36msunreactorctl\033[0m"
+    elif [[ $QUIET -eq 0 ]]; then
+        echo -e "You can open the dashboard by running: \033[1;36msunreactorctl\033[0m"
         echo -e "\033[1;33mNote:\033[0m Make sure \033[1m$BIN_DIR\033[0m is in your \$PATH.\n"
     fi
 }
@@ -931,8 +1017,9 @@ launch_dashboard() {
 # ==========================================
 # 9. PLASMA WIDGET MODULE (optional)
 # ==========================================
-# Builds the KDE Plasma 6 widget (C++ plugin + QML package) from a source
-# checkout and installs it under the user's prefix. It never restarts
+# Installs the KDE Plasma 6 widget (C++ plugin + QML package) under the user's
+# prefix: the release's prebuilt archive when it fits this system, otherwise a
+# source build (always for a local checkout). It never restarts
 # plasmashell, never runs for staged (DESTDIR) installs, and never fails the
 # installation: a skipped or failed widget is reported and the install goes on.
 readonly PLASMA_ID="org.sunreactor.plasma"
@@ -954,10 +1041,8 @@ plasma_widget_decision() {
     PLASMA_DECISION="install"
     if [[ "$PLASMA_MODE" == off ]]; then
         PLASMA_DECISION="skip: disabled by --no-plasma"
-    elif ! command -v cmake >/dev/null 2>&1; then
-        PLASMA_DECISION="skip: cmake is needed to build the plugin"
     elif ! has_local_plasma_source && ! command -v curl >/dev/null 2>&1; then
-        PLASMA_DECISION="skip: curl is needed to fetch plasma/$PLASMA_ID source"
+        PLASMA_DECISION="skip: curl is needed to download the widget"
     elif [[ "$PLASMA_MODE" == auto ]] &&
         ! { command -v plasmashell >/dev/null 2>&1 && command -v kpackagetool6 >/dev/null 2>&1; }; then
         PLASMA_DECISION="skip: plasmashell or kpackagetool6 not found (--with-plasma tries anyway)"
@@ -980,7 +1065,8 @@ print_plasma_widget_plan() {
     if has_local_plasma_source; then
         printf '  source:   %s\n' "$PLASMA_SRC_DIR"
     else
-        printf '  source:   GitHub release archive (https://github.com/%s/archive/refs/tags/<version>.tar.gz -> plasma/%s)\n' "$REPO" "$PLASMA_ID"
+        printf '  source:   prebuilt sunreactor-widget-<version>-linux-<arch>.tar.gz (Qt here: %s), else a build of https://github.com/%s/archive/refs/tags/<version>.tar.gz -> plasma/%s\n' \
+            "$(qt6_runtime_version || echo unknown)" "$REPO" "$PLASMA_ID"
     fi
     printf '  plugin:   CMake install layout under %s (lib/, %s/org/sunreactor/plasma/)\n' "$PLASMA_PREFIX" "$qml_relative_dir"
     printf '  qml-dir:  %s (system Qt path: %s)\n' "$PLASMA_PREFIX/$qml_relative_dir" "$qml_system_dir"
@@ -1001,9 +1087,44 @@ print_plasma_widget_plan() {
     fi
 }
 
-plasma_widget_failure_tail() {
-    log_error "Plasma widget build or install failed. Last lines of $1:"
-    tail -n 15 "$1" >&2 || true
+# Keeps the build log after the temporary directory is gone.
+plasma_widget_failure() {
+    local log="$1" kept="$CACHE_DIR/plasma-widget-build.log"
+    mkdir -p "$CACHE_DIR" && cp "$log" "$kept" || kept="(log could not be saved)"
+    log_error "$2 Full log: $kept"
+}
+
+# The installed Qt 6 runtime version, without qmake or any devel package.
+qt6_runtime_version() {
+    local library version
+    for library in /usr/lib64/libQt6Core.so.6.* /usr/lib/libQt6Core.so.6.* /usr/lib/*-linux-gnu/libQt6Core.so.6.*; do
+        version=${library##*.so.}
+        if [[ -e "$library" && "$version" =~ ^6\.[0-9]+(\.[0-9]+)?$ ]]; then
+            printf '%s\n' "$version"
+            return 0
+        fi
+    done
+    command -v qtpaths6 >/dev/null 2>&1 && qtpaths6 --qt-version 2>/dev/null
+}
+
+widget_build_packages() {
+    case "$1" in
+        pacman) echo "base-devel cmake extra-cmake-modules qt6-base qt6-declarative" ;;
+        apt) echo "cmake extra-cmake-modules g++ make qt6-base-dev qt6-declarative-dev" ;;
+        dnf) echo "cmake extra-cmake-modules gcc-c++ make qt6-qtbase-devel qt6-qtdeclarative-devel" ;;
+        zypper) echo "cmake kf6-extra-cmake-modules gcc-c++ make qt6-core-devel qt6-gui-devel qt6-network-devel qt6-qml-devel qt6-quick-devel" ;;
+        *) return 1 ;;
+    esac
+}
+
+print_widget_build_requirements() {
+    local manager packages
+    if manager=$(detect_package_manager) && packages=$(widget_build_packages "$manager"); then
+        # shellcheck disable=SC2086
+        log_info "Building the widget needs: $(package_install_command "$manager" $packages)"
+    else
+        log_info "Building the widget needs CMake, extra-cmake-modules, a C++20 compiler and the Qt 6 Core, Gui, Qml, Quick and Network development files."
+    fi
 }
 
 # Copies a file or directory into the backup tree; $2 is relative to it.
@@ -1152,9 +1273,71 @@ plasmashell_is_running() {
     fi
 }
 
+# Rejects links and paths that could escape the extraction directory.
+check_archive_members() {
+    local members line perms member
+    if ! members=$(tar tvzf "$1"); then
+        log_error "Could not inspect the downloaded widget archive."
+        return 1
+    fi
+    while IFS= read -r line; do
+        [[ -n "$line" ]] || continue
+        perms="${line%% *}"
+        member="${line##* }"
+        if [[ "$perms" == l* ]] || [[ "$perms" == h* ]]; then
+            log_error "Unexpected link entry in Plasma widget archive: $member"
+            return 1
+        fi
+        if [[ "$member" == /* ]] || [[ "/$member/" == */../* ]]; then
+            log_error "Unexpected or unsafe widget archive member: $member"
+            return 1
+        fi
+    done <<< "$members"
+}
+
+# Downloads the release's prebuilt widget into $2/widget. The checksum manifest
+# was fetched with the daemon. Returns 1 when no archive fits this system (build
+# from source instead) and 2 when the download is not what the release signed.
+fetch_prebuilt_widget() {
+    local version="$1" work_dir="$2"
+    local arch archive required_qt host_qt library
+    case "$(uname -m)" in
+        x86_64|amd64) arch=x86_64 ;;
+        aarch64|arm64) arch=aarch64 ;;
+        *) return 1 ;;
+    esac
+    [[ -n "$version" && "$(detect_libc)" == gnu ]] || return 1
+    archive="sunreactor-widget-$(normalize_release_version "$version")-linux-$arch.tar.gz" || return 1
+    required_qt=$(awk -v name="$archive" '$1 == name { print $3 }' "$TMP_DIR/ABI-METADATA" 2>/dev/null)
+    if [[ -z "$required_qt" ]]; then
+        log_info "This release has no prebuilt widget for $arch."
+        return 1
+    fi
+    if ! host_qt=$(qt6_runtime_version) || ! version_at_least "$required_qt" "$host_qt"; then
+        log_info "The prebuilt widget needs Qt $required_qt or newer (found: ${host_qt:-none})."
+        return 1
+    fi
+
+    log_info "Downloading the prebuilt Plasma widget..."
+    if ! curl -fsSL "https://github.com/$REPO/releases/download/${version}/$archive" -o "$work_dir/$archive"; then
+        log_info "Could not download $archive."
+        return 1
+    fi
+    verify_checksum "$work_dir/$archive" "$TMP_DIR/SHA256SUMS" "$archive" || return 2
+    check_archive_members "$work_dir/$archive" || return 2
+    mkdir -p "$work_dir/widget" && tar xzf "$work_dir/$archive" -C "$work_dir/widget" || return 2
+    # ldd reports missing libraries and too old GLIBC/GLIBCXX/Qt symbol versions.
+    for library in "$work_dir"/widget/qml/org/sunreactor/plasma/*.so; do
+        if [[ ! -f "$library" || "$(ldd "$library" 2>&1)" == *'not found'* ]]; then
+            log_info "The prebuilt widget does not load on this system."
+            return 1
+        fi
+    done
+}
+
 download_plasma_source() {
     local version="$1" work_dir="$2"
-    local normalized_version archive url member members plasma_src
+    local normalized_version archive url plasma_src
     if [[ -z "$version" ]]; then
         log_error "Release version is required to download Plasma widget source."
         return 1
@@ -1168,24 +1351,7 @@ download_plasma_source() {
         log_error "Could not download Plasma widget source archive: $url"
         return 1
     fi
-    if ! members=$(tar tvzf "$archive"); then
-        log_error "Could not inspect downloaded Plasma widget source archive."
-        return 1
-    fi
-    local perms member
-    while IFS= read -r line; do
-        [[ -n "$line" ]] || continue
-        perms="${line%% *}"
-        member="${line##* }"
-        if [[ "$perms" == l* ]] || [[ "$perms" == h* ]]; then
-            log_error "Unexpected link entry in Plasma widget source archive: $member"
-            return 1
-        fi
-        if [[ "$member" == /* ]] || [[ "/$member/" == */../* ]]; then
-            log_error "Unexpected or unsafe source archive member: $member"
-            return 1
-        fi
-    done <<< "$members"
+    check_archive_members "$archive" || return 1
 
     mkdir -p "$work_dir/source" || return 1
     if ! tar xzf "$archive" -C "$work_dir/source"; then
@@ -1200,50 +1366,81 @@ download_plasma_source() {
     printf '%s\n' "$plasma_src"
 }
 
-# Builds, stages and installs the widget. Every step before the first change
-# to the user's files is a check, so a failure leaves the previous widget alone.
-install_plasma_widget() {
-    local version="${1:-}"
-    local work="" plasma_src build stage staged_root qmldir jobs log rel src dest pkg_new backup_dir
-    local qml_system_dir qml_relative_dir qml_dir qml2_environment qml_environment
-
-    work=$(mktemp -d "$TMP_DIR/plasma.XXXXXX") || return 1
-    if has_local_plasma_source; then
-        plasma_src="$PLASMA_SRC_DIR"
-    else
-        plasma_src=$(download_plasma_source "$version" "$work") || return 1
+# Builds the plugin from plasma source $1 and stages it under $2$PLASMA_PREFIX.
+build_plasma_widget() {
+    local plasma_src="$1" stage="$2" qml_relative_dir="$3" log="$4"
+    local jobs build="${2%/*}/build"
+    print_widget_build_requirements
+    if ! command -v cmake >/dev/null 2>&1 ||
+        ! { command -v c++ || command -v g++ || command -v clang++; } >/dev/null 2>&1; then
+        log_error "CMake or a C++ compiler is missing. Install the packages above, then rerun with --with-plasma."
+        return 1
     fi
-    build="$work/build"
-    stage="$work/stage"
-    staged_root="$stage$PLASMA_PREFIX"
-    log="$work/build.log"
     jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
-
-    qml_system_dir=$(qt6_qml_system_dir)
-    qml_relative_dir=$(qml_install_relative_dir "$qml_system_dir")
-    qml_dir="$PLASMA_PREFIX/$qml_relative_dir"
     log_info "Building the Plasma widget plugin (usually under a minute)..."
-    log_info "Using Qt QML layout: $qml_system_dir -> $qml_relative_dir"
-    if ! cmake -S "$plasma_src" -B "$build" -DCMAKE_BUILD_TYPE=Release \
+    if ! cmake -S "$plasma_src" -B "$build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
             -DCMAKE_INSTALL_PREFIX="$PLASMA_PREFIX" -DKDE_INSTALL_QMLDIR="$qml_relative_dir" >"$log" 2>&1 ||
         ! cmake --build "$build" --target sunreactorplugin sunreactorpluginplugin -j"$jobs" >>"$log" 2>&1 ||
         ! DESTDIR="$stage" cmake --install "$build" >>"$log" 2>&1; then
-        plasma_widget_failure_tail "$log"
+        plasma_widget_failure "$log" "The widget build failed."
         return 1
+    fi
+}
+
+# Lays an extracted prebuilt archive out like a staged source build.
+stage_prebuilt_widget() {
+    local widget="$1" staged_root="$2" qml_relative_dir="$3"
+    mkdir -p "$staged_root/$qml_relative_dir/org/sunreactor/plasma" \
+        "$staged_root/share/icons/hicolor/scalable/apps" &&
+        cp "$widget"/qml/org/sunreactor/plasma/* "$staged_root/$qml_relative_dir/org/sunreactor/plasma/" &&
+        cp "$widget"/package/contents/icons/org.sunreactor.plasma*.svg "$staged_root/share/icons/hicolor/scalable/apps/"
+}
+
+# Gets, stages and installs the widget. Every step before the first change to
+# the user's files is a check, so a failure leaves the previous widget alone.
+install_plasma_widget() {
+    local version="${1:-}"
+    local work="" plasma_src package_dir stage staged_root qmldir log rel src dest pkg_new backup_dir
+    local qml_system_dir qml_relative_dir qml_dir qml2_environment qml_environment prebuilt=1
+
+    work=$(mktemp -d "$TMP_DIR/plasma.XXXXXX") || return 1
+    stage="$work/stage"
+    staged_root="$stage$PLASMA_PREFIX"
+    log="$work/build.log"
+    qml_system_dir=$(qt6_qml_system_dir)
+    qml_relative_dir=$(qml_install_relative_dir "$qml_system_dir")
+    qml_dir="$PLASMA_PREFIX/$qml_relative_dir"
+    log_info "Using Qt QML layout: $qml_system_dir -> $qml_relative_dir"
+
+    if ! has_local_plasma_source; then
+        prebuilt=0
+        fetch_prebuilt_widget "$version" "$work" || prebuilt=$?
+        [[ $prebuilt -ne 2 ]] || return 1
+    fi
+    if [[ $prebuilt -eq 0 ]]; then
+        package_dir="$work/widget/package"
+        stage_prebuilt_widget "$work/widget" "$staged_root" "$qml_relative_dir" || return 1
+    else
+        if has_local_plasma_source; then
+            plasma_src="$PLASMA_SRC_DIR"
+        else
+            plasma_src=$(download_plasma_source "$version" "$work") || return 1
+        fi
+        package_dir="$plasma_src/package"
+        build_plasma_widget "$plasma_src" "$stage" "$qml_relative_dir" "$log" || return 1
     fi
 
     qmldir=$(find "$staged_root" -path '*/org/sunreactor/plasma/qmldir' -print -quit 2>/dev/null)
     if [[ -z "$qmldir" || -z "$(find "$staged_root" -name 'libsunreactorplugin.so*' -print -quit 2>/dev/null)" ]]; then
-        log_error "The build did not produce the plugin files (libsunreactorplugin.so, qmldir)."
+        log_error "The widget is missing plugin files (libsunreactorplugin.so, qmldir)."
         return 1
     fi
 
     if command -v kpackagetool6 >/dev/null 2>&1; then
         mkdir -p "$work/validate"
         if ! kpackagetool6 --type Plasma/Applet --packageroot "$work/validate" \
-                --install "$plasma_src/package" >>"$log" 2>&1; then
-            plasma_widget_failure_tail "$log"
-            log_error "kpackagetool6 rejected the widget package."
+                --install "$package_dir" >>"$log" 2>&1; then
+            plasma_widget_failure "$log" "kpackagetool6 rejected the widget package."
             return 1
         fi
     else
@@ -1254,7 +1451,7 @@ install_plasma_widget() {
     # never leaves the widget half-written.
     mkdir -p "$(dirname "$PLASMA_PKG_DIR")" || return 1
     pkg_new="$PLASMA_PKG_DIR.new-$$"
-    if ! cp -a "$plasma_src/package" "$pkg_new"; then
+    if ! cp -a "$package_dir" "$pkg_new"; then
         rm -rf "$pkg_new"
         return 1
     fi
@@ -1486,7 +1683,6 @@ main() {
         log_info "No usable systemd user manager found; XDG autostart will start the daemon in the next graphical session."
     fi
     INSTALL_COMMITTED=1
-    print_dependency_hints
     run_plasma_widget_step "$version"
     launch_dashboard
 }

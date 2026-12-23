@@ -43,11 +43,12 @@ A KDE Plasma 6 panel and desktop widget (both as a panel popup and a freely resi
 Top: brightness page in Cyberpunk, PS3, Nothing, Synthwave 84, Hacker Green and Windows XP. Bottom: weather page in Cyberpunk, Wii and Casio Digital. The full theme list is in [THEMES.md](docs/THEMES.md).
 
 ### Requirements
-- Plasma 6 with KF6 and Qt 6, CMake 3.22+, `extra-cmake-modules`, a C++20 compiler
+- Plasma 6 with KF6 and Qt 6 (the prebuilt widget needs Qt 6.8 or newer)
+- A compiler only when building from source: CMake 3.22+, `extra-cmake-modules`, a C++20 compiler, Qt 6 development files
 - `sunreactord` from this version (older daemons work, but without themes and the day curve)
 
 ### Install
-From a clone, `./install.sh` builds and installs the widget (`--no-plasma` skips it) and clears `~/.cache/plasmashell/qmlcache` so stale QML bytecode does not shadow the update. If `plasmashell` is already running, restart it to load the new plugin and QML files:
+The installer uses the release's prebuilt widget when one fits (x86_64 or aarch64); from a clone, `./install.sh` builds it from source. `--no-plasma` skips it. The installer clears `~/.cache/plasmashell/qmlcache` so stale QML bytecode does not shadow the update. If `plasmashell` is already running, restart it to load the new plugin and QML files:
 
 ```bash
 systemctl --user restart plasma-plasmashell.service
@@ -113,7 +114,7 @@ The runtime is built around failure isolation and non-blocking hardware access, 
  │                                  │                                     │
  │  ┌───────────────────────────────┴───────────────────────────────┐     │
  │  │         Hardware Truth Reconciliation & Probe Engine          │     │
- │  │  - DRM Sysfs Power Gate (/sys/class/drm/*/dpms, status)       │     │
+ │  │  - DRM Sysfs Connector Gate (/sys/class/drm/*/status)         │     │
  │  │  - Connector Direct Bus Addressing (Zero DDC scan bus locks)  │     │
  │  │  - Readback Verification (Prevents compositor/KWin thrashing) │     │
  │  │  - Per-Device Exponential Backoff (5s -> 300s)                │     │
@@ -128,7 +129,7 @@ The runtime is built around failure isolation and non-blocking hardware access, 
 ```
 
 ### 1. Hardware state and monitor wake
-- Before sending DDC commands, the daemon reads the connector state from the kernel (`/sys/class/drm/*/status` and `dpms`) and skips displays that are asleep or gone.
+- Before sending DDC commands, the daemon reads `/sys/class/drm/*/status` and skips displays that are disconnected. The `dpms` file is ignored, because Wayland compositors do not update it; a sleeping monitor is detected from failed DDC reads.
 - Wake notifications can be lost, so a probe runs every `probe_seconds` (default 15 s). After a monitor comes back, a 60 s window of faster probes re-applies the target if the compositor reset it.
 
 ### 2. Failures and backoff
@@ -214,9 +215,9 @@ sunreactorctl doctor --report bug.md  # Redacted Markdown bundle to attach to a 
 
 ### System Requirements
 - **OS:** Linux (Kernel $\ge 5.15$, glibc $\ge 2.34$ or musl).
-- **Arch / CachyOS / Fedora / Debian / Ubuntu / openSUSE** fully qualified.
+- Tested with real monitors on CachyOS only. Arch, Fedora, Debian, Ubuntu and openSUSE are checked in containers without displays; see [the evidence](docs/DISTRIBUTION_COMPATIBILITY.md#2-evidence).
 - **Hardware Backends:**
-  - External Displays: `ddcutil` ($\ge 1.4.1$, recommended $\ge 2.2.0$) with user access to `/dev/i2c-*` (`uaccess` or `i2c` group).
+  - External Displays: `ddcutil` ($\ge 1.4.1$) with user access to `/dev/i2c-*` (`uaccess` or `i2c` group). On openSUSE also install `ddcutil-i2c-udev-rules`. Enable DDC/CI in the monitor's menu.
   - Laptop Panels: Linux `sysfs` or `brightnessctl`.
 
 ### Quick Automated Installation
@@ -232,9 +233,9 @@ curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.s
 
 *The installer verifies the release SHA-256 manifest and installs unprivileged binaries to `~/.local/bin`. When `systemctl --user show-environment` succeeds, it installs, enables, and starts `sunreactord.service`, then verifies that the daemon answers on IPC. On desktops without a usable systemd user manager it writes `~/.config/autostart/sunreactord.desktop` and prints the command to start the daemon now. Use `--no-service` to install without starting brightness automation; `--uninstall` removes both service integration paths.*
 
-*The script requires Bash and can be invoked as `sh install.sh` when Bash is present; on musl and other minimal systems install Bash first. It never assumes `sudo`: dependency hints use `sudo`, `doas`, or `run0` when available and otherwise print the command for you to run. OpenRC and runit examples are in [`contrib/openrc/`](contrib/openrc/) and [`contrib/runit/`](contrib/runit/).*
+*The script requires Bash and can be invoked as `sh install.sh` when Bash is present; on musl and other minimal systems install Bash first. It never assumes `sudo`: dependency hints use `sudo`, `doas`, or `run0` when available and otherwise print the command for you to run. The install ends with the displays it found, or with the reason and the command that fixes it. OpenRC and runit examples are in [`contrib/openrc/`](contrib/openrc/) and [`contrib/runit/`](contrib/runit/).*
 
-*When `plasmashell` and `kpackagetool6` are installed, the installer also builds and updates the Plasma widget automatically (from the local checkout inside a clone, or by fetching the matching release tag archive when piped via `curl | bash`). `--no-plasma` skips it, `--with-plasma` tries anyway, and `--dry-run` prints the widget plan and changes nothing. See [KDE Plasma widget](#-kde-plasma-widget).*
+*When `plasmashell` and `kpackagetool6` are installed, the installer also installs or updates the Plasma widget: built from the local checkout inside a clone; when piped via `curl | bash`, the checksummed prebuilt archive, or a build of the release tag if none fits. `--no-plasma` skips it, `--with-plasma` tries anyway, and `--dry-run` prints the widget plan and changes nothing. See [KDE Plasma widget](#-kde-plasma-widget).*
 
 Run `./install.sh --help` (or `-h`) to list every installer option without
 downloading or changing files. Unknown options fail with a usage message before
