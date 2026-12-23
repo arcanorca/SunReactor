@@ -351,6 +351,8 @@ void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
     QCOMPARE(fullChild->scale(), 1.0);
     QVERIFY(!desktopRep->property("isCompact").toBool());
 
+    // The container follows the popup's height a moment later on a busy machine.
+    QTRY_VERIFY_WITH_TIMEOUT(container->height() >= std::floor(desktopRep->property("popupHeight").toReal()), 3000);
     const qreal brightnessPopupH = desktopRep->property("popupHeight").toReal();
     const qreal brightnessContainerH = container->height();
     const qreal initialWidth = container->width();
