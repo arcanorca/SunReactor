@@ -380,6 +380,11 @@ impl Drop for IdleWatcher {
 // Strategy selection
 // ---------------------------------------------------------------------------
 
+#[cfg(target_os = "linux")]
+fn wayland_session() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
+}
+
 /// Tries idle detection strategies in priority order:
 ///
 /// 1. **swayidle** — Wayland compositors with wlr-idle support (Sway, Hyprland, …)
@@ -393,15 +398,18 @@ pub(super) fn spawn(_socket_path: PathBuf, timeout_minutes: u64) -> Option<IdleW
     }
 
     #[cfg(all(target_os = "linux", feature = "wayland"))]
-    if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
+    if wayland_session() {
         if let Some(watcher) = spawn_wayland_idle(timeout_minutes) {
             return Some(watcher);
         }
     }
 
-    // Strategy 1: swayidle (Wayland wlr-idle)
-    if let Some(watcher) = spawn_swayidle(timeout_minutes) {
-        return Some(watcher);
+    // Strategy 1: swayidle. It only speaks Wayland: anywhere else it would
+    // exit at once and keep xprintidle from ever being tried.
+    if wayland_session() {
+        if let Some(watcher) = spawn_swayidle(timeout_minutes) {
+            return Some(watcher);
+        }
     }
 
     // Strategy 2: xprintidle polling (X11)
@@ -665,6 +673,11 @@ fn watch_wayland_idle(dim_timeout_ms: Option<u32>, shutdown: Arc<AtomicBool>) {
         outputs: std::collections::BTreeMap::new(),
     };
     if timers.is_none() && state.dpms.is_none() {
+        // Mutter offers neither. Stay parked: a thread that ended would be
+        // restarted, and logged, every minute.
+        while !state.shutdown.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
         return;
     }
     let outputs = globals.contents().clone_list();
