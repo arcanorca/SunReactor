@@ -262,6 +262,7 @@ void DotField::refresh()
 
 void DotField::setGrid(int cols, int rows, int fill)
 {
+    m_rise = 0;
     m_cols = boundedDimension(cols);
     m_rows = boundedDimension(rows);
     if (m_cols > 0) {
@@ -283,7 +284,7 @@ void DotField::put(int col, int row, int cell)
 void DotField::updateImplicitSize()
 {
     const qreal p = pitch();
-    setImplicitSize(static_cast<qreal>(m_cols) * p, static_cast<qreal>(m_rows) * p);
+    setImplicitSize(static_cast<qreal>(m_cols) * p, static_cast<qreal>(m_rows - m_rise) * p);
 }
 
 void DotField::markGeometry()
@@ -391,7 +392,7 @@ QSGNode *DotField::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
             const auto b = static_cast<quint8>(qBlue(c));
             const auto a = static_cast<quint8>(qAlpha(c));
             const int left = col * pitch + (pitch - dot) / 2;
-            const int top = row * pitch + (pitch - dot) / 2;
+            const int top = (row - m_rise) * pitch + (pitch - dot) / 2;
             const qreal cx = (left + dot / 2.0) / m_dpr;
             const qreal cy = (top + dot / 2.0) / m_dpr;
 
@@ -548,7 +549,12 @@ void DotText::refill()
         widthPx += g->width;
     }
     const int boxRows = hasDescent(face, chars) ? capRows + 2 : capRows;
-    setGrid(widthPx * m_size, boxRows * m_size, Blank);
+    const bool marked = std::any_of(glyphs.cbegin(), glyphs.cend(), [](const Glyph *g) {
+        return g->mark[0] || g->mark[1];
+    });
+    const int rise = marked ? GlyphTables::kMarkRows : 0;
+    setGrid(widthPx * m_size, (boxRows + rise) * m_size, Blank);
+    m_rise = rise * m_size;
 
     int x = 0;
     for (qsizetype i = 0; i < chars.size(); ++i) {
@@ -557,10 +563,11 @@ void DotText::refill()
         }
         const Glyph *g = glyphs[static_cast<size_t>(i)];
         const int on = i == m_accent ? Accent : Lit;
-        for (int gy = 0; gy < boxRows; ++gy) {
-            const quint16 bits = g->bits[static_cast<size_t>(gy)];
+        for (int gy = -rise; gy < boxRows; ++gy) {
+            const quint16 bits = gy < 0 ? g->mark[static_cast<size_t>(gy + rise)]
+                                        : g->bits[static_cast<size_t>(gy)];
             for (int gx = 0; gx < g->width; ++gx) {
-                putBlock(x + gx, gy, (bits & (1u << (g->width - 1 - gx))) != 0 ? on : Off);
+                putBlock(x + gx, gy + rise, (bits & (1u << (g->width - 1 - gx))) != 0 ? on : Off);
             }
         }
         x += g->width;

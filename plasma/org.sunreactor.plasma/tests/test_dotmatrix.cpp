@@ -25,6 +25,7 @@ private Q_SLOTS:
     void accentIndexMarksOneCharacter();
     void otherScriptsAreDrawnWholeFromAPixelFont();
     void bidiMarksNeitherShowNorSwitchFonts();
+    void aMarkStandsAboveTheBox();
     void hostileInputsStayBounded();
 };
 
@@ -135,6 +136,16 @@ void TestDotMatrix::bidiMarksNeitherShowNorSwitchFonts()
     marked.setText(QString::fromUtf8("\u206615%\u2069"));
     QVERIFY(marked.covers(marked.text()));
     QCOMPARE(marked.cols(), plain.cols());
+}
+
+void TestDotMatrix::aMarkStandsAboveTheBox()
+{
+    DotText plain;
+    plain.setText(QStringLiteral("I"));
+    DotText dotted;
+    dotted.setText(QString::fromUtf8("\u0130"));
+    QCOMPARE(dotted.rows(), plain.rows() + 2);
+    QCOMPARE(dotted.implicitHeight(), plain.implicitHeight());
 }
 
 void TestDotMatrix::hostileInputsStayBounded()

@@ -93,6 +93,9 @@ protected:
     void setGrid(int cols, int rows, int fill = Off);
     /*! Writes one cell without touching the geometry (for refill()). */
     void put(int col, int row, int cell);
+    /*! Top rows of the grid drawn above the item's box (a mark over a capital),
+        so the box and the baseline do not move with them. setGrid() clears it. */
+    int m_rise = 0;
 
     QSGNode *updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *data) override;
     void itemChange(ItemChange change, const ItemChangeData &value) override;
