@@ -222,7 +222,7 @@ class FakeDaemon:
                                  "cloud_cover_percent": 40 + 5 * h, "precipitation_percent": 10 * (h % 4)})
             weather = {
                 "enabled": True, "state": "ready", "active": True, "stale": False, "provider": "open_meteo",
-                "fetched_at_epoch_s": now - 600, "valid_at_epoch_s": now - 600, "source_kind": "current",
+                "fetched_at_epoch_s": now - 600, "valid_at_epoch_s": now - 600, "source_kind": "current_observation",
                 "last_refresh_attempt_epoch_s": now - 600, "next_refresh_at_epoch_s": now + 1200,
                 "consecutive_failures": 0, "last_error": None, "cloud_cover_percent": 40,
                 "temperature": 15.2, "condition": "partly_cloudy", "condition_description": "partly cloudy",

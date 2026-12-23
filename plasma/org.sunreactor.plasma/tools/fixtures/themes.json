@@ -260,7 +260,7 @@
  "breeze": {
   "name": "Breeze",
   "accent": "#3daee9",
-  "secondary_accent": "#9b59b6",
+  "secondary_accent": "#b47ccc",
   "bg": "#202326",
   "fg": "#fcfcfc",
   "text_muted": "#a1a9b1",
@@ -271,7 +271,7 @@
    "bg": "#202326",
    "fg": "#fcfcfc",
    "accent": "#3daee9",
-   "secondary_accent": "#9b59b6",
+   "secondary_accent": "#b47ccc",
    "border_active": "#3daee9",
    "border_inactive": "#4d5155",
    "text_muted": "#a1a9b1",
