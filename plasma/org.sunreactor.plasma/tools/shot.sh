@@ -23,8 +23,8 @@
 # 2400x2400: the popup's maximum height is 75% of the screen, so a smaller one
 # makes a page scroll), SHOT_SETTLE (s), SHOT_SERVERNUM (Xvfb display
 # number; default: pick a free one), SHOT_KEEP=1 keeps the work dir.
-# --lang LL runs the viewer in that language, with the translations built next
-# to --qml (<build>/locale). Default: English.
+# --lang LL runs the viewer in that language, with the translations the build
+# wrote into the package (contents/locale). Default: English.
 # SHOT_STABLE=N waits for the picture to stop changing: after the settle time the
 # window is captured every 0.5 s until N consecutive captures are identical (at
 # most 60 tries), and that capture is kept. A slow machine then no longer
@@ -199,9 +199,7 @@ fi
 mkdir -p "$WORK/data/plasma/plasmoids"
 VIEW_LANG="en_US.UTF-8"
 if [[ -n "$UILANG" ]]; then
-    LOCALE_BUILD="$(dirname "$QMLDIR")/locale"
-    [[ -d "$LOCALE_BUILD/$UILANG" ]] || { echo "no translations under $LOCALE_BUILD/$UILANG (build first)" >&2; exit 2; }
-    cp -r "$LOCALE_BUILD" "$WORK/data/locale"
+    [[ -d "$PACKAGE/contents/locale/$UILANG" ]] || { echo "no translations for $UILANG in $PACKAGE (build first)" >&2; exit 2; }
     case "$UILANG" in
         *_*) territory="$UILANG" ;;
         ar) territory=ar_EG ;; ca) territory=ca_ES ;; cs) territory=cs_CZ ;; da) territory=da_DK ;;

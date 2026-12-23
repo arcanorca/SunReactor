@@ -18,8 +18,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Network)
 # Plasma is only needed to install the package; the plugin, its tests and the
 # screenshot harness build without it (e.g. while KDE Frameworks are mid-update).
 find_package(Plasma CONFIG QUIET)
-# ki18n only compiles and installs the translations; without it the widget is English.
-find_package(KF6I18n CONFIG QUIET)
+# Compiles the translations; without it the widget is English.
+find_package(Gettext QUIET)
 
 qt_policy(SET QTP0001 NEW)
 
@@ -43,14 +43,32 @@ else()
     message(WARNING "Plasma not found: the plasmoid package will not be installed")
 endif()
 
-if (KF6I18n_FOUND)
-    ki18n_install(po)
-else()
-    message(WARNING "KF6I18n not found: translations will not be installed")
-endif()
-
 # QML C++ Backend Plugin
 add_library(sunreactorplugin SHARED)
+
+# Plasma reads a package's own contents/locale. The catalogs are built into the
+# source package, which every installer copies: cmake --install, install.sh, the
+# prebuilt widget and the distribution packages. Not committed.
+if (Gettext_FOUND)
+    set(domain plasma_applet_org.sunreactor.plasma)
+    file(GLOB catalogs CONFIGURE_DEPENDS po/*/${domain}.po)
+    set(compiled)
+    foreach(catalog ${catalogs})
+        get_filename_component(language ${catalog} DIRECTORY)
+        get_filename_component(language ${language} NAME)
+        set(folder ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale/${language}/LC_MESSAGES)
+        add_custom_command(OUTPUT ${folder}/${domain}.mo
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${folder}
+            COMMAND ${GETTEXT_MSGFMT_EXECUTABLE} -o ${folder}/${domain}.mo ${catalog}
+            DEPENDS ${catalog}
+            VERBATIM)
+        list(APPEND compiled ${folder}/${domain}.mo)
+    endforeach()
+    add_custom_target(translations DEPENDS ${compiled})
+    add_dependencies(sunreactorplugin translations)
+else()
+    message(WARNING "msgfmt not found (gettext): the widget will be English only")
+endif()
 
 target_sources(sunreactorplugin PRIVATE
     plugin/sunreactorclient.cpp
