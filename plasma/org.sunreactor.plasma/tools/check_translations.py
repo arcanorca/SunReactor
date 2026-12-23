@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Checks every po/<lang>/<domain>.po against the template.
+
+Fails on: msgfmt errors, a message that is missing, empty or fuzzy, changed
+%N placeholders or markup, a lost leading/trailing space, a wrong number of
+plural forms. --report also lists the translations that grew the most.
+"""
+import ast
+import pathlib
+import re
+import subprocess
+import sys
+
+PO = pathlib.Path(__file__).resolve().parent.parent / "po"
+DOMAIN = "plasma_applet_org.sunreactor.plasma"
+LINE = re.compile(r'(?:(msgctxt|msgid_plural|msgid|msgstr(?:\[\d\])?) )?(".*")$')
+
+
+def parse(path):
+    """The entries of a .po/.pot file; the header is the one with msgid ""."""
+    entries, cur, key = [], {}, None
+    for line in path.read_text(encoding="utf-8").split("\n") + [""]:
+        if not line.strip():
+            if "msgid" in cur:
+                entries.append(cur)
+            cur, key = {}, None
+        elif line.startswith("#,"):
+            cur["flags"] = line
+        elif match := LINE.match(line):
+            key = match[1] or key
+            cur[key] = cur.get(key, "") + ast.literal_eval(match[2])
+    return entries
+
+
+def placeholders(text):
+    return set(re.findall(r"%\d", text))
+
+
+def markup(text):
+    return sorted(re.findall(r"</?[a-zA-Z][^<>]*>", text))
+
+
+def edges(text):
+    return (text[: len(text) - len(text.lstrip())], text[len(text.rstrip()):])
+
+
+def check(path, template):
+    found = []
+    msgfmt = subprocess.run(["msgfmt", "--check", "-o", "/dev/null", str(path)],
+                            capture_output=True, text=True)
+    if msgfmt.returncode or msgfmt.stderr:
+        found.append("msgfmt: " + msgfmt.stderr.strip())
+    entries = parse(path)
+    header = next((e["msgstr"] for e in entries if not e["msgid"]), "")
+    forms = re.search(r"nplurals=(\d+)", header)
+    have = {(e.get("msgctxt"), e["msgid"]): e for e in entries if e["msgid"]}
+    want = {(e.get("msgctxt"), e["msgid"]): e for e in template if e["msgid"]}
+    found += [f"not in the template: {key[1]!r}" for key in have.keys() - want.keys()]
+    ratios = []
+    for key, source in want.items():
+        entry = have.get(key)
+        name = repr(key[1])
+        if entry is None:
+            found.append(f"missing: {name}")
+            continue
+        if "fuzzy" in entry.get("flags", ""):
+            found.append(f"fuzzy: {name}")
+        plural = source.get("msgid_plural")
+        texts = [v for k, v in sorted(entry.items()) if k.startswith("msgstr")]
+        if plural and (not forms or len(texts) != int(forms[1])):
+            found.append(f"wrong number of plural forms: {name}")
+        allowed = placeholders(key[1]) | placeholders(plural or "")
+        for text in texts:
+            if not text.strip():
+                found.append(f"empty: {name}")
+                continue
+            # A plural form for one exact count may spell the number out.
+            used = placeholders(text)
+            if used - allowed or (not plural and used != allowed):
+                found.append(f"placeholders differ: {name} -> {text!r}")
+            if markup(text) != markup(key[1]):
+                found.append(f"markup differs: {name} -> {text!r}")
+            if edges(text) != edges(key[1]):
+                found.append(f"leading/trailing space differs: {name} -> {text!r}")
+        if len(key[1]) >= 4 and texts:
+            longest = max(texts, key=len)
+            ratios.append((len(longest) / len(key[1]), key[1], longest))
+    return found, sorted(ratios, reverse=True)
+
+
+def main():
+    template = parse(PO / f"{DOMAIN}.pot")
+    files = sorted(PO.glob(f"*/{DOMAIN}.po"))
+    failed = 0
+    for path in files:
+        found, ratios = check(path, template)
+        for line in found:
+            print(f"{path.parent.name}: {line}")
+        failed += len(found)
+        if "--report" in sys.argv:
+            for ratio, source, text in ratios[:5]:
+                print(f"{path.parent.name}\t{ratio:.1f}x\t{source}\t{text}")
+    print(f"{len(files)} languages, {len(template) - 1} messages, {failed} problems")
+    return 1 if failed or not files else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

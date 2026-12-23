@@ -147,6 +147,13 @@ if (BUILD_TESTING)
                     ${CMAKE_CURRENT_SOURCE_DIR}/tools/build_shaders.sh --check)
     endif()
 
+    # Every language: complete, same placeholders, right plural forms.
+    find_package(Python3 COMPONENTS Interpreter)
+    if (Python3_FOUND)
+        add_test(NAME test_translations
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
+    endif()
+
     add_executable(test_sunreactorclient
         tests/test_sunreactorclient.cpp
         plugin/sunreactorclient.cpp

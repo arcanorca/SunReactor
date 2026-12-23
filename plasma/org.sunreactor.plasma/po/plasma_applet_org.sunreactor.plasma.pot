@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-23 23:39+0300\n"
+"POT-Creation-Date: 2026-12-24 00:08+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -829,7 +829,7 @@ msgstr ""
 #: package/contents/ui/skins/nothing/Displays.qml:279
 #: package/contents/ui/skins/nothing/Displays.qml:310
 #: package/contents/ui/skins/nothing/Telemetry.qml:117
-#: package/contents/ui/skins/synthwave84/Displays.qml:229
+#: package/contents/ui/skins/synthwave84/Displays.qml:241
 #: package/contents/ui/skins/wii/Displays.qml:135
 #: package/contents/ui/skins/wii/Displays.qml:273
 msgctxt "No value is known yet"
@@ -1688,7 +1688,7 @@ msgstr ""
 #: package/contents/ui/skins/nds/Displays.qml:272
 #: package/contents/ui/skins/nothing/Displays.qml:198
 #: package/contents/ui/skins/pixel/Displays.qml:282
-#: package/contents/ui/skins/synthwave84/Displays.qml:278
+#: package/contents/ui/skins/synthwave84/Displays.qml:290
 #: package/contents/ui/skins/wii/Displays.qml:373
 #: package/contents/ui/skins/xbox360/Displays.qml:348
 msgctxt "Night minimum boundary"
@@ -1711,7 +1711,7 @@ msgstr ""
 #: package/contents/ui/skins/nds/Displays.qml:273
 #: package/contents/ui/skins/nothing/Displays.qml:231
 #: package/contents/ui/skins/pixel/Displays.qml:283
-#: package/contents/ui/skins/synthwave84/Displays.qml:310
+#: package/contents/ui/skins/synthwave84/Displays.qml:322
 #: package/contents/ui/skins/wii/Displays.qml:341
 #: package/contents/ui/skins/xbox360/Displays.qml:316
 msgctxt "Day maximum boundary"
@@ -2281,7 +2281,7 @@ msgstr ""
 #: package/contents/ui/skins/nothing/Displays.qml:278
 #: package/contents/ui/skins/nothing/Displays.qml:309
 #: package/contents/ui/skins/ps3/DisplayRow.qml:31
-#: package/contents/ui/skins/synthwave84/Displays.qml:228
+#: package/contents/ui/skins/synthwave84/Displays.qml:240
 #: package/contents/ui/skins/terminal/Telemetry.qml:61
 #: package/contents/ui/skins/wii/Displays.qml:134
 #: package/contents/ui/skins/wii/Displays.qml:272
@@ -2344,7 +2344,7 @@ msgstr ""
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:64
 #: package/contents/ui/skins/instrument/Displays.qml:61
-#: package/contents/ui/skins/synthwave84/Displays.qml:139
+#: package/contents/ui/skins/synthwave84/Displays.qml:149
 msgctxt "Channel label of the master fader for every display"
 msgid "All"
 msgstr ""
@@ -2402,7 +2402,7 @@ msgstr ""
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:266
 #: package/contents/ui/skins/macos/DisplayRow.qml:148
-#: package/contents/ui/skins/synthwave84/Displays.qml:295
+#: package/contents/ui/skins/synthwave84/Displays.qml:307
 #: package/contents/ui/skins/wii/Displays.qml:327
 #: package/contents/ui/skins/xbox360/Displays.qml:302
 msgctxt "Day maximum boundary"
@@ -2411,7 +2411,7 @@ msgstr ""
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:295
 #: package/contents/ui/skins/macos/DisplayRow.qml:182
-#: package/contents/ui/skins/synthwave84/Displays.qml:263
+#: package/contents/ui/skins/synthwave84/Displays.qml:275
 #: package/contents/ui/skins/wii/Displays.qml:359
 #: package/contents/ui/skins/xbox360/Displays.qml:334
 msgctxt "Night minimum boundary"
@@ -2823,14 +2823,14 @@ msgctxt "Brightness the weather is taking away right now"
 msgid "Weather −%1%"
 msgstr ""
 
-#: package/contents/ui/skins/native/SunTimes.qml:157
+#: package/contents/ui/skins/native/SunTimes.qml:159
 #: package/contents/ui/skins/nothing/SunTimes.qml:179
 #: package/contents/ui/skins/pixel/SunTimes.qml:151
 msgctxt "Placeholder is an angle in degrees"
 msgid "Sun %1° above the horizon"
 msgstr ""
 
-#: package/contents/ui/skins/native/SunTimes.qml:159
+#: package/contents/ui/skins/native/SunTimes.qml:161
 #: package/contents/ui/skins/nothing/SunTimes.qml:181
 #: package/contents/ui/skins/pixel/SunTimes.qml:153
 msgctxt "Placeholder is an angle in degrees"
@@ -3139,12 +3139,12 @@ msgctxt "Accessible name of the display faders"
 msgid "Displays"
 msgstr ""
 
-#: package/contents/ui/skins/synthwave84/Displays.qml:205
+#: package/contents/ui/skins/synthwave84/Displays.qml:217
 msgctxt "Range limits"
 msgid "%1–%2%"
 msgstr ""
 
-#: package/contents/ui/skins/synthwave84/Displays.qml:235
+#: package/contents/ui/skins/synthwave84/Displays.qml:247
 msgctxt "Button: drop the brightness set by hand"
 msgid "Auto"
 msgstr ""
@@ -3339,13 +3339,13 @@ msgid "Applied %1"
 msgstr ""
 
 #: package/contents/ui/skins/wii/LightCycle.qml:100
-#: package/contents/ui/skins/xbox360/LightCycle.qml:122
+#: package/contents/ui/skins/xbox360/LightCycle.qml:124
 msgctxt "Brightness the curve targets at the current time"
 msgid "Target now"
 msgstr ""
 
 #: package/contents/ui/skins/wii/LightCycle.qml:108
-#: package/contents/ui/skins/xbox360/LightCycle.qml:132
+#: package/contents/ui/skins/xbox360/LightCycle.qml:136
 msgctxt "What the daemon last wrote, in percent"
 msgid "Applied %1"
 msgstr ""

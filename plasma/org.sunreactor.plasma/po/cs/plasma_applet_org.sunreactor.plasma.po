@@ -1,0 +1,3568 @@
+# Machine-made first version; awaits a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
+"Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
+"POT-Creation-Date: 2026-12-24 00:08+0300\n"
+"PO-Revision-Date: 2026-12-24 00:00+0000\n"
+"Last-Translator: machine translation\n"
+"Language-Team: none\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+#: package/contents/config/config.qml:5
+msgid "General"
+msgstr "Obecné"
+
+#: package/contents/ui/FullRepresentation.qml:342
+msgctxt "Tab title: the weather page"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/FullRepresentation.qml:343
+msgctxt "Tab title: the brightness page"
+msgid "Brightness"
+msgstr "Jas"
+
+#: package/contents/ui/FullRepresentation.qml:420
+msgid "Permission denied"
+msgstr "Přístup odepřen"
+
+#: package/contents/ui/FullRepresentation.qml:422
+msgid "Version mismatch"
+msgstr "Neshoda verzí"
+
+#: package/contents/ui/FullRepresentation.qml:424
+msgid "Connection timed out"
+msgstr "Vypršel čas spojení"
+
+#: package/contents/ui/FullRepresentation.qml:426
+msgid "Protocol error"
+msgstr "Chyba protokolu"
+
+#: package/contents/ui/FullRepresentation.qml:428
+#: package/contents/ui/components/StatusLamp.qml:52
+#: package/contents/ui/main.qml:183
+msgid "Not connected"
+msgstr "Nepřipojeno"
+
+#: package/contents/ui/FullRepresentation.qml:435
+msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
+msgstr "Nelze přistoupit k řídicímu socketu sunreactord. Zkontrolujte oprávnění a uživatelské sezení."
+
+#: package/contents/ui/FullRepresentation.qml:438
+msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
+msgstr "Widget a sunreactord používají nekompatibilní verze protokolu. Aktualizujte obojí."
+
+#: package/contents/ui/FullRepresentation.qml:441
+msgid "sunreactord did not answer in time. Check its status or restart it with:"
+msgstr "sunreactord neodpověděl včas. Zkontrolujte stav nebo ho restartujte:"
+
+#: package/contents/ui/FullRepresentation.qml:444
+msgid "Received an unexpected or malformed response from sunreactord."
+msgstr "Nečekaná nebo poškozená odpověď od sunreactord."
+
+#: package/contents/ui/FullRepresentation.qml:448
+msgid "The background service is not answering. Start it with:"
+msgstr "Služba na pozadí neodpovídá. Spusťte ji:"
+
+#: package/contents/ui/components/CopyCommand.qml:72
+#: package/contents/ui/components/ProblemNote.qml:84
+#: package/contents/ui/skins/pixel/Displays.qml:207
+msgid "Copy command"
+msgstr "Kopírovat příkaz"
+
+#: package/contents/ui/components/CopyCommand.qml:75
+#: package/contents/ui/components/ProblemNote.qml:83
+#: package/contents/ui/skins/pixel/Displays.qml:207
+msgid "Copied"
+msgstr "Zkopírováno"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+msgid "Displays cannot be controlled"
+msgstr "Obrazovky nelze ovládat"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+msgid "Your displays can't be reached yet"
+msgstr "Obrazovky zatím nejsou dostupné"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:118
+msgid "No displays configured yet"
+msgstr "Zatím žádné nastavené obrazovky"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:128
+msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
+msgstr "SunReactor přidává ovladatelné obrazovky sám. Chcete-li zjistit, co vidí, vybrat město a nastavit meze jasu, otevřete nastavení:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:144
+msgid "Run this; SunReactor retries by itself:"
+msgstr "Spusťte toto; SunReactor to zkusí znovu sám:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:169
+msgid "Interactive setup (displays, city & schedule):"
+msgstr "Interaktivní nastavení (obrazovky, město a rozvrh):"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:195
+msgid "Or auto-detect displays directly:"
+msgstr "Nebo obrazovky rovnou zjistěte automaticky:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:222
+msgid "Reporting a problem? Copy a diagnosis to paste into it."
+msgstr "Hlásíte problém? Zkopírujte diagnostiku a vložte ji do hlášení."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+msgid "Copy report"
+msgstr "Kopírovat zprávu"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:236
+msgid "Collecting the report…"
+msgstr "Sestavuje se zpráva…"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+msgid "Report copied."
+msgstr "Zpráva zkopírována."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:249
+msgid "Could not run it here; the command was copied."
+msgstr "Zde nešlo spustit; příkaz byl zkopírován."
+
+#: package/contents/ui/components/ModeDurationMenu.qml:46
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 30 Minutes"
+msgstr "Na 30 minut"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:50
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 1 Hour"
+msgstr "Na 1 hodinu"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:54
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 2 Hours"
+msgstr "Na 2 hodiny"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:59
+msgctxt "@action:inmenu"
+msgid "Until I Resume"
+msgstr "Dokud neobnovím"
+
+#: package/contents/ui/components/SetupGuide.qml:81
+msgid "Install SunReactor Service"
+msgstr "Nainstalovat službu SunReactor"
+
+#: package/contents/ui/components/SetupGuide.qml:91
+msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
+msgstr "Tento balíček z KDE Store potřebuje službu SunReactor a C++ modul pro Plasmu. Jeden příkaz nainstaluje vše:"
+
+#: package/contents/ui/components/SetupGuide.qml:107
+msgid "Start background service:"
+msgstr "Spustit službu na pozadí:"
+
+#: package/contents/ui/components/SetupGuide.qml:129
+msgid "1. Install daemon and native plugin:"
+msgstr "1. Nainstalujte službu a nativní modul:"
+
+#: package/contents/ui/components/SetupGuide.qml:130
+msgid "Not installed yet? Single-shot setup:"
+msgstr "Ještě není nainstalováno? Instalace v jednom kroku:"
+
+#: package/contents/ui/components/SetupGuide.qml:151
+msgid "2. Reload Plasma:"
+msgstr "2. Znovu načtěte Plasmu:"
+
+#: package/contents/ui/components/SetupGuide.qml:172
+msgid "Still stuck? This report helps with a bug report:"
+msgstr "Stále nefunguje? Tato zpráva pomůže nahlásit chybu:"
+
+#: package/contents/ui/components/SetupGuide.qml:193
+msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
+msgstr "Kdykoli lze odinstalovat skriptem uninstall.sh (--purge smaže i nastavení)."
+
+#: package/contents/ui/components/StateText.qml:19
+#: package/contents/ui/skins/hackergreen/Automation.qml:118
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:44
+msgctxt "Daemon state in the status line"
+msgid "OFFLINE"
+msgstr "OFFLINE"
+
+#: package/contents/ui/components/StateText.qml:21
+#: package/contents/ui/skins/hackergreen/Automation.qml:120
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:48
+msgctxt "Daemon state in the status line"
+msgid "PAUSED"
+msgstr "POZASTAVENO"
+
+#: package/contents/ui/components/StateText.qml:23
+#: package/contents/ui/skins/hackergreen/Automation.qml:122
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:50
+msgctxt "Daemon state in the status line"
+msgid "MANUAL"
+msgstr "RUČNĚ"
+
+#: package/contents/ui/components/StateText.qml:25
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:52
+msgctxt "Daemon state in the status line"
+msgid "IDLE"
+msgstr "NEČINNÝ"
+
+#: package/contents/ui/components/StateText.qml:27
+msgctxt "Daemon state in the status line"
+msgid "LIVE"
+msgstr "AKTIVNÍ"
+
+#: package/contents/ui/components/StatusLamp.qml:54
+#: package/contents/ui/main.qml:217
+msgid "Paused"
+msgstr "Pozastaveno"
+
+#: package/contents/ui/components/StatusLamp.qml:56
+#: package/contents/ui/main.qml:220
+msgid "Set by hand"
+msgstr "Nastaveno ručně"
+
+#: package/contents/ui/components/StatusLamp.qml:58
+#: package/contents/ui/main.qml:223
+#: package/contents/ui/modules/ModeControl.qml:80
+msgid "Dimmed while idle"
+msgstr "Ztlumeno při nečinnosti"
+
+#: package/contents/ui/components/StatusLamp.qml:60
+#: package/contents/ui/main.qml:226
+#: package/contents/ui/modules/ModeControl.qml:149
+msgid "Following the sun"
+msgstr "Sleduje slunce"
+
+#: package/contents/ui/components/ThemeButton.qml:48
+msgid "Plasma colours"
+msgstr "Barvy Plasmy"
+
+#: package/contents/ui/components/ThemeButton.qml:50
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · pinned"
+msgstr "Motiv: %1 · připnutý"
+
+#: package/contents/ui/components/ThemeButton.qml:51
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · follows the terminal"
+msgstr "Motiv: %1 · podle terminálu"
+
+#: package/contents/ui/components/ThemeButton.qml:95
+msgctxt "Accessible name; placeholder is a theme name"
+msgid "Theme: %1"
+msgstr "Motiv: %1"
+
+#: package/contents/ui/components/ThemeButton.qml:97
+msgid "Pinned for this widget. Activate to choose another theme."
+msgstr "Připnuto pro tento widget. Aktivací vyberete jiný motiv."
+
+#: package/contents/ui/components/ThemeButton.qml:98
+msgid "Follows the terminal app. Activate to choose a theme."
+msgstr "Řídí se terminálem. Aktivací vyberete motiv."
+
+#: package/contents/ui/components/ThemePicker.qml:62
+msgid "Themes unavailable"
+msgstr "Motivy nejsou dostupné"
+
+#: package/contents/ui/components/ThemePicker.qml:64
+msgid "Loading themes…"
+msgstr "Načítání motivů…"
+
+#: package/contents/ui/components/ThemePicker.qml:119
+#: package/contents/ui/config/ConfigGeneral.qml:141
+msgctxt "Theme group"
+msgid "Desktop"
+msgstr "Plocha"
+
+#: package/contents/ui/components/ThemePicker.qml:121
+#: package/contents/ui/config/ConfigGeneral.qml:142
+msgctxt "Theme group"
+msgid "Editor palettes"
+msgstr "Palety editorů"
+
+#: package/contents/ui/components/ThemePicker.qml:123
+#: package/contents/ui/config/ConfigGeneral.qml:144
+msgctxt "Theme group"
+msgid "Retro"
+msgstr "Retro"
+
+#: package/contents/ui/components/ThemePicker.qml:125
+#: package/contents/ui/config/ConfigGeneral.qml:143
+msgctxt "Theme group"
+msgid "Hardware"
+msgstr "Hardware"
+
+#: package/contents/ui/components/ThemePicker.qml:338
+msgctxt "Placeholder is the theme name"
+msgid "Follow SunReactor (%1)"
+msgstr "Podle SunReactor (%1)"
+
+#: package/contents/ui/components/ThemePicker.qml:372
+#: package/contents/ui/config/ConfigGeneral.qml:546
+msgid "Follow SunReactor"
+msgstr "Podle SunReactor"
+
+#: package/contents/ui/components/ThemePicker.qml:383
+msgctxt "Placeholder is a theme name"
+msgid "Terminal theme: %1"
+msgstr "Motiv terminálu: %1"
+
+#: package/contents/ui/components/ThemePicker.qml:505
+msgctxt "Theme name, then its group"
+msgid "Pin %1 (%2)"
+msgstr "Připnout %1 (%2)"
+
+#: package/contents/ui/components/WeatherText.qml:20
+msgctxt "Weather condition"
+msgid "Clear"
+msgstr "Jasno"
+
+#: package/contents/ui/components/WeatherText.qml:22
+msgctxt "Weather condition"
+msgid "Partly cloudy"
+msgstr "Polojasno"
+
+#: package/contents/ui/components/WeatherText.qml:24
+msgctxt "Weather condition"
+msgid "Cloudy"
+msgstr "Oblačno"
+
+#: package/contents/ui/components/WeatherText.qml:26
+msgctxt "Weather condition"
+msgid "Drizzle"
+msgstr "Mrholení"
+
+#: package/contents/ui/components/WeatherText.qml:28
+msgctxt "Weather condition"
+msgid "Rain"
+msgstr "Déšť"
+
+#: package/contents/ui/components/WeatherText.qml:30
+msgctxt "Weather condition"
+msgid "Heavy rain"
+msgstr "Silný déšť"
+
+#: package/contents/ui/components/WeatherText.qml:32
+msgctxt "Weather condition"
+msgid "Thunderstorm"
+msgstr "Bouřka"
+
+#: package/contents/ui/components/WeatherText.qml:34
+msgctxt "Weather condition"
+msgid "Snow"
+msgstr "Sníh"
+
+#: package/contents/ui/components/WeatherText.qml:36
+msgctxt "Weather condition"
+msgid "Mist"
+msgstr "Kouřmo"
+
+#: package/contents/ui/components/WeatherText.qml:38
+msgctxt "Weather condition"
+msgid "Fog"
+msgstr "Mlha"
+
+#: package/contents/ui/components/WeatherText.qml:40
+msgctxt "Weather condition"
+msgid "Hazy"
+msgstr "Opar"
+
+#: package/contents/ui/components/WeatherText.qml:51
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLEAR"
+msgstr "JASNO"
+
+#: package/contents/ui/components/WeatherText.qml:52
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Clear"
+msgstr "Jasno"
+
+#: package/contents/ui/components/WeatherText.qml:56
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.CLDY"
+msgstr "POLOJ."
+
+#: package/contents/ui/components/WeatherText.qml:57
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.cloudy"
+msgstr "Poloj."
+
+#: package/contents/ui/components/WeatherText.qml:61
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLOUDY"
+msgstr "OBLAČNO"
+
+#: package/contents/ui/components/WeatherText.qml:62
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Cloudy"
+msgstr "Oblačno"
+
+#: package/contents/ui/components/WeatherText.qml:66
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "DRIZZLE"
+msgstr "MRHOLENÍ"
+
+#: package/contents/ui/components/WeatherText.qml:67
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Drizzle"
+msgstr "Mrholení"
+
+#: package/contents/ui/components/WeatherText.qml:71
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "RAIN"
+msgstr "DÉŠŤ"
+
+#: package/contents/ui/components/WeatherText.qml:72
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Rain"
+msgstr "Déšť"
+
+#: package/contents/ui/components/WeatherText.qml:76
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.RAIN"
+msgstr "S.DÉŠŤ"
+
+#: package/contents/ui/components/WeatherText.qml:77
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.rain"
+msgstr "S.déšť"
+
+#: package/contents/ui/components/WeatherText.qml:81
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "STORM"
+msgstr "BOUŘKA"
+
+#: package/contents/ui/components/WeatherText.qml:82
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Storm"
+msgstr "Bouřka"
+
+#: package/contents/ui/components/WeatherText.qml:86
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "SNOW"
+msgstr "SNÍH"
+
+#: package/contents/ui/components/WeatherText.qml:87
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Snow"
+msgstr "Sníh"
+
+#: package/contents/ui/components/WeatherText.qml:91
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "MIST"
+msgstr "KOUŘMO"
+
+#: package/contents/ui/components/WeatherText.qml:92
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Mist"
+msgstr "Kouřmo"
+
+#: package/contents/ui/components/WeatherText.qml:96
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "FOG"
+msgstr "MLHA"
+
+#: package/contents/ui/components/WeatherText.qml:97
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Fog"
+msgstr "Mlha"
+
+#: package/contents/ui/components/WeatherText.qml:101
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "HAZE"
+msgstr "OPAR"
+
+#: package/contents/ui/components/WeatherText.qml:102
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Haze"
+msgstr "Opar"
+
+#: package/contents/ui/components/WeatherText.qml:115
+#: package/contents/ui/components/WeatherText.qml:135
+msgid "No API key is configured"
+msgstr "Není nastaven klíč API"
+
+#: package/contents/ui/components/WeatherText.qml:117
+#: package/contents/ui/components/WeatherText.qml:137
+msgid "Looking up the current conditions…"
+msgstr "Zjišťuje se aktuální počasí…"
+
+#: package/contents/ui/components/WeatherText.qml:119
+#: package/contents/ui/components/WeatherText.qml:141
+msgid "The weather provider rejected the API key"
+msgstr "Poskytovatel počasí odmítl klíč API"
+
+#: package/contents/ui/components/WeatherText.qml:121
+#: package/contents/ui/components/WeatherText.qml:144
+msgid "The weather provider is rate limiting requests"
+msgstr "Poskytovatel počasí omezuje požadavky"
+
+#: package/contents/ui/components/WeatherText.qml:123
+#: package/contents/ui/components/WeatherText.qml:147
+msgid "The weather provider could not be reached"
+msgstr "Poskytovatel počasí není dostupný"
+
+#: package/contents/ui/components/WeatherText.qml:125
+#: package/contents/ui/components/WeatherText.qml:150
+#: package/contents/ui/skins/macos/Weather.qml:133
+msgid "No reading yet"
+msgstr "Zatím žádné údaje"
+
+#: package/contents/ui/components/WeatherText.qml:135
+msgid "No API key"
+msgstr "Chybí klíč API"
+
+#: package/contents/ui/components/WeatherText.qml:138
+msgid "Looking up conditions…"
+msgstr "Zjišťuje se počasí…"
+
+#: package/contents/ui/components/WeatherText.qml:139
+msgid "Looking up…"
+msgstr "Zjišťuje se…"
+
+#: package/contents/ui/components/WeatherText.qml:142
+msgid "API key rejected"
+msgstr "Klíč API odmítnut"
+
+#: package/contents/ui/components/WeatherText.qml:145
+msgid "Rate limited"
+msgstr "Omezení požadavků"
+
+#: package/contents/ui/components/WeatherText.qml:148
+msgid "Provider unreachable"
+msgstr "Poskytovatel nedostupný"
+
+#: package/contents/ui/components/WeatherText.qml:154
+msgid "Last reading is out of date"
+msgstr "Poslední údaje jsou zastaralé"
+
+#: package/contents/ui/components/WeatherText.qml:155
+msgid "Reading out of date"
+msgstr "Zastaralé údaje"
+
+#: package/contents/ui/components/WeatherText.qml:159
+#, javascript-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming displays by %1%"
+msgstr "Obrazovky se tlumí o %1%"
+
+#: package/contents/ui/components/WeatherText.qml:160
+#, javascript-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming by %1%"
+msgstr "Tlumí o %1%"
+
+#: package/contents/ui/components/WeatherText.qml:161
+#, javascript-format
+msgctxt "Placeholder is a percentage"
+msgid "Dim %1%"
+msgstr "Tmavší %1%"
+
+#: package/contents/ui/components/WeatherText.qml:164
+#, javascript-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening displays by %1%"
+msgstr "Obrazovky se zesvětlují o %1%"
+
+#: package/contents/ui/components/WeatherText.qml:165
+#, javascript-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening by %1%"
+msgstr "Zesvětluje o %1%"
+
+#: package/contents/ui/components/WeatherText.qml:166
+#, javascript-format
+msgctxt "Placeholder is a percentage"
+msgid "Brighter %1%"
+msgstr "Jasnější %1%"
+
+#: package/contents/ui/components/WeatherText.qml:168
+msgid "No change"
+msgstr "Beze změny"
+
+#: package/contents/ui/components/WeatherText.qml:168
+msgid "Not changing brightness right now"
+msgstr "Jas se teď nemění"
+
+#: package/contents/ui/components/WeatherText.qml:188
+#: package/contents/ui/skins/nothing/Weather.qml:83
+msgctxt "Short legend: apparent temperature"
+msgid "FEELS"
+msgstr "POCIT."
+
+#: package/contents/ui/components/WeatherText.qml:189
+#: package/contents/ui/skins/synthwave84/Weather.qml:43
+#: package/contents/ui/skins/wii/Weather.qml:60
+#: package/contents/ui/skins/xbox360/Weather.qml:49
+msgctxt "Short legend: apparent temperature"
+msgid "Feels"
+msgstr "Pocit."
+
+#: package/contents/ui/components/WeatherText.qml:190
+#: package/contents/ui/skins/native/Weather.qml:43
+msgctxt "Weather details: apparent temperature"
+msgid "Feels like"
+msgstr "Pocitově"
+
+#: package/contents/ui/components/WeatherText.qml:191
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
+#: package/contents/ui/skins/hackergreen/Forecast.qml:124
+#: package/contents/ui/skins/instrument/Forecast.qml:120
+#: package/contents/ui/skins/macos/Forecast.qml:101
+#: package/contents/ui/skins/macos/Weather.qml:72
+#: package/contents/ui/skins/macos/Weather.qml:122
+#: package/contents/ui/skins/native/Forecast.qml:80
+#: package/contents/ui/skins/nds/Forecast.qml:209
+#: package/contents/ui/skins/nothing/Forecast.qml:119
+#: package/contents/ui/skins/nothing/Telemetry.qml:45
+#: package/contents/ui/skins/nothing/Weather.qml:85
+#: package/contents/ui/skins/nothing/Weather.qml:160
+#: package/contents/ui/skins/pixel/Forecast.qml:65
+#: package/contents/ui/skins/ps3/Forecast.qml:109
+#: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
+#: package/contents/ui/skins/synthwave84/Weather.qml:44
+#: package/contents/ui/skins/terminal/Forecast.qml:168
+#: package/contents/ui/skins/wii/Forecast.qml:98
+#: package/contents/ui/skins/wii/Weather.qml:61
+#: package/contents/ui/skins/winxp/ForecastTable.qml:54
+#: package/contents/ui/skins/xbox360/Forecast.qml:52
+#: package/contents/ui/skins/xbox360/Forecast.qml:85
+#: package/contents/ui/skins/xbox360/Weather.qml:50
+msgctxt "Temperature in degrees, compact"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/components/WeatherText.qml:194
+#: package/contents/ui/components/WeatherText.qml:195
+#: package/contents/ui/skins/nothing/Weather.qml:86
+msgctxt "Short legend: relative humidity"
+msgid "RH"
+msgstr "RV"
+
+#: package/contents/ui/components/WeatherText.qml:196
+msgctxt "Weather details: relative humidity"
+msgid "Humidity"
+msgstr "Vlhkost"
+
+#: package/contents/ui/components/WeatherText.qml:197
+#: package/contents/ui/skins/macos/LightCycle.qml:54
+#: package/contents/ui/skins/macos/Weather.qml:77
+#: package/contents/ui/skins/native/DisplayItem.qml:372
+#: package/contents/ui/skins/native/DisplayItem.qml:407
+#: package/contents/ui/skins/nothing/Weather.qml:88
+#: package/contents/ui/skins/synthwave84/Weather.qml:48
+#: package/contents/ui/skins/wii/Weather.qml:65
+#: package/contents/ui/skins/winxp/ForecastTable.qml:56
+#: package/contents/ui/skins/xbox360/Weather.qml:54
+#, javascript-format
+msgctxt "Percentage"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/components/WeatherText.qml:200
+#: package/contents/ui/skins/nothing/Weather.qml:89
+msgctxt "Short legend: wind speed"
+msgid "WIND"
+msgstr "VÍTR"
+
+#: package/contents/ui/components/WeatherText.qml:201
+#: package/contents/ui/skins/synthwave84/Weather.qml:51
+#: package/contents/ui/skins/wii/Weather.qml:68
+#: package/contents/ui/skins/xbox360/Weather.qml:57
+msgctxt "Short legend: wind speed"
+msgid "Wind"
+msgstr "Vítr"
+
+#: package/contents/ui/components/WeatherText.qml:202
+#: package/contents/ui/skins/native/Weather.qml:44
+#: package/contents/ui/skins/native/Weather.qml:127
+msgctxt "Weather details: wind speed"
+msgid "Wind"
+msgstr "Vítr"
+
+#: package/contents/ui/components/WeatherText.qml:203
+#: package/contents/ui/skins/macos/Weather.qml:82
+#: package/contents/ui/skins/native/Weather.qml:125
+#: package/contents/ui/skins/nothing/Weather.qml:91
+#: package/contents/ui/skins/synthwave84/Weather.qml:52
+#: package/contents/ui/skins/wii/Weather.qml:69
+#: package/contents/ui/skins/xbox360/Weather.qml:58
+msgctxt "Wind speed in metres per second"
+msgid "%1 m/s"
+msgstr "%1 m/s"
+
+#: package/contents/ui/components/WeatherText.qml:206
+#: package/contents/ui/components/WeatherText.qml:207
+#: package/contents/ui/skins/nothing/Weather.qml:92
+#: package/contents/ui/skins/synthwave84/Weather.qml:55
+msgctxt "Short legend: US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/components/WeatherText.qml:208
+msgctxt "Weather details: US EPA air quality index"
+msgid "Air quality"
+msgstr "Kvalita ovzduší"
+
+#: package/contents/ui/components/WeatherText.qml:217
+msgctxt "Temperature in degrees Fahrenheit"
+msgid "%1 °F"
+msgstr "%1 °F"
+
+#: package/contents/ui/components/WeatherText.qml:218
+msgctxt "Temperature in degrees Celsius"
+msgid "%1 °C"
+msgstr "%1 °C"
+
+#: package/contents/ui/components/WeatherText.qml:229
+msgctxt "Temperature, then sky condition"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:15
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:29
+#: package/contents/ui/skins/nothing/RefreshControl.qml:26
+#: package/contents/ui/skins/ps3/RefreshControl.qml:22
+#: package/contents/ui/skins/wii/RefreshControl.qml:21
+#: package/contents/ui/skins/xbox360/RefreshControl.qml:21
+msgctxt "@action:button"
+msgid "Update Now"
+msgstr "Aktualizovat"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:16
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:27
+#: package/contents/ui/skins/nothing/RefreshControl.qml:24
+#: package/contents/ui/skins/ps3/RefreshControl.qml:40
+#: package/contents/ui/skins/wii/RefreshControl.qml:39
+#: package/contents/ui/skins/xbox360/RefreshControl.qml:39
+msgid "Re-read the sun position and weather, then apply the result"
+msgstr "Znovu načíst polohu slunce a počasí a použít"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:165
+msgid "Switch Braun skin to Dark mode"
+msgstr "Přepnout motiv Braun na tmavý"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
+msgid "Switch Braun skin to Light mode"
+msgstr "Přepnout motiv Braun na světlý"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:173
+msgid "Switch to Matte Black Panel"
+msgstr "Přepnout na matný černý panel"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
+msgid "Switch to Warm Cream Panel"
+msgstr "Přepnout na teplý krémový panel"
+
+#: package/contents/ui/components/tabs/PixelTabs.qml:35
+msgid "Pages"
+msgstr "Stránky"
+
+#: package/contents/ui/config/ConfigGeneral.qml:79
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 minuta"
+msgstr[1] "%1 minuty"
+msgstr[2] "%1 minut"
+
+#: package/contents/ui/config/ConfigGeneral.qml:80
+#: package/contents/ui/config/ConfigGeneral.qml:81
+#: package/contents/ui/config/ConfigGeneral.qml:82
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] "%1 hodina"
+msgstr[1] "%1 hodiny"
+msgstr[2] "%1 hodin"
+
+#: package/contents/ui/config/ConfigGeneral.qml:83
+msgid "Until I undo it"
+msgstr "Dokud to nezruším"
+
+#: package/contents/ui/config/ConfigGeneral.qml:160
+msgctxt "Popup section"
+msgid "Light cycle"
+msgstr "Cyklus světla"
+
+#: package/contents/ui/config/ConfigGeneral.qml:161
+msgctxt "Popup section"
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/config/ConfigGeneral.qml:162
+msgctxt "Popup section"
+msgid "Automation"
+msgstr "Automatika"
+
+#: package/contents/ui/config/ConfigGeneral.qml:163
+msgctxt "Popup section"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/config/ConfigGeneral.qml:164
+msgctxt "Popup section"
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/config/ConfigGeneral.qml:165
+msgctxt "Popup section"
+msgid "Sun times"
+msgstr "Časy slunce"
+
+#: package/contents/ui/config/ConfigGeneral.qml:310
+#: package/contents/ui/panel/PanelLabels.qml:36
+msgctxt "Temperature in degrees, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/config/ConfigGeneral.qml:312
+#: package/contents/ui/config/ConfigGeneral.qml:325
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:163
+#: package/contents/ui/skins/instrument/LightCycle.qml:182
+#: package/contents/ui/skins/instrument/Telemetry.qml:156
+#: package/contents/ui/skins/macos/DisplayRow.qml:121
+#: package/contents/ui/skins/native/DisplayItem.qml:66
+#: package/contents/ui/skins/nothing/Displays.qml:279
+#: package/contents/ui/skins/nothing/Displays.qml:310
+#: package/contents/ui/skins/nothing/Telemetry.qml:117
+#: package/contents/ui/skins/synthwave84/Displays.qml:241
+#: package/contents/ui/skins/wii/Displays.qml:135
+#: package/contents/ui/skins/wii/Displays.qml:273
+msgctxt "No value is known yet"
+msgid "—"
+msgstr "—"
+
+#: package/contents/ui/config/ConfigGeneral.qml:324
+#: package/contents/ui/panel/PanelLabels.qml:38
+msgctxt "Sun height above the horizon, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/config/ConfigGeneral.qml:337
+msgid "How the widget looks in the panel right now"
+msgstr "Takto teď widget vypadá na panelu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:338
+msgid "Preview — the background service is not answering"
+msgstr "Náhled — služba na pozadí neodpovídá"
+
+#: package/contents/ui/config/ConfigGeneral.qml:351
+msgid "In the panel"
+msgstr "Na panelu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:355
+msgid "Show:"
+msgstr "Zobrazit:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:358
+msgctxt "Panel item"
+msgid "Weather picture"
+msgstr "Ikona počasí"
+
+#: package/contents/ui/config/ConfigGeneral.qml:359
+msgctxt "Panel item"
+msgid "Brightness number"
+msgstr "Hodnota jasu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:360
+msgctxt "Panel item"
+msgid "Today's brightness curve"
+msgstr "Dnešní křivka jasu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:361
+msgctxt "Panel item"
+msgid "Brightness ring"
+msgstr "Prstenec jasu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:367
+msgid "Display:"
+msgstr "Obrazovka:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:370
+msgid "All displays together"
+msgstr "Všechny obrazovky společně"
+
+#: package/contents/ui/config/ConfigGeneral.qml:377
+msgid "Also show:"
+msgstr "Zobrazit také:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:378
+msgid "The outside temperature"
+msgstr "Venkovní teplotu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:383
+msgid "How high the sun stands"
+msgstr "Jak vysoko je slunce"
+
+#: package/contents/ui/config/ConfigGeneral.qml:388
+msgid "How long your changes last"
+msgstr "Jak dlouho platí vaše změny"
+
+#: package/contents/ui/config/ConfigGeneral.qml:393
+msgid "Brightness you set by hand:"
+msgstr "Ručně nastavený jas:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:403
+msgid "When the time is up, brightness follows the sun again."
+msgstr "Po uplynutí času jas zase sleduje slunce."
+
+#: package/contents/ui/config/ConfigGeneral.qml:411
+msgid "Pausing:"
+msgstr "Pozastavení:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:421
+msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
+msgstr "Používá tlačítko Pozastavit a kliknutí prostředním tlačítkem na ikonu. V okně lze pozastavit i do východu či západu slunce."
+
+#: package/contents/ui/config/ConfigGeneral.qml:429
+#: package/contents/ui/skins/casiodigital/Weather.qml:51
+#: package/contents/ui/skins/nothing/Weather.qml:109
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/config/ConfigGeneral.qml:433
+msgid "Maximum cloud dimming:"
+msgstr "Nejvyšší ztlumení při oblačnosti:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:468
+msgctxt "Cloud dimming percentage"
+msgid "%1 %"
+msgstr "%1 %"
+
+#: package/contents/ui/config/ConfigGeneral.qml:469
+#: package/contents/ui/config/ConfigGeneral.qml:478
+msgid "Daemon offline"
+msgstr "Služba je offline"
+
+#: package/contents/ui/config/ConfigGeneral.qml:477
+msgid "Applied to the daemon immediately"
+msgstr "Ve službě použito okamžitě"
+
+#: package/contents/ui/config/ConfigGeneral.qml:486
+msgid "Location and weather:"
+msgstr "Místo a počasí:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:487
+msgctxt "@action:button"
+msgid "Open in terminal"
+msgstr "Otevřít v terminálu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:497
+msgid "Set them on the Location and Weather tabs."
+msgstr "Nastavte je na kartách Místo a Počasí."
+
+#: package/contents/ui/config/ConfigGeneral.qml:529
+msgid "Look"
+msgstr "Vzhled"
+
+#: package/contents/ui/config/ConfigGeneral.qml:544
+msgid "Theme:"
+msgstr "Motiv:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:559
+msgid "Pick one for this widget"
+msgstr "Vybrat pro tento widget"
+
+#: package/contents/ui/config/ConfigGeneral.qml:616
+msgid "Selected"
+msgstr "Vybráno"
+
+#: package/contents/ui/config/ConfigGeneral.qml:639
+msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
+msgstr "Služba na pozadí je příliš stará pro další motivy; widget dál používá motiv terminálu."
+
+#: package/contents/ui/config/ConfigGeneral.qml:640
+msgid "The theme list appears once the background service answers."
+msgstr "Seznam motivů se objeví, až služba odpoví."
+
+#: package/contents/ui/config/ConfigGeneral.qml:647
+msgid "Accent colour:"
+msgstr "Barva zvýraznění:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:663
+msgid "Theme default, or #rrggbb"
+msgstr "Z motivu, nebo #rrggbb"
+
+#: package/contents/ui/config/ConfigGeneral.qml:670
+msgid "Use the theme's accent"
+msgstr "Použít zvýraznění motivu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:680
+msgid "Density:"
+msgstr "Hustota:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:683
+#: package/contents/ui/config/ConfigGeneral.qml:753
+msgid "Theme default"
+msgstr "Z motivu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:684
+msgid "Compact"
+msgstr "Kompaktní"
+
+#: package/contents/ui/config/ConfigGeneral.qml:685
+msgid "Comfortable"
+msgstr "Vzdušná"
+
+#: package/contents/ui/config/ConfigGeneral.qml:692
+msgid "Interface scale:"
+msgstr "Měřítko rozhraní:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:695
+msgctxt "Scale option"
+msgid "Automatic (screen-based)"
+msgstr "Automaticky (podle obrazovky)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:697
+#, javascript-format
+msgctxt "Scale option"
+msgid "%1% (Standard)"
+msgstr "%1% (standard)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:709
+msgid "Fine scale adjustment:"
+msgstr "Jemné doladění:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:724
+#, javascript-format
+msgctxt "Scale status"
+msgid "Auto (%1%)"
+msgstr "Auto (%1%)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:725
+#, javascript-format
+msgctxt "Percentage scale"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/config/ConfigGeneral.qml:732
+msgid "Reset to automatic scale"
+msgstr "Obnovit automatické měřítko"
+
+#: package/contents/ui/config/ConfigGeneral.qml:743
+msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
+msgstr "Mění velikost textu, ikon a rozvržení ve všech motivech. Automatika vybere ideální velikost pro rozlišení a hustotu obrazovky."
+
+#: package/contents/ui/config/ConfigGeneral.qml:750
+msgid "Drawing style:"
+msgstr "Styl kreslení:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:754
+msgctxt "Drawing style"
+msgid "Pixel art"
+msgstr "Pixel art"
+
+#: package/contents/ui/config/ConfigGeneral.qml:755
+msgctxt "Drawing style"
+msgid "Instrument panel"
+msgstr "Přístrojová deska"
+
+#: package/contents/ui/config/ConfigGeneral.qml:756
+msgctxt "Drawing style"
+msgid "Terminal text"
+msgstr "Text terminálu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:757
+msgctxt "Drawing style"
+msgid "Normal desktop widget"
+msgstr "Běžný widget"
+
+#: package/contents/ui/config/ConfigGeneral.qml:764
+msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
+msgstr "„Běžný widget“ ukazuje barvy motivu, například Nord nebo Dracula, s obvyklými ovládacími prvky a systémovým písmem."
+
+#: package/contents/ui/config/ConfigGeneral.qml:771
+msgid "Light or dark:"
+msgstr "Světlý, nebo tmavý:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:775
+msgctxt "Colour mode"
+msgid "Follow the system colours"
+msgstr "Podle barev systému"
+
+#: package/contents/ui/config/ConfigGeneral.qml:776
+msgctxt "Colour mode"
+msgid "Always light"
+msgstr "Vždy světlý"
+
+#: package/contents/ui/config/ConfigGeneral.qml:777
+msgctxt "Colour mode"
+msgid "Always dark"
+msgstr "Vždy tmavý"
+
+#: package/contents/ui/config/ConfigGeneral.qml:778
+msgctxt "Colour mode"
+msgid "Light by day, dark at night"
+msgstr "Ve dne světlý, v noci tmavý"
+
+#: package/contents/ui/config/ConfigGeneral.qml:786
+msgid "This theme has a single palette."
+msgstr "Tento motiv má jen jednu paletu."
+
+#: package/contents/ui/config/ConfigGeneral.qml:793
+msgid "Pixel size:"
+msgstr "Velikost pixelu:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:797
+msgctxt "Pixel size chosen from the screen scale"
+msgid "Automatic"
+msgstr "Automaticky"
+
+#: package/contents/ui/config/ConfigGeneral.qml:798
+msgid "%1 pixel"
+msgid_plural "%1 pixels"
+msgstr[0] "%1 pixel"
+msgstr[1] "%1 pixely"
+msgstr[2] "%1 pixelů"
+
+#: package/contents/ui/config/ConfigGeneral.qml:805
+msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
+msgstr "Pixelové motivy kreslí každý pixel jako celý blok pixelů obrazovky, takže jsou ostré v každém měřítku."
+
+#: package/contents/ui/config/ConfigGeneral.qml:812
+msgid "Weather icons:"
+msgstr "Ikony počasí:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:815
+msgctxt "Weather icon style"
+msgid "Match the theme"
+msgstr "Podle motivu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:816
+msgctxt "Weather icon style"
+msgid "Modern (colour)"
+msgstr "Moderní (barevné)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:817
+msgctxt "Weather icon style"
+msgid "Outline"
+msgstr "Obrysové"
+
+#: package/contents/ui/config/ConfigGeneral.qml:818
+msgctxt "Weather icon style"
+msgid "Filled"
+msgstr "Plné"
+
+#: package/contents/ui/config/ConfigGeneral.qml:819
+msgctxt "Weather icon style"
+msgid "Pixel art"
+msgstr "Pixel art"
+
+#: package/contents/ui/config/ConfigGeneral.qml:826
+msgid "Popup sections"
+msgstr "Oddíly okna"
+
+#: package/contents/ui/config/ConfigGeneral.qml:830
+msgid "Status line:"
+msgstr "Stavový řádek:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:831
+msgid "Show the status line at the top of the popup"
+msgstr "Zobrazovat stavový řádek nahoře v okně"
+
+#: package/contents/ui/config/ConfigGeneral.qml:837
+msgid "Show and arrange:"
+msgstr "Zobrazit a seřadit:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:865
+msgid "Move up"
+msgstr "Nahoru"
+
+#: package/contents/ui/config/ConfigGeneral.qml:870
+msgid "Move %1 up"
+msgstr "Posunout %1 nahoru"
+
+#: package/contents/ui/config/ConfigGeneral.qml:877
+msgid "Move down"
+msgstr "Dolů"
+
+#: package/contents/ui/config/ConfigGeneral.qml:882
+msgid "Move %1 down"
+msgstr "Posunout %1 dolů"
+
+#: package/contents/ui/config/ConfigGeneral.qml:891
+msgid "Use the theme's sections"
+msgstr "Použít oddíly motivu"
+
+#: package/contents/ui/config/ConfigGeneral.qml:897
+msgid "Your own themes"
+msgstr "Vlastní motivy"
+
+#: package/contents/ui/config/ConfigGeneral.qml:902
+msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
+msgstr "Vlastní motivy jsou textové soubory ve složce v domovském adresáři, jeden na motiv. Zkopírujte tam vestavěný motiv a změňte barvy; v seznamu se objeví, až služba znovu načte nastavení."
+
+#: package/contents/ui/config/ConfigGeneral.qml:908
+msgid "Open themes folder"
+msgstr "Otevřít složku motivů"
+
+#: package/contents/ui/config/ConfigGeneral.qml:910
+msgid "The themes folder could not be opened."
+msgstr "Složku motivů nelze otevřít."
+
+#: package/contents/ui/config/ConfigGeneral.qml:921
+msgid "Advanced"
+msgstr "Pokročilé"
+
+#: package/contents/ui/config/ConfigGeneral.qml:926
+msgid "Service socket:"
+msgstr "Socket služby:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:927
+msgid "Leave empty to use the default location"
+msgstr "Prázdné znamená výchozí umístění"
+
+#: package/contents/ui/main.qml:180
+msgid "SunReactor setup needed"
+msgstr "SunReactor je třeba nastavit"
+
+#: package/contents/ui/main.qml:191
+#, javascript-format
+msgctxt "Placeholder is a percentage"
+msgid "Screen brightness at %1%"
+msgstr "Jas obrazovky %1%"
+
+#: package/contents/ui/main.qml:192
+msgid "Screen brightness is not known yet"
+msgstr "Jas obrazovky zatím není známý"
+
+#: package/contents/ui/main.qml:199
+msgctxt "Display name, then its brightness percentage"
+msgid "%1 at %2%"
+msgstr "%1 na %2%"
+
+#: package/contents/ui/main.qml:201
+msgctxt "Placeholder is a display name"
+msgid "%1 is not known yet"
+msgstr "%1 zatím není známý"
+
+#: package/contents/ui/main.qml:203
+msgid "No displays are configured"
+msgstr "Žádné nastavené obrazovky"
+
+#: package/contents/ui/main.qml:208
+msgid "Open the widget to copy the one-command installer"
+msgstr "Otevřete widget a zkopírujte instalační příkaz"
+
+#: package/contents/ui/main.qml:211
+msgid "The background service is not answering"
+msgstr "Služba na pozadí neodpovídá"
+
+#: package/contents/ui/main.qml:235
+msgid "Middle-click to resume"
+msgstr "Prostředním tlačítkem obnovíte"
+
+#: package/contents/ui/main.qml:236
+msgid "Middle-click to pause"
+msgstr "Prostředním tlačítkem pozastavíte"
+
+#: package/contents/ui/main.qml:244
+msgctxt "@action:inmenu"
+msgid "Resume Automatic Brightness"
+msgstr "Obnovit automatický jas"
+
+#: package/contents/ui/main.qml:245
+msgctxt "@action:inmenu"
+msgid "Pause Automatic Brightness"
+msgstr "Pozastavit automatický jas"
+
+#: package/contents/ui/main.qml:262
+msgctxt "@action:inmenu"
+msgid "Switch Back to Automatic"
+msgstr "Zpět na automatiku"
+
+#: package/contents/ui/main.qml:268
+msgctxt "@action:inmenu"
+msgid "Update Now"
+msgstr "Aktualizovat"
+
+#: package/contents/ui/main.qml:274
+msgctxt "@action:inmenu"
+msgid "Fetch Weather Again"
+msgstr "Znovu stáhnout počasí"
+
+#: package/contents/ui/main.qml:280
+msgctxt "@action:inmenu"
+msgid "Reload Service Configuration"
+msgstr "Znovu načíst nastavení služby"
+
+#: package/contents/ui/main.qml:287
+msgctxt "@action:inmenu"
+msgid "Open in Terminal…"
+msgstr "Otevřít v terminálu…"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:147
+msgctxt "Display state: excluded from automation"
+msgid "Off"
+msgstr "Vypnuto"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:150
+msgctxt "Display state: not answering"
+msgid "Unavailable"
+msgstr "Nedostupné"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:156
+#: package/contents/ui/skins/winxp/Displays.qml:109
+msgctxt "Display state: set by hand"
+msgid "Manual"
+msgstr "Ručně"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:158
+msgctxt "Display state: changed outside SunReactor"
+msgid "Held · %1"
+msgstr "Drženo · %1"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:163
+msgctxt "Display state, short: excluded from automation"
+msgid "Off"
+msgstr "Vypnuto"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:166
+msgctxt "Display state, short: not answering"
+msgid "N/A"
+msgstr "N/A"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:172
+msgctxt "Display state, short: set by hand"
+msgid "Man"
+msgstr "Ruč."
+
+#: package/contents/ui/modules/DisplayRowModel.qml:174
+msgctxt "Display state, short: changed outside SunReactor"
+msgid "Held"
+msgstr "Drženo"
+
+#: package/contents/ui/modules/ModeControl.qml:64
+msgctxt "@action:button Mode: follow the sun again"
+msgid "Automatic"
+msgstr "Automaticky"
+
+#: package/contents/ui/modules/ModeControl.qml:65
+msgid "Back to automatic brightness: resumes and drops every setting made by hand"
+msgstr "Zpět na automatický jas: obnoví a zahodí všechna ruční nastavení"
+
+#: package/contents/ui/modules/ModeControl.qml:69
+msgctxt "@action:button Mode: set brightness by hand"
+msgid "Manual"
+msgstr "Ručně"
+
+#: package/contents/ui/modules/ModeControl.qml:70
+msgid "Set brightness by hand: drag a display's slider"
+msgstr "Nastavit ručně: táhněte posuvník obrazovky"
+
+#: package/contents/ui/modules/ModeControl.qml:74
+msgctxt "@action:button Mode: stop adjusting for a while"
+msgid "Paused"
+msgstr "Pozastaveno"
+
+#: package/contents/ui/modules/ModeControl.qml:75
+msgid "Stop adjusting brightness for a while. The arrow offers other durations"
+msgstr "Na chvíli jas neupravovat. Šipka nabízí jiné doby"
+
+#: package/contents/ui/modules/ModeControl.qml:104
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:73
+msgctxt "Milestone name, then the brightness it targets"
+msgid "%1 → %2%"
+msgstr "%1 → %2%"
+
+#: package/contents/ui/modules/ModeControl.qml:106
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:75
+msgctxt "Time of the next step, then what happens then"
+msgid "Next %1 · %2"
+msgstr "Dále %1 · %2"
+
+#: package/contents/ui/modules/ModeControl.qml:125
+msgctxt "Time left, whole hours"
+msgid "%1 h left"
+msgstr "Zbývá %1 h"
+
+#: package/contents/ui/modules/ModeControl.qml:126
+msgctxt "Time left, hours and minutes"
+msgid "%1 h %2 min left"
+msgstr "Zbývá %1 h %2 min"
+
+#: package/contents/ui/modules/ModeControl.qml:128
+msgctxt "Time left, minutes"
+msgid "%1 min left"
+msgstr "Zbývá %1 min"
+
+#: package/contents/ui/modules/ModeControl.qml:135
+msgctxt "Placeholder is a time of day"
+msgid "Paused · resumes %1"
+msgstr "Pozastaveno · obnoví se v %1"
+
+#: package/contents/ui/modules/ModeControl.qml:137
+msgid "Paused · until you resume it"
+msgstr "Pozastaveno · dokud neobnovíte"
+
+#: package/contents/ui/modules/ModeControl.qml:141
+msgctxt "Placeholder is a time of day"
+msgid "Set by hand · until %1"
+msgstr "Ručně · do %1"
+
+#: package/contents/ui/modules/ModeControl.qml:143
+msgid "Set by hand · until you switch back"
+msgstr "Ručně · dokud nepřepnete zpět"
+
+#: package/contents/ui/modules/ModeControl.qml:148
+msgid "Following the sun and the weather"
+msgstr "Sleduje slunce a počasí"
+
+#: package/contents/ui/modules/ModeControl.qml:162
+msgid "Nothing more today"
+msgstr "Dnes už nic dalšího"
+
+#: package/contents/ui/modules/ModeControl.qml:172
+msgid "Drag a slider to take over"
+msgstr "Táhnutím posuvníku převezmete řízení"
+
+#: package/contents/ui/modules/ModeControl.qml:173
+msgid "Change a display to take over"
+msgstr "Změnou obrazovky převezmete řízení"
+
+#: package/contents/ui/modules/ModuleSettings.qml:18
+msgid "All displays"
+msgstr "Všechny obrazovky"
+
+#: package/contents/ui/modules/ModuleSettings.qml:20
+msgctxt "Display notice when another app owns DDC"
+msgid "Paused: another app is changing this display"
+msgstr "Pozastaveno: tuto obrazovku mění jiná aplikace"
+
+#: package/contents/ui/modules/ModuleSettings.qml:22
+msgctxt "Display notice when a write is queued"
+msgid "Queued, applying shortly"
+msgstr "Ve frontě, hned se použije"
+
+#: package/contents/ui/modules/ModuleSettings.qml:23
+msgctxt "Compact tag when another app is changing this display"
+msgid "Paused"
+msgstr "Pozastaveno"
+
+#: package/contents/ui/modules/ModuleSettings.qml:24
+msgctxt "Compact tag when a write is queued"
+msgid "Queued"
+msgstr "Ve frontě"
+
+#: package/contents/ui/modules/ModuleSettings.qml:25
+msgctxt "Compact tag: the KDE slider does not follow"
+msgid "Not synced"
+msgstr "Nesouhlasí"
+
+#: package/contents/ui/modules/ModuleSettings.qml:27
+msgctxt "Display notice without a reason from the daemon"
+msgid "Not answering. SunReactor retries by itself."
+msgstr "Neodpovídá. SunReactor to zkusí znovu sám."
+
+#: package/contents/ui/modules/ModuleSettings.qml:32
+msgctxt "Compact duration: under a minute"
+msgid "<1m"
+msgstr "<1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:33
+msgctxt "Compact duration in minutes"
+msgid "%1m"
+msgstr "%1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:42
+msgctxt "Compact duration: hours and two-digit minutes"
+msgid "%1h %2m"
+msgstr "%1h %2m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:49
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise Start"
+msgstr "Začátek růstu"
+
+#: package/contents/ui/modules/ModuleSettings.qml:50
+#: package/contents/ui/modules/ModuleSettings.qml:51
+#: package/contents/ui/modules/ModuleSettings.qml:52
+#, javascript-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise %1%"
+msgstr "Růst %1%"
+
+#: package/contents/ui/modules/ModuleSettings.qml:53
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Peak"
+msgstr "Vrchol"
+
+#: package/contents/ui/modules/ModuleSettings.qml:54
+#: package/contents/ui/modules/ModuleSettings.qml:55
+#: package/contents/ui/modules/ModuleSettings.qml:56
+#, javascript-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall %1%"
+msgstr "Pokles %1%"
+
+#: package/contents/ui/modules/ModuleSettings.qml:57
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Night Floor"
+msgstr "Noční minimum"
+
+#: package/contents/ui/modules/ModuleSettings.qml:66
+msgctxt "Display notice; %1 is the daemon's reason"
+msgid "KDE slider not synced: %1"
+msgstr "Posuvník KDE není synchronní: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:74
+msgctxt "Command error"
+msgid "The daemon stayed busy; the change was not applied"
+msgstr "Služba byla zaneprázdněná; změna nebyla použita"
+
+#: package/contents/ui/modules/ModuleSettings.qml:76
+msgctxt "Command error"
+msgid "The change was not sent: the background service is offline"
+msgstr "Změna neodeslána: služba je offline"
+
+#: package/contents/ui/modules/ModuleSettings.qml:79
+msgctxt "Command error; %1 is the daemon's reason"
+msgid "SunReactor refused the change: %1"
+msgstr "SunReactor změnu odmítl: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:82
+msgctxt "Command error"
+msgid "No terminal found. Run this yourself: %1"
+msgstr "Terminál nenalezen. Spusťte sami: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:91
+msgctxt "Short label for a display problem"
+msgid "No ddcutil"
+msgstr "Chybí ddcutil"
+
+#: package/contents/ui/modules/ModuleSettings.qml:92
+msgctxt "Short label for a display problem"
+msgid "No i2c-dev"
+msgstr "Chybí i2c-dev"
+
+#: package/contents/ui/modules/ModuleSettings.qml:93
+msgctxt "Short label for a display problem"
+msgid "No access"
+msgstr "Bez přístupu"
+
+#: package/contents/ui/modules/ModuleSettings.qml:94
+msgctxt "Short label for a display problem"
+msgid "Not found"
+msgstr "Nenalezeno"
+
+#: package/contents/ui/modules/ModuleSettings.qml:95
+msgctxt "Short label for a display problem"
+msgid "No DDC/CI"
+msgstr "Bez DDC/CI"
+
+#: package/contents/ui/modules/ModuleSettings.qml:96
+msgctxt "Short label for a display problem"
+msgid "Timeout"
+msgstr "Vypršel čas"
+
+#: package/contents/ui/modules/ModuleSettings.qml:97
+msgctxt "Short label for a display problem"
+msgid "Read-only"
+msgstr "Jen ke čtení"
+
+#: package/contents/ui/modules/ModuleSettings.qml:98
+msgctxt "Short label for a display problem"
+msgid "Failed"
+msgstr "Selhalo"
+
+#: package/contents/ui/modules/ModuleSettings.qml:99
+msgctxt "Short label for a display problem"
+msgid "Display off"
+msgstr "Vypnutá"
+
+#: package/contents/ui/modules/ModuleSettings.qml:100
+msgctxt "Short label for a display problem"
+msgid "Waiting"
+msgstr "Čeká se"
+
+#: package/contents/ui/modules/ModuleSettings.qml:101
+msgctxt "Short label for a display problem"
+msgid "Waking"
+msgstr "Probouzí se"
+
+#: package/contents/ui/modules/ModuleSettings.qml:102
+msgctxt "Short label for a display problem"
+msgid "Error"
+msgstr "Chyba"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
+msgid "ddcutil is not installed."
+msgstr "ddcutil není nainstalován."
+
+#: package/contents/ui/modules/ModuleSettings.qml:112
+msgid "i2c-dev module not loaded."
+msgstr "Modul i2c-dev není zaveden."
+
+#: package/contents/ui/modules/ModuleSettings.qml:113
+msgid "Permission denied: /dev/i2c bus."
+msgstr "Přístup odepřen: sběrnice /dev/i2c."
+
+#: package/contents/ui/modules/ModuleSettings.qml:114
+msgid "Display not found."
+msgstr "Obrazovka nenalezena."
+
+#: package/contents/ui/modules/ModuleSettings.qml:116
+msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
+msgstr "Bez odpovědi DDC/CI. Zapněte DDC/CI v nabídce monitoru."
+
+#: package/contents/ui/modules/ModuleSettings.qml:118
+msgid "Monitor timed out."
+msgstr "Monitor neodpověděl včas."
+
+#: package/contents/ui/modules/ModuleSettings.qml:119
+msgid "Permission denied: backlight."
+msgstr "Přístup odepřen: podsvícení."
+
+#: package/contents/ui/modules/ModuleSettings.qml:120
+msgid "Brightness write failed."
+msgstr "Nastavení jasu selhalo."
+
+#: package/contents/ui/modules/ModuleSettings.qml:121
+msgid "The display is off."
+msgstr "Obrazovka je vypnutá."
+
+#: package/contents/ui/modules/ModuleSettings.qml:122
+msgid "Waiting for the display."
+msgstr "Čeká se na obrazovku."
+
+#: package/contents/ui/modules/ModuleSettings.qml:123
+msgid "The display is waking."
+msgstr "Obrazovka se probouzí."
+
+#: package/contents/ui/modules/ModuleSettings.qml:127
+#, javascript-format
+msgid "Last known brightness: %1%."
+msgstr "Poslední známý jas: %1%."
+
+#: package/contents/ui/panel/Readout.qml:195
+msgctxt "Percent sign after a brightness value in the panel"
+msgid "%"
+msgstr "%"
+
+#: package/contents/ui/skins/casiodigital/Automation.qml:61
+msgctxt "Automation mode, printed on the case"
+msgid "Mode"
+msgstr "Režim"
+
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:34
+msgctxt "Screen reader: an indicator that is not lit"
+msgid "%1 (off)"
+msgstr "%1 (nesvítí)"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:92
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:91
+#: package/contents/ui/skins/hackergreen/Displays.qml:295
+#: package/contents/ui/skins/pixel/Displays.qml:163
+#: package/contents/ui/skins/terminal/Displays.qml:335
+msgctxt "@action:button"
+msgid "Automatic brightness for %1"
+msgstr "Automatický jas pro %1"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:124
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:174
+#: package/contents/ui/skins/hackergreen/Displays.qml:277
+#: package/contents/ui/skins/nds/Displays.qml:183
+#: package/contents/ui/skins/pixel/Displays.qml:172
+#: package/contents/ui/skins/terminal/Displays.qml:317
+#: package/contents/ui/skins/winxp/Displays.qml:82
+msgctxt "@action:button"
+msgid "Limits for %1: %2%–%3%"
+msgstr "Meze pro %1: %2%–%3%"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:169
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:195
+#: package/contents/ui/skins/nothing/Displays.qml:184
+msgctxt "Night minimum boundary, compact"
+msgid "MIN"
+msgstr "MIN"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:183
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:211
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:310
+#: package/contents/ui/skins/macos/DisplayRow.qml:198
+#: package/contents/ui/skins/native/DisplayItem.qml:351
+#: package/contents/ui/skins/native/DisplayItem.qml:366
+#: package/contents/ui/skins/nds/Displays.qml:272
+#: package/contents/ui/skins/nothing/Displays.qml:198
+#: package/contents/ui/skins/pixel/Displays.qml:282
+#: package/contents/ui/skins/synthwave84/Displays.qml:290
+#: package/contents/ui/skins/wii/Displays.qml:373
+#: package/contents/ui/skins/xbox360/Displays.qml:348
+msgctxt "Night minimum boundary"
+msgid "Night minimum"
+msgstr "Noční minimum"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:202
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:230
+#: package/contents/ui/skins/nothing/Displays.qml:217
+msgctxt "Day maximum boundary, compact"
+msgid "MAX"
+msgstr "MAX"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:216
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:246
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:281
+#: package/contents/ui/skins/macos/DisplayRow.qml:164
+#: package/contents/ui/skins/native/DisplayItem.qml:386
+#: package/contents/ui/skins/native/DisplayItem.qml:401
+#: package/contents/ui/skins/nds/Displays.qml:273
+#: package/contents/ui/skins/nothing/Displays.qml:231
+#: package/contents/ui/skins/pixel/Displays.qml:283
+#: package/contents/ui/skins/synthwave84/Displays.qml:322
+#: package/contents/ui/skins/wii/Displays.qml:341
+#: package/contents/ui/skins/xbox360/Displays.qml:316
+msgctxt "Day maximum boundary"
+msgid "Day maximum"
+msgstr "Denní maximum"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:247
+#: package/contents/ui/skins/nds/Displays.qml:56
+#: package/contents/ui/skins/nothing/Displays.qml:64
+#: package/contents/ui/skins/nothing/Displays.qml:267
+#: package/contents/ui/skins/terminal/Displays.qml:109
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:249
+#: package/contents/ui/skins/cyberpunk/Displays.qml:52
+msgctxt "Number of display channels"
+msgid "%1 CH"
+msgstr "%1 KAN."
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:72
+#: package/contents/ui/skins/nothing/Forecast.qml:51
+#: package/contents/ui/skins/terminal/Forecast.qml:96
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:73
+msgctxt "Forecast horizon in hours"
+msgid "%1 H"
+msgstr "%1 H"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:68
+msgid "Light cycle"
+msgstr "Cyklus světla"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
+#: package/contents/ui/skins/native/LightCycle.qml:122
+msgid "Today"
+msgstr "Dnes"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:94
+msgctxt "@action:button"
+msgid "Show the curve of %1"
+msgstr "Zobrazit křivku: %1"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:117
+msgid "Brightness the curve targets now"
+msgstr "Jas, na který teď křivka míří"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:128
+#: package/contents/ui/skins/macos/LightCycle.qml:125
+msgid "Target now"
+msgstr "Cíl teď"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:163
+#, javascript-format
+msgid "Applied %1%"
+msgstr "Nastaveno %1%"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:164
+msgid "Applied: unknown"
+msgstr "Nastaveno: neznámo"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:179
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:57
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:246
+#: package/contents/ui/skins/instrument/LightCycle.qml:63
+#: package/contents/ui/skins/native/LightCycle.qml:62
+#: package/contents/ui/skins/nds/LightCycle.qml:112
+#: package/contents/ui/skins/nothing/LightCycle.qml:87
+#: package/contents/ui/skins/pixel/LightCycle.qml:82
+#: package/contents/ui/skins/ps3/LightCycle.qml:57
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:82
+#: package/contents/ui/skins/terminal/LightCycle.qml:115
+#: package/contents/ui/skins/wii/LightCycle.qml:51
+#: package/contents/ui/skins/xbox360/LightCycle.qml:51
+msgid "Today's brightness curve"
+msgstr "Dnešní křivka jasu"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:160
+msgid "Sun"
+msgstr "Slunce"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+msgid "Day"
+msgstr "Den"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+msgid "Night"
+msgstr "Noc"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:179
+msgid "Rise"
+msgstr "Východ"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:189
+#: package/contents/ui/skins/terminal/SunTimes.qml:128
+msgid "Noon"
+msgstr "Poledne"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:198
+msgid "Set"
+msgstr "Západ"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:229
+msgid "Where the sun is between sunrise and sunset"
+msgstr "Kde je slunce mezi východem a západem"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:56
+msgctxt "Watch indicator, very short"
+msgid "AUTO"
+msgstr "AUTO"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:61
+msgctxt "Watch indicator, very short"
+msgid "MAN"
+msgstr "RUČ."
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:66
+msgctxt "Watch indicator, very short"
+msgid "PAUSE"
+msgstr "PAUZA"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:53
+#: package/contents/ui/skins/cyberpunk/Weather.qml:140
+msgctxt "Tag: the weather reading is out of date"
+msgid "STALE"
+msgstr "ZASTARALÉ"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:112
+#: package/contents/ui/skins/cyberpunk/Weather.qml:122
+#: package/contents/ui/skins/hackergreen/Weather.qml:164
+#: package/contents/ui/skins/instrument/Weather.qml:135
+#: package/contents/ui/skins/native/Weather.qml:36
+#: package/contents/ui/skins/nds/Weather.qml:35
+#: package/contents/ui/skins/nothing/Weather.qml:56
+#: package/contents/ui/skins/pixel/Weather.qml:29
+#: package/contents/ui/skins/ps3/Weather.qml:129
+#: package/contents/ui/skins/synthwave84/Weather.qml:134
+#: package/contents/ui/skins/terminal/Weather.qml:174
+#: package/contents/ui/skins/wii/Weather.qml:159
+#: package/contents/ui/skins/winxp/Weather.qml:122
+#: package/contents/ui/skins/xbox360/Weather.qml:147
+msgid "No weather reading"
+msgstr "Žádné údaje o počasí"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:127
+#: package/contents/ui/skins/cyberpunk/Weather.qml:147
+msgctxt "Legend: weather is dimming the displays"
+msgid "DIM"
+msgstr "TLUMÍ"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:128
+#: package/contents/ui/skins/cyberpunk/Weather.qml:148
+msgctxt "Legend: weather is brightening the displays"
+msgid "BOOST"
+msgstr "ZESVĚTLUJE"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:129
+#: package/contents/ui/skins/cyberpunk/Weather.qml:149
+msgctxt "Legend: weather has no effect now"
+msgid "NO EFFECT"
+msgstr "BEZ VLIVU"
+
+#: package/contents/ui/skins/cyberpunk/Automation.qml:37
+msgctxt "Panel title: automation mode"
+msgid "Automation"
+msgstr "Automatika"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:133
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:189
+msgctxt "Label before the automatic target value"
+msgid "TARGET"
+msgstr "CÍL"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:151
+msgctxt "Label before the automatic minimum and maximum"
+msgid "RANGE"
+msgstr "ROZSAH"
+
+#: package/contents/ui/skins/cyberpunk/Displays.qml:51
+msgctxt "Panel title: the display channels"
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:38
+msgctxt "Panel title: the weather forecast"
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:39
+msgctxt "Number of forecast columns"
+msgid "%1 SLOTS"
+msgstr "%1 ÚSEKŮ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:60
+#: package/contents/ui/skins/instrument/LightCycle.qml:66
+#: package/contents/ui/skins/native/LightCycle.qml:65
+#: package/contents/ui/skins/nds/LightCycle.qml:114
+#: package/contents/ui/skins/nothing/LightCycle.qml:90
+#: package/contents/ui/skins/pixel/LightCycle.qml:84
+#: package/contents/ui/skins/ps3/LightCycle.qml:60
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:85
+#: package/contents/ui/skins/wii/LightCycle.qml:54
+#: package/contents/ui/skins/xbox360/LightCycle.qml:54
+msgctxt "Display name, then the brightness the curve targets now"
+msgid "%1: %2% now"
+msgstr "%1: teď %2%"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
+msgctxt "Panel title: today's brightness curve"
+msgid "Light cycle"
+msgstr "Cyklus světla"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
+msgctxt "Plot window in hours"
+msgid "%1 H WINDOW"
+msgstr "OKNO %1 H"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:79
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+msgctxt "Readout caption, then the time under the pointer"
+msgid "CURSOR · %1"
+msgstr "KURZOR · %1"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:86
+msgctxt "Readout caption: every display is plotted"
+msgid "TODAY · ALL DISPLAYS"
+msgstr "DNES · VŠECHNY OBRAZOVKY"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+msgctxt "Readout caption: what the curve targets right now"
+msgid "TARGET · NOW"
+msgstr "CÍL · TEĎ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:119
+msgctxt "Channel chip: every display"
+msgid "ALL"
+msgstr "VŠE"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:170
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:211
+msgctxt "Readout: target with a clear sky"
+msgid "CLEAR SKY"
+msgstr "JASNÁ OBLOHA"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
+#: package/contents/ui/skins/nothing/LightCycle.qml:198
+msgctxt "Readout: brightness the daemon last applied"
+msgid "APPLIED"
+msgstr "NASTAVENO"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:231
+#: package/contents/ui/skins/nothing/LightCycle.qml:205
+msgctxt "Readout: brightness the weather takes away"
+msgid "WEATHER"
+msgstr "POČASÍ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:250
+#: package/contents/ui/skins/nothing/LightCycle.qml:210
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "RANGE"
+msgstr "ROZSAH"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+msgctxt "Cursor tag: the current time"
+msgid "NOW %1"
+msgstr "TEĎ %1"
+
+#: package/contents/ui/skins/cyberpunk/ModeRows.qml:47
+#: package/contents/ui/skins/hackergreen/Automation.qml:67
+#: package/contents/ui/skins/instrument/Automation.qml:47
+#: package/contents/ui/skins/macos/Automation.qml:39
+#: package/contents/ui/skins/nds/ModeRows.qml:52
+#: package/contents/ui/skins/nothing/Automation.qml:99
+#: package/contents/ui/skins/pixel/Automation.qml:56
+#: package/contents/ui/skins/synthwave84/ModeRows.qml:43
+#: package/contents/ui/skins/terminal/Automation.qml:94
+#: package/contents/ui/skins/wii/Automation.qml:41
+#: package/contents/ui/skins/xbox360/Automation.qml:34
+msgctxt "Accessible name of the automation mode switch"
+msgid "Automation mode"
+msgstr "Režim automatiky"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:34
+#: package/contents/ui/skins/nothing/SunTimes.qml:38
+msgctxt "Short legend: sunrise"
+msgid "RISE"
+msgstr "VÝCHOD"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:35
+#: package/contents/ui/skins/nothing/SunTimes.qml:39
+msgctxt "Short legend: solar noon"
+msgid "NOON"
+msgstr "POLEDNE"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:36
+#: package/contents/ui/skins/nothing/SunTimes.qml:40
+msgctxt "Short legend: sunset"
+msgid "SET"
+msgstr "ZÁPAD"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:90
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "ELEV"
+msgstr "VÝŠKA"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:39
+msgctxt "Panel title: sunrise and sunset"
+msgid "Sun times"
+msgstr "Časy slunce"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:41
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "DAY %1H %2M"
+msgstr "DEN %1H %2M"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:56
+msgctxt "HUD readout label: system luminance, very short"
+msgid "SYS.LUM"
+msgstr "SYS.LUM"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:59
+msgctxt "HUD readout label: luminance of display %1, very short"
+msgid "%1.LUM"
+msgstr "%1.LUM"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:60
+msgctxt "Panel title: the weather reading"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:66
+msgctxt "HUD caption: location"
+msgid "LOC // %1"
+msgstr "LOC // %1"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:47
+msgctxt "Short mode button: follow the sun again"
+msgid "AUTO"
+msgstr "AUTO"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:48
+msgctxt "Short mode button: set brightness by hand"
+msgid "MAN"
+msgstr "RUČ."
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:49
+msgctxt "Short mode button: stop adjusting for a while"
+msgid "PAUSE"
+msgstr "PAUZA"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:116
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:54
+msgctxt "Daemon state in the status line"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:134
+msgctxt "Section title of the automation mode"
+msgid "MODE"
+msgstr "REŽIM"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:274
+#: package/contents/ui/skins/terminal/Automation.qml:261
+msgctxt "Key hint for the automation mode switch"
+msgid "← → choose · ⏎ select · ↓ durations"
+msgstr "← → volba · ⏎ potvrdit · ↓ doby"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:91
+msgctxt "Section title of the displays"
+msgid "DISPLAYS"
+msgstr "OBRAZOVKY"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:93
+#: package/contents/ui/skins/terminal/Displays.qml:115
+msgctxt "Position of the selected display in the list"
+msgid "%1 of %2"
+msgstr "%1 z %2"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:239
+#, javascript-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "[ RETRY %1s ]"
+msgstr "[ ZNOVU ZA %1s ]"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:247
+msgctxt "Brightness follows the automatic curve"
+msgid "AUTO"
+msgstr "AUTO"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:252
+#: package/contents/ui/skins/terminal/Displays.qml:293
+msgctxt "Brightness range limits"
+msgid "range %1–%2%"
+msgstr "rozsah %1–%2%"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:259
+#: package/contents/ui/skins/terminal/Displays.qml:121
+#: package/contents/ui/skins/terminal/Displays.qml:263
+#: package/contents/ui/skins/terminal/Displays.qml:306
+msgctxt "Key hint: back to automatic brightness"
+msgid "auto"
+msgstr "auto"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:263
+#: package/contents/ui/skins/terminal/Displays.qml:300
+#, javascript-format
+msgctxt "Placeholder is the brightness the curve targets now"
+msgid "target %1%"
+msgstr "cíl %1%"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:329
+#: package/contents/ui/skins/terminal/Displays.qml:369
+msgctxt "@info accessible name"
+msgid "Brightness limits of %1"
+msgstr "Meze jasu: %1"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:365
+msgctxt "Night minimum boundary"
+msgid "minimum"
+msgstr "minimum"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:366
+msgctxt "Day maximum boundary"
+msgid "maximum"
+msgstr "maximum"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:59
+msgctxt "Section title of the forecast"
+msgid "FORECAST"
+msgstr "PŘEDPOVĚĎ"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:61
+#: package/contents/ui/skins/terminal/Forecast.qml:98
+msgid "next hour"
+msgid_plural "next %1 h"
+msgstr[0] "příští %1 hodina"
+msgstr[1] "příští %1 hodiny"
+msgstr[2] "příštích %1 hodin"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:149
+msgctxt "Every display on the chart"
+msgid "all displays"
+msgstr "všechny obrazovky"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:153
+msgctxt "Brightness target now"
+msgid "target now"
+msgstr "cíl teď"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:169
+msgctxt "Target at the time under the pointer"
+msgid "target "
+msgstr "cíl "
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:174
+#, javascript-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "weather −%1%"
+msgstr "počasí −%1%"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:177
+msgctxt "The weather takes nothing away right now"
+msgid "no weather cost"
+msgstr "bez vlivu počasí"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:215
+msgctxt "Phase of the day"
+msgid "DAWN"
+msgstr "ÚSVIT"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:215
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+msgctxt "Phase of the day"
+msgid "NIGHT"
+msgstr "NOC"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
+msgctxt "Phase of the day"
+msgid "AFTERNOON"
+msgstr "ODPOLEDNE"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
+msgctxt "Phase of the day"
+msgid "MORNING"
+msgstr "RÁNO"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+msgctxt "Phase of the day"
+msgid "DUSK"
+msgstr "SOUMRAK"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:256
+#: package/contents/ui/skins/instrument/LightCycle.qml:91
+#: package/contents/ui/skins/native/LightCycle.qml:93
+#: package/contents/ui/skins/nds/LightCycle.qml:44
+#: package/contents/ui/skins/pixel/LightCycle.qml:130
+#: package/contents/ui/skins/pixel/LightCycle.qml:168
+#: package/contents/ui/skins/terminal/LightCycle.qml:126
+msgctxt "Show the curves of every display"
+msgid "All"
+msgstr "Vše"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:268
+msgctxt "Section title of the light cycle"
+msgid "BRIGHTNESS"
+msgstr "JAS"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:447
+msgctxt "The current time on the chart"
+msgid "NOW %1"
+msgstr "TEĎ %1"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:33
+#: package/contents/ui/skins/native/SunTimes.qml:32
+msgid "Sunrise"
+msgstr "Východ slunce"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:34
+#: package/contents/ui/skins/native/SunTimes.qml:33
+#: package/contents/ui/skins/terminal/SunTimes.qml:128
+msgid "Solar noon"
+msgstr "Sluneční poledne"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:35
+#: package/contents/ui/skins/native/SunTimes.qml:34
+msgid "Sunset"
+msgstr "Západ slunce"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:61
+msgctxt "Section title of the sun times"
+msgid "SUN"
+msgstr "SLUNCE"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:63
+msgctxt "Length of the day, followed by a duration"
+msgid "DAYLIGHT"
+msgstr "DENNÍ SVĚTLO"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:73
+msgctxt "Column title: the sun event"
+msgid "EVENT"
+msgstr "UDÁLOST"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:74
+msgctxt "Column title: the time of the sun event"
+msgid "TIME"
+msgstr "ČAS"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:88
+msgctxt "Label before the sun's elevation angle"
+msgid "sun now"
+msgstr "slunce teď"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:90
+msgid "above the horizon"
+msgstr "nad obzorem"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:91
+msgid "below the horizon"
+msgstr "pod obzorem"
+
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:63
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:162
+#: package/contents/ui/skins/macos/DisplayRow.qml:120
+#: package/contents/ui/skins/native/DisplayItem.qml:65
+#: package/contents/ui/skins/nothing/Displays.qml:278
+#: package/contents/ui/skins/nothing/Displays.qml:309
+#: package/contents/ui/skins/ps3/DisplayRow.qml:31
+#: package/contents/ui/skins/synthwave84/Displays.qml:240
+#: package/contents/ui/skins/terminal/Telemetry.qml:61
+#: package/contents/ui/skins/wii/Displays.qml:134
+#: package/contents/ui/skins/wii/Displays.qml:272
+#, javascript-format
+msgctxt "Brightness percentage"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:56
+msgctxt "Apparent temperature"
+msgid "Feels"
+msgstr "Pocit."
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:59
+msgctxt "Relative humidity"
+msgid "Humidity"
+msgstr "Vlhkost"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:62
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "Oblačnost"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:65
+#: package/contents/ui/skins/terminal/Weather.qml:78
+msgctxt "Wind speed"
+msgid "Wind"
+msgstr "Vítr"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:68
+#: package/contents/ui/skins/terminal/Weather.qml:81
+msgctxt "US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:107
+msgctxt "Section title of the weather"
+msgid "WEATHER"
+msgstr "POČASÍ"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:111
+msgctxt "Weather reading state"
+msgid "NO READING"
+msgstr "BEZ ÚDAJE"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:114
+msgctxt "Weather reading state"
+msgid "STALE"
+msgstr "ZASTARALÉ"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:116
+msgctxt "Weather reading state"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/instrument/Automation.qml:60
+msgctxt "Instrument legend over the automation state"
+msgid "Automation"
+msgstr "Automatika"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:64
+#: package/contents/ui/skins/instrument/Displays.qml:61
+#: package/contents/ui/skins/synthwave84/Displays.qml:149
+msgctxt "Channel label of the master fader for every display"
+msgid "All"
+msgstr "Vše"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:107
+msgctxt "Placeholder is a time of day"
+msgid "Until %1"
+msgstr "Do %1"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:117
+#: package/contents/ui/skins/macos/DisplayRow.qml:90
+#: package/contents/ui/skins/native/DisplayItem.qml:272
+#: package/contents/ui/skins/pixel/Displays.qml:162
+#: package/contents/ui/skins/ps3/DisplayRow.qml:221
+#: package/contents/ui/skins/wii/Displays.qml:99
+#: package/contents/ui/skins/wii/Displays.qml:102
+#: package/contents/ui/skins/wii/Displays.qml:222
+#: package/contents/ui/skins/wii/Displays.qml:225
+#: package/contents/ui/skins/xbox360/Displays.qml:92
+#: package/contents/ui/skins/xbox360/Displays.qml:94
+#: package/contents/ui/skins/xbox360/Displays.qml:206
+#: package/contents/ui/skins/xbox360/Displays.qml:208
+msgctxt "Return to automatic solar tracking"
+msgid "Auto"
+msgstr "Auto"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:190
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target"
+msgstr "Cíl"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:211
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied"
+msgstr "Nastaveno"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:228
+#: package/contents/ui/skins/wii/Displays.qml:296
+#: package/contents/ui/skins/xbox360/Displays.qml:272
+msgctxt "Strip legend: the display has not reported a value"
+msgid "No reading"
+msgstr "Bez údaje"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:247
+msgctxt "Strip control: automatic range, opens the limit faders"
+msgid "Range %1–%2 %3"
+msgstr "Rozsah %1–%2 %3"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:249
+#: package/contents/ui/skins/native/DisplayItem.qml:303
+#, javascript-format
+msgctxt "Range limits"
+msgid "%1%–%2%"
+msgstr "%1%–%2%"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:266
+#: package/contents/ui/skins/macos/DisplayRow.qml:148
+#: package/contents/ui/skins/synthwave84/Displays.qml:307
+#: package/contents/ui/skins/wii/Displays.qml:327
+#: package/contents/ui/skins/xbox360/Displays.qml:302
+msgctxt "Day maximum boundary"
+msgid "Day max"
+msgstr "Max. den"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:295
+#: package/contents/ui/skins/macos/DisplayRow.qml:182
+#: package/contents/ui/skins/synthwave84/Displays.qml:275
+#: package/contents/ui/skins/wii/Displays.qml:359
+#: package/contents/ui/skins/xbox360/Displays.qml:334
+msgctxt "Night minimum boundary"
+msgid "Night min"
+msgstr "Min. noc"
+
+#: package/contents/ui/skins/instrument/Displays.qml:47
+msgctxt "Instrument legend over the brightness faders"
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/skins/instrument/Displays.qml:49
+msgctxt "Number of display channels"
+msgid "%1 ch"
+msgstr "%1 kan."
+
+#: package/contents/ui/skins/instrument/Forecast.qml:44
+#: package/contents/ui/skins/instrument/Forecast.qml:221
+msgctxt "Forecast row legend: cloud cover"
+msgid "Cloud"
+msgstr "Oblačnost"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:73
+msgctxt "Instrument legend over the weather forecast"
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:85
+msgctxt "Forecast row legend"
+msgid "Time"
+msgstr "Čas"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:108
+msgctxt "Forecast row legend"
+msgid "Temp"
+msgstr "Tepl."
+
+#: package/contents/ui/skins/instrument/Forecast.qml:178
+msgctxt "Forecast row legend"
+msgid "Sky"
+msgstr "Obloha"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:73
+msgctxt "Instrument legend over today's brightness curve"
+msgid "Light cycle"
+msgstr "Cyklus světla"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:126
+msgctxt "Readout caption: every display is plotted"
+msgid "Today · all displays"
+msgstr "Dnes · všechny obrazovky"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:128
+#: package/contents/ui/skins/ps3/LightCycle.qml:78
+msgctxt "Readout caption, then the time under the pointer"
+msgid "Cursor · %1"
+msgstr "Kurzor · %1"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:130
+#: package/contents/ui/skins/ps3/LightCycle.qml:80
+msgctxt "Readout caption: what the curve targets right now"
+msgid "Target · now"
+msgstr "Cíl · teď"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:172
+msgctxt "Readout: target with a clear sky"
+msgid "Clear sky"
+msgstr "Jasná obloha"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:173
+msgctxt "Readout: brightness the daemon last applied"
+msgid "Applied"
+msgstr "Nastaveno"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:190
+msgctxt "Readout: brightness the weather takes away"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:199
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "−%1"
+msgstr "−%1"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:209
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "Range"
+msgstr "Rozsah"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:217
+msgctxt "Minimum to maximum percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:476
+msgctxt "Plot label: automatic maximum"
+msgid "Max"
+msgstr "Max"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:477
+msgctxt "Plot label: automatic minimum"
+msgid "Min"
+msgstr "Min"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
+msgctxt "Scope readout: every channel"
+msgid "ALL CH"
+msgstr "VŠE"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:600
+msgctxt "Scope readout: channel number and display"
+msgid "CH%1 %2"
+msgstr "CH%1 %2"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:603
+msgctxt "Scope readout: vertical scale"
+msgid "12.5%/DIV"
+msgstr "12.5%/DIV"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:605
+msgctxt "Scope readout: horizontal scale in hours"
+msgid "%1H/DIV"
+msgstr "%1H/DIV"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:51
+#: package/contents/ui/skins/ps3/SunTimes.qml:36
+#: package/contents/ui/skins/synthwave84/SunLine.qml:31
+msgctxt "Short legend: sunrise"
+msgid "Rise"
+msgstr "Východ"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:52
+#: package/contents/ui/skins/ps3/SunTimes.qml:37
+#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+msgctxt "Short legend: solar noon"
+msgid "Noon"
+msgstr "Poledne"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:53
+#: package/contents/ui/skins/ps3/SunTimes.qml:38
+#: package/contents/ui/skins/synthwave84/SunLine.qml:33
+msgctxt "Short legend: sunset"
+msgid "Set"
+msgstr "Západ"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:71
+msgctxt "Instrument legend over sunrise and sunset"
+msgid "Sun"
+msgstr "Slunce"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:73
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "Day %1 h %2"
+msgstr "Den %1 h %2"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:172
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "Elev"
+msgstr "Výška"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:179
+#: package/contents/ui/skins/wii/SunTimes.qml:187
+#: package/contents/ui/skins/winxp/SunStatus.qml:100
+msgctxt "Angle in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/skins/instrument/Weather.qml:61
+msgctxt "Instrument legend over the weather reading"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/skins/instrument/Weather.qml:87
+#: package/contents/ui/skins/nothing/Weather.qml:58
+#: package/contents/ui/skins/synthwave84/Weather.qml:147
+msgctxt "Tag: the weather reading is out of date"
+msgid "Stale"
+msgstr "Zastaralé"
+
+#: package/contents/ui/skins/instrument/Weather.qml:151
+#: package/contents/ui/skins/nothing/Weather.qml:68
+msgctxt "Legend: weather is dimming the displays"
+msgid "Dim"
+msgstr "Tlumí"
+
+#: package/contents/ui/skins/instrument/Weather.qml:152
+#: package/contents/ui/skins/nothing/Weather.qml:72
+msgctxt "Legend: weather is brightening the displays"
+msgid "Boost"
+msgstr "Zesvětluje"
+
+#: package/contents/ui/skins/instrument/Weather.qml:153
+#: package/contents/ui/skins/nothing/Weather.qml:75
+msgctxt "Legend: weather has no effect now"
+msgid "No effect"
+msgstr "Bez vlivu"
+
+#: package/contents/ui/skins/instrument/Weather.qml:186
+#: package/contents/ui/skins/nothing/Weather.qml:69
+#: package/contents/ui/skins/winxp/Weather.qml:172
+#, javascript-format
+msgctxt "Percent points removed"
+msgid "−%1%"
+msgstr "−%1%"
+
+#: package/contents/ui/skins/instrument/Weather.qml:187
+#: package/contents/ui/skins/nothing/Weather.qml:73
+#: package/contents/ui/skins/winxp/Weather.qml:173
+#, javascript-format
+msgctxt "Percent points added"
+msgid "+%1%"
+msgstr "+%1%"
+
+#: package/contents/ui/skins/macos/DisplayRow.qml:100
+msgctxt "Range button: the automatic minimum and maximum"
+msgid "Range %1–%2"
+msgstr "Rozsah %1–%2"
+
+#: package/contents/ui/skins/macos/Displays.qml:51
+msgctxt "Accessible name of the brightness list"
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/skins/macos/Forecast.qml:39
+msgctxt "Accessible name of the hourly forecast"
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:60
+msgctxt "Accessible name of the daylight curve card"
+msgid "Daylight"
+msgstr "Denní světlo"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:80
+#: package/contents/ui/skins/terminal/SunTimes.qml:122
+msgid "Daylight"
+msgstr "Denní světlo"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:132
+msgctxt "Brightness the daemon last applied"
+msgid "Applied %1"
+msgstr "Nastaveno %1"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:140
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "Weather %1"
+msgstr "Počasí %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:44
+msgctxt "Length of the day, hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 h %2 min"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:68
+msgctxt "Accessible name of the sun times"
+msgid "Sun"
+msgstr "Slunce"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:146
+msgctxt "Sunrise time"
+msgid "Rise %1"
+msgstr "Východ %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:156
+msgctxt "Solar elevation in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:166
+msgctxt "Sunset time"
+msgid "Set %1"
+msgstr "Západ %1"
+
+#: package/contents/ui/skins/macos/Tabs.qml:75
+msgid "Switch macOS skin to Dark mode"
+msgstr "Přepnout motiv macOS na tmavý"
+
+#: package/contents/ui/skins/macos/Tabs.qml:76
+msgid "Switch macOS skin to Light mode"
+msgstr "Přepnout motiv macOS na světlý"
+
+#: package/contents/ui/skins/macos/Tabs.qml:83
+msgid "Switch to Dark Appearance"
+msgstr "Přepnout na tmavý vzhled"
+
+#: package/contents/ui/skins/macos/Tabs.qml:84
+msgid "Switch to Light Appearance"
+msgstr "Přepnout na světlý vzhled"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:40
+#: package/contents/ui/skins/terminal/Automation.qml:126
+#: package/contents/ui/skins/terminal/Telemetry.qml:41
+#: package/contents/ui/skins/wii/Telemetry.qml:37
+msgctxt "Daemon state in the status line"
+msgid "Offline"
+msgstr "Offline"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:42
+#: package/contents/ui/skins/wii/Telemetry.qml:39
+msgctxt "Daemon state in the status line"
+msgid "Paused"
+msgstr "Pozastaveno"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:44
+#: package/contents/ui/skins/terminal/Telemetry.qml:45
+#: package/contents/ui/skins/wii/Telemetry.qml:41
+msgctxt "Daemon state in the status line"
+msgid "Manual"
+msgstr "Ručně"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:46
+#: package/contents/ui/skins/wii/Telemetry.qml:43
+msgctxt "Daemon state in the status line"
+msgid "Idle"
+msgstr "Nečinný"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:48
+#: package/contents/ui/skins/terminal/Automation.qml:124
+#: package/contents/ui/skins/terminal/Telemetry.qml:49
+msgctxt "Daemon state in the status line"
+msgid "Live"
+msgstr "Aktivní"
+
+#: package/contents/ui/skins/macos/Weather.qml:71
+msgctxt "Weather tile: apparent temperature"
+msgid "Feels like"
+msgstr "Pocitově"
+
+#: package/contents/ui/skins/macos/Weather.qml:76
+msgctxt "Weather tile: relative humidity"
+msgid "Humidity"
+msgstr "Vlhkost"
+
+#: package/contents/ui/skins/macos/Weather.qml:81
+msgctxt "Weather tile: wind speed"
+msgid "Wind"
+msgstr "Vítr"
+
+#: package/contents/ui/skins/macos/Weather.qml:85
+msgctxt "Weather tile: how much the weather dims the displays"
+msgid "Dimming"
+msgstr "Tlumení"
+
+#: package/contents/ui/skins/macos/Weather.qml:86
+msgctxt "No dimming"
+msgid "None"
+msgstr "Žádné"
+
+#: package/contents/ui/skins/macos/Weather.qml:98
+msgctxt "Accessible name of the weather reading"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/skins/macos/Weather.qml:167
+msgid "Old reading"
+msgstr "Staré údaje"
+
+#: package/contents/ui/skins/macos/Weather.qml:169
+msgctxt "Today's high and low temperature"
+msgid "H %1°  L %2°"
+msgstr "H %1°  L %2°"
+
+#: package/contents/ui/skins/native/Automation.qml:38
+#: package/contents/ui/skins/ps3/Automation.qml:44
+msgctxt "Accessible name of the automation mode buttons"
+msgid "Automation mode"
+msgstr "Režim automatiky"
+
+#: package/contents/ui/skins/native/Automation.qml:113
+msgctxt "Accessible name of the pause durations arrow"
+msgid "Pause durations"
+msgstr "Doby pozastavení"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:79
+msgctxt "External brightness hold badge"
+msgid "Held · %1"
+msgstr "Drženo · %1"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:85
+msgctxt "External brightness hold tooltip"
+msgid "Brightness was changed outside SunReactor; auto resumes in %1"
+msgstr "Jas byl změněn mimo SunReactor; automatika se obnoví za %1"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:254
+msgid "Cancel external brightness hold"
+msgstr "Zrušit držení vnějšího jasu"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:276
+msgid "Return this display to automatic"
+msgstr "Vrátit tuto obrazovku na automatiku"
+
+#: package/contents/ui/skins/native/LightCycle.qml:119
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:463
+msgctxt "Time of day, then the brightness the curve targets then"
+msgid "%1 · %2%"
+msgstr "%1 · %2%"
+
+#: package/contents/ui/skins/native/LightCycle.qml:124
+#, javascript-format
+msgctxt "Brightness the curve targets now"
+msgid "Now %1%"
+msgstr "Teď %1%"
+
+#: package/contents/ui/skins/native/LightCycle.qml:135
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:526
+#: package/contents/ui/skins/terminal/LightCycle.qml:149
+#, javascript-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "Weather −%1%"
+msgstr "Počasí −%1%"
+
+#: package/contents/ui/skins/native/SunTimes.qml:159
+#: package/contents/ui/skins/nothing/SunTimes.qml:179
+#: package/contents/ui/skins/pixel/SunTimes.qml:151
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "Slunce %1° nad obzorem"
+
+#: package/contents/ui/skins/native/SunTimes.qml:161
+#: package/contents/ui/skins/nothing/SunTimes.qml:181
+#: package/contents/ui/skins/pixel/SunTimes.qml:153
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "Slunce %1° pod obzorem"
+
+#: package/contents/ui/skins/native/Telemetry.qml:41
+#: package/contents/ui/skins/ps3/Telemetry.qml:63
+#: package/contents/ui/skins/xbox360/Telemetry.qml:44
+msgctxt "Short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 %2%"
+
+#: package/contents/ui/skins/native/Telemetry.qml:43
+#: package/contents/ui/skins/ps3/Telemetry.qml:65
+#: package/contents/ui/skins/xbox360/Telemetry.qml:46
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+#: package/contents/ui/skins/native/Weather.qml:108
+msgctxt "Apparent temperature, compact"
+msgid "Feels like %1°"
+msgstr "Pocitově %1°"
+
+#: package/contents/ui/skins/native/Weather.qml:110
+msgid "Temperature"
+msgstr "Teplota"
+
+#: package/contents/ui/skins/native/Weather.qml:165
+msgctxt "Weather reading: its name, then its value"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+#: package/contents/ui/skins/nds/Displays.qml:237
+msgctxt "Night minimum boundary, compact"
+msgid "Min"
+msgstr "Min"
+
+#: package/contents/ui/skins/nds/Displays.qml:238
+msgctxt "Day maximum boundary, compact"
+msgid "Max"
+msgstr "Max"
+
+#: package/contents/ui/skins/nds/Forecast.qml:42
+#: package/contents/ui/skins/winxp/WinTrackbar.qml:43
+msgid "Brightness"
+msgstr "Jas"
+
+#: package/contents/ui/skins/nds/Forecast.qml:43
+msgid "Reading"
+msgstr "Údaj"
+
+#: package/contents/ui/skins/nds/Forecast.qml:47
+msgid "No key"
+msgstr "Chybí klíč"
+
+#: package/contents/ui/skins/nds/Forecast.qml:47
+msgid "None yet"
+msgstr "Zatím nic"
+
+#: package/contents/ui/skins/nds/Forecast.qml:49
+msgid "Live"
+msgstr "Aktivní"
+
+#: package/contents/ui/skins/nds/Forecast.qml:49
+msgid "Out of date"
+msgstr "Zastaralé"
+
+#: package/contents/ui/skins/nds/Forecast.qml:65
+#: package/contents/ui/skins/pixel/Forecast.qml:37
+#: package/contents/ui/skins/pixel/Forecast.qml:54
+#: package/contents/ui/skins/xbox360/Forecast.qml:35
+msgctxt "Title of the forecast panel"
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:189
+msgctxt "@action:button"
+msgid "Show the next display's curve"
+msgstr "Křivka další obrazovky"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:212
+#: package/contents/ui/skins/pixel/LightCycle.qml:169
+msgctxt "The curve's brightness right now"
+msgid "Now"
+msgstr "Teď"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:223
+#: package/contents/ui/skins/pixel/LightCycle.qml:185
+#, javascript-format
+msgctxt "Brightness the display has right now"
+msgid "Set %1%"
+msgstr "Je %1%"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:44
+msgctxt "Mode segment, compact: follow the sun again"
+msgid "Auto"
+msgstr "Auto"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:45
+msgctxt "Mode segment, compact: set brightness by hand"
+msgid "Manual"
+msgstr "Ručně"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:46
+msgctxt "Mode segment, compact: stop adjusting for a while"
+msgid "Pause"
+msgstr "Pauza"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:57
+msgctxt "Daemon state in the status bar"
+msgid "Offline"
+msgstr "Offline"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:59
+msgctxt "Daemon state in the status bar"
+msgid "Paused"
+msgstr "Pozastaveno"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:61
+msgctxt "Daemon state in the status bar"
+msgid "Manual"
+msgstr "Ručně"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:63
+msgctxt "Daemon state in the status bar"
+msgid "Idle"
+msgstr "Nečinný"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:65
+msgctxt "Daemon state in the status bar"
+msgid "Live"
+msgstr "Aktivní"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:30
+#: package/contents/ui/skins/pixel/SunTimes.qml:26
+#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+msgctxt "Sunrise, compact"
+msgid "Rise"
+msgstr "Východ"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:31
+#: package/contents/ui/skins/pixel/SunTimes.qml:27
+#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+msgctxt "Solar noon, compact"
+msgid "Noon"
+msgstr "Poledne"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:32
+#: package/contents/ui/skins/pixel/SunTimes.qml:28
+#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+msgctxt "Sunset, compact"
+msgid "Set"
+msgstr "Západ"
+
+#: package/contents/ui/skins/nothing/Automation.qml:119
+msgctxt "Section label of the automation card"
+msgid "Automation"
+msgstr "Automatika"
+
+#: package/contents/ui/skins/nothing/Displays.qml:158
+msgctxt "Range limits"
+msgid "RANGE %1–%2"
+msgstr "ROZSAH %1–%2"
+
+#: package/contents/ui/skins/nothing/Displays.qml:159
+msgid "Open brightness range limits"
+msgstr "Otevřít meze jasu"
+
+#: package/contents/ui/skins/nothing/Displays.qml:167
+msgctxt "Return to automatic solar tracking"
+msgid "AUTO"
+msgstr "AUTO"
+
+#: package/contents/ui/skins/nothing/Displays.qml:168
+msgid "Return this display to automatic brightness"
+msgstr "Vrátit této obrazovce automatický jas"
+
+#: package/contents/ui/skins/nothing/Displays.qml:300
+msgctxt "Override badge: set by hand until a time of day"
+msgid "Manual until %1"
+msgstr "Ručně do %1"
+
+#: package/contents/ui/skins/nothing/Displays.qml:307
+msgctxt "Target of a display, in small caps"
+msgid "TARGET %1"
+msgstr "CÍL %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:58
+msgctxt "Caption over the plot when every display is plotted"
+msgid "Today"
+msgstr "Dnes"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:60
+msgctxt "Caption: the time under the pointer"
+msgid "Target · %1"
+msgstr "Cíl · %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:61
+msgctxt "Caption: what the curve targets right now"
+msgid "Target"
+msgstr "Cíl"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:164
+msgctxt "Display selector: every display"
+msgid "ALL"
+msgstr "VŠE"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:197
+msgctxt "Readout: target with a clear sky, under the pointer"
+msgid "CLEAR SKY"
+msgstr "JASNÁ OBLOHA"
+
+#: package/contents/ui/skins/nothing/SunTimes.qml:72
+#: package/contents/ui/skins/synthwave84/SunLine.qml:49
+#: package/contents/ui/skins/wii/SunTimes.qml:43
+msgid "Sun times"
+msgstr "Časy slunce"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:98
+msgid "Switch Nothing skin to Dark mode"
+msgstr "Přepnout motiv Nothing na tmavý"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:99
+msgid "Switch Nothing skin to Light mode"
+msgstr "Přepnout motiv Nothing na světlý"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:106
+msgid "Switch to OLED Dark"
+msgstr "Přepnout na tmavý OLED"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:107
+msgid "Switch to Ceramic Light"
+msgstr "Přepnout na světlý keramický"
+
+#: package/contents/ui/skins/pixel/Automation.qml:81
+msgctxt "Title of the automation panel"
+msgid "Mode"
+msgstr "Režim"
+
+#: package/contents/ui/skins/pixel/Automation.qml:149
+msgctxt "Accessible name of the drop-down next to Paused"
+msgid "Pause for"
+msgstr "Pozastavit na"
+
+#: package/contents/ui/skins/pixel/Displays.qml:81
+msgctxt "Title of the displays panel"
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/skins/pixel/Displays.qml:171
+msgctxt "Range limits, compact"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/pixel/Displays.qml:266
+msgctxt "Night minimum boundary, compact"
+msgid "Night"
+msgstr "Noc"
+
+#: package/contents/ui/skins/pixel/Displays.qml:267
+msgctxt "Day maximum boundary, compact"
+msgid "Day"
+msgstr "Den"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:103
+msgctxt "Title of the day curve panel"
+msgid "Today"
+msgstr "Dnes"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:181
+#, javascript-format
+msgctxt "Brightness the weather takes away"
+msgid "Weather −%1%"
+msgstr "Počasí −%1%"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:73
+#: package/contents/ui/skins/xbox360/SunTimes.qml:48
+msgctxt "Title of the sun times panel"
+msgid "Sun"
+msgstr "Slunce"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:140
+msgctxt "How much of the day has passed"
+msgid "Daylight"
+msgstr "Denní světlo"
+
+#: package/contents/ui/skins/pixel/Weather.qml:63
+msgctxt "Title of the weather panel"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/skins/ps3/LightCycle.qml:121
+msgctxt "Readout caption: the brightness applied now"
+msgid "Applied"
+msgstr "Nastaveno"
+
+#: package/contents/ui/skins/ps3/XmbLabel.qml:118
+msgctxt "@action:button"
+msgid "Open the menu of %1"
+msgstr "Otevřít nabídku: %1"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:54
+msgctxt "Accessible name of the display faders"
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:217
+msgctxt "Range limits"
+msgid "%1–%2%"
+msgstr "%1–%2%"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:247
+msgctxt "Button: drop the brightness set by hand"
+msgid "Auto"
+msgstr "Auto"
+
+#: package/contents/ui/skins/synthwave84/Forecast.qml:37
+msgctxt "Synthwave heading of the forecast"
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:160
+msgctxt "Synthwave heading of the brightness curve"
+msgid "Daylight"
+msgstr "Denní světlo"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:464
+msgctxt "Label above the hero percentage: the brightness right now"
+msgid "Now"
+msgstr "Teď"
+
+#: package/contents/ui/skins/synthwave84/SunTimes.qml:37
+msgctxt "Synthwave heading of the sun times"
+msgid "Sun times"
+msgstr "Časy slunce"
+
+#: package/contents/ui/skins/synthwave84/Weather.qml:47
+#: package/contents/ui/skins/wii/Weather.qml:64
+#: package/contents/ui/skins/xbox360/Weather.qml:53
+msgctxt "Short legend: relative humidity"
+msgid "Humidity"
+msgstr "Vlhkost"
+
+#: package/contents/ui/skins/synthwave84/Weather.qml:70
+msgctxt "Synthwave heading of the weather page"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/skins/terminal/Automation.qml:128
+msgctxt "Daemon state in the status line"
+msgid "Attention"
+msgstr "Pozor"
+
+#: package/contents/ui/skins/terminal/Automation.qml:140
+msgid "Automation"
+msgstr "Automatika"
+
+#: package/contents/ui/skins/terminal/Displays.qml:118
+msgctxt "Key hint"
+msgid "select"
+msgstr "volba"
+
+#: package/contents/ui/skins/terminal/Displays.qml:119
+msgctxt "Key hint"
+msgid "adjust"
+msgstr "úprava"
+
+#: package/contents/ui/skins/terminal/Displays.qml:120
+msgctxt "Key hint"
+msgid "range"
+msgstr "rozsah"
+
+#: package/contents/ui/skins/terminal/Displays.qml:256
+#: package/contents/ui/skins/terminal/Displays.qml:288
+msgctxt "Brightness follows the automatic curve"
+msgid "Auto"
+msgstr "Auto"
+
+#: package/contents/ui/skins/terminal/Displays.qml:259
+msgctxt "Applies to every display at once"
+msgid "every display"
+msgstr "každá obrazovka"
+
+#: package/contents/ui/skins/terminal/Displays.qml:274
+#, javascript-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "Retrying in %1s"
+msgstr "Znovu za %1s"
+
+#: package/contents/ui/skins/terminal/Displays.qml:283
+msgctxt "Placeholder is a time of day"
+msgid "until %1"
+msgstr "do %1"
+
+#: package/contents/ui/skins/terminal/Displays.qml:401
+msgctxt "Night minimum boundary"
+msgid "Minimum"
+msgstr "Minimum"
+
+#: package/contents/ui/skins/terminal/Displays.qml:402
+msgctxt "Day maximum boundary"
+msgid "Maximum"
+msgstr "Maximum"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:138
+msgid "Today's light cycle"
+msgstr "Dnešní cyklus světla"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:176
+msgctxt "Brightness the curve targets at the time under the pointer"
+msgid "target"
+msgstr "cíl"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:180
+msgid "Brightness target"
+msgstr "Cílový jas"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:358
+msgctxt "The current time on the chart"
+msgid "Now %1"
+msgstr "Teď %1"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:113
+msgid "Sun times are not known yet"
+msgstr "Časy slunce zatím nejsou známé"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:125
+msgid "Sun now"
+msgstr "Slunce teď"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:43
+msgctxt "Daemon state in the status line"
+msgid "Suspended"
+msgstr "Uspáno"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:47
+msgctxt "Daemon state in the status line"
+msgid "Idle dimmed"
+msgstr "Ztlumeno"
+
+#: package/contents/ui/skins/terminal/Weather.qml:72
+msgctxt "Short label: apparent temperature"
+msgid "Feels"
+msgstr "Pocit."
+
+#: package/contents/ui/skins/terminal/Weather.qml:75
+msgctxt "Short label: relative humidity"
+msgid "RH"
+msgstr "RV"
+
+#: package/contents/ui/skins/terminal/Weather.qml:133
+msgctxt "City weather section title"
+msgid "Weather · %1"
+msgstr "Počasí · %1"
+
+#: package/contents/ui/skins/terminal/Weather.qml:134
+#: package/contents/ui/skins/winxp/Weather.qml:56
+msgid "Current conditions"
+msgstr "Aktuální podmínky"
+
+#: package/contents/ui/skins/terminal/Weather.qml:138
+msgctxt "Weather reading state"
+msgid "No reading"
+msgstr "Bez údaje"
+
+#: package/contents/ui/skins/terminal/Weather.qml:141
+msgctxt "Weather reading state"
+msgid "Out of date"
+msgstr "Zastaralé"
+
+#: package/contents/ui/skins/terminal/Weather.qml:143
+msgctxt "Weather reading state"
+msgid "Up to date"
+msgstr "Aktuální"
+
+#: package/contents/ui/skins/wii/Displays.qml:79
+#: package/contents/ui/skins/xbox360/Displays.qml:72
+msgctxt "Channel badge for master brightness row"
+msgid "ALL"
+msgstr "VŠE"
+
+#: package/contents/ui/skins/wii/Displays.qml:232
+#: package/contents/ui/skins/xbox360/Displays.qml:215
+msgctxt "Automatic range of a display, as min–max percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/wii/Displays.qml:238
+#: package/contents/ui/skins/xbox360/Displays.qml:220
+msgctxt "Strip control: automatic range, opens the limit sliders"
+msgid "Range %1–%2"
+msgstr "Rozsah %1–%2"
+
+#: package/contents/ui/skins/wii/Displays.qml:288
+#: package/contents/ui/skins/xbox360/Displays.qml:264
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target %1"
+msgstr "Cíl %1"
+
+#: package/contents/ui/skins/wii/Displays.qml:292
+#: package/contents/ui/skins/xbox360/Displays.qml:268
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied %1"
+msgstr "Nastaveno %1"
+
+#: package/contents/ui/skins/wii/LightCycle.qml:100
+#: package/contents/ui/skins/xbox360/LightCycle.qml:124
+msgctxt "Brightness the curve targets at the current time"
+msgid "Target now"
+msgstr "Cíl teď"
+
+#: package/contents/ui/skins/wii/LightCycle.qml:108
+#: package/contents/ui/skins/xbox360/LightCycle.qml:136
+msgctxt "What the daemon last wrote, in percent"
+msgid "Applied %1"
+msgstr "Nastaveno %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:159
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "Východ %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:169
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "Poledne %1"
+
+#: package/contents/ui/skins/wii/SunTimes.qml:179
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "Západ %1"
+
+#: package/contents/ui/skins/wii/Telemetry.qml:45
+msgctxt "Daemon state in the status line"
+msgid "Automatic"
+msgstr "Automaticky"
+
+#: package/contents/ui/skins/wii/Weather.qml:46
+#: package/contents/ui/skins/xbox360/Weather.qml:35
+msgctxt "Tag: the weather reading is out of date"
+msgid "Out of date"
+msgstr "Zastaralé"
+
+#: package/contents/ui/skins/wii/Weather.qml:49
+#: package/contents/ui/skins/xbox360/Weather.qml:38
+#, javascript-format
+msgctxt "Short: the weather dims the displays by a percentage"
+msgid "Dims %1%"
+msgstr "Tlumí %1%"
+
+#: package/contents/ui/skins/wii/Weather.qml:52
+#: package/contents/ui/skins/xbox360/Weather.qml:41
+#, javascript-format
+msgctxt "Short: the weather brightens the displays by a percentage"
+msgid "Brightens %1%"
+msgstr "Jasnější %1%"
+
+#: package/contents/ui/skins/wii/Weather.qml:72
+#: package/contents/ui/skins/xbox360/Weather.qml:61
+msgctxt "Short legend: US EPA air quality index"
+msgid "Air"
+msgstr "Vzduch"
+
+#: package/contents/ui/skins/winxp/Automation.qml:36
+msgctxt "Window title of the automation mode"
+msgid "Automation"
+msgstr "Automatika"
+
+#: package/contents/ui/skins/winxp/Automation.qml:41
+msgctxt "Group box caption over the mode radio buttons"
+msgid "Mode"
+msgstr "Režim"
+
+#: package/contents/ui/skins/winxp/Displays.qml:48
+msgctxt "Window title of the display brightness"
+msgid "Displays"
+msgstr "Obrazovky"
+
+#: package/contents/ui/skins/winxp/Displays.qml:146
+msgctxt "Range trackbar: the automatic minimum"
+msgid "Min"
+msgstr "Min"
+
+#: package/contents/ui/skins/winxp/Displays.qml:176
+msgctxt "Range trackbar: the automatic maximum"
+msgid "Max"
+msgstr "Max"
+
+#: package/contents/ui/skins/winxp/Displays.qml:214
+msgctxt "Group box caption over the display rows"
+msgid "Brightness"
+msgstr "Jas"
+
+#: package/contents/ui/skins/winxp/Forecast.qml:32
+msgctxt "Window title of the weather forecast"
+msgid "Forecast"
+msgstr "Předpověď"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:41
+msgctxt "Forecast column: time of the interval"
+msgid "Time"
+msgstr "Čas"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:42
+msgctxt "Forecast column: sky condition"
+msgid "Sky"
+msgstr "Obloha"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:43
+msgctxt "Forecast column: temperature"
+msgid "Temp"
+msgstr "Tepl."
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:44
+msgctxt "Forecast column: cloud cover"
+msgid "Cloud"
+msgstr "Oblačnost"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:34
+msgctxt "Window title of the light cycle chart"
+msgid "Light cycle"
+msgstr "Cyklus světla"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:61
+msgctxt "Light cycle selector: every display"
+msgid "All"
+msgstr "Vše"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:74
+#, javascript-format
+msgctxt "Light cycle caption: the brightness the curve targets now"
+msgid "Target now %1%"
+msgstr "Cíl teď %1%"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:31
+msgctxt "Sun times: sunrise"
+msgid "Rise"
+msgstr "Východ"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:32
+msgctxt "Sun times: solar noon"
+msgid "Noon"
+msgstr "Poledne"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:33
+msgctxt "Sun times: sunset"
+msgid "Set"
+msgstr "Západ"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:99
+msgctxt "Sun times: solar elevation"
+msgid "Elev"
+msgstr "Výška"
+
+#: package/contents/ui/skins/winxp/SunTimes.qml:32
+msgctxt "Window title of the sun times"
+msgid "Sun"
+msgstr "Slunce"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:37
+msgctxt "Daemon state in the taskbar start pill"
+msgid "OFFLINE"
+msgstr "OFFLINE"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:39
+msgctxt "Daemon state in the taskbar start pill"
+msgid "PAUSED"
+msgstr "POZASTAVENO"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:41
+msgctxt "Daemon state in the taskbar start pill"
+msgid "MANUAL"
+msgstr "RUČNĚ"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:43
+msgctxt "Daemon state in the taskbar start pill"
+msgid "IDLE"
+msgstr "NEČINNÝ"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:45
+msgctxt "Daemon state in the taskbar start pill"
+msgid "LIVE"
+msgstr "AKTIVNÍ"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:53
+msgctxt "Taskbar: short display name, then its applied brightness"
+msgid "%1 %2%"
+msgstr "%1 %2%"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:55
+msgctxt "Taskbar: short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+#: package/contents/ui/skins/winxp/Weather.qml:37
+msgctxt "Window title of the weather reading"
+msgid "Weather"
+msgstr "Počasí"
+
+#: package/contents/ui/skins/winxp/Weather.qml:136
+msgctxt "Weather effect: the displays are dimmed"
+msgid "Dimming"
+msgstr "Tlumení"
+
+#: package/contents/ui/skins/winxp/Weather.qml:137
+msgctxt "Weather effect: the displays are brightened"
+msgid "Boosting"
+msgstr "Zesvětluje"
+
+#: package/contents/ui/skins/winxp/Weather.qml:138
+msgctxt "Weather effect: none"
+msgid "No effect"
+msgstr "Bez vlivu"
+
+#: package/contents/ui/skins/winxp/Weather.qml:182
+msgctxt "Weather reading is out of date"
+msgid "Out of date"
+msgstr "Zastaralé"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:143
+msgid "Switch Xbox 360 skin to Light Blades"
+msgstr "Přepnout motiv Xbox 360 na Light Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:144
+msgid "Switch Xbox 360 skin to Carbon Dark Blades"
+msgstr "Přepnout motiv Xbox 360 na Carbon Dark Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:151
+msgid "Switch to Light Blades"
+msgstr "Přepnout na Light Blades"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:152
+msgid "Switch to Carbon Dark Blades"
+msgstr "Přepnout na Carbon Dark Blades"
