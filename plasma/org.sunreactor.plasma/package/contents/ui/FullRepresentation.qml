@@ -277,7 +277,7 @@ PlasmaExtras.Representation {
         visible: root.theme.available
         pixel: false
         fillColor: root.theme.bg
-        fillGradient: backdropSlot.item
+        fillGradient: root.theme.nativeStyle.drawn ? root.theme.nativeStyle.backdrop : backdropSlot.item
         color: root.theme.line
         style: root.theme.border === "none" ? "none" : "line"
 

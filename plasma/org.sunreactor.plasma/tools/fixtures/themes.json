@@ -1,5 +1,5 @@
 {
- "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 49 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
+ "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 50 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
  "adwaita": {
   "name": "Adwaita",
   "accent": "#3584e4",
@@ -1724,6 +1724,67 @@
    ]
   },
   "group": "hardware"
+ },
+ "oxygen": {
+  "name": "Oxygen",
+  "accent": "#f79f52",
+  "secondary_accent": "#ffd9be",
+  "bg": "#262423",
+  "fg": "#ffe8df",
+  "text_muted": "#b4aca8",
+  "id": "oxygen",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#262423",
+   "fg": "#ffe8df",
+   "accent": "#f79f52",
+   "secondary_accent": "#ffd9be",
+   "border_active": "#f79f52",
+   "border_inactive": "#3c3a38",
+   "text_muted": "#b4aca8",
+   "success": "#5cc97a",
+   "warning": "#e0b23c",
+   "error": "#ff8a80"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#262423",
+    "#3c3a38",
+    "#b4aca8",
+    "#ffe8df"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 4,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#d6d2d0",
+   "fg": "#221f1e",
+   "accent": "#145680",
+   "secondary_accent": "#0f4361",
+   "border_active": "#145680",
+   "border_inactive": "#aca7a4",
+   "text_muted": "#464443",
+   "success": "#00571f",
+   "warning": "#5c4100",
+   "error": "#8f0202"
+  }
  },
  "phosphorblue": {
   "name": "Phosphor Blue",

@@ -133,6 +133,9 @@ Item {
         color: style.theme.mix(style.theme.bg, style.theme.fg, 0.35)
     }
 
+    /*! The popup's own fill, where a toolkit shades its windows. */
+    property Gradient backdrop: null
+
     /*! Behind a group of rows (displays, weather, forecast, sun times): null
         draws them flat. */
     property Component card: null

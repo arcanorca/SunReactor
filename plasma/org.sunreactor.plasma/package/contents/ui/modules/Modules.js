@@ -207,6 +207,7 @@ var NATIVE_STYLES = {
     "cosmic": NATIVE_DIR + "CosmicStyle.qml",
     "fluent": NATIVE_DIR + "FluentStyle.qml",
     "material": NATIVE_DIR + "MaterialStyle.qml",
+    "oxygen": NATIVE_DIR + "OxygenStyle.qml",
     "sweet": NATIVE_DIR + "SweetStyle.qml",
     "yaru": NATIVE_DIR + "YaruStyle.qml"
 };

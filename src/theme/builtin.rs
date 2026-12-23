@@ -43,6 +43,7 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
     ("nothing", include_str!("builtin/nothing.toml")),
     ("onedark", include_str!("builtin/onedark.toml")),
     ("oscilloscope", include_str!("builtin/oscilloscope.toml")),
+    ("oxygen", include_str!("builtin/oxygen.toml")),
     ("phosphorblue", include_str!("builtin/phosphorblue.toml")),
     ("ps3", include_str!("builtin/ps3.toml")),
     ("rosepine", include_str!("builtin/rosepine.toml")),

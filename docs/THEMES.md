@@ -347,6 +347,7 @@ NativeStyle {
 | `modeBackground` | a segment of Automatic, Manual, Paused |
 | `tabHighlight` | the tab indicator |
 | `card` | the frame behind displays, weather, forecast and sun times (none by default) |
+| `backdrop` | a gradient for the popup itself (none by default) |
 | `buttonBackground` | every other button |
 | `scrollHandle` | the page scrollbar |
 | `symbolicWeather` | `true` for one-colour weather icons |
@@ -375,6 +376,10 @@ Arc keeps its blue for sliders, marks and focus (3.5:1 on the dark background,
 2.9:1 on the light one); checked buttons are filled a step deeper (`#3674c4`) so
 that Arc's white text on them reaches 4.7:1.
 
+Oxygen sliders have no filled part, as in the original: the knob and the
+percentage show the value. Its light accent is darkened from KDE's `#43ace8`,
+which is 1.7:1 on the Oxygen window.
+
 **Light and dark.** "Follow the desktop" follows the Plasma colour scheme, the
 desktop the widget runs in. A GTK setting (`org.gnome.desktop.interface
 color-scheme`) is not read, and the terminal UI always uses the dark palette: it
@@ -394,6 +399,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `arc` | jnsh's Arc 20221218 (Debian `arc-theme` build), `Arc` and `Arc-Dark` gtk-4.0 | GPL-3.0 |
 | `cosmic` | libcosmic, commit ea55b48 (2026-12-23): COSMIC Dark and Light palettes, their derivation rules, slider, tab, segmented control and list styles | MPL-2.0 |
 | `fluent` | WinUI 3 (microsoft-ui-xaml commit b9cfd10, 2026-12-23): Windows 11 common theme resources, Slider and CornerRadius; system accent `#005fb8` / `#60cdff` | MIT |
+| `oxygen` | KDE's plasma/oxygen, commit d7d3b6a (2026-12-17): `Oxygen` and `OxygenDark` colour schemes; measures from the Oxygen 6.8.4 widget style | GPL-2.0-or-later, LGPL |
 
 ## 7. Built-in themes and flagship skins
 
@@ -421,6 +427,7 @@ The registry contains the built-in themes below, in list order:
 | `arc` | Arc | Desktop | desktop | native | native skin, own style |
 | `cosmic` | COSMIC | Desktop | desktop | native | native skin, own style |
 | `fluent` | Fluent | Desktop | desktop | native | native skin, own style |
+| `oxygen` | Oxygen | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |
