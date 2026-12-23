@@ -937,21 +937,19 @@
         let location =
             crate::solar::Location::from_timezone_name(41.0082, 28.9784, "Europe/Istanbul")
                 .expect("valid test location");
+        // 07:20 in Istanbul: the sun is a few degrees up, part way to full.
         let now = chrono::Utc
-            .with_ymd_and_hms(2026, 9, 10, 9, 0, 0)
+            .with_ymd_and_hms(2026, 9, 10, 4, 20, 0)
             .single()
             .expect("valid fixed instant");
 
-        let output = crate::policy::compute_policy_for_elevation(
-            &crate::policy::PolicyContext {
-                now_utc: now,
-                location: &location,
-                config: &policy,
-                monitors: &monitors,
-                weather_multiplier: None,
-            },
-            7.0,
-        )
+        let output = crate::policy::compute_policy(&crate::policy::PolicyContext {
+            now_utc: now,
+            location: &location,
+            config: &policy,
+            monitors: &monitors,
+            weather_multiplier: None,
+        })
         .expect("shared policy accepts valid monitor fixtures");
 
         assert_eq!(output.targets.len(), 2);

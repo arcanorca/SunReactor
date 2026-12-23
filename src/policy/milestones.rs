@@ -2,11 +2,10 @@
 //! Moving one only re-times the curve around it, so an offset of zero leaves
 //! the curve exactly as it is.
 
-use crate::config::SolarPolicyConfig;
-use crate::policy::schedule::{day_schedule, factor_at, DaySchedule, LocalTime};
+use crate::policy::schedule::{Calendar, DaySchedule, LocalTime};
 use crate::policy::{compute_monitor_target_percent, PolicyContext, PolicyError};
-use crate::solar::{self, Location, SolarError};
-use chrono::{DateTime, Duration, NaiveDate};
+use crate::solar::{self, SolarError};
+use chrono::{DateTime, Duration, Timelike};
 use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AutomationMilestone {
@@ -102,43 +101,43 @@ pub struct MonitorMilestoneSchedule {
 }
 /// Unadjusted milestone times of one day in [`AutomationMilestone::ALL`]
 /// order; `None` when the sun does not both rise and set.
-pub(crate) fn base_milestones(
-    day: &DaySchedule,
-    location: &Location,
-    config: &SolarPolicyConfig,
-) -> Option<[LocalTime; 9]> {
+pub(crate) fn base_milestones(calendar: &Calendar, day: &DaySchedule) -> Option<[LocalTime; 9]> {
     *day.milestones
-        .get_or_init(|| scan_base_milestones(day, location, config))
+        .get_or_init(|| scan_base_milestones(calendar, day))
 }
 
 /// Reads the milestones off the curve minute by minute, exactly as the daemon
-/// samples it: each is the first minute that reaches its target, and a target
-/// never reached keeps its phase end (noon when rising, the minimum-brightness
-/// start when falling).
-fn scan_base_milestones(
-    day: &DaySchedule,
-    location: &Location,
-    config: &SolarPolicyConfig,
-) -> Option<[LocalTime; 9]> {
+/// samples it. Rise start is where the day takes over, night floor where the
+/// curve reaches its lowest before the next day takes over, and the others are
+/// the first minute that reaches their share of the peak.
+fn scan_base_milestones(calendar: &Calendar, day: &DaySchedule) -> Option<[LocalTime; 9]> {
     day.sun.sunrise?;
-    let end = day.minimum_start()?;
+    day.sun.sunset?;
     let noon = day.sun.noon;
-    let factor = |at| factor_at(at, location, config, 1.0);
+    let next = calendar.day(day.date.succ_opt()?).ok()?.takeover();
+    let factor = |at| calendar.factor(at, 1.0);
     let peak = factor(noon);
+    let lowest = factor(next);
 
+    // The curve only rises until noon and only falls after it, so the first
+    // minute that reaches a value is found by halving.
     let first_minute = |from: LocalTime, to: LocalTime, reached: &dyn Fn(f64) -> bool| {
-        let mut at = from;
-        while at <= to {
-            if reached(factor(at)) {
-                return at;
+        let start = next_whole_minute(from);
+        let (mut low, mut high) = (0, ((to - start).num_seconds() + 59).max(0) / 60);
+        while low < high {
+            let middle = i64::midpoint(low, high);
+            if reached(factor(start + Duration::minutes(middle))) {
+                high = middle;
+            } else {
+                low = middle + 1;
             }
-            at += Duration::minutes(1);
         }
-        to
+        (start + Duration::minutes(low)).min(to)
     };
-    let start = day.rise_start().min(noon);
+    let start = next_whole_minute(day.takeover()).min(noon);
+    let floor = first_minute(noon, next, &|value| value <= lowest + 1e-9);
     let rising = |share: f64| first_minute(start, noon, &|value| value >= peak * share);
-    let falling = |share: f64| first_minute(noon, end, &|value| value <= peak * share);
+    let falling = |share: f64| first_minute(noon, floor, &|value| value <= peak * share);
 
     Some([
         start,
@@ -149,23 +148,33 @@ fn scan_base_milestones(
         falling(0.75),
         falling(0.50),
         falling(0.25),
-        end,
+        floor,
     ])
+}
+
+/// `at` itself on a whole minute, else the start of the following one.
+fn next_whole_minute(at: LocalTime) -> LocalTime {
+    let into_minute = i64::from(at.second()) * 1_000_000_000 + i64::from(at.nanosecond());
+    if into_minute == 0 {
+        at
+    } else {
+        at + Duration::nanoseconds(60_000_000_000 - into_minute)
+    }
 }
 
 /// The range a date's milestones may be moved within: from local midnight to
 /// one minute before the next cycle starts.
 fn adjustment_bounds(
+    calendar: &Calendar,
     day: &DaySchedule,
-    location: &Location,
-    config: &SolarPolicyConfig,
 ) -> Result<(LocalTime, LocalTime), SolarError> {
+    let location = calendar.location;
     let midnight =
         solar::resolve_date_boundary(day.date, &location.timezone, &location.timezone_name)?;
     let next = day.date.succ_opt().ok_or(SolarError::DateOutOfRange)?;
-    let next_start = day_schedule(next, location, config)?.rise_start();
+    let next_start = next_whole_minute(calendar.day(next)?.takeover());
     Ok((
-        midnight.min(day.rise_start()),
+        midnight.min(next_whole_minute(day.takeover())),
         next_start - Duration::minutes(1),
     ))
 }
@@ -202,18 +211,14 @@ fn apply_offsets(
 pub(crate) fn compute_monitor_milestones(
     input: &PolicyContext,
 ) -> Result<Vec<MonitorMilestoneSchedule>, PolicyError> {
-    let (location, config) = (input.location, input.config);
-    let now_local = solar::local_datetime_at_utc(input.now_utc, location)?;
-    let mut date: NaiveDate = now_local.date_naive();
-    let mut day = day_schedule(date, location, config)?;
-    if now_local < day.rise_start() {
-        // Before today's cycle begins, yesterday's is still running.
-        date = date.pred_opt().ok_or(SolarError::DateOutOfRange)?;
-        day = day_schedule(date, location, config)?;
-    }
-    let base = base_milestones(&day, location, config).ok_or(PolicyError::NoSunCycle { date })?;
-    let bounds = adjustment_bounds(&day, location, config)?;
-    let peak = factor_at(day.sun.noon, location, config, 1.0);
+    let calendar = Calendar::new(input.location, input.config);
+    let now_local = solar::local_datetime_at_utc(input.now_utc, input.location)?;
+    // Before today's cycle begins, yesterday's is still running.
+    let day = calendar.cycle_at(now_local)?;
+    let date = day.date;
+    let base = base_milestones(&calendar, &day).ok_or(PolicyError::NoSunCycle { date })?;
+    let bounds = adjustment_bounds(&calendar, &day)?;
+    let peak = calendar.factor(day.sun.noon, 1.0);
 
     Ok(input
         .monitors
@@ -225,10 +230,15 @@ pub(crate) fn compute_monitor_milestones(
                 .zip(base)
                 .zip(apply_offsets(monitor, &base, bounds))
                 .map(|((milestone, base_time_local), adjusted_time_local)| {
-                    let gamma_factor = crate::policy::math::apply_gamma(
-                        milestone_factor(milestone, peak),
-                        monitor.transition_gamma,
-                    );
+                    let linear = match milestone {
+                        // The ends are not always dark: read what they are.
+                        AutomationMilestone::RiseStart | AutomationMilestone::NightFloor => {
+                            calendar.factor(base_time_local, 1.0)
+                        }
+                        _ => milestone_factor(milestone, peak),
+                    };
+                    let gamma_factor =
+                        crate::policy::math::apply_gamma(linear, monitor.transition_gamma);
                     MonitorMilestone {
                         milestone,
                         base_time_local,
@@ -248,9 +258,8 @@ pub(crate) fn compute_monitor_milestones(
 /// yesterday, today and tomorrow. Days without a sunrise and sunset are left
 /// untouched.
 pub(crate) fn unadjusted_instant(
+    calendar: &Calendar,
     monitor: &crate::config::MonitorConfig,
-    location: &Location,
-    config: &SolarPolicyConfig,
     at: LocalTime,
 ) -> LocalTime {
     if monitor
@@ -268,11 +277,10 @@ pub(crate) fn unadjusted_instant(
         .into_iter()
         .flatten()
     {
-        let Ok(day) = day_schedule(date, location, config) else {
+        let Ok(day) = calendar.day(date) else {
             continue;
         };
-        let moved = base_milestones(&day, location, config)
-            .zip(adjustment_bounds(&day, location, config).ok());
+        let moved = base_milestones(calendar, &day).zip(adjustment_bounds(calendar, &day).ok());
         match moved {
             Some((base, bounds)) => {
                 anchors.extend(apply_offsets(monitor, &base, bounds).into_iter().zip(base));
@@ -300,7 +308,7 @@ pub(crate) fn unadjusted_instant(
     at
 }
 
-pub(crate) fn milestone_factor(milestone: AutomationMilestone, peak_factor: f64) -> f64 {
+fn milestone_factor(milestone: AutomationMilestone, peak_factor: f64) -> f64 {
     match milestone {
         AutomationMilestone::RiseStart | AutomationMilestone::NightFloor => 0.0,
         AutomationMilestone::Rise25 | AutomationMilestone::Fall25 => peak_factor * 0.25,

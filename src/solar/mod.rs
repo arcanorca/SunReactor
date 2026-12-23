@@ -254,6 +254,40 @@ fn resolve_local_datetime_in_timezone(
     }
 }
 
+/// The solar noon that belongs to `date`: the transit nearest its civil noon
+/// by the zone's standard offset. Consecutive dates are always one solar day
+/// apart, even where the timezone is far from the longitude.
+fn solar_noon_of(date: NaiveDate, location: &Location) -> Result<DateTime<Utc>, SolarError> {
+    let utc_noon = date
+        .and_hms_opt(12, 0, 0)
+        .ok_or(SolarError::DateOutOfRange)?
+        .and_utc();
+    let mean = utc_noon - Duration::seconds((location.longitude * 240.0) as i64);
+    let civil = utc_noon - Duration::seconds(i64::from(standard_offset(date.year(), location)?));
+    let days = ((civil - mean).num_seconds() as f64 / 86_400.0).round() as i64;
+    let mean = mean + Duration::days(days);
+    // The equation of time stays within 17 minutes of the mean.
+    let window = Duration::hours(2);
+    find_solar_noon(mean - window, mean + window, location)
+}
+
+/// The zone's offset without daylight saving: the lower of January's and
+/// July's.
+fn standard_offset(year: i32, location: &Location) -> Result<i32, SolarError> {
+    let at = |month| {
+        let instant = NaiveDate::from_ymd_opt(year, month, 1)
+            .and_then(|date| date.and_hms_opt(0, 0, 0))
+            .ok_or(SolarError::DateOutOfRange)?
+            .and_utc();
+        location
+            .timezone
+            .find_local_time_type(instant.timestamp())
+            .map(tz::LocalTimeType::ut_offset)
+            .map_err(|_| SolarError::DateOutOfRange)
+    };
+    Ok(at(1)?.min(at(7)?))
+}
+
 /// The sun events of a local calendar day, anchored on its solar noon: dawn
 /// and sunrise are the crossings in the half day before noon, sunset and dusk
 /// those in the half day after it, so sunset always follows sunrise even where
@@ -265,27 +299,13 @@ pub fn safe_get_sun_events(
 ) -> Result<SafeSunEvents, SolarError> {
     validate_location(location)?;
 
-    let timezone_label = location.timezone_name.as_str();
-    let start_local = resolve_date_boundary(date, &location.timezone, timezone_label)?;
-    let next_date = date.succ_opt().ok_or(SolarError::DateOutOfRange)?;
-    let end_local = resolve_date_boundary(next_date, &location.timezone, timezone_label)?;
-    let noon = find_solar_noon(
-        start_local.with_timezone(&Utc),
-        end_local.with_timezone(&Utc),
-        location,
-    )?;
+    let noon = solar_noon_of(date, location)?;
 
     let half_day = Duration::hours(12);
     let rising = |threshold| {
-        find_event_crossing(
-            noon - half_day,
-            noon,
-            location,
-            threshold,
-            CrossingDirection::Rising,
-        )
-        .map(|at| local_datetime_at_utc(at, location))
-        .transpose()
+        rising_crossing(noon - half_day, noon, location, threshold)
+            .map(|at| local_datetime_at_utc(at, location))
+            .transpose()
     };
     let falling = |threshold| {
         find_event_crossing(
@@ -306,6 +326,17 @@ pub fn safe_get_sun_events(
         sunset: falling(SUNRISE_SUNSET_ELEVATION_DEG)?,
         dusk: falling(CIVIL_TWILIGHT_ELEVATION_DEG)?,
     })
+}
+
+/// The first instant in `from..=to` at which the sun climbs past
+/// `threshold_deg`, if it does.
+pub(crate) fn rising_crossing(
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+    location: &Location,
+    threshold_deg: f64,
+) -> Option<DateTime<Utc>> {
+    find_event_crossing(from, to, location, threshold_deg, CrossingDirection::Rising)
 }
 
 #[cfg(test)]

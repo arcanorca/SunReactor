@@ -9,10 +9,10 @@
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 
 use crate::config::{MonitorConfig, SolarPolicyConfig};
-use crate::policy::schedule::day_schedule;
+use crate::policy::schedule::Calendar;
 use crate::policy::{
-    compute_monitor_milestones, compute_policy, MonitorMilestone, MonitorMilestoneSchedule,
-    PerMonitorTarget, PolicyContext, PolicyError,
+    compute_monitor_milestones, compute_policy, evaluate, MonitorMilestone,
+    MonitorMilestoneSchedule, PerMonitorTarget, PolicyContext, PolicyError,
 };
 use crate::solar::{self, Location, SolarError};
 
@@ -60,11 +60,13 @@ impl<'a> PreviewInputs<'a> {
     ) -> Result<Vec<Vec<u8>>, PolicyError> {
         let sample_count = sample_count.min(MAX_CURVE_SAMPLES);
         let mut curves = vec![Vec::with_capacity(sample_count); self.monitors.len()];
+        let calendar = Calendar::new(self.location, self.config);
+        let context = self.context(start_utc, weather_multiplier);
         for index in 0..sample_count {
             let at = start_utc + Duration::minutes(i64::from(step_minutes) * index as i64);
             for (curve, target) in curves
                 .iter_mut()
-                .zip(self.targets_at(at, weather_multiplier)?)
+                .zip(evaluate(&calendar, &context, at)?.targets)
             {
                 curve.push(target.percent);
             }
@@ -159,8 +161,7 @@ pub fn day_curve(
 ) -> Result<DayCurve, PolicyError> {
     let step_minutes = step_minutes.max(1);
     let day = local_day(now_utc, inputs.location)?;
-    let schedule = day_schedule(day.date, inputs.location, inputs.config)?;
-    let events = &schedule.sun;
+    let events = solar::safe_get_sun_events(day.date, inputs.location)?;
     let sun = DaySun {
         dawn: events.dawn.map(|t| t.with_timezone(&Utc)),
         sunrise: events.sunrise.map(|t| t.with_timezone(&Utc)),
