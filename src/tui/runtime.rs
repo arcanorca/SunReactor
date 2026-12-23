@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::io::{self, Stdout};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use crossterm::{
@@ -29,10 +29,14 @@ fn enter_terminal() -> io::Result<()> {
     execute!(io::stdout(), EnterAlternateScreen, EnableBracketedPaste)?;
     // Terminals speaking the kitty keyboard protocol can report Ctrl+Tab and
     // Ctrl+Shift+Tab; others keep their usual keys.
-    let enhanced = matches!(
-        crossterm::terminal::supports_keyboard_enhancement(),
-        Ok(true)
-    ) && execute!(
+    // Asked once: the query waits for a reply, too slow to repeat on resume.
+    static SUPPORTED: OnceLock<bool> = OnceLock::new();
+    let enhanced = *SUPPORTED.get_or_init(|| {
+        matches!(
+            crossterm::terminal::supports_keyboard_enhancement(),
+            Ok(true)
+        )
+    }) && execute!(
         io::stdout(),
         PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
     )
