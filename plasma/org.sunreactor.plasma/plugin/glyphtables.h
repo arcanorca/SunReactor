@@ -10,14 +10,16 @@
  * the dot-matrix renderer (DotText in dotmatrix.cpp), so both draw the same
  * letters from one table. A glyph is `rows` rows of `width` columns; bit
  * (width - 1 - x) of bits[y] is the cell at column x, row y. Rows past `rows`
- * are zero.
+ * are zero. The 8x8 and Chicago faces compose accented Latin letters.
  */
 namespace GlyphTables {
+
+constexpr int kMaxRows = 12;
 
 struct Glyph {
     int width = 0;
     int rows = 0;
-    std::array<quint8, 9> bits{};
+    std::array<quint16, kMaxRows> bits{};
 };
 
 using Face = QHash<char32_t, Glyph>;
@@ -27,17 +29,13 @@ using Face = QHash<char32_t, Glyph>;
 const Face &smallFace();
 /*! 3x5 capitals, digits and the few symbols axis labels need. */
 const Face &tinyFace();
-/*! Topaz-style 8x8 monospace face (Amiga Workbench system font): 8 columns per
- *  glyph, cap rows 0..6, descender row 7; the ellipsis, the triangle used by
- *  drop-down gadgets, degree sign and middle dot are included. */
-const Face &topazFace();
-/*! PETSCII-style 6x8 text-mode face (Commodore 64 screen, the C64 skin): a
- *  5x7 capital cell plus one blank column and one blank row, so every glyph
- *  advances 6 columns and a line is 8 rows; cap rows 0..6, row 7 blank. The
- *  graphics (box-drawing, half/eighth/full blocks, shades, bullets, triangles,
- *  sun/cloud symbols) fill the whole cell, and the ellipsis / middle dot /
- *  degree sign are included. */
-const Face &petsciiFace();
+/*! Chicago-style proportional face (cap 9, x-height 7, descenders to row 11),
+ *  the classic Macintosh skin. */
+const Face &chicagoFace();
+/*! Bold 8x8 monospace ROM face (cap rows 0..6): the Commodore 64 and Amiga skins. */
+const Face &rom8Face();
+/*! Light 8x8 monospace tile face: the Game Boy skin. */
+const Face &tileFace();
 /*! Seven-segment cells: bit 0 a (top) .. bit 6 g (middle). */
 const QHash<char32_t, quint8> &segFace();
 /*! Narrow seven-segment cells (colon and full stop). */

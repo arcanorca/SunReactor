@@ -1,13 +1,14 @@
 /*
- * Amiga (Workbench): the 16 px sky sprite of the pixel atlas, on the Workbench pens
- * (the skin's own sprite colours), at a whole number of device pixels per art pixel.
+ * The four machines' panel sky (Amiga, and C64Icon.qml): the 16 px sprite of the
+ * pixel atlas in the machine's colours, at a whole number of device pixels per
+ * art pixel.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import org.sunreactor.plasma
-import "../../skins/amiga"
+import "../../skins/pixel"
 import "../../skins/pixel/Sprites.js" as Sprites
 
 Item {
@@ -28,8 +29,9 @@ Item {
     readonly property real dpr: theme.grid.devicePixelRatio
     /*! Device px per art px: the largest whole multiple of 16 that fits, at least 1. */
     readonly property int artPx: Math.max(1, Math.floor(size * dpr / 16 + 0.001))
+    readonly property int frame: Sprites.conditionFrame(condition, night)
 
-    AmigaStyle {
+    PixelStyle {
         id: style
 
         theme: root.theme
@@ -39,8 +41,8 @@ Item {
         x: Math.round((root.width * root.dpr - 16 * root.artPx) / 2) / root.dpr
         y: Math.round((root.height * root.dpr - 16 * root.artPx) / 2) / root.dpr
         source: Sprites.weatherAtlas()
-        frame: Sprites.conditionFrame(root.condition, root.night)
-        colors: style.spriteColors
+        frame: root.frame
+        colors: style.weatherColors(root.frame)
         artScale: root.artPx / root.dpr
     }
 }

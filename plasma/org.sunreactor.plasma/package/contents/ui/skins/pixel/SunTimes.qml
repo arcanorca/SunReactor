@@ -1,8 +1,7 @@
 /*
- * Pixel Sun times: sunrise, solar noon and sunset with their symbols, the next
- * one emphasised, over a cell track of the day with the sun (or moon) riding
- * it. The sun's height only when the user asked for it.
- * Module contract: modules/Modules.js.
+ * Pixel Sun times: sunrise, solar noon and sunset, the next one in the emphasis
+ * colour, over the machine's level gauge for how far the day has come. The sun's
+ * height only when the user asked for it. Module contract: modules/Modules.js.
  */
 
 pragma ComponentBehavior: Bound
@@ -13,7 +12,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "PixelFormat.js" as PixelFormat
-import "Sprites.js" as Sprites
 
 Item {
     id: root
@@ -25,9 +23,9 @@ Item {
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property var entries: [
-        { label: i18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS, symbol: "rise" },
-        { label: i18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS, symbol: "noon" },
-        { label: i18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS, symbol: "set" },
+        { label: i18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS },
+        { label: i18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS },
+        { label: i18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS },
     ]
     readonly property real nextEpoch: {
         for (const entry of entries) {
@@ -45,7 +43,6 @@ Item {
         }
         return Math.max(0, Math.min(1, (client.nowEpochS - rise) / (set - rise)));
     }
-    readonly property bool daylight: client.nowEpochS >= client.sunriseEpochS && client.nowEpochS < client.sunsetEpochS
     readonly property bool showElevation: settings.showSolarElevation && client.hasSolarElevation
 
     PixelStyle {
@@ -62,7 +59,7 @@ Item {
         id: surface
 
         width: parent.width
-        grid: root.theme.grid
+        grid: pstyle.grid
         fillsWidth: true
         artHeight: panel.implicitHeight
         regionName: "suntimes"
@@ -74,98 +71,76 @@ Item {
             style: pstyle
             width: surface.artWidth
             title: i18ndc(root.domain, "Title of the sun times panel", "Sun")
-            contentHeight: 26 + (elevation.visible ? 10 : 0)
+            contentHeight: column.height
 
-            Repeater {
-                model: root.entries
-
-                delegate: Item {
-                    id: entry
-                    required property var modelData
-                    required property int index
-                    readonly property bool isNext: modelData.epoch === root.nextEpoch
-                    readonly property int colWidth: Math.floor(panel.contentWidth / 3)
-
-                    x: index * colWidth
-                    width: colWidth
-                    height: 16
-
-                    Row {
-                        x: Math.floor((entry.width - width) / 2)
-                        spacing: 3
-                        PixelSprite {
-                            source: Sprites.symbolAtlas()
-                            frame: Sprites.symbol(entry.modelData.symbol)
-                            frameWidth: 8
-                            frameHeight: 8
-                            colors: { const c = pstyle.spriteColors.slice(); c[8] = "transparent"; c[4] = pstyle.dim; return c; }
-                        }
-                        PixelLabel {
-                            y: 1
-                            theme: root.theme
-                            face: pstyle.bodyFace
-                            capitals: true
-                            color: pstyle.dim
-                            stipple: pstyle.stippleDim
-                            text: entry.modelData.label
-                        }
-                    }
-                    PixelLabel {
-                        theme: root.theme
-                        x: Math.floor((entry.width - artWidth) / 2)
-                        y: 9
-                        face: pstyle.bodyFace
-                        color: entry.isNext ? pstyle.hot : pstyle.ink
-                        text: PixelFormat.time(entry.modelData.epoch)
-                    }
-                }
-            }
-
-            // The day as a cell track; the sky symbol rides it.
-            Item {
-                id: track
-                y: 18
+            Column {
+                id: column
                 width: panel.contentWidth
-                height: 8
-                readonly property int cells: Math.max(4, Math.floor((width - 8) / 3))
-                readonly property int lit: Math.round(root.dayProgress * cells)
+                spacing: pstyle.gap
 
-                Repeater {
-                    model: track.cells
-                    delegate: Rectangle {
-                        required property int index
-                        x: 4 + index * 3
-                        y: 3
-                        width: 2
-                        height: 2
-                        antialiasing: false
-                        color: index < track.lit ? (root.daylight ? pstyle.hot : pstyle.dim) : pstyle.ghost
+                // Three columns, or one line each where the times would touch.
+                Item {
+                    id: times
+
+                    width: column.width
+                    height: (stacked ? 3 : 2) * pstyle.linePitch
+
+                    readonly property bool stacked: root.entries.some(
+                        e => PixelFormat.time(e.epoch).length * pstyle.advance + 4 > width / 3)
+
+                    Repeater {
+                        model: root.entries
+
+                        delegate: Item {
+                            id: entry
+                            required property var modelData
+                            required property int index
+
+                            x: times.stacked ? 0 : index * width
+                            y: times.stacked ? index * pstyle.linePitch : 0
+                            width: times.stacked ? column.width : Math.floor(column.width / 3)
+
+                            PixelLabel {
+                                theme: root.theme
+                                style: pstyle
+                                x: times.stacked ? 0 : Math.floor((entry.width - artWidth) / 2)
+                                color: pstyle.dim
+                                text: entry.modelData.label
+                            }
+                            PixelLabel {
+                                theme: root.theme
+                                style: pstyle
+                                x: times.stacked ? entry.width - artWidth : Math.floor((entry.width - artWidth) / 2)
+                                y: times.stacked ? 0 : pstyle.linePitch
+                                color: entry.modelData.epoch === root.nextEpoch ? pstyle.hot : pstyle.ink
+                                text: PixelFormat.time(entry.modelData.epoch)
+                            }
+                        }
                     }
                 }
-                PixelSprite {
-                    x: Math.round(root.dayProgress * (track.width - 8))
-                    y: 0
-                    source: Sprites.symbolAtlas()
-                    frame: Sprites.symbol(root.daylight ? "sun" : "moon")
-                    frameWidth: 8
-                    frameHeight: 8
-                    colors: pstyle.spriteColors
-                }
-            }
 
-            PixelLabel {
-                id: elevation
-                visible: root.showElevation
-                theme: root.theme
-                y: 28
-                face: pstyle.bodyFace
-                color: pstyle.dim
-                maximumArtWidth: panel.contentWidth
-                text: root.client.solarElevation >= 0
-                    ? i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° above the horizon",
-                             root.client.solarElevation.toFixed(1))
-                    : i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° below the horizon",
-                             (-root.client.solarElevation).toFixed(1))
+                PixelCellSlider {
+                    theme: root.theme
+                    style: pstyle
+                    width: column.width
+                    gauge: true
+                    value: Math.round(root.dayProgress * 100)
+                    accessibleName: i18ndc(root.domain, "How much of the day has passed", "Daylight")
+                }
+
+                PixelLabel {
+                    visible: root.showElevation
+                    theme: root.theme
+                    style: pstyle
+                    color: pstyle.dim
+                    maximumArtWidth: column.width
+                    maximumLines: 2
+                    text: root.client.solarElevation >= 0
+                        ? i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° above the horizon",
+                                 root.client.solarElevation.toFixed(1))
+                        : i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° below the horizon",
+                                 (-root.client.solarElevation).toFixed(1))
+                }
             }
         }
     }

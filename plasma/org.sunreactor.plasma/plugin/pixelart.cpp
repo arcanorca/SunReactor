@@ -100,11 +100,14 @@ const GlyphTables::Face &glyphFace(const QString &name)
     if (name == QLatin1String("tiny")) {
         return GlyphTables::tinyFace();
     }
-    if (name == QLatin1String("topaz")) {
-        return GlyphTables::topazFace();
+    if (name == QLatin1String("chicago")) {
+        return GlyphTables::chicagoFace();
     }
-    if (name == QLatin1String("petscii")) {
-        return GlyphTables::petsciiFace();
+    if (name == QLatin1String("rom8")) {
+        return GlyphTables::rom8Face();
+    }
+    if (name == QLatin1String("tile")) {
+        return GlyphTables::tileFace();
     }
     return GlyphTables::smallFace();
 }
@@ -129,8 +132,8 @@ int PixelGlyphs::capHeight() const
     if (m_face == QLatin1String("seg")) {
         return 2 * m_segLength + 3 * m_segWidth;
     }
-    if (m_face == QLatin1String("petscii")) {
-        return 8 * m_pitch;
+    if (m_face == QLatin1String("chicago")) {
+        return 9 * m_pitch;
     }
     return (m_face == QLatin1String("tiny") ? 5 : 7) * m_pitch;
 }
@@ -140,7 +143,10 @@ int PixelGlyphs::cellHeight() const
     if (m_face == QLatin1String("seg")) {
         return capHeight();
     }
-    if (m_face == QLatin1String("topaz") || m_face == QLatin1String("petscii")) {
+    if (m_face == QLatin1String("chicago")) {
+        return GlyphTables::kMaxRows * m_pitch;
+    }
+    if (m_face == QLatin1String("rom8") || m_face == QLatin1String("tile")) {
         return 8 * m_pitch;
     }
     return (m_face == QLatin1String("tiny") ? 5 : 9) * m_pitch;
@@ -337,7 +343,7 @@ void PixelGlyphs::drawGlyph(QImage &img, char32_t c, int x, int y, QRgb lit, QRg
     const int rows = m_face == QLatin1String("tiny") ? 5 : (g.rows > 7 ? g.rows : 7);
     const bool ghostCells = qAlpha(ghost) != 0;
     for (int gy = 0; gy < rows; ++gy) {
-        const quint8 bits = g.bits[static_cast<size_t>(gy)];
+        const quint16 bits = g.bits[static_cast<size_t>(gy)];
         // Ghost cells only inside the capital box (not under descenders).
         if (!bits && !(ghostCells && gy < (m_face == QLatin1String("tiny") ? 5 : 7))) {
             continue;

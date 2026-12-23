@@ -1408,7 +1408,7 @@ void TestCyberpunkLayout::rangeDrawerPersistsAcrossMonitorsChanged()
                 QQuickItem *best = nullptr;
                 qreal topY = 1e9;
                 for (QQuickItem *it : children) {
-                    if (it->isVisible() && it->property("text").toString() == QLatin1String("Lim")) {
+                    if (it->isVisible() && it->property("text").toString() == QStringLiteral("15\u201385")) {
                         const qreal sy = it->mapToScene(QPointF(0, 0)).y();
                         if (sy < topY) {
                             topY = sy;

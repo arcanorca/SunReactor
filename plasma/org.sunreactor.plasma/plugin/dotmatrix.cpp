@@ -550,7 +550,7 @@ void DotText::refill()
         if (g) {
             const int on = i == m_accent ? Accent : Lit;
             for (int gy = 0; gy < boxRows; ++gy) {
-                const quint8 bits = g->bits[static_cast<size_t>(gy)];
+                const quint16 bits = g->bits[static_cast<size_t>(gy)];
                 for (int gx = 0; gx < gw; ++gx) {
                     const bool lit = (bits & (1u << (gw - 1 - gx))) != 0;
                     for (int dy = 0; dy < m_size; ++dy) {
