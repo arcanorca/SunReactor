@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- A first run sets itself up: with no monitor configured, the daemon adds the displays it can safely drive, and estimates the location from the timezone (marked approximate) until you set your city.
+- When a display cannot be driven, the widget, the TUI and `sunreactorctl status` say why and give the command that fixes it for your distribution. `sunreactorctl doctor` does the same per check.
+- The widget installs without a compiler on x86_64 and aarch64 when your Qt is new enough; the installer ends by showing the displays it found, or why there are none.
+- The manual change hold can be edited in the TUI's Settings.
+
+### Changed
+- **Mornings:** brightness now starts to rise at dawn (`twilight_elevation_start`, -6° by default) instead of jumping part of the way up at sunrise. Milestone times and the day curve show the same.
+- Saving a setting rewrites only the changed key; your comments and order in `config.toml` stay.
+- A wrong value in `config.toml` no longer stops the daemon: a bad monitor is left alone while the others work, and the reason is shown in status until you fix the file and reload.
+- Weather errors say what to do (missing key, rejected key, used-up quota, no network). Weather is no longer fetched on every slider move or settings change.
+- `use_adaptive_zenith = false` now uses `day_elevation_full`.
+
+### Fixed
+- The sun schedule no longer fails or misbehaves where midnight is skipped by daylight saving, at high latitudes, or when the sun sets after midnight.
+- A TUI save no longer turns idle dimming off or rounds a monitor's gamma.
+- A permission problem on `/dev/i2c-*` is no longer reported as "no displays" with ddcutil 3, and the installer no longer warns about group membership when access already works.
+- The daemon no longer crashes on a POSIX timezone with a 24-hour offset, or stalls on weather after the clock is set back.
+- Updated dependencies with published security advisories.
+
 ## [0.14.3] - 2026-11-28
 
 ### Added
