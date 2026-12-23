@@ -1,4 +1,4 @@
-use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime};
+use chrono::{DateTime, FixedOffset, NaiveDateTime};
 use std::sync::Arc;
 use tz::TimeZone;
 
@@ -44,28 +44,6 @@ impl Location {
         })
     }
 }
-/// Daily solar events localized to `Location::timezone`.
-///
-/// The returned datetimes carry a fixed UTC offset so callers can use them
-/// without re-resolving the timezone. Around DST transitions, different events
-/// on the same local date may legitimately carry different offsets.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SunEvents {
-    pub dawn: DateTime<FixedOffset>,
-    pub sunrise: DateTime<FixedOffset>,
-    pub noon: DateTime<FixedOffset>,
-    pub sunset: DateTime<FixedOffset>,
-    pub dusk: DateTime<FixedOffset>,
-}
-/// Named solar events used in structured event-search errors.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SunEventKind {
-    Dawn,
-    Sunrise,
-    SolarNoon,
-    Sunset,
-    Dusk,
-}
 /// A coarse solar phase used by the brightness policy engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SolarPhase {
@@ -92,10 +70,6 @@ impl Default for SolarSample {
 ///
 /// `get_solar_elevation()` can fail on invalid coordinates, invalid timezones,
 /// or ambiguous/nonexistent local datetimes around timezone transitions.
-///
-/// `get_sun_events()` can additionally fail at extreme latitudes when the sun
-/// never crosses the event threshold on the requested local date. This is how
-/// sunreactor surfaces polar day/night edge cases instead of guessing.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum SolarError {
     #[error("latitude must be within -90..=90, got {latitude}")]
@@ -116,25 +90,6 @@ pub enum SolarError {
         datetime: NaiveDateTime,
         timezone: String,
     },
-    #[error("{event} is unavailable on {date} because the sun never crosses {threshold_deg:.3} deg (daily range {min_elevation_deg:.3}..={max_elevation_deg:.3} deg)")]
-    SunNeverCrossesThreshold {
-        date: NaiveDate,
-        event: SunEventKind,
-        threshold_deg: f64,
-        min_elevation_deg: f64,
-        max_elevation_deg: f64,
-    },
-}
-impl std::fmt::Display for SunEventKind {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Dawn => write!(f, "dawn"),
-            Self::Sunrise => write!(f, "sunrise"),
-            Self::SolarNoon => write!(f, "solar noon"),
-            Self::Sunset => write!(f, "sunset"),
-            Self::Dusk => write!(f, "dusk"),
-        }
-    }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CrossingDirection {
@@ -158,7 +113,8 @@ impl CrossingDirection {
         }
     }
 }
-/// A polar-safe representation of solar events where sunrise/sunset might not occur.
+/// Daily solar events localized to `Location::timezone`, each carrying its own
+/// fixed UTC offset. `None` where the sun never crosses the event threshold.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SafeSunEvents {
     pub dawn: Option<DateTime<FixedOffset>>,

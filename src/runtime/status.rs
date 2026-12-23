@@ -89,11 +89,17 @@ impl DaemonRuntime {
             .collect();
 
         let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
-        let events = crate::solar::local_datetime_at_utc(now_utc, &self.config.location)
+        let today = crate::solar::local_datetime_at_utc(now_utc, &self.config.location)
             .ok()
             .and_then(|now_local| {
-                crate::solar::get_sun_events(now_local.date_naive(), &self.config.location).ok()
+                crate::policy::schedule::day_schedule(
+                    now_local.date_naive(),
+                    &self.config.location,
+                    &self.config.solar,
+                )
+                .ok()
             });
+        let epoch = |at: chrono::DateTime<chrono::FixedOffset>| u64::try_from(at.timestamp()).ok();
 
         ipc::StatusResponse {
             daemon_alive: true,
@@ -113,12 +119,12 @@ impl DaemonRuntime {
             monitors,
             solar_elevation: self.last_solar_elevation,
             now_epoch_s,
-            sunrise_epoch_s: events
+            sunrise_epoch_s: today
                 .as_ref()
-                .and_then(|event| u64::try_from(event.sunrise.timestamp()).ok()),
-            sunset_epoch_s: events
+                .and_then(|day| day.sun.sunrise.and_then(epoch)),
+            sunset_epoch_s: today
                 .as_ref()
-                .and_then(|event| u64::try_from(event.sunset.timestamp()).ok()),
+                .and_then(|day| day.sun.sunset.and_then(epoch)),
             lunar_phase: Some(crate::solar::calculate_lunar_phase(now_utc)),
             theme: Some(ipc::ThemeStatus::from_theme(&self.config.tui_theme)),
             theme_warning: self.config.tui_theme_warning.clone(),

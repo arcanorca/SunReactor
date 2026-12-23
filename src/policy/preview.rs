@@ -9,6 +9,7 @@
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 
 use crate::config::{MonitorConfig, SolarPolicyConfig};
+use crate::policy::schedule::day_schedule;
 use crate::policy::{
     compute_monitor_milestones, compute_policy, MonitorMilestone, MonitorMilestoneSchedule,
     PerMonitorTarget, PolicyContext, PolicyError,
@@ -143,8 +144,8 @@ pub struct DayCurve {
     pub weather_multiplier: Option<f64>,
     pub sun: DaySun,
     pub monitors: Vec<MonitorDayCurve>,
-    /// Set when the milestone schedule could not be built (e.g. polar day or
-    /// night); the curve samples are still valid.
+    /// Set when there is no milestone schedule (polar day or night); the
+    /// curve samples are still valid.
     pub milestones_error: Option<PolicyError>,
 }
 
@@ -158,7 +159,8 @@ pub fn day_curve(
 ) -> Result<DayCurve, PolicyError> {
     let step_minutes = step_minutes.max(1);
     let day = local_day(now_utc, inputs.location)?;
-    let events = solar::safe_get_sun_events(day.date, inputs.location)?;
+    let schedule = day_schedule(day.date, inputs.location, inputs.config)?;
+    let events = &schedule.sun;
     let sun = DaySun {
         dawn: events.dawn.map(|t| t.with_timezone(&Utc)),
         sunrise: events.sunrise.map(|t| t.with_timezone(&Utc)),
