@@ -262,6 +262,8 @@ mod tests {
     fn getvcp_terse_and_verbose_valid_forms() {
         assert_eq!(getvcp("VCP 10 C 35 100\n").unwrap().current, 35);
         assert_eq!(getvcp("VCP 10 C 128 255").unwrap().maximum, 255);
+        // Full brightness is a reading, not an impossible one.
+        assert_eq!(getvcp("VCP 10 C 100 100").unwrap().current, 100);
         let verbose =
             "VCP code 0x10 (Brightness                    ): current value =    35, max value =   100\n";
         let value = getvcp(verbose).unwrap();

@@ -109,3 +109,33 @@ pub(crate) fn reports_unsupported_option(output: &CommandOutput) -> bool {
         .any(|message| diagnostic.contains(message))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{adapt_args_for_capabilities, DdcutilCapabilities};
+
+    #[test]
+    fn only_the_options_this_ddcutil_takes_are_passed() {
+        let all = ["--noconfig", "--noverify", "--terse", "--brief", "detect"].map(String::from);
+        let adapted = |noconfig, noverify, terse, brief| {
+            adapt_args_for_capabilities(
+                &all,
+                &DdcutilCapabilities {
+                    supports_noconfig: noconfig,
+                    supports_noverify: noverify,
+                    supports_terse: terse,
+                    supports_brief: brief,
+                },
+            )
+            .join(" ")
+        };
+        assert_eq!(
+            adapted(true, true, true, true),
+            "--noconfig --noverify --terse --brief detect"
+        );
+        assert_eq!(adapted(false, false, false, false), "detect");
+        // Each of the two names for short output stands in for the other.
+        assert_eq!(adapted(false, false, true, false), "--terse --terse detect");
+        assert_eq!(adapted(false, false, false, true), "--brief --brief detect");
+    }
+}

@@ -178,11 +178,8 @@ fn supervise(
     // The non-reaping observation guarantees the direct child is still waitable
     // while this numeric process-group signal is sent. A direct child can exit
     // while a same-group descendant still owns the capture pipes, so the group
-    // is closed before the readers are joined. ESRCH is harmless when the group
-    // became empty with the child's exit.
-    let group_error = terminate_process_group(&child)
-        .err()
-        .filter(|error| error.kind() != io::ErrorKind::NotFound);
+    // is closed before the readers are joined.
+    let group_error = terminate_process_group(&child).err();
     let grace_deadline = Instant::now() + REAP_GRACE;
     if !wait_reaped_bounded(&mut child, grace_deadline) {
         // Uninterruptible child: never block the caller on it.
@@ -348,9 +345,14 @@ fn terminate_process_group(child: &std::process::Child) -> io::Result<()> {
     let pgid = child.id() as libc::pid_t;
     let result = unsafe { libc::kill(-pgid, libc::SIGKILL) };
     if result == 0 {
+        return Ok(());
+    }
+    let error = io::Error::last_os_error();
+    // The group emptied with its leader's exit.
+    if error.raw_os_error() == Some(libc::ESRCH) {
         Ok(())
     } else {
-        Err(io::Error::last_os_error())
+        Err(error)
     }
 }
 
@@ -491,7 +493,8 @@ mod tests {
         child_exited_without_reaping, supervise, Command, CommandError, CommandOutput,
         ProcessRunner, RealProcessRunner, MAX_CAPTURE_BYTES,
     };
-    use std::io::Write;
+    use std::collections::VecDeque;
+    use std::io::{self, Read, Write};
     use std::os::unix::process::CommandExt;
     use std::path::Path;
     use std::process::Stdio;
@@ -790,5 +793,110 @@ mod tests {
         assert_eq!(output.exit_code, Some(23));
         assert_eq!(output.stdout, "failed-out");
         assert_eq!(output.stderr, "failed-err");
+    }
+
+    #[test]
+    fn errors_say_which_program_and_what_it_last_said() {
+        let timeout = |stdout: &str, stderr: &str| {
+            CommandError::Timeout {
+                program: String::from("ddcutil"),
+                after: Duration::from_secs(8),
+                stdout: stdout.to_owned(),
+                stderr: stderr.to_owned(),
+            }
+            .to_string()
+        };
+        assert_eq!(timeout("out", "\nerr\n"), "ddcutil timed out after 8s: err");
+        assert_eq!(timeout("out", ""), "ddcutil timed out after 8s: out");
+        assert_eq!(
+            timeout("", ""),
+            "ddcutil timed out after 8s: process timed out"
+        );
+        let program = String::from("ddcutil");
+        assert_eq!(
+            CommandError::Missing {
+                program: program.clone()
+            }
+            .to_string(),
+            "ddcutil is not installed"
+        );
+        let message = String::from("broken");
+        assert_eq!(
+            CommandError::Io { program, message }.to_string(),
+            "ddcutil: broken"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_pipe_held_from_outside_the_group_is_an_error_not_half_an_answer() {
+        for held in [">/dev/null", "2>/dev/null"] {
+            let dir = workdir();
+            let script = format!(
+                "setsid sh -c 'echo $$ > \"$1/pid\"; : > \"$1/ready\"; exec sleep 600' sh \"$1\" \
+                 {held} & while [ ! -e \"$1/ready\" ]; do sleep 0.01; done; printf answer"
+            );
+            let result = run_to_end(&script, dir.path());
+            let pid = std::fs::read_to_string(dir.path().join("pid")).expect("pid");
+            let _ = Command::new("kill").arg(pid.trim()).status();
+            let Err(CommandError::Io { message, .. }) = result else {
+                panic!("{held}: {result:?}");
+            };
+            assert!(message.contains("did not close"), "{message}");
+        }
+    }
+
+    #[test]
+    fn a_reader_told_to_stop_ends_while_its_writer_stays_quiet() {
+        let mut child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("cat should spawn");
+        let pipe = child.stdout.take().expect("piped");
+        let stop = Arc::new(AtomicBool::new(false));
+        let handle = super::spawn_reader(pipe, Arc::default(), Arc::clone(&stop));
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        let deadline = Instant::now() + PATIENCE;
+        while !handle.is_finished() {
+            assert!(Instant::now() < deadline, "the reader is still waiting");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        drop(child.stdin.take());
+        let _ = child.wait();
+    }
+
+    /// Always readable to `poll`; answers from a script.
+    struct Scripted(std::fs::File, VecDeque<io::Result<usize>>);
+
+    impl Read for Scripted {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            self.1.pop_front().unwrap_or(Ok(0))
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    impl std::os::fd::AsFd for Scripted {
+        fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
+            self.0.as_fd()
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_interrupted_read_goes_on_and_any_other_error_is_reported() {
+        let read = |replies: [io::Result<usize>; 2]| {
+            let script = Scripted(
+                std::fs::File::open("/dev/null").expect("/dev/null"),
+                replies.into_iter().collect(),
+            );
+            super::spawn_reader(script, Arc::default(), Arc::default())
+                .join()
+                .expect("reader")
+        };
+        let interrupted = || Err(io::Error::from(io::ErrorKind::Interrupted));
+        assert_eq!(read([interrupted(), Ok(3)]).expect("goes on").len(), 3);
+        let broken = read([Err(io::Error::other("broken")), Ok(3)]);
+        assert_eq!(broken.expect_err("reported").to_string(), "broken");
     }
 }
