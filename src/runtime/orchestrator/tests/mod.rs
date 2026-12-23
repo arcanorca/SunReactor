@@ -188,6 +188,43 @@ fn test_config_report() -> ConfigReport {
     }
 }
 
+/// A runtime with one DDC monitor that the topology knows.
+#[cfg(target_os = "linux")]
+pub(crate) fn ddc_runtime(state_path: PathBuf, socket_path: PathBuf) -> DaemonRuntime {
+    let mut report = test_config_report();
+    report.config.monitors[0] = MonitorConfig {
+        logical_id: String::from("desk"),
+        backend: crate::backends::BackendKind::Ddc,
+        selector: MonitorSelector {
+            serial: Some(String::from("DESK1")),
+            sysfs_path: None,
+            ..report.config.monitors[0].selector.clone()
+        },
+        ..report.config.monitors[0].clone()
+    };
+    let mut runtime = DaemonRuntime::bootstrap_with_paths(report, state_path, socket_path)
+        .expect("runtime should bootstrap");
+    let mut snapshot = CapabilitySnapshot::default();
+    snapshot
+        .ddc_present
+        .push(crate::discovery::DdcMonitorDiscovery {
+            occurrence_id: String::from("desk"),
+            stable_id: String::from("ddc:desk"),
+            identity_status: crate::discovery::PhysicalIdentityStatus::default(),
+            manufacturer: None,
+            model: None,
+            serial: Some(String::from("DESK1")),
+            display_number: 1,
+            bus_number: Some(1),
+            connector: None,
+            brightness_vcp_supported: Some(true),
+            backend_viable: true,
+            note: None,
+        });
+    runtime.last_capabilities = Some(snapshot);
+    runtime
+}
+
 fn test_weather_config_report() -> ConfigReport {
     let mut report = test_config_report();
     report.config.weather.enabled = true;

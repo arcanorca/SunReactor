@@ -1035,4 +1035,4 @@ fn ensure_runtime_dirs(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

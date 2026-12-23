@@ -4,6 +4,7 @@ pub(super) mod clock;
 pub(crate) mod events;
 pub mod fade;
 mod first_run;
+mod front_desk;
 pub mod idle;
 pub(super) mod ipc;
 pub(super) mod r#loop;

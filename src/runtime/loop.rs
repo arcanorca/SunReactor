@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use std::os::fd::AsRawFd;
 #[cfg(not(target_os = "linux"))]
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::backends::{ProcessRunner, RealProcessRunner};
@@ -11,6 +12,7 @@ use crate::ipc::BoundControlSocket;
 use crate::ipc::{self, ControlSocket};
 use crate::platform::DisplayEventSources;
 
+use super::front_desk::{FrontDesk, BUSY_AFTER};
 use super::idle::DesktopIdleSync;
 use super::orchestrator::{
     classify_ipc_accept_error, log_accept_error_rate_limited, log_tick, log_tick_error,
@@ -482,10 +484,14 @@ impl DaemonRuntime {
         F: FnMut() -> bool,
     {
         let (listener, mut desktop_idle, mut cadence) = self.initialize_loop()?;
+        let listener = Arc::new(listener);
+        // Answers clients while a hung hardware call holds this loop.
+        let front_desk = FrontDesk::open(Arc::clone(&listener), BUSY_AFTER);
 
         let mut apply_after_drain = false;
         let mut result = Ok(());
         while !shutdown_requested() {
+            front_desk.came_round(|| self.status_response(crate::state::current_epoch_s()));
             match self.run_loop_iteration(
                 &listener,
                 &mut cadence,
@@ -504,6 +510,7 @@ impl DaemonRuntime {
 
         // Persist on every exit path, including a fatal loop error.
         let _ = self.persist_state_if_changed();
+        drop(front_desk);
         drop(listener);
 
         match &result {
