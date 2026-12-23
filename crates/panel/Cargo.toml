@@ -1,0 +1,10 @@
+[package]
+name = "sunreactor-panel"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+description = "The widget's popup, painted on the CPU: no window, no toolkit"
+
+[dependencies]
+sunreactor = { path = "../..", default-features = false }
