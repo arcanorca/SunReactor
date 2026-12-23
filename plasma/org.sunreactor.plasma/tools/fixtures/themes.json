@@ -1,5 +1,5 @@
 {
- "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 45 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
+ "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 52 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
  "adwaita": {
   "name": "Adwaita",
   "accent": "#3584e4",
@@ -158,6 +158,67 @@
    ]
   },
   "group": "retro"
+ },
+ "arc": {
+  "name": "Arc",
+  "accent": "#5294e2",
+  "secondary_accent": "#8fc0f5",
+  "bg": "#383c4a",
+  "fg": "#d3dae3",
+  "text_muted": "#aab2c0",
+  "id": "arc",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#383c4a",
+   "fg": "#d3dae3",
+   "accent": "#5294e2",
+   "secondary_accent": "#8fc0f5",
+   "border_active": "#5294e2",
+   "border_inactive": "#2b2e39",
+   "text_muted": "#aab2c0",
+   "success": "#73d216",
+   "warning": "#ff9d66",
+   "error": "#ff9a94"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#2b2e39",
+    "#383c4a",
+    "#aab2c0",
+    "#d3dae3"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 3,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#f5f6f7",
+   "fg": "#5c616c",
+   "accent": "#5294e2",
+   "secondary_accent": "#2b66ab",
+   "border_active": "#5294e2",
+   "border_inactive": "#dcdfe3",
+   "text_muted": "#636873",
+   "success": "#3a7a0a",
+   "warning": "#a54a0c",
+   "error": "#c4231b"
+  }
  },
  "ayudark": {
   "name": "Ayu Dark",
@@ -575,6 +636,67 @@
   },
   "group": "retro"
  },
+ "cosmic": {
+  "name": "COSMIC",
+  "accent": "#63d0df",
+  "secondary_accent": "#a1c0eb",
+  "bg": "#1b1b1b",
+  "fg": "#e7e7e7",
+  "text_muted": "#b0b0b0",
+  "id": "cosmic",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#1b1b1b",
+   "fg": "#e7e7e7",
+   "accent": "#63d0df",
+   "secondary_accent": "#a1c0eb",
+   "border_active": "#63d0df",
+   "border_inactive": "#585858",
+   "text_muted": "#b0b0b0",
+   "success": "#5edb8c",
+   "warning": "#ffa37d",
+   "error": "#ffa09a"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#1b1b1b",
+    "#585858",
+    "#b0b0b0",
+    "#e7e7e7"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 8,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#d7d7d7",
+   "fg": "#121212",
+   "accent": "#00525a",
+   "secondary_accent": "#2e496d",
+   "border_active": "#00525a",
+   "border_inactive": "#ababab",
+   "text_muted": "#3f3f3f",
+   "success": "#00572c",
+   "warning": "#792c00",
+   "error": "#890418"
+  }
+ },
  "cyberpunk": {
   "name": "Cyberpunk",
   "accent": "#fcee0a",
@@ -673,6 +795,67 @@
   },
   "group": "editor"
  },
+ "elementary": {
+  "name": "elementary",
+  "accent": "#4da2f3",
+  "secondary_accent": "#8cd5ff",
+  "bg": "#333333",
+  "fg": "#ffffff",
+  "text_muted": "#c0c0c0",
+  "id": "elementary",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#333333",
+   "fg": "#ffffff",
+   "accent": "#4da2f3",
+   "secondary_accent": "#8cd5ff",
+   "border_active": "#4da2f3",
+   "border_inactive": "#1c1c1c",
+   "text_muted": "#c0c0c0",
+   "success": "#9bdb4d",
+   "warning": "#fff394",
+   "error": "#ff8c82"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#1c1c1c",
+    "#333333",
+    "#c0c0c0",
+    "#ffffff"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 4,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#fafafa",
+   "fg": "#333333",
+   "accent": "#1c66b0",
+   "secondary_accent": "#0d52bf",
+   "border_active": "#1c66b0",
+   "border_inactive": "#c8c8c8",
+   "text_muted": "#666666",
+   "success": "#2f7603",
+   "warning": "#8f4e00",
+   "error": "#c6262e"
+  }
+ },
  "everforest": {
   "name": "Everforest",
   "accent": "#a7c080",
@@ -721,6 +904,67 @@
    ]
   },
   "group": "editor"
+ },
+ "fluent": {
+  "name": "Fluent",
+  "accent": "#60cdff",
+  "secondary_accent": "#99ebff",
+  "bg": "#202020",
+  "fg": "#ffffff",
+  "text_muted": "#cccccc",
+  "id": "fluent",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#202020",
+   "fg": "#ffffff",
+   "accent": "#60cdff",
+   "secondary_accent": "#99ebff",
+   "border_active": "#60cdff",
+   "border_inactive": "#3c3c3c",
+   "text_muted": "#cccccc",
+   "success": "#6ccb5f",
+   "warning": "#fce100",
+   "error": "#ff99a4"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#202020",
+    "#3c3c3c",
+    "#cccccc",
+    "#ffffff"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 4,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#f3f3f3",
+   "fg": "#1a1a1a",
+   "accent": "#005fb8",
+   "secondary_accent": "#003e92",
+   "border_active": "#005fb8",
+   "border_inactive": "#dddddd",
+   "text_muted": "#5c5c5c",
+   "success": "#0f7b0f",
+   "warning": "#8a5100",
+   "error": "#c42b1c"
+  }
  },
  "grayscale": {
   "name": "Grayscale",
@@ -1138,6 +1382,67 @@
   },
   "group": "editor"
  },
+ "mint": {
+  "name": "Mint-Y",
+  "accent": "#35a854",
+  "secondary_accent": "#73d216",
+  "bg": "#2e2e33",
+  "fg": "#e3e3e4",
+  "text_muted": "#a8a8b0",
+  "id": "mint",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#2e2e33",
+   "fg": "#e3e3e4",
+   "accent": "#35a854",
+   "secondary_accent": "#73d216",
+   "border_active": "#35a854",
+   "border_inactive": "#202023",
+   "text_muted": "#a8a8b0",
+   "success": "#73d216",
+   "warning": "#ff9d66",
+   "error": "#ff9a94"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#202023",
+    "#2e2e33",
+    "#a8a8b0",
+    "#e3e3e4"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 3,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#f8f8f9",
+   "fg": "#202020",
+   "accent": "#35a854",
+   "secondary_accent": "#23703a",
+   "border_active": "#35a854",
+   "border_inactive": "#c8c8ce",
+   "text_muted": "#62626a",
+   "success": "#3a7a0a",
+   "warning": "#a54a0c",
+   "error": "#c4231b"
+  }
+ },
  "monokai": {
   "name": "Monokai",
   "accent": "#a6e22e",
@@ -1542,6 +1847,67 @@
   },
   "group": "hardware"
  },
+ "oxygen": {
+  "name": "Oxygen",
+  "accent": "#f79f52",
+  "secondary_accent": "#ffd9be",
+  "bg": "#262423",
+  "fg": "#ffe8df",
+  "text_muted": "#b4aca8",
+  "id": "oxygen",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#262423",
+   "fg": "#ffe8df",
+   "accent": "#f79f52",
+   "secondary_accent": "#ffd9be",
+   "border_active": "#f79f52",
+   "border_inactive": "#3c3a38",
+   "text_muted": "#b4aca8",
+   "success": "#5cc97a",
+   "warning": "#e0b23c",
+   "error": "#ff8a80"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#262423",
+    "#3c3a38",
+    "#b4aca8",
+    "#ffe8df"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 4,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#d6d2d0",
+   "fg": "#221f1e",
+   "accent": "#145680",
+   "secondary_accent": "#0f4361",
+   "border_active": "#145680",
+   "border_inactive": "#aca7a4",
+   "text_muted": "#464443",
+   "success": "#00571f",
+   "warning": "#5c4100",
+   "error": "#8f0202"
+  }
+ },
  "phosphorblue": {
   "name": "Phosphor Blue",
   "accent": "#00ffff",
@@ -1737,6 +2103,67 @@
    ]
   },
   "group": "editor"
+ },
+ "sweet": {
+  "name": "Sweet",
+  "accent": "#00d3a7",
+  "secondary_accent": "#00f7d2",
+  "bg": "#181b28",
+  "fg": "#c3c7d1",
+  "text_muted": "#8b8f9b",
+  "id": "sweet",
+  "family": "desktop",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#181b28",
+   "fg": "#c3c7d1",
+   "accent": "#00d3a7",
+   "secondary_accent": "#00f7d2",
+   "border_active": "#00d3a7",
+   "border_inactive": "#2e3140",
+   "text_muted": "#8b8f9b",
+   "success": "#71f79f",
+   "warning": "#ff8a3d",
+   "error": "#ff5c78"
+  },
+  "widget": {
+   "renderer": "native",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#181b28",
+    "#2e3140",
+    "#8b8f9b",
+    "#c3c7d1"
+   ],
+   "density": "comfortable",
+   "border": "line",
+   "radius": 6,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "desktop",
+  "palette_light": {
+   "bg": "#ebf0f5",
+   "fg": "#31363d",
+   "accent": "#007a61",
+   "secondary_accent": "#005f73",
+   "border_active": "#007a61",
+   "border_inactive": "#cbd0d4",
+   "text_muted": "#5f6368",
+   "success": "#0f7a3d",
+   "warning": "#9a4000",
+   "error": "#c4103a"
+  }
  },
  "synthwave84": {
   "name": "Synthwave '84",

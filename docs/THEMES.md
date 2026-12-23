@@ -339,6 +339,7 @@ NativeStyle {
 |---|---|
 | `radius`, `buttonHeight`, `horizontalPadding`, `verticalPadding`, `grooveHeight`, `handleSize`, `cardPadding` | metrics (logical px) |
 | `secondaryText`, `outline`, `separator`, `trackColor`, `controlColor` | colour roles derived from the palette |
+| `checkedText`, `currentTabText` | the text of a pressed or checked button and of the current tab |
 | `controlWeight` | the text weight of buttons and tabs |
 | `modeSpacing` | the gap between the mode segments (0 joins them) |
 | `rowSeparators` | lines between the rows of a card (a boxed list) |
@@ -346,6 +347,7 @@ NativeStyle {
 | `modeBackground` | a segment of Automatic, Manual, Paused |
 | `tabHighlight` | the tab indicator |
 | `card` | the frame behind displays, weather, forecast and sun times (none by default) |
+| `backdrop` | a gradient for the popup itself (none by default) |
 | `buttonBackground` | every other button |
 | `scrollHandle` | the page scrollbar |
 | `symbolicWeather` | `true` for one-colour weather icons |
@@ -358,12 +360,29 @@ A part that draws a control reads it as `parent.host` (`hovered`, `down`,
 colours and controls (`SYSTEM_COLOURS` in `Modules.js`); in the other modes it
 uses the exact BreezeLight and BreezeDark values.
 
-**Contrast.** In Adwaita, Material 3 and Yaru, body, muted and status text
-reach 4.5:1 on the background. Their accent is the original's: 3.5:1 to 4.2:1 in
-Adwaita and Yaru, also where the terminal UI writes a heading in it. Breeze keeps
-KDE's own colours. In light Breeze the accent `#3daee9` on `#eff0f1` is 2.18:1
-(slider fill, focus, checked state), success and warning are about 2.5:1, and
-error and the secondary accent are below 4.5:1 (3.7 and 4.1).
+**Contrast.** In every theme styled after a toolkit other than Breeze, body,
+muted and status text reach 4.5:1 on the background in both schemes. The accent
+is the original's and stays below that in Adwaita and Yaru (3.5:1 to 4.2:1),
+Arc (3.5:1 dark, 2.9:1 light) and Mint-Y (4.4:1 dark, 2.9:1 light), also where
+the terminal UI writes a heading in it. Breeze keeps KDE's own colours. In light
+Breeze the accent `#3daee9` on `#eff0f1` is 2.18:1 (slider fill, focus, checked
+state), success and warning are about 2.5:1, and error and the secondary accent
+are below 4.5:1 (3.7 and 4.1).
+
+Where an original would not read, it is changed and nothing else is:
+
+- Sweet draws its gradient (`#00f17d` to `#00f7d2`) on the slider fill and the
+  tab line in both schemes; on the light track that is well below 3:1, so the
+  knob and the percentage carry the value. Checked buttons take dark text, as
+  near-white on `#00ba93` is about 2.5:1.
+- Arc's checked buttons are filled a step deeper (`#3674c4`), so that its white
+  text reaches 4.7:1.
+- Oxygen sliders have no filled part, as in the original. Its light accent is
+  darkened from KDE's `#43ace8`, which is 1.7:1 on the Oxygen window.
+
+**Breeze Classic** is not a theme of its own: it differs from light Breeze in the
+dark title bars and panel, which a popup does not have, and `breeze` follows it
+live in `colorMode = "auto"`.
 
 **Light and dark.** "Follow the desktop" follows the Plasma colour scheme, the
 desktop the widget runs in. A GTK setting (`org.gnome.desktop.interface
@@ -380,6 +399,13 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `adwaita` | libadwaita 1.10.0, the stylesheet built into the library (GNOME 49+ look) | LGPL-2.1-or-later |
 | `yaru` | Ubuntu's Yaru 26.10.3, `gtk/src/default/gtk-4.0` and the compiled package | GPL-3.0, LGPL, CC-BY-SA |
 | `material` | Material Components for Android 1.14.0: baseline scheme, slider, button group, tab and card tokens | Apache-2.0 |
+| `sweet` | EliverLara's Sweet, commit c405a6a (2026-08-13), `gtk-4.0/gtk.css` and `gtk-dark.css` | GPL-3.0 |
+| `arc` | jnsh's Arc 20221218 (Debian `arc-theme` build), `Arc` and `Arc-Dark` gtk-4.0 | GPL-3.0 |
+| `cosmic` | libcosmic, commit ea55b48 (2026-12-23): COSMIC Dark and Light palettes, their derivation rules, slider, tab, segmented control and list styles | MPL-2.0 |
+| `fluent` | WinUI 3 (microsoft-ui-xaml commit b9cfd10, 2026-12-23): Windows 11 common theme resources, Slider and CornerRadius; system accent `#005fb8` / `#60cdff` | MIT |
+| `oxygen` | KDE's plasma/oxygen, commit d7d3b6a (2026-12-17): `Oxygen` and `OxygenDark` colour schemes; measures from the Oxygen 6.8.4 widget style | GPL-2.0-or-later, LGPL |
+| `elementary` | elementary/stylesheet, commit d46c5c6 (2026-12-11), and its 8.2.2 build: `gtk-4.0/gtk.css` and `gtk-dark.css`, Blueberry accent | GPL-3.0 |
+| `mint` | linuxmint/mint-themes 2.4.9 (CachyOS `mint-themes` build), `Mint-Y` and `Mint-Y-Dark` gtk-4.0 | GPL-3.0 |
 
 ## 7. Built-in themes and flagship skins
 
@@ -389,7 +415,7 @@ renderer always uses its shared skin). Three other cases exist:
 - **Flagship skin**: the theme has its own folder under
   `plasma/org.sunreactor.plasma/package/contents/ui/skins/`, with its own
   telemetry, light cycle, displays, automation, weather, forecast and sun-times
-  modules, and often its own tabs and weather icons. There are 13.
+  modules, and often its own tabs and weather icons. There are 11.
 - **Instrument skin, own flavour**: the theme uses the shared instrument skin and
   picks its identity (VFD, Nixie, scope, ThinkPad, Braun) from the id and tokens.
 - **Family default**: the theme uses the skin of its renderer (`skins/pixel`,
@@ -400,10 +426,17 @@ The registry contains the built-in themes below, in list order:
 | id | name | group | family | renderer | widget skin |
 |---|---|---|---|---|---|
 | `adwaita` | Adwaita | Desktop | desktop | native | native skin, own style |
+| `arc` | Arc | Desktop | desktop | native | native skin, own style |
 | `breeze` | Breeze | Desktop | desktop | native | native skin |
-| `material` | Material 3 | Desktop | desktop | native | native skin, own style |
-| `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
+| `cosmic` | COSMIC | Desktop | desktop | native | native skin, own style |
+| `elementary` | elementary | Desktop | desktop | native | native skin, own style |
+| `fluent` | Fluent | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
+| `material` | Material 3 | Desktop | desktop | native | native skin, own style |
+| `mint` | Mint-Y | Desktop | desktop | native | native skin, own style |
+| `oxygen` | Oxygen | Desktop | desktop | native | native skin, own style |
+| `sweet` | Sweet | Desktop | desktop | native | native skin, own style |
+| `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |
 | `catppuccinmocha` | Catppuccin Mocha | Editor palettes | terminal | terminal | family default |
@@ -434,9 +467,9 @@ The registry contains the built-in themes below, in list order:
 | `vfd_hifi` | VFD Hi-Fi | Hardware | instrument | vector | instrument skin, own flavour |
 | `xbox360` | Xbox 360 | Hardware | instrument | vector | flagship skin |
 | `amber` | Amber | Retro | instrument | vector | family default |
-| `amiga` | Amiga | Retro | pixel | pixel | flagship skin |
+| `amiga` | Amiga | Retro | pixel | pixel | family default, own weather icons |
 | `classicmacintosh` | Classic Macintosh | Retro | pixel | pixel | family default |
-| `commodore64` | Commodore 64 | Retro | pixel | pixel | flagship skin |
+| `commodore64` | Commodore 64 | Retro | pixel | pixel | family default, own frame and weather icons |
 | `cyberpunk` | Cyberpunk | Retro | instrument | vector | flagship skin |
 | `hackergreen` | Hacker Green | Retro | terminal | terminal | flagship skin |
 | `handheld` | Handheld | Retro | pixel | pixel | family default |
@@ -445,11 +478,10 @@ The registry contains the built-in themes below, in list order:
 | `unixworkstation` | UNIX Workstation | Retro | instrument | vector | family default |
 | `winxp` | Windows XP | Retro | instrument | vector | flagship skin |
 
-Summary: 13 flagship skins (Amiga, Casio Digital, Commodore 64, Cyberpunk, Hacker
-Green, macOS, Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii,
-Windows XP, Xbox 360), 5 instrument flavours (Braun, Nixie, Oscilloscope,
-ThinkPad, VFD Hi-Fi), the native desktop themes and 23
-family defaults.
+Summary: 11 flagship skins (Casio Digital, Cyberpunk, Hacker Green, macOS,
+Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii, Windows XP,
+Xbox 360), 5 instrument flavours (Braun, Nixie, Oscilloscope, ThinkPad, VFD
+Hi-Fi), the native desktop themes and 25 family defaults.
 
 ## 8. Screenshots
 

@@ -67,7 +67,8 @@ QtObject {
         Binding {
             target: parts.control.Kirigami.Theme
             property: "textColor"
-            value: parts.style.theme.fg
+            value: parts.control.checked || parts.control.down
+                ? parts.style.checkedText : parts.style.theme.fg
             when: parts.style.drawn
         }
     ]
