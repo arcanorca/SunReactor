@@ -1,10 +1,7 @@
 /*
- * A panel in the style's own window chrome (inside a PixelSurface, art px):
- * Game Boy menu box, PETSCII box, System 1 window, watch LCD, Workbench
- * window, Nothing card or neon chamfer. Children go into the content area:
- * they are parented to an item at (padLeft, padTop) that is `contentWidth`
- * wide; set `contentHeight` to what they need and the panel reports its own
- * implicit height.
+ * A panel in the machine's own window (inside a PixelSurface, art px). Children
+ * go into the content area, `contentWidth` wide; set `contentHeight` to what they
+ * need and the panel reports its own height.
  */
 
 pragma ComponentBehavior: Bound
@@ -23,79 +20,51 @@ Item {
     property int contentHeight: 0
     default property alias content: inner.data
 
-    readonly property string chrome: style.chrome
-    readonly property bool hasTitle: title.length > 0
-    readonly property var pads: Chrome.metrics(chrome, hasTitle, titleLabel.artHeight)
-    readonly property int padLeft: pads.l
-    readonly property int padTop: pads.t
-    readonly property int padRight: pads.r
-    readonly property int padBottom: pads.b
-    readonly property int contentWidth: Math.max(0, width - padLeft - padRight)
-    readonly property int titleX: {
-        if (chrome === "window" || chrome === "lcd") {
-            return Math.floor((width - titleLabel.artWidth) / 2);
-        }
-        return chrome === "card" ? pads.tx + 6 : pads.tx;
-    }
+    readonly property var pads: Chrome.metrics(style.kind)
+    readonly property int contentWidth: Math.max(0, width - pads.l - pads.r)
 
-    implicitHeight: padTop + contentHeight + padBottom
+    implicitHeight: pads.t + contentHeight + pads.b
     height: implicitHeight
 
-    Repeater {
-        model: root.width > 8 && root.height > 8
-            ? Chrome.rects(root.chrome, root.width, root.height,
-                           { w: root.hasTitle ? titleLabel.artWidth : 0, h: titleLabel.artHeight,
-                             x: root.titleX, y: root.pads.ty },
+    PixelRects {
+        rects: root.width > 48 && root.height > 8
+            ? Chrome.rects(root.style.kind, root.width, root.height, heading.text.length > 0 ? heading.artWidth : 0,
                            { paper: root.style.paper, ink: root.style.ink, frame: root.style.frame,
-                             hot: root.style.hot, inverse: root.style.inverse, desk: root.style.desk,
-                             light: root.theme.fg, dark: root.theme.bg })
+                             mid: root.style.mid, shadow: root.theme.borderInactive })
             : []
-
-        delegate: Rectangle {
-            required property var modelData
-            x: modelData.x
-            y: modelData.y
-            width: modelData.w
-            height: modelData.h
-            color: modelData.c
-            antialiasing: false
-        }
     }
 
     PixelLabel {
-        id: titleLabel
+        id: heading
 
-        visible: root.hasTitle
         theme: root.theme
-        x: root.titleX
-        y: root.pads.ty
-        text: root.title
-        face: root.style.titleFace
-        capitals: root.style.capitalTitles
-        maximumArtWidth: Math.max(0, root.width - 40)
-        color: {
-            switch (root.chrome) {
-            case "textbox":
-            case "petscii":
-                return root.style.inverse;
-            case "workbench":
-                return root.theme.bg;
-            case "card":
-                return root.style.dim;
-            case "lcd":
-            case "chamfer":
-                return root.style.caption;
+        style: root.style
+        x: {
+            switch (root.style.kind) {
+            case "mac":
+                return Math.floor((root.width - 1 - artWidth) / 2);
+            case "amiga":
+                return 22;
+            case "c64":
+                return 8;
+            case "dmg":
+                return 8;
             default:
-                return root.style.ink;
+                return 6;
             }
         }
+        y: root.pads.ty
+        text: root.title
+        capitals: root.style.c64 || root.style.dmg || root.style.kind === "plain"
+        maximumArtWidth: Math.max(8, root.width - (root.style.amiga ? 64 : 48))
+        color: root.style.amiga || root.style.c64 ? root.style.paper : root.style.ink
     }
 
     Item {
         id: inner
 
-        x: root.padLeft
-        y: root.padTop
+        x: root.pads.l
+        y: root.pads.t
         width: root.contentWidth
         height: root.contentHeight
     }

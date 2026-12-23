@@ -47,3 +47,13 @@ function hour(h) {
     }
     return String(h).padStart(2, "0");
 }
+
+/*! A forecast column's head: the hour alone on the hour, else the time. */
+function shortTime(epochSeconds) {
+    const date = new Date(epochSeconds * 1000);
+    if (date.getMinutes() !== 0) {
+        return time(epochSeconds);
+    }
+    return twelveHour() ? timeParts(epochSeconds).hm.split(":")[0] + (date.getHours() < 12 ? "AM" : "PM")
+                        : hour(date.getHours());
+}

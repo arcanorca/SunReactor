@@ -1,5 +1,6 @@
 mod compat;
 mod discovered;
+mod edit;
 mod error;
 mod io;
 mod model;
@@ -7,10 +8,9 @@ mod template;
 mod validate;
 
 pub use discovered::{apply_discovered_transaction, DiscoveredApplyError, DiscoveredApplyResult};
+pub use edit::save_changes_to_path;
 pub use error::{ConfigError, ConfigReport, ConfigSource, ValidationError};
-pub use io::{
-    load, parse_text, render, save, save_raw, save_raw_to_path, save_to_path, write_default,
-};
+pub use io::{load, parse_text, render, save_raw, save_raw_to_path, save_to_path, write_default};
 pub use model::{
     Config, ControlPath, DaemonConfig, LocationConfig, LogLevel, MonitorConfig,
     MonitorMilestoneAdjustment, MonitorSelector, MotionLevel, SolarPolicyConfig, TemperatureUnit,

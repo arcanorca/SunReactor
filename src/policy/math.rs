@@ -1,8 +1,4 @@
-use crate::policy::{compute_adaptive_zenith, validate_solar_curve, PolicyError};
-use crate::solar;
-use chrono::{DateTime, Utc};
-
-// Removed compute_linear_daylight_factor and apply_perceptual_curve as they are now dead code.
+use crate::policy::{validate_solar_curve, PolicyError};
 
 pub fn compute_smoothstep_daylight_factor(
     current_elevation: f64,
@@ -49,35 +45,6 @@ pub fn project_to_hardware(
     let target = f64::from(clamped_min) + (gained_factor * range);
     target.round() as u8
 }
-pub fn compute_brightness_target(
-    now_utc: DateTime<Utc>,
-    location: &solar::Location,
-    twilight_start_deg: f64,
-    config_day_full_deg: f64,
-    use_adaptive_zenith: bool,
-    transition_gamma: f64,
-    min_pct: u8,
-    max_pct: u8,
-    gain: f64,
-) -> Result<u8, PolicyError> {
-    let zenith_deg = compute_adaptive_zenith(
-        now_utc,
-        location,
-        config_day_full_deg,
-        use_adaptive_zenith,
-        twilight_start_deg,
-    );
-
-    let current_sample = solar::sample_at_utc(now_utc, location, twilight_start_deg, zenith_deg)?;
-
-    let perceptual = daylight_factor_from_elevation(
-        f64::from(current_sample.elevation_deg),
-        twilight_start_deg,
-        zenith_deg, // this is already effective_plateau
-        transition_gamma,
-    )?;
-    Ok(project_to_hardware(perceptual, min_pct, max_pct, gain))
-}
 pub fn daylight_factor_from_elevation(
     elevation_deg: f64,
     twilight_elevation_start_deg: f64,
@@ -109,8 +76,7 @@ mod tests {
 
     #[test]
     fn test_summer_plateau_is_respected() {
-        // The adaptive zenith ensures the effective plateau is 15.0.
-        // Here we test daylight_factor_from_elevation assuming the plateau has already been resolved to 15.0 by compute_adaptive_zenith.
+        // The plateau has already been resolved to 15.0 by the day schedule.
         let plateau = 15.0;
         let twilight = -6.0;
         let gamma = 1.0;

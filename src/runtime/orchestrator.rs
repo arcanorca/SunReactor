@@ -456,6 +456,10 @@ impl DaemonRuntime {
         ) {
             self.open_recovery_window(state::current_epoch_s());
         }
+        if reason == WakeReason::SystemResume {
+            // The worker's refresh timer does not run while the system sleeps.
+            let _ = self.weather_engine.request_refresh();
+        }
         let opened = self.probe_schedule.signal(reason, Instant::now());
         if opened {
             tracing::info!(reason = ?reason, "probe_fast_window_opened");
@@ -494,7 +498,7 @@ impl DaemonRuntime {
             return ProbeOutcome::default();
         }
         let computed = match self
-            .collect_tick_inputs(now_utc, false)
+            .collect_tick_inputs(now_utc)
             .and_then(|inputs| self.compute_tick_policy(inputs))
         {
             Ok(computed) => computed,

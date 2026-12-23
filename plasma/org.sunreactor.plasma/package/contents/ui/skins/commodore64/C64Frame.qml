@@ -1,7 +1,7 @@
 /*
- * The popup's light-blue frame (Modules.OVERLAY): four bands of
- * C64Style.frameWidth art px at the edge of the popup, over the blue screen fill
- * and under the content. Art px only, so the frame is exact at every ratio.
+ * The popup's light-blue screen border (Modules.OVERLAY): four bands of art
+ * pixels at the edge of the popup, over the blue screen fill and under the
+ * content, on the C64 skin's own grid.
  */
 
 pragma ComponentBehavior: Bound
@@ -9,6 +9,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../../engine"
+import "../pixel"
 
 PixelSurface {
     id: root
@@ -16,47 +17,29 @@ PixelSurface {
     required property Theme theme
 
     anchors.fill: parent
-    grid: root.theme.grid
+    grid: style.grid
     fillsWidth: true
-    /*! The popup's footer (refresh and theme buttons) is not screen: the frame closes above it. */
+    /*! The popup's footer is not screen: the border closes above it. */
     readonly property var popupRoot: parent && parent.parent ? parent.parent.parent : null
     readonly property real screenBottom: popupRoot && popupRoot.footer && popupRoot.footer.visible
         ? popupRoot.footer.y : height
-    artHeight: Math.floor(screenBottom / grid.unit)
+    artHeight: Math.floor(screenBottom / root.unit)
     regionName: "c64-frame"
 
-    readonly property int t: 3
+    PixelStyle {
+        id: style
 
-    Rectangle {
-        x: 0
-        y: 0
-        width: root.artWidth
-        height: root.t
-        color: root.theme.borderActive
-        antialiasing: false
+        theme: root.theme
     }
-    Rectangle {
-        x: 0
-        y: root.artHeight - root.t
-        width: root.artWidth
-        height: root.t
-        color: root.theme.borderActive
-        antialiasing: false
-    }
-    Rectangle {
-        x: 0
-        y: 0
-        width: root.t
-        height: root.artHeight
-        color: root.theme.borderActive
-        antialiasing: false
-    }
-    Rectangle {
-        x: root.artWidth - root.t
-        y: 0
-        width: root.t
-        height: root.artHeight
-        color: root.theme.borderActive
-        antialiasing: false
+
+    readonly property int band: 4
+
+    PixelRects {
+        rects: [
+            { x: 0, y: 0, w: root.artWidth, h: root.band, c: String(root.theme.borderActive) },
+            { x: 0, y: root.artHeight - root.band, w: root.artWidth, h: root.band, c: String(root.theme.borderActive) },
+            { x: 0, y: 0, w: root.band, h: root.artHeight, c: String(root.theme.borderActive) },
+            { x: root.artWidth - root.band, y: 0, w: root.band, h: root.artHeight, c: String(root.theme.borderActive) },
+        ]
     }
 }

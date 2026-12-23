@@ -7,9 +7,10 @@ pub use ephemeris::{calculate_lunar_phase, lunar_age_fraction};
 pub use types::*;
 
 use crate::solar::ephemeris::solar_elevation_utc;
-use crate::solar::search::{find_event_crossing, find_solar_noon, safe_find_event_crossing};
-use chrono::{DateTime, Datelike, FixedOffset, NaiveDate, NaiveDateTime, TimeZone, Timelike, Utc};
-use std::cell::RefCell;
+use crate::solar::search::{find_event_crossing, find_solar_noon};
+use chrono::{
+    DateTime, Datelike, Duration, FixedOffset, NaiveDate, NaiveDateTime, TimeZone, Timelike, Utc,
+};
 use tz::datetime::{DateTime as TzDateTime, FoundDateTimeKind};
 
 const CIVIL_TWILIGHT_ELEVATION_DEG: f64 = -6.0;
@@ -22,90 +23,6 @@ const COARSE_SEARCH_STEP_MINUTES: i64 = 10;
 const FINE_SEARCH_STEP_MINUTES: i64 = 1;
 const NOON_FINE_WINDOW_MINUTES: i64 = 10;
 const NOON_FINAL_WINDOW_SECONDS: i64 = 60;
-
-thread_local! {
-    static LAST_SUN_EVENTS: RefCell<Option<(NaiveDate, Location, SunEvents)>> = const { RefCell::new(None) };
-}
-
-/// Returns dawn, sunrise, solar noon, sunset, and dusk for a local date.
-///
-/// The input `date` is interpreted in `location.timezone`.
-///
-/// At extreme latitudes, some events may not exist on a given date. In that
-/// case this function returns `SolarError::SunNeverCrossesThreshold` for the
-/// first missing event rather than inventing a placeholder time.
-///
-/// Caches the most recently calculated result per thread to avoid redundant
-pub fn get_sun_events(date: NaiveDate, location: &Location) -> Result<SunEvents, SolarError> {
-    validate_location(location)?;
-
-    if let Some((cached_date, cached_location, cached_events)) =
-        LAST_SUN_EVENTS.with(|cache| cache.borrow().clone())
-    {
-        if cached_date == date && cached_location == *location {
-            return Ok(cached_events);
-        }
-    }
-
-    let timezone_label = location.timezone_name.clone();
-    let start_local = resolve_date_boundary(date, &location.timezone, &timezone_label)?;
-    let next_date = date.succ_opt().ok_or(SolarError::DateOutOfRange)?;
-    let end_local = resolve_date_boundary(next_date, &location.timezone, &timezone_label)?;
-    let start_utc = start_local.with_timezone(&Utc);
-    let end_utc = end_local.with_timezone(&Utc);
-
-    let dawn = find_event_crossing(
-        start_utc,
-        end_utc,
-        location,
-        CIVIL_TWILIGHT_ELEVATION_DEG,
-        CrossingDirection::Rising,
-        date,
-        SunEventKind::Dawn,
-    )?;
-    let sunrise = find_event_crossing(
-        start_utc,
-        end_utc,
-        location,
-        SUNRISE_SUNSET_ELEVATION_DEG,
-        CrossingDirection::Rising,
-        date,
-        SunEventKind::Sunrise,
-    )?;
-    let noon = find_solar_noon(start_utc, end_utc, location)?;
-    let sunset = find_event_crossing(
-        start_utc,
-        end_utc,
-        location,
-        SUNRISE_SUNSET_ELEVATION_DEG,
-        CrossingDirection::Falling,
-        date,
-        SunEventKind::Sunset,
-    )?;
-    let dusk = find_event_crossing(
-        start_utc,
-        end_utc,
-        location,
-        CIVIL_TWILIGHT_ELEVATION_DEG,
-        CrossingDirection::Falling,
-        date,
-        SunEventKind::Dusk,
-    )?;
-
-    let events = SunEvents {
-        dawn: local_datetime_at_utc(dawn, location)?,
-        sunrise: local_datetime_at_utc(sunrise, location)?,
-        noon: local_datetime_at_utc(noon, location)?,
-        sunset: local_datetime_at_utc(sunset, location)?,
-        dusk: local_datetime_at_utc(dusk, location)?,
-    };
-
-    LAST_SUN_EVENTS.with(|cache| {
-        *cache.borrow_mut() = Some((date, location.clone(), events.clone()));
-    });
-
-    Ok(events)
-}
 
 /// Returns the solar elevation in degrees for a local datetime.
 ///
@@ -168,17 +85,6 @@ pub fn local_datetime_at_utc(
     location: &Location,
 ) -> Result<DateTime<FixedOffset>, SolarError> {
     validate_location(location)?;
-    let local_type = location
-        .timezone
-        .find_local_time_type(datetime.timestamp())
-        .map_err(|_| SolarError::DateOutOfRange)?;
-    Ok(datetime.with_timezone(&utc_offset(local_type)))
-}
-
-fn noon_utc(
-    datetime: DateTime<Utc>,
-    location: &Location,
-) -> Result<DateTime<FixedOffset>, SolarError> {
     let local_type = location
         .timezone
         .find_local_time_type(datetime.timestamp())
@@ -348,58 +254,57 @@ fn resolve_local_datetime_in_timezone(
     }
 }
 
-/// Retrieves all sun events for a given day safely, handling polar edge cases without erroring out.
+/// The sun events of a local calendar day, anchored on its solar noon: dawn
+/// and sunrise are the crossings in the half day before noon, sunset and dusk
+/// those in the half day after it, so sunset always follows sunrise even where
+/// it falls after local midnight. An event the sun does not produce (polar day
+/// or night, no civil twilight) is `None`.
 pub fn safe_get_sun_events(
     date: NaiveDate,
     location: &Location,
 ) -> Result<SafeSunEvents, SolarError> {
     validate_location(location)?;
 
-    let timezone_label = location.timezone_name.clone();
-    let start_local = resolve_date_boundary(date, &location.timezone, &timezone_label)?;
+    let timezone_label = location.timezone_name.as_str();
+    let start_local = resolve_date_boundary(date, &location.timezone, timezone_label)?;
     let next_date = date.succ_opt().ok_or(SolarError::DateOutOfRange)?;
-    let end_local = resolve_date_boundary(next_date, &location.timezone, &timezone_label)?;
+    let end_local = resolve_date_boundary(next_date, &location.timezone, timezone_label)?;
+    let noon = find_solar_noon(
+        start_local.with_timezone(&Utc),
+        end_local.with_timezone(&Utc),
+        location,
+    )?;
 
-    let start_utc = start_local.with_timezone(&Utc);
-    let end_utc = end_local.with_timezone(&Utc);
-
-    let dawn = safe_find_event_crossing(
-        date,
-        location,
-        CIVIL_TWILIGHT_ELEVATION_DEG,
-        CrossingDirection::Rising,
-        SunEventKind::Dawn,
-    )?;
-    let sunrise = safe_find_event_crossing(
-        date,
-        location,
-        SUNRISE_SUNSET_ELEVATION_DEG,
-        CrossingDirection::Rising,
-        SunEventKind::Sunrise,
-    )?;
-    let noon_utc_dt = find_solar_noon(start_utc, end_utc, location)?;
-    let noon = noon_utc(noon_utc_dt, location)?;
-    let sunset = safe_find_event_crossing(
-        date,
-        location,
-        SUNRISE_SUNSET_ELEVATION_DEG,
-        CrossingDirection::Falling,
-        SunEventKind::Sunset,
-    )?;
-    let dusk = safe_find_event_crossing(
-        date,
-        location,
-        CIVIL_TWILIGHT_ELEVATION_DEG,
-        CrossingDirection::Falling,
-        SunEventKind::Dusk,
-    )?;
+    let half_day = Duration::hours(12);
+    let rising = |threshold| {
+        find_event_crossing(
+            noon - half_day,
+            noon,
+            location,
+            threshold,
+            CrossingDirection::Rising,
+        )
+        .map(|at| local_datetime_at_utc(at, location))
+        .transpose()
+    };
+    let falling = |threshold| {
+        find_event_crossing(
+            noon,
+            noon + half_day,
+            location,
+            threshold,
+            CrossingDirection::Falling,
+        )
+        .map(|at| local_datetime_at_utc(at, location))
+        .transpose()
+    };
 
     Ok(SafeSunEvents {
-        dawn,
-        sunrise,
-        noon,
-        sunset,
-        dusk,
+        dawn: rising(CIVIL_TWILIGHT_ELEVATION_DEG)?,
+        sunrise: rising(SUNRISE_SUNSET_ELEVATION_DEG)?,
+        noon: local_datetime_at_utc(noon, location)?,
+        sunset: falling(SUNRISE_SUNSET_ELEVATION_DEG)?,
+        dusk: falling(CIVIL_TWILIGHT_ELEVATION_DEG)?,
     })
 }
 
@@ -471,14 +376,48 @@ mod tests {
             .expect("timezone should parse");
         let date = NaiveDate::from_ymd_opt(2025, 6, 21).expect("date should be valid");
 
-        let events = get_sun_events(date, &location).expect("sun events should be available");
+        let events = safe_get_sun_events(date, &location).expect("day resolves");
+        let (dawn, sunrise) = (events.dawn.unwrap(), events.sunrise.unwrap());
+        let (sunset, dusk) = (events.sunset.unwrap(), events.dusk.unwrap());
 
-        assert!(events.dawn < events.sunrise);
-        assert!(events.sunrise < events.noon);
-        assert!(events.noon < events.sunset);
-        assert!(events.sunset < events.dusk);
-        assert_eq!(events.sunrise.date_naive(), date);
-        assert_eq!(events.sunset.date_naive(), date);
+        assert!(dawn < sunrise);
+        assert!(sunrise < events.noon);
+        assert!(events.noon < sunset);
+        assert!(sunset < dusk);
+        assert_eq!(sunrise.date_naive(), date);
+        assert_eq!(sunset.date_naive(), date);
+    }
+
+    #[test]
+    fn sunset_follows_sunrise_even_after_local_midnight() {
+        // Nome keeps a clock three hours ahead of the sun: the June sunset is
+        // after 00:00, and the sunset earlier that day belongs to yesterday.
+        let nome = Location::from_timezone_name(64.50, -165.41, "America/Nome").unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 6, 21).unwrap();
+
+        let events = safe_get_sun_events(date, &nome).expect("day resolves");
+        let (sunrise, sunset) = (events.sunrise.unwrap(), events.sunset.unwrap());
+
+        assert!(sunrise < events.noon && events.noon < sunset);
+        assert_eq!(sunset.date_naive(), date.succ_opt().unwrap());
+    }
+
+    #[test]
+    fn missing_events_are_none_not_errors() {
+        let day = |lat, zone, month| {
+            let location = Location::from_timezone_name(lat, 15.0, zone).unwrap();
+            let date = NaiveDate::from_ymd_opt(2026, month, 21).unwrap();
+            safe_get_sun_events(date, &location).expect("day resolves")
+        };
+
+        let polar_night = day(82.0, "UTC", 12);
+        assert!(polar_night.sunrise.is_none() && polar_night.sunset.is_none());
+        let polar_day = day(82.0, "UTC", 6);
+        assert!(polar_day.sunrise.is_none() && polar_day.sunset.is_none());
+        // Midsummer at 63 N: the sun sets, but it never gets civil-dark.
+        let white_night = day(63.4, "Europe/Oslo", 6);
+        assert!(white_night.sunrise.is_some() && white_night.sunset.is_some());
+        assert!(white_night.dawn.is_none() && white_night.dusk.is_none());
     }
     #[test]
     fn solar_elevation_uses_explicit_timezone() {
@@ -503,12 +442,15 @@ mod tests {
 
         assert!((ny_elevation - utc_elevation).abs() < 0.000_001);
 
-        let events = get_sun_events(
+        let events = safe_get_sun_events(
             NaiveDate::from_ymd_opt(2024, 6, 21).expect("date should be valid"),
             &new_york,
         )
-        .expect("sun events should resolve");
-        assert_eq!(events.sunrise.offset().local_minus_utc(), -4 * 60 * 60);
+        .expect("day resolves");
+        assert_eq!(
+            events.sunrise.unwrap().offset().local_minus_utc(),
+            -4 * 60 * 60
+        );
     }
     #[test]
     fn sample_at_utc_classifies_phase_from_elevation_thresholds() {

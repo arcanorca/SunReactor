@@ -23,6 +23,7 @@ pub(crate) struct FormState {
     pub(crate) api_key_input: Input,
     pub(crate) cloud_dimming_input: Input,
     pub(crate) desktop_idle_timeout_minutes_input: Input,
+    pub(crate) manual_hold_minutes_input: Input,
     pub(crate) suspend_minutes_input: Input,
     pub(crate) fps_input: Input,
     pub(crate) monitor_inputs: Vec<(Input, Input)>,
@@ -51,6 +52,8 @@ impl FormState {
             } else {
                 "0".to_string()
             });
+        let manual_hold_minutes_input =
+            Input::default().with_value(config.daemon.external_change_hold_minutes.to_string());
         let suspend_minutes_input = Input::default();
         let fps_input = Input::default().with_value(config.tui.fps.to_string());
         let monitor_inputs = config
@@ -80,6 +83,7 @@ impl FormState {
             cloud_dimming_input,
 
             desktop_idle_timeout_minutes_input,
+            manual_hold_minutes_input,
             suspend_minutes_input,
             fps_input,
             monitor_inputs,
@@ -124,6 +128,7 @@ impl FormState {
                 | settings_index::WEATHER_ENABLED => Some(ActiveInputKind::Toggle),
                 settings_index::REFRESH_RATE
                 | settings_index::IDLE_DIM
+                | settings_index::MANUAL_HOLD
                 | settings_index::SUSPEND_DURATION => Some(ActiveInputKind::Integer),
                 settings_index::CLOUD_DIMMING => Some(ActiveInputKind::Integer),
                 settings_index::WEATHER_API_KEY => Some(ActiveInputKind::Secret),
@@ -151,6 +156,7 @@ impl FormState {
             Tab::Settings => match active_setting {
                 settings_index::REFRESH_RATE => Some(&self.fps_input),
                 settings_index::IDLE_DIM => Some(&self.desktop_idle_timeout_minutes_input),
+                settings_index::MANUAL_HOLD => Some(&self.manual_hold_minutes_input),
                 settings_index::SUSPEND_DURATION => Some(&self.suspend_minutes_input),
                 settings_index::CLOUD_DIMMING => Some(&self.cloud_dimming_input),
                 settings_index::WEATHER_API_KEY => Some(&self.api_key_input),
@@ -178,6 +184,7 @@ impl FormState {
             Tab::Settings => match active_setting {
                 settings_index::REFRESH_RATE => Some(&mut self.fps_input),
                 settings_index::IDLE_DIM => Some(&mut self.desktop_idle_timeout_minutes_input),
+                settings_index::MANUAL_HOLD => Some(&mut self.manual_hold_minutes_input),
                 settings_index::SUSPEND_DURATION => Some(&mut self.suspend_minutes_input),
                 settings_index::CLOUD_DIMMING => Some(&mut self.cloud_dimming_input),
                 settings_index::WEATHER_API_KEY => Some(&mut self.api_key_input),
@@ -211,6 +218,9 @@ impl FormState {
             &monitor_bounds,
             &monitor_curves,
         );
+        if let Ok(minutes) = self.manual_hold_minutes_input.value().trim().parse() {
+            config.daemon.external_change_hold_minutes = minutes;
+        }
         apply_weather_api_key_to_config(
             config,
             self.api_key_input.value(),
@@ -218,7 +228,9 @@ impl FormState {
             &self.api_key_original_value,
         );
         if let Ok(percent) = self.cloud_dimming_input.value().trim().parse::<u8>() {
-            let _ = config.weather.set_cloud_dimming_percent(percent);
+            if percent != config.weather.cloud_dimming_percent() {
+                let _ = config.weather.set_cloud_dimming_percent(percent);
+            }
         }
     }
 
@@ -258,6 +270,17 @@ impl FormState {
             .map_err(|_| String::from("idle timeout must be a whole number"))?;
         if idle_minutes > 24 * 60 {
             return Err(String::from("idle timeout must be at most 1440 minutes"));
+        }
+        if !self
+            .manual_hold_minutes_input
+            .value()
+            .trim()
+            .parse::<u32>()
+            .is_ok_and(|minutes| minutes <= 24 * 60)
+        {
+            return Err(String::from(
+                "manual change hold must be 0 to 1440 whole minutes",
+            ));
         }
         let cloud_dimming = self
             .cloud_dimming_input
@@ -316,6 +339,8 @@ impl FormState {
             } else {
                 String::from("0")
             });
+        self.manual_hold_minutes_input =
+            Input::default().with_value(config.daemon.external_change_hold_minutes.to_string());
         self.fps_input = Input::default().with_value(config.tui.fps.to_string());
         self.cloud_dimming_input =
             Input::default().with_value(config.weather.cloud_dimming_percent().to_string());
@@ -418,7 +443,15 @@ fn apply_form_values_to_config(
     if !tz.is_empty() {
         config.location.timezone = tz.to_string();
     }
-    if let Ok(minutes) = desktop_idle_timeout_minutes.trim().parse::<u64>() {
+    // A field still showing the configured value is not an edit: writing it
+    // back would turn off desktop_idle_sync or round a hand-written gamma.
+    let shown_idle_minutes = if config.daemon.desktop_idle_sync {
+        config.daemon.desktop_idle_timeout_minutes
+    } else {
+        0
+    };
+    let idle_minutes = desktop_idle_timeout_minutes.trim().parse::<u64>().ok();
+    if let Some(minutes) = idle_minutes.filter(|minutes| *minutes != shown_idle_minutes) {
         if minutes == 0 {
             config.daemon.desktop_idle_sync = false;
         } else {
@@ -443,6 +476,9 @@ fn apply_form_values_to_config(
     }
     for (index, curve) in monitor_curves.iter().enumerate() {
         if let Some(monitor) = config.monitors.get_mut(index) {
+            if curve.trim() == format!("{:.2}", monitor.transition_gamma) {
+                continue;
+            }
             if let Ok(val) = curve.trim().parse::<f64>() {
                 if val.is_finite() && val > 0.0 && val <= crate::config::MAX_TRANSITION_GAMMA {
                     monitor.transition_gamma = (val * 100.0).round() / 100.0;

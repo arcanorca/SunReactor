@@ -154,11 +154,17 @@ impl DaemonRuntime {
             .collect();
 
         let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
-        let events = crate::solar::local_datetime_at_utc(now_utc, &self.config.location)
+        let today = crate::solar::local_datetime_at_utc(now_utc, &self.config.location)
             .ok()
             .and_then(|now_local| {
-                crate::solar::get_sun_events(now_local.date_naive(), &self.config.location).ok()
+                crate::policy::schedule::day_schedule(
+                    now_local.date_naive(),
+                    &self.config.location,
+                    &self.config.solar,
+                )
+                .ok()
             });
+        let epoch = |at: chrono::DateTime<chrono::FixedOffset>| u64::try_from(at.timestamp()).ok();
 
         ipc::StatusResponse {
             daemon_alive: true,
@@ -178,12 +184,12 @@ impl DaemonRuntime {
             monitors,
             solar_elevation: self.last_solar_elevation,
             now_epoch_s,
-            sunrise_epoch_s: events
+            sunrise_epoch_s: today
                 .as_ref()
-                .and_then(|event| u64::try_from(event.sunrise.timestamp()).ok()),
-            sunset_epoch_s: events
+                .and_then(|day| day.sun.sunrise.and_then(epoch)),
+            sunset_epoch_s: today
                 .as_ref()
-                .and_then(|event| u64::try_from(event.sunset.timestamp()).ok()),
+                .and_then(|day| day.sun.sunset.and_then(epoch)),
             lunar_phase: Some(crate::solar::calculate_lunar_phase(now_utc)),
             theme: Some(ipc::ThemeStatus::from_theme(&self.config.tui_theme)),
             theme_warning: self.config.tui_theme_warning.clone(),
@@ -288,9 +294,11 @@ impl DaemonRuntime {
         }
 
         let service = self.weather_engine.latest_status().ok();
-        let service_has_snapshot = service
+        // A worker that has published nothing yet has no metadata of its own;
+        // a first failure counts, so its reason is not lost.
+        let published = service
             .as_ref()
-            .is_some_and(|service| service.snapshot.is_some());
+            .filter(|service| service.snapshot.is_some() || service.consecutive_failures > 0);
         let snapshot_owned = service
             .as_ref()
             .and_then(|service| service.snapshot.clone())
@@ -327,25 +335,17 @@ impl DaemonRuntime {
                 (weather.valid_at_epoch_s != 0).then_some(weather.valid_at_epoch_s)
             }),
             source_kind: snapshot.map(|weather| weather.source_kind),
-            last_refresh_attempt_epoch_s: service
-                .as_ref()
-                .filter(|_| service_has_snapshot)
+            last_refresh_attempt_epoch_s: published
                 .and_then(|service| service.last_attempted_at_epoch_s)
                 .or(self.weather_refresh.last_attempted_at_epoch_s),
-            next_refresh_at_epoch_s: service
-                .as_ref()
-                .filter(|_| service_has_snapshot)
+            next_refresh_at_epoch_s: published
                 .and_then(|service| service.next_refresh_at_epoch_s)
                 .or(self.weather_refresh.next_refresh_at_epoch_s),
-            consecutive_failures: service
-                .as_ref()
-                .filter(|_| service_has_snapshot)
+            consecutive_failures: published
                 .map_or(self.weather_refresh.consecutive_failures, |service| {
                     service.consecutive_failures
                 }),
-            last_error: service
-                .as_ref()
-                .filter(|_| service_has_snapshot)
+            last_error: published
                 .and_then(|service| service.last_error.clone())
                 .or_else(|| self.weather_refresh.last_error.clone()),
             cloud_cover_percent: snapshot.and_then(|weather| weather.cloud_cover_percent),

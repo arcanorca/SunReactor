@@ -24,6 +24,7 @@
  *   "small"  5x7 proportional, upper and lower case, digits, punctuation,
  *            Turkish and German letters (descenders below the 7-row cap);
  *   "tiny"   3x5 capitals, digits and the few symbols axis labels need;
+ *   "chicago", "rom8", "tile"  the retro skins' faces (glyphtables.h);
  *   "seg"    seven-segment digits (and the letters a 7-segment cell can show),
  *            `segmentLength` x `segmentWidth`, unlit segments in ghostColor.
  *

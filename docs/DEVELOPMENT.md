@@ -63,6 +63,7 @@ CI runs the same gates as local development:
 2. `cargo clippy --workspace --all-targets --all-features -- -D warnings -D clippy::dbg_macro -D clippy::todo`
 3. `cargo test --workspace --all-targets --all-features`
 4. `cargo test --workspace --no-default-features`
+5. `cargo audit` (fails on known vulnerabilities in `Cargo.lock`; install with `cargo install cargo-audit --locked`)
 
 Before opening a PR, also run the lightweight binary smoke checks used during local verification:
 

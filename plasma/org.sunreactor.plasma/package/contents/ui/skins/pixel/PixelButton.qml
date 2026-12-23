@@ -1,13 +1,14 @@
 /*
- * Button, tab or tag inside a PixelSurface (art px), in the style's idiom:
+ * A button inside a PixelSurface (art px), in the machine's idiom:
  *
- *   variant "button"  framed (GB box, System 1 rounded rect, Workbench bevel,
- *                     PETSCII reverse video, Nothing pill, neon outline);
- *                     pressed or focused = reverse video
- *   variant "tab"     checkable; checked = reverse video, else plain text
- *   variant "tag"     not interactive: a reverse-video status tag
+ *   choice false  a push button (System 6 rounded rect, 1.3 outline gadget,
+ *                 [bracketed] C64 text, menu box); `checked` = held down
+ *   choice true   one of a set (radio button, lit gadget, reverse video,
+ *                 the menu cursor); `checked` = the chosen one
  *
- * Space / Enter / Return activate; a focus ring shows keyboard focus.
+ * `callOut` marks the way back (the System 6 default button's heavy ring, a
+ * doubled outline elsewhere); `caret` adds the drop-down triangle. Space, Enter
+ * and Return activate; keyboard focus is underlined.
  */
 
 pragma ComponentBehavior: Bound
@@ -23,131 +24,134 @@ Item {
     required property Theme theme
     required property PixelStyle style
     property string text: ""
-    property string variant: "button"
+    property bool choice: false
     property bool checked: false
-    /*! Tag colour (variant "tag"). */
-    property color tagColor: style.ink
+    property bool callOut: false
+    property bool caret: false
     property string accessibleName: text
 
     signal clicked()
 
-    readonly property bool interactive: variant !== "tag" && enabled
-    readonly property bool reversed: variant === "tag" || (variant === "tab" ? checked : (mouse.pressed || activeFocus))
-        || (variant === "button" && style.kind === "c64")
-    readonly property int padX: variant === "tag" ? 2 : 4
-    readonly property color fill: variant === "tag" ? tagColor
-        : (style.kind === "amiga" ? theme.borderActive : (style.kind === "neon" || style.kind === "dots" ? style.hot : style.ink))
+    readonly property bool radio: choice && style.mac
+    readonly property bool cursor: choice && style.dmg
+    readonly property bool framed: !radio && !cursor && !style.c64 && !(choice && style.kind === "plain")
+    /*! On the C64 a button is a key in brackets; reverse video means pressed. */
+    readonly property bool bracketed: style.c64 && !choice
+    readonly property bool down: mouse.pressed || (checked && !radio && !cursor)
+    readonly property int padX: style.c64 ? (choice ? 8 : 0) : (radio ? 0 : (cursor ? 0 : (style.mac ? 9 : (style.amiga ? 5 : 4))))
+    readonly property int lead: radio ? 18 : (cursor ? 8 : 0)
+    readonly property int caretWidth: caret && !style.c64 ? (label.text.length > 0 ? 12 : 8) : 0
 
-    implicitWidth: label.artWidth + 2 * padX
-    // Two art px of air above and below the capitals, for every variant.
-    implicitHeight: label.capHeight + 4
+    implicitWidth: lead + label.artWidth + caretWidth + 2 * padX
+    implicitHeight: radio ? 16 : (cursor ? 10 : style.buttonHeight)
     width: implicitWidth
     height: implicitHeight
-    activeFocusOnTab: interactive
+    activeFocusOnTab: enabled
 
-    Accessible.role: variant === "tab" ? Accessible.PageTab : (variant === "tag" ? Accessible.StaticText : Accessible.Button)
+    Accessible.role: choice ? Accessible.RadioButton : Accessible.Button
     Accessible.name: accessibleName
-    Accessible.checkable: variant === "tab"
+    Accessible.checkable: choice
     Accessible.checked: checked
-    Accessible.onPressAction: if (root.interactive) root.clicked()
+    Accessible.onPressAction: root.clicked()
 
     Keys.onPressed: event => {
-        if (interactive && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             event.accepted = true;
             root.clicked();
         }
     }
 
-    // Frame (buttons only) or the reverse-video block.
-    Repeater {
-        model: {
-            const out = [];
-            const W = root.width;
-            const H = root.height;
-            if (root.reversed) {
-                if (root.style.kind === "mac" || root.style.kind === "dots") {
-                    Chrome.push(out, 1, 0, W - 2, H, root.fill);
-                    Chrome.push(out, 0, 1, W, H - 2, root.fill);
-                } else {
-                    Chrome.push(out, 0, 0, W, H, root.fill);
+    function chrome() {
+        const out = [];
+        const W = width;
+        const H = height;
+        const s = style;
+        if (radio) {
+            // A 12 px circle, its dot when chosen; a press thickens the ring.
+            const rows = [[4, 4], [2, 2, 8, 2], [1, 1, 10, 1], [1, 1, 10, 1], [0, 0, 12, 0]];
+            const top = Math.floor((H - 12) / 2);
+            const edge = [[4, 0, 4, 1], [2, 1, 2, 1], [8, 1, 2, 1], [1, 2, 1, 2], [10, 2, 1, 2], [0, 4, 1, 4],
+                          [11, 4, 1, 4], [1, 8, 1, 2], [10, 8, 1, 2], [2, 10, 2, 1], [8, 10, 2, 1], [4, 11, 4, 1]];
+            for (const [x, y, w, h] of edge) {
+                Chrome.push(out, x, top + y, w, h, s.ink);
+            }
+            if (mouse.pressed) {
+                for (const [x, y, w, h] of [[4, 1, 4, 1], [1, 4, 1, 4], [10, 4, 1, 4], [4, 10, 4, 1]]) {
+                    Chrome.push(out, x, top + y, w, h, s.ink);
                 }
-                return out;
             }
-            if (root.variant !== "button") {
-                return out;
+            if (checked) {
+                Chrome.push(out, 4, top + 3, 4, 6, s.ink);
+                Chrome.push(out, 3, top + 4, 6, 4, s.ink);
             }
-            switch (root.style.kind) {
-            case "amiga":
-                Chrome.push(out, 0, 0, W, 1, root.theme.fg);
-                Chrome.push(out, 0, 0, 1, H, root.theme.fg);
-                Chrome.push(out, 0, H - 1, W, 1, root.theme.bg);
-                Chrome.push(out, W - 1, 0, 1, H, root.theme.bg);
-                break;
-            case "mac":
-            case "dots":
-                Chrome.ring(out, 0, 0, W, H, root.style.kind === "mac" ? root.style.ink : root.theme.fg, 2);
-                break;
-            case "neon":
-                Chrome.ring(out, 0, 0, W, H, root.style.hot, 1);
-                break;
-            default:
-                Chrome.ring(out, 0, 0, W, H, root.style.kind === "casio" ? root.theme.borderActive : root.style.ink, 1);
+        } else if (!cursor) {
+            if (down) {
+                Chrome.push(out, s.mac ? 2 : 0, 0, s.mac ? W - 4 : W, H, s.select);
+                if (s.mac) {
+                    Chrome.push(out, 1, 1, W - 2, H - 2, s.select);
+                    Chrome.push(out, 0, 2, W, H - 4, s.select);
+                }
+            } else if (framed) {
+                Chrome.ring(out, 0, 0, W, H, s.kind === "plain" ? s.hot : s.ink, s.mac ? 3 : (s.dmg ? 1 : 0));
             }
-            return out;
+            if (callOut && !down && framed) {
+                if (s.mac) {
+                    Chrome.ring(out, -4, -4, W + 8, H + 8, s.ink, 5);
+                    Chrome.ring(out, -3, -3, W + 6, H + 6, s.ink, 4);
+                    Chrome.ring(out, -2, -2, W + 4, H + 4, s.ink, 3);
+                } else {
+                    Chrome.ring(out, 1, 1, W - 2, H - 2, s.ink, s.dmg ? 1 : 0);
+                }
+            }
         }
-
-        delegate: Rectangle {
-            required property var modelData
-            x: modelData.x
-            y: modelData.y
-            width: modelData.w
-            height: modelData.h
-            color: modelData.c
-            antialiasing: false
+        if (caret && !s.c64) {
+            const color = down ? s.selectInk : s.ink;
+            const x = W - padX - 7 + (label.text.length > 0 ? 0 : 3);
+            const y = Math.floor((H - 4) / 2);
+            for (let i = 0; i < 4; ++i) {
+                Chrome.push(out, x - 3 + i + (label.text.length > 0 ? 3 : 0), y + i, 7 - 2 * i, 1, color);
+            }
         }
+        if (activeFocus && enabled) {
+            Chrome.push(out, padX + lead, H - (framed ? 3 : 1), label.artWidth, 1,
+                        down ? s.selectInk : s.hot);
+        }
+        return out;
     }
 
-    // Unchecked tab: a quiet underline.
-    Rectangle {
-        visible: root.variant === "tab" && !root.checked
-        x: 0
-        y: root.height - 1
-        width: root.width
-        height: 1
-        color: root.style.ghost
-        antialiasing: false
+    PixelRects {
+        rects: root.chrome()
+    }
+
+    PixelLabel {
+        theme: root.theme
+        style: root.style
+        visible: root.cursor && (root.checked || root.activeFocus)
+        y: Math.floor((root.height - capHeight) / 2)
+        text: "▶"
+        color: root.checked ? root.style.ink : root.style.mid
     }
 
     PixelLabel {
         id: label
 
         theme: root.theme
-        x: root.padX
+        style: root.style
+        x: root.padX + root.lead
         y: Math.floor((root.height - capHeight) / 2)
-        text: root.text
-        face: root.style.bodyFace
-        capitals: root.style.kind !== "mac" && root.style.kind !== "amiga"
-        color: root.reversed ? (root.style.kind === "amiga" ? root.theme.bg : (root.variant === "tag" ? root.style.paper : root.style.inverse))
-            : (root.style.kind === "neon" ? root.style.hot : root.style.ink)
-    }
-
-    // Focus ring for tabs/tags-less styles where reverse video is not shown.
-    Item {
-        visible: root.activeFocus && root.variant === "tab"
-        x: -2
-        y: -2
-        width: root.width + 4
-        height: root.height + 4
-        Rectangle { x: 0; y: 0; width: parent.width; height: 1; color: root.style.hot; antialiasing: false }
-        Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: root.style.hot; antialiasing: false }
-        Rectangle { x: 0; y: 0; width: 1; height: parent.height; color: root.style.hot; antialiasing: false }
-        Rectangle { x: parent.width - 1; y: 0; width: 1; height: parent.height; color: root.style.hot; antialiasing: false }
+        text: root.bracketed ? "[" + (root.caret ? root.text + "▼" : root.text) + "]" : root.text
+        color: {
+            if (root.down && !root.radio && !root.cursor) {
+                return root.style.selectInk;
+            }
+            return root.bracketed ? root.theme.accent : root.style.ink;
+        }
     }
 
     MouseArea {
         id: mouse
+
         anchors.fill: parent
-        enabled: root.interactive
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
             root.forceActiveFocus(Qt.MouseFocusReason);

@@ -28,7 +28,8 @@
  * fractional scaling that is the fractional value, which QScreen does not
  * report). One art pixel is `deviceScale` = k device pixels,
  * k = max(2, round(preferredScale * dpr)) with preferredScale 0 meaning 2, and
- * `unit` = k / dpr logical pixels.
+ * `unit` = k / dpr logical pixels. A `fine` grid is 5/8 of that, at least one
+ * device pixel: 1 px at 100 %, about 1.5 logical px on scaled screens.
  */
 class PixelGrid : public QQuickItem
 {
@@ -38,7 +39,10 @@ class PixelGrid : public QQuickItem
     Q_PROPERTY(qreal devicePixelRatio READ devicePixelRatio NOTIFY gridChanged)
     /*! Preferred art-pixel size in logical px (theme pixel_scale); 0 = auto (2). */
     Q_PROPERTY(int preferredScale READ preferredScale WRITE setPreferredScale NOTIFY gridChanged)
-    /*! Device pixels per art pixel: always an integer >= 2. */
+    /*! A desktop-computer grid (1:1 pixels at 100 %) instead of a handheld's
+        chunky one: see deviceScale. */
+    Q_PROPERTY(bool fine READ fine WRITE setFine NOTIFY gridChanged)
+    /*! Device pixels per art pixel: always a whole number. */
     Q_PROPERTY(int deviceScale READ deviceScale NOTIFY gridChanged)
     /*! Logical pixels per art pixel (deviceScale / devicePixelRatio). */
     Q_PROPERTY(qreal unit READ unit NOTIFY gridChanged)
@@ -51,10 +55,12 @@ public:
     [[nodiscard]] qreal devicePixelRatio() const { return m_dpr; }
     [[nodiscard]] int preferredScale() const { return m_preferredScale; }
     [[nodiscard]] int deviceScale() const;
+    [[nodiscard]] bool fine() const { return m_fine; }
     [[nodiscard]] qreal unit() const { return deviceScale() / m_dpr; }
     [[nodiscard]] bool harness() const;
 
     void setPreferredScale(int scale);
+    void setFine(bool fine);
 
     /*! Rounds a logical length to whole device pixels. */
     Q_INVOKABLE qreal snap(qreal logical) const;
@@ -74,6 +80,7 @@ private:
 
     qreal m_dpr = 1.0;
     int m_preferredScale = 0;
+    bool m_fine = false;
 };
 
 /*!

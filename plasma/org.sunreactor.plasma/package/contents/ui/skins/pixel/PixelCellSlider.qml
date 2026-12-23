@@ -1,39 +1,38 @@
 /*
- * A slider made of discrete cells (DESIGN.md section 4, pixel rule 3), inside
- * a PixelSurface (art px). 0..100 % in `cells` cells; the cells outside the
- * display's min..max limits are drawn as a thin floor so the usable range is
- * visible, with ticks at both limits.
+ * 0..100 % in the machine's own control (inside a PixelSurface, art px): a
+ * System 6 scroll bar, a Workbench proportional gadget, a row of C64 blocks, a
+ * Game Boy energy bar, or discrete cells. With `gauge` it only shows a level.
+ * The range outside minMark..maxMark is visibly not usable.
  *
- * Keyboard: Left/Down -1, Right/Up +1, Page Up/Down +-10, Home/End 0/100.
- * Mouse: press or drag picks the cell under the pointer. Changes are emitted
- * as `committed(value)` at most every 250 ms while the user is still moving
- * (DDC/CI dislikes request storms) and once more on release.
- * Screen readers see a Slider with value/minimumValue/maximumValue/stepSize.
+ * Keyboard: Left/Down -1, Right/Up +1, Page Up/Down +-10, Home/End.
+ * Mouse: press or drag picks the value under the pointer; the scroll bar's arrows
+ * step by 5. Changes are emitted as `committed(value)` at most every 250 ms while
+ * the user is still moving (DDC/CI dislikes request storms) and once on release.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import org.sunreactor.plasma
 
 import "../../components"
 import "../../engine"
+import "PixelChrome.js" as Chrome
 
 Item {
     id: root
 
     required property Theme theme
     required property PixelStyle style
-    /*! Current value 0..100, or -1 when unknown (then the slider is inert). */
+    /*! Current value 0..100, or -1 when unknown (then the control is inert). */
     property int value: -1
     property int from: 0
     property int to: 100
-    property int cells: 20
-    property int cellHeight: 6
     property int minMark: -1
     property int maxMark: -1
+    property bool gauge: false
     property bool interactive: true
     property string accessibleName: ""
-    property string valueText: value >= 0 ? value + "%" : "—"
 
     signal committed(int value)
 
@@ -46,23 +45,24 @@ Item {
     property int localValue: 0
     readonly property bool known: value >= 0
     readonly property int shown: editing ? localValue : Math.max(0, value)
-    readonly property bool live: interactive && known && enabled
+    readonly property bool live: interactive && !gauge && known && enabled
+    readonly property bool touched: activeFocus || editing
 
-    /*! Cell pitch and gap fit the width; the slider is `cells * pitch - gap` wide. */
-    readonly property int pitch: Math.max(3, Math.floor((width + gap) / cells))
-    readonly property int gap: style.kind === "c64" || style.kind === "amiga" ? 0 : 1
-    readonly property int cellWidth: pitch - gap
-    readonly property int trackWidth: cells * pitch - gap
-    readonly property int lit: shown <= 0 ? 0 : Math.max(1, Math.round(shown * cells / 100))
+    /*! The scroll bar keeps an arrow box at each end. */
+    readonly property int endWidth: style.mac && !gauge ? 16 : 0
+    readonly property int thumbWidth: gauge ? 0 : (style.mac ? 16 : (style.amiga ? 14 : 0))
+    /*! Art x of 0 % and the pixels from there to 100 %. */
+    readonly property int zero: style.mac && !gauge ? 15 : (style.c64 ? 0 : 2)
+    readonly property int travel: Math.max(1, style.mac && !gauge ? width - 46
+                                              : (style.c64 ? width : width - 4 - thumbWidth))
 
-    implicitHeight: cellHeight + 3
+    implicitHeight: style.sliderHeight
     height: implicitHeight
     activeFocusOnTab: live
-    focus: false
 
-    Accessible.role: Accessible.Slider
+    Accessible.role: gauge ? Accessible.ProgressBar : Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.description: valueText
+    Accessible.description: known ? shown + "%" : ""
     Accessible.focusable: live
     Accessible.onIncreaseAction: step(1)
     Accessible.onDecreaseAction: step(-1)
@@ -73,7 +73,7 @@ Item {
             editing = true;
             localValue = Math.max(0, value);
         }
-        if (clamped === localValue && (editing || throttle.pending)) {
+        if (clamped === localValue && throttle.pending) {
             return;
         }
         localValue = clamped;
@@ -86,10 +86,9 @@ Item {
     }
 
     function step(delta) {
-        if (!live) {
-            return;
+        if (live) {
+            setLocal((editing ? localValue : value) + delta, true);
         }
-        setLocal((editing ? localValue : value) + delta, true);
     }
 
     function finish() {
@@ -97,12 +96,8 @@ Item {
         settle.restart();
     }
 
-    function valueAtX(x) {
-        if (x <= pitch * 0.3) {
-            return from;
-        }
-        const cell = Math.max(0, Math.min(cells - 1, Math.floor(x / pitch)));
-        return Math.max(from, Math.min(to, Math.round((cell + 1) * 100 / cells)));
+    function valueAt(x) {
+        return Math.max(from, Math.min(to, Math.round((x - zero - thumbWidth / 2) / travel * 100)));
     }
 
     // While the daemon catches up, keep showing what the user picked.
@@ -115,6 +110,7 @@ Item {
 
     Timer {
         id: settle
+
         interval: 1500
         onTriggered: {
             if (!mouse.pressed && !throttle.pending) {
@@ -124,164 +120,149 @@ Item {
     }
 
     Keys.onPressed: event => {
-        let delta = 0;
-        switch (event.key) {
-        case Qt.Key_Left:
-        case Qt.Key_Down:
-            delta = -1;
-            break;
-        case Qt.Key_Right:
-        case Qt.Key_Up:
-            delta = 1;
-            break;
-        case Qt.Key_PageDown:
-            delta = -10;
-            break;
-        case Qt.Key_PageUp:
-            delta = 10;
-            break;
-        case Qt.Key_Home:
-            delta = root.from - root.shown;
-            break;
-        case Qt.Key_End:
-            delta = root.to - root.shown;
-            break;
-        default:
-            return;
+        const deltas = {};
+        deltas[Qt.Key_Left] = -1;
+        deltas[Qt.Key_Down] = -1;
+        deltas[Qt.Key_Right] = 1;
+        deltas[Qt.Key_Up] = 1;
+        deltas[Qt.Key_PageDown] = -10;
+        deltas[Qt.Key_PageUp] = 10;
+        deltas[Qt.Key_Home] = -100;
+        deltas[Qt.Key_End] = 100;
+        if (deltas[event.key] !== undefined) {
+            event.accepted = true;
+            root.step(deltas[event.key]);
         }
-        event.accepted = true;
-        root.step(delta);
     }
 
-    // --- cells ---------------------------------------------------------------------
+    /*! Art x of a percentage along the track. */
+    function xOf(percent) {
+        return zero + Math.round(Math.max(0, Math.min(100, percent)) * travel / 100);
+    }
+
+    readonly property int lowX: minMark >= 0 ? xOf(minMark) : xOf(0)
+    readonly property int highX: maxMark >= 0 ? xOf(maxMark) + thumbWidth : xOf(100) + thumbWidth
+
+    /*! The pattern of the usable range: a dithered scroll bar track or C64 shade. */
+    PixelDither {
+        visible: (root.style.mac && !root.gauge) || root.style.c64
+        x: root.style.c64 ? root.lowX : Math.max(16, root.lowX)
+        y: root.style.c64 ? 0 : 1
+        width: Math.max(0, Math.min(root.style.c64 ? root.width : root.width - 16, root.highX) - x)
+        height: root.style.c64 ? 7 : root.height - 2
+        colors: [root.style.paper, root.style.c64 ? root.theme.borderInactive : root.style.ink]
+        level: 0.25
+        pattern: "bayer2"
+    }
+
+    /*! The Workbench gadget ghosts what is out of range. */
     Repeater {
-        model: root.cells
+        model: root.style.amiga && !root.gauge ? [[2, root.lowX], [root.highX, root.width - 2]] : []
 
-        delegate: Item {
-            id: cell
+        delegate: PixelDither {
+            required property var modelData
 
-            required property int index
-            readonly property int lowPct: Math.round(index * 100 / root.cells)
-            readonly property int highPct: Math.round((index + 1) * 100 / root.cells)
-            readonly property bool on: index < root.lit
-            readonly property bool outside: (root.minMark >= 0 && highPct <= root.minMark)
-                || (root.maxMark >= 0 && lowPct >= root.maxMark)
-            readonly property bool last: on && index === root.lit - 1
+            x: modelData[0]
+            y: 2
+            width: Math.max(0, modelData[1] - modelData[0])
+            height: root.height - 4
+            colors: [root.style.paper, root.style.ink]
+            level: 0.25
+            pattern: "bayer2"
+        }
+    }
 
-            x: index * root.pitch
-            y: 0
-            width: root.cellWidth
-            height: root.cellHeight
-
-            // Lit cell.
-            Rectangle {
-                anchors.fill: parent
-                visible: cell.on && root.style.kind !== "dots"
-                antialiasing: false
-                color: !root.known || !root.enabled ? root.style.ghost
-                    : (cell.last && (root.editing || root.activeFocus) ? root.style.hot : root.litColor)
+    function chrome() {
+        const out = [];
+        const W = width;
+        const H = height;
+        const s = style;
+        const at = xOf(shown);
+        if (s.mac && gauge) {
+            Chrome.ring(out, 0, 4, W, 8, s.ink);
+            Chrome.push(out, 2, 6, at - 2, 4, s.ink);
+        } else if (s.mac) {
+            Chrome.push(out, 16, 0, W - 32, 1, s.ink);
+            Chrome.push(out, 16, H - 1, W - 32, 1, s.ink);
+            // Arrow boxes with their hollow arrows.
+            for (const [bx, dir] of [[0, -1], [W - 16, 1]]) {
+                Chrome.push(out, bx, 0, 16, H, s.paper);
+                Chrome.ring(out, bx, 0, 16, H, s.ink);
+                const tip = dir < 0 ? bx + 4 : bx + 11;
+                for (let i = 0; i < 5; ++i) {
+                    Chrome.push(out, tip - dir * i, 7 - i, 1, 1, s.ink);
+                    Chrome.push(out, tip - dir * i, 8 + i, 1, 1, s.ink);
+                }
+                Chrome.push(out, tip - dir * 4 - (dir < 0 ? 0 : 3), 5, 4, 1, s.ink);
+                Chrome.push(out, tip - dir * 4 - (dir < 0 ? 0 : 3), 10, 4, 1, s.ink);
+                Chrome.push(out, tip - dir * 7, 5, 1, 6, s.ink);
             }
-            // Nothing: round dots.
-            Repeater {
-                model: root.style.kind === "dots" && root.cellWidth >= 3 ? 1 : 0
-                delegate: Item {
-                    width: cell.width
-                    height: cell.height
-                    Rectangle {
-                        x: 1; y: 0; width: cell.width - 2; height: cell.height
-                        antialiasing: false
-                        color: cell.on ? (cell.last && root.activeFocus ? root.style.hot : root.litColor)
-                                       : root.style.ghost
-                    }
-                    Rectangle {
-                        x: 0; y: 1; width: cell.width; height: cell.height - 2
-                        antialiasing: false
-                        color: cell.on ? (cell.last && root.activeFocus ? root.style.hot : root.litColor)
-                                       : root.style.ghost
-                    }
+            if (known) {
+                Chrome.push(out, at, 0, 16, H, touched ? s.ink : s.paper);
+                Chrome.ring(out, at, 0, 16, H, s.ink);
+            }
+        } else if (s.amiga) {
+            Chrome.ring(out, 0, 0, W, H, s.ink);
+            if (gauge) {
+                Chrome.push(out, 2, 2, at - 2, H - 4, s.hot);
+            } else if (known) {
+                Chrome.push(out, at, 2, thumbWidth, H - 4, touched ? s.hot : s.ink);
+            }
+        } else if (s.c64) {
+            // Character cells; the last one fills in eighths.
+            const lit = known ? at : 0;
+            for (let x = 0; x < lit; x += 8) {
+                Chrome.push(out, x, 0, Math.min(7, lit - x), 7, touched || gauge ? s.hot : s.ink);
+            }
+        } else if (s.dmg) {
+            Chrome.ring(out, 0, 0, W, H, s.ink, 2);
+            if (known) {
+                Chrome.push(out, 2, 2, at - 2, H - 4, touched ? s.mid : s.ink);
+            }
+            for (const mark of [minMark, maxMark]) {
+                if (mark >= 0) {
+                    Chrome.push(out, xOf(mark) - 1, 1, 1, H - 2, s.mid);
                 }
             }
-            // Unlit cell: ghost block, hollow box (1-bit) or floor (outside the limits).
-            Rectangle {
-                visible: !cell.on && root.style.kind !== "dots" && !root.hollow
-                x: 0
-                y: cell.outside ? cell.height - 1 : 0
-                width: cell.width
-                height: cell.outside ? 1 : cell.height
-                antialiasing: false
-                color: root.style.ghost
-            }
-            Item {
-                visible: !cell.on && root.hollow
-                anchors.fill: parent
-                Rectangle { x: 0; y: cell.outside ? cell.height - 1 : 0; width: cell.width; height: 1; color: root.style.ink; antialiasing: false }
-                Rectangle { visible: !cell.outside; x: 0; y: cell.height - 1; width: cell.width; height: 1; color: root.style.ink; antialiasing: false }
-                Rectangle { visible: !cell.outside; x: 0; y: 0; width: 1; height: cell.height; color: root.style.ink; antialiasing: false }
-                Rectangle { visible: !cell.outside; x: cell.width - 1; y: 0; width: 1; height: cell.height; color: root.style.ink; antialiasing: false }
+        } else {
+            for (let x = 0; x < W - 2; x += 4) {
+                const on = known && x < at - zero;
+                const outside = x + 3 <= lowX - zero || x >= highX - zero;
+                Chrome.push(out, x, on || !outside ? 0 : H - 1, 3, on || !outside ? H : 1,
+                            on ? (touched ? s.hot : s.ink) : s.frame);
             }
         }
+        return out;
     }
 
-    readonly property bool hollow: style.oneBit
-    readonly property color litColor: {
-        switch (style.kind) {
-        case "amiga":
-            return theme.borderActive;
-        case "neon":
-            return theme.accent;
-        default:
-            return style.ink;
-        }
-    }
-
-    // Limit ticks under the track.
-    Repeater {
-        model: [root.minMark, root.maxMark].filter(v => v >= 0)
-
-        delegate: Rectangle {
-            required property int modelData
-            x: Math.min(root.trackWidth - 1, Math.max(0, Math.round(modelData / 100 * root.trackWidth) - 1))
-            y: root.cellHeight + 1
-            width: 1
-            height: 2
-            antialiasing: false
-            color: root.style.dim
-        }
-    }
-
-    // Keyboard focus: a ring in the emphasis colour, one pixel out.
-    Item {
-        visible: root.activeFocus
-        x: -2
-        y: -2
-        width: root.trackWidth + 4
-        height: root.cellHeight + 4
-        Rectangle { x: 0; y: 0; width: parent.width; height: 1; color: root.style.hot; antialiasing: false }
-        Rectangle { x: 0; y: parent.height - 1; width: parent.width; height: 1; color: root.style.hot; antialiasing: false }
-        Rectangle { x: 0; y: 0; width: 1; height: parent.height; color: root.style.hot; antialiasing: false }
-        Rectangle { x: parent.width - 1; y: 0; width: 1; height: parent.height; color: root.style.hot; antialiasing: false }
+    PixelRects {
+        rects: root.width > 40 ? root.chrome() : []
     }
 
     MouseArea {
         id: mouse
 
-        x: 0
-        y: -1
-        width: root.trackWidth
-        height: root.cellHeight + 3
+        property bool onArrow: false
+
+        anchors.fill: parent
         enabled: root.live
-        cursorShape: root.live ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         preventStealing: true
         onPressed: event => {
             root.forceActiveFocus(Qt.MouseFocusReason);
-            root.setLocal(root.valueAtX(event.x), false);
-        }
-        onPositionChanged: event => {
-            if (pressed) {
-                root.setLocal(root.valueAtX(event.x), false);
+            onArrow = event.x < root.endWidth || event.x >= root.width - root.endWidth;
+            if (onArrow) {
+                root.step(event.x < root.endWidth ? -5 : 5);
+            } else {
+                root.setLocal(root.valueAt(event.x), false);
             }
         }
-        onReleased: root.finish()
-        onCanceled: root.finish()
+        onPositionChanged: event => {
+            if (pressed && !onArrow) {
+                root.setLocal(root.valueAt(event.x), false);
+            }
+        }
+        onReleased: if (!onArrow) root.finish()
+        onCanceled: if (!onArrow) root.finish()
     }
 }

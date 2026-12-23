@@ -121,6 +121,7 @@ impl Model {
             ipc_rx,
             daemon_connection: DaemonConnection::Unknown,
             monitor_discovery: MonitorDiscoveryState::NotRequested,
+            saved_config: config.clone(),
             config,
             config_error,
             active_tab: Tab::Monitors,
