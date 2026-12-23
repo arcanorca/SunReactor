@@ -331,7 +331,8 @@ detect_package_manager() {
 
 package_install_command() {
     local manager="$1" helper command_text
-    command_text=$(package_install_command_without_helper "$manager") || return 1
+    shift
+    command_text=$(package_install_command_without_helper "$manager" "$@") || return 1
     if [[ "$manager" == nix ]]; then
         printf '%s\n' "$command_text"
         return 0
@@ -344,49 +345,110 @@ package_install_command() {
 }
 
 package_install_command_without_helper() {
-    local manager="$1" packages="ddcutil brightnessctl i2c-tools"
+    local manager="$1" package
+    shift
     case "$manager" in
-        pacman) printf 'pacman -S %s' "$packages" ;;
-        apt) printf 'apt install %s' "$packages" ;;
-        dnf) printf 'dnf install %s' "$packages" ;;
-        zypper) printf 'zypper install %s' "$packages" ;;
-        xbps-install) printf 'xbps-install -S %s' "$packages" ;;
-        apk) printf 'apk add %s' "$packages" ;;
-        emerge) printf 'emerge app-misc/ddcutil app-misc/brightnessctl sys-apps/i2c-tools' ;;
-        nix) printf 'nix profile install nixpkgs#ddcutil nixpkgs#brightnessctl nixpkgs#i2c-tools' ;;
+        pacman) printf 'pacman -S --needed %s' "$*" ;;
+        apt) printf 'apt install %s' "$*" ;;
+        dnf) printf 'dnf install %s' "$*" ;;
+        zypper) printf 'zypper install %s' "$*" ;;
+        xbps-install) printf 'xbps-install -S %s' "$*" ;;
+        apk) printf 'apk add %s' "$*" ;;
+        emerge)
+            printf 'emerge'
+            for package; do
+                case "$package" in
+                    i2c-tools) printf ' sys-apps/i2c-tools' ;;
+                    *) printf ' app-misc/%s' "$package" ;;
+                esac
+            done
+            ;;
+        nix)
+            printf 'nix profile install'
+            for package; do printf ' nixpkgs#%s' "$package"; done
+            ;;
         *) return 1 ;;
     esac
 }
 
+i2c_nodes() {
+    compgen -G '/dev/i2c-*' || true
+}
+
+# Tests real access, so a logind "uaccess" ACL counts as much as the i2c group.
+i2c_access_ok() {
+    local node
+    while IFS= read -r node; do
+        [[ -n "$node" && -r "$node" && -w "$node" ]] && return 0
+    done < <(i2c_nodes)
+    return 1
+}
+
+# openSUSE ships ddcutil's uaccess rule and i2c-dev autoload separately.
+ddcutil_udev_rules_present() {
+    compgen -G '/usr/lib/udev/rules.d/*ddcutil-i2c*' >/dev/null 2>&1 ||
+        compgen -G '/etc/udev/rules.d/*ddcutil-i2c*' >/dev/null 2>&1
+}
+
+backlight_needs_brightnessctl() {
+    local device
+    command -v brightnessctl >/dev/null 2>&1 && return 1
+    for device in /sys/class/backlight/*; do
+        [[ -e "$device/brightness" && ! -w "$device/brightness" ]] && return 0
+    done
+    return 1
+}
+
+# Prints what is missing for display access and the commands that fix it
+# without a reboot. Prints nothing when nothing is missing. Never runs them.
 print_dependency_hints() {
-    local missing=() groups manager command_text
-    command -v ddcutil >/dev/null 2>&1 || missing+=(ddcutil)
-    command -v brightnessctl >/dev/null 2>&1 || missing+=(brightnessctl)
-    if [[ ! -d /sys/module/i2c_dev ]] && ! compgen -G '/dev/i2c-*' >/dev/null 2>&1; then
-        missing+=(i2c-dev)
+    local missing=() packages=() commands=() manager="" helper="" root_note="" command_text
+    manager=$(detect_package_manager) || manager=""
+    if ! command -v ddcutil >/dev/null 2>&1; then
+        missing+=(ddcutil)
+        packages+=(ddcutil)
     fi
-    groups=$(id -nG 2>/dev/null || true)
-    if [[ ${EUID:-1} -ne 0 ]] && compgen -G '/dev/i2c-*' >/dev/null 2>&1 &&
-        [[ " $groups " != *' i2c '* ]]; then
-        missing+=(i2c-group-membership)
+    if [[ "$manager" == zypper ]] && ! ddcutil_udev_rules_present; then
+        missing+=(udev-rules)
+        packages+=(ddcutil-i2c-udev-rules)
+    fi
+    if backlight_needs_brightnessctl; then
+        missing+=(brightnessctl)
+        packages+=(brightnessctl)
+    fi
+    if [[ ${EUID:-1} -ne 0 ]]; then
+        if helper=$(privilege_helper 2>/dev/null); then
+            helper+=" "
+        else
+            helper=""
+            root_note=" (run as root)"
+        fi
+    fi
+    if ! i2c_access_ok; then
+        if [[ -z "$(i2c_nodes)" ]]; then missing+=("no /dev/i2c-* device"); else missing+=("no access to /dev/i2c-*"); fi
     fi
     [[ ${#missing[@]} -gt 0 ]] || return 0
-    if ! manager=$(detect_package_manager); then
-        log_warning "Optional display dependencies missing (${missing[*]}). Install ddcutil, brightnessctl, i2c-dev/i2c-tools, and join the i2c group using your distribution's package manager."
-        return 0
+
+    if [[ ${#packages[@]} -gt 0 ]]; then
+        if [[ -z "$manager" ]]; then
+            commands+=("install with your package manager: ${packages[*]}")
+        else
+            command_text=$(package_install_command_without_helper "$manager" "${packages[@]}")
+            [[ "$manager" == nix ]] && commands+=("$command_text") || commands+=("$helper$command_text")
+        fi
     fi
-    command_text=$(package_install_command_without_helper "$manager")
-    if [[ "$manager" == nix || ${EUID:-1} -eq 0 ]]; then
-        log_warning "Optional display dependencies missing (${missing[*]}). Install with: $command_text"
-    elif privilege_helper >/dev/null 2>&1; then
-        local helper
-        helper=$(privilege_helper)
-        log_warning "Optional display dependencies missing (${missing[*]}). Install with: $helper $command_text"
-    else
-        log_warning "Optional display dependencies missing (${missing[*]}). Run as root: $command_text"
+    if ! i2c_access_ok; then
+        commands+=("${helper}modprobe i2c-dev")
+        commands+=("${helper}udevadm control --reload")
+        commands+=("${helper}udevadm trigger --subsystem-match=i2c-dev --settle")
     fi
-    if [[ " ${missing[*]} " == *' i2c-group-membership '* ]]; then
-        log_warning "After installing i2c support, add your user to the i2c group (for example: usermod -aG i2c $USER) and log in again."
+
+    local IFS=,
+    log_warning "Display access is incomplete: ${missing[*]}. Run$root_note:"
+    printf '    %s\n' "${commands[@]}" >&2
+    if ! i2c_access_ok; then
+        printf '    If /dev/i2c-* is still not writable: %susermod -aG i2c %s, then log in again.\n' \
+            "$helper" "${USER:-\$USER}" >&2
     fi
 }
 
@@ -661,7 +723,7 @@ wait_for_daemon() {
     [[ $attempts =~ ^[1-9][0-9]*$ ]] || attempts=100
 
     while (( attempts > 0 )); do
-        if "$BIN_DIR/sunreactorctl" status 2>/dev/null | grep -Fxq 'daemon_alive: true'; then
+        if grep -Fxq 'daemon_alive: true' <<<"$("$BIN_DIR/sunreactorctl" status 2>/dev/null)"; then
             return 0
         fi
         attempts=$((attempts - 1))
@@ -870,60 +932,84 @@ print_banner() {
     sleep 0.5
 }
 
-launch_dashboard() {
-    # Check if we need to run the setup wizard (interactive only)
-    local needs_setup=0
-    if [[ ! -f "$CFG_DIR/config.toml" ]]; then
-        needs_setup=1
+# Names of the controllable displays in `discover --json` (one key per line).
+discovered_display_names() {
+    awk '
+        /"(model|device_name)": / {
+            name = $0
+            sub(/^[^:]*: */, "", name)
+            sub(/,$/, "", name)
+            gsub(/^"|"$/, "", name)
+        }
+        /"backend_viable": / {
+            if ($0 ~ /true/) print (name == "" || name == "null") ? "unnamed display" : name
+            name = ""
+        }
+    '
+}
+
+ddcutil_status_message() {
+    awk '
+        /"ddcutil": *[{]/ { inside = 1 }
+        inside && /"message": / {
+            sub(/^[^:]*: *"/, "")
+            sub(/",?$/, "")
+            print
+            exit
+        }
+    '
+}
+
+# Saves found displays to a config that has none. The daemon must be running:
+# `discover --apply` verifies the reload and restores the old file otherwise.
+configure_monitors() {
+    if [[ -f "$CFG_DIR/config.toml" ]] && grep -q '^\[\[monitors\]\]' "$CFG_DIR/config.toml"; then
+        return 0
+    fi
+    if "$BIN_DIR/sunreactorctl" discover --apply >/dev/null; then
+        log_success "Displays saved to $CFG_DIR/config.toml."
     else
-        local status_output
-        status_output=$("$BIN_DIR/sunreactorctl" status 2>/dev/null || echo "")
-        if echo "$status_output" | grep -q "configured_monitors: 0"; then
-            needs_setup=1
-        fi
+        log_warning "Displays are not in the config yet. With sunreactord running, run: sunreactorctl discover --apply"
     fi
+}
 
-    if [[ $needs_setup -eq 1 && $QUIET -eq 0 && -t 1 ]]; then
-        log_info "No monitors configured. Auto-discovering displays..."
-        
-        # Safely extract the config_snippet from the JSON output
-        local snippet=""
-        if command -v python3 >/dev/null 2>&1; then
-            snippet=$("$BIN_DIR/sunreactorctl" discover --json 2>/dev/null | python3 -c 'import json, sys; d=json.load(sys.stdin); print(d.get("config_snippet") or "")' 2>/dev/null || true)
-        elif command -v jq >/dev/null 2>&1; then
-            snippet=$("$BIN_DIR/sunreactorctl" discover --json 2>/dev/null | jq -r '.config_snippet' || true)
-        fi
-
-        if [[ -n "$snippet" && "$snippet" != "null" ]]; then
-            # Ensure the config directory exists and initialize default settings
-            if [[ ! -f "$CFG_DIR/config.toml" ]]; then
-                mkdir -p "$CFG_DIR"
-                "$BIN_DIR/sunreactorctl" config init >/dev/null 2>&1 || true
-            fi
-
-            # Adjust default bounds based on user preference
-            snippet=$(echo "$snippet" | sed 's/min_pct = 0/min_pct = 15/g' | sed 's/max_pct = 100/max_pct = 60/g')
-            echo -e "\n$snippet" >> "$CFG_DIR/config.toml"
-            if systemd_user_manager_available; then
-                systemctl --user reload sunreactord.service || true
-            fi
-            log_success "Successfully detected and configured your monitors!"
-            sleep 1
-        else
-            log_error "Auto-discovery failed or no monitors found. You may need to configure manually."
-            sleep 2
-        fi
+# The last word of the install: the displays found, or why there are none.
+report_displays() {
+    local json names count reason
+    if ! json=$("$BIN_DIR/sunreactorctl" discover --json); then
+        log_warning "Display detection failed. Run: sunreactorctl doctor"
+        return 1
     fi
+    names=$(discovered_display_names <<<"$json")
+    if [[ -n "$names" ]]; then
+        configure_monitors
+        print_dependency_hints
+        count=$(grep -c . <<<"$names")
+        log_success "Displays found: $count ($(paste -sd, <<<"$names" | sed 's/,/, /g'))."
+        return 0
+    fi
+    reason=$(ddcutil_status_message <<<"$json")
+    log_warning "No controllable display found. ${reason:-}"
+    if command -v ddcutil >/dev/null 2>&1 && i2c_access_ok; then
+        log_warning "Enable DDC/CI in the monitor's on-screen menu, then run: sunreactorctl doctor"
+    else
+        print_dependency_hints
+        log_warning "Then run: sunreactorctl discover --apply"
+    fi
+    return 1
+}
 
-    echo ""
+launch_dashboard() {
+    local found=1
     log_success "Files installed successfully."
-    
-    if [ -t 1 ] && [[ $QUIET -eq 0 ]]; then
+    report_displays || found=0
+
+    if [[ $found -eq 1 && -t 1 && $QUIET -eq 0 ]]; then
         echo -e "Launching dashboard in 3 seconds..."
         sleep 3
         "$BIN_DIR/sunreactorctl" tui
-    else
-        echo -e "You can now open the dashboard by running: \033[1;36msunreactorctl\033[0m"
+    elif [[ $QUIET -eq 0 ]]; then
+        echo -e "You can open the dashboard by running: \033[1;36msunreactorctl\033[0m"
         echo -e "\033[1;33mNote:\033[0m Make sure \033[1m$BIN_DIR\033[0m is in your \$PATH.\n"
     fi
 }
@@ -931,8 +1017,9 @@ launch_dashboard() {
 # ==========================================
 # 9. PLASMA WIDGET MODULE (optional)
 # ==========================================
-# Builds the KDE Plasma 6 widget (C++ plugin + QML package) from a source
-# checkout and installs it under the user's prefix. It never restarts
+# Installs the KDE Plasma 6 widget (C++ plugin + QML package) under the user's
+# prefix: the release's prebuilt archive when it fits this system, otherwise a
+# source build (always for a local checkout). It never restarts
 # plasmashell, never runs for staged (DESTDIR) installs, and never fails the
 # installation: a skipped or failed widget is reported and the install goes on.
 readonly PLASMA_ID="org.sunreactor.plasma"
@@ -1001,9 +1088,44 @@ print_plasma_widget_plan() {
     fi
 }
 
-plasma_widget_failure_tail() {
-    log_error "Plasma widget build or install failed. Last lines of $1:"
-    tail -n 15 "$1" >&2 || true
+# Keeps the build log after the temporary directory is gone.
+plasma_widget_failure() {
+    local log="$1" kept="$CACHE_DIR/plasma-widget-build.log"
+    mkdir -p "$CACHE_DIR" && cp "$log" "$kept" || kept="(log could not be saved)"
+    log_error "$2 Full log: $kept"
+}
+
+# The installed Qt 6 runtime version, without qmake or any devel package.
+qt6_runtime_version() {
+    local library version
+    for library in /usr/lib64/libQt6Core.so.6.* /usr/lib/libQt6Core.so.6.* /usr/lib/*-linux-gnu/libQt6Core.so.6.*; do
+        version=${library##*.so.}
+        if [[ -e "$library" && "$version" =~ ^6\.[0-9]+(\.[0-9]+)?$ ]]; then
+            printf '%s\n' "$version"
+            return 0
+        fi
+    done
+    command -v qtpaths6 >/dev/null 2>&1 && qtpaths6 --qt-version 2>/dev/null
+}
+
+widget_build_packages() {
+    case "$1" in
+        pacman) echo "base-devel cmake extra-cmake-modules qt6-base qt6-declarative" ;;
+        apt) echo "cmake extra-cmake-modules g++ make qt6-base-dev qt6-declarative-dev" ;;
+        dnf) echo "cmake extra-cmake-modules gcc-c++ make qt6-qtbase-devel qt6-qtdeclarative-devel" ;;
+        zypper) echo "cmake kf6-extra-cmake-modules gcc-c++ make qt6-core-devel qt6-gui-devel qt6-network-devel qt6-qml-devel qt6-quick-devel" ;;
+        *) return 1 ;;
+    esac
+}
+
+print_widget_build_requirements() {
+    local manager packages
+    if manager=$(detect_package_manager) && packages=$(widget_build_packages "$manager"); then
+        # shellcheck disable=SC2086
+        log_info "Building the widget needs: $(package_install_command "$manager" $packages)"
+    else
+        log_info "Building the widget needs CMake, extra-cmake-modules, a C++20 compiler and the Qt 6 Core, Gui, Qml, Quick and Network development files."
+    fi
 }
 
 # Copies a file or directory into the backup tree; $2 is relative to it.
@@ -1486,7 +1608,6 @@ main() {
         log_info "No usable systemd user manager found; XDG autostart will start the daemon in the next graphical session."
     fi
     INSTALL_COMMITTED=1
-    print_dependency_hints
     run_plasma_widget_step "$version"
     launch_dashboard
 }
