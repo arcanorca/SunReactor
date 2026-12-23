@@ -1,5 +1,5 @@
 /*
- * One display in the brightness list: its name above a tall pill slider, the
+ * One display in the brightness list: its root.entry.name above a tall pill slider, the
  * value on the slider's right, and the small gray controls. Auto gives a value
  * set by hand back to the curve; Range opens the day-maximum and night-minimum
  * sliders underneath. A hairline separates it from the next row.
@@ -13,36 +13,24 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import "../../modules"
 import org.kde.kirigami as Kirigami
 
 Item {
     id: root
 
+    required property DisplayRowModel entry
     required property MacStyle style
     /*! The translation domain of the widget (ModuleSettings.domain). */
     required property string domain
-    property string name: ""
-    /*! The value the row shows, -1 while unknown. */
-    property int percent: -1
-    property int minPct: -1
-    property int maxPct: -1
-    property bool hasLimits: false
     property bool hasOverride: false
-    property bool controllable: true
     /*! Short state word in the name row ("Off", "No link", "Manual"); empty for none. */
     property string stateText: ""
     property color stateTone: style.inkSecondary
-    /*! Full contested/deferred notice shown as tooltip on stateText. */
-    property string notice: ""
     property bool divided: false
-    property bool limitsExpanded: false
 
-    signal requested(int percent)
-    signal limitsRequested(int minVal, int maxVal)
-    signal limitsToggled()
-    signal clearOverrideRequested()
 
-    readonly property bool hasValue: percent >= 0
+    readonly property bool hasValue: root.entry.percent >= 0
 
     implicitWidth: 0
     implicitHeight: body.implicitHeight + 2 * style.snap(7)
@@ -67,7 +55,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Layout.preferredWidth: 0
-                text: root.name
+                text: root.entry.name
                 textFormat: Text.PlainText
                 font: root.style.caption
                 color: root.style.inkSecondary
@@ -75,7 +63,7 @@ Item {
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
-                opacity: root.controllable ? 1 : 0.6
+                opacity: root.entry.controllable ? 1 : 0.6
             }
 
             Text {
@@ -89,8 +77,8 @@ Item {
                     id: stateHover
                 }
 
-                QQC2.ToolTip.visible: stateHover.hovered && root.notice.length > 0
-                QQC2.ToolTip.text: root.notice
+                QQC2.ToolTip.visible: stateHover.hovered && root.entry.notice.length > 0
+                QQC2.ToolTip.text: root.entry.notice
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
@@ -99,18 +87,18 @@ Item {
                 style: root.style
                 text: i18ndc(root.domain,
                              "Return to automatic solar tracking", "Auto")
-                onClicked: root.clearOverrideRequested()
+                onClicked: root.entry.clear()
             }
 
             Chip {
-                visible: root.hasLimits
+                visible: root.entry.hasLimits
                 style: root.style
                 chevron: true
-                open: root.limitsExpanded
+                open: root.entry.limitsOpen
                 text: i18ndc(root.domain,
                              "Range button: the automatic minimum and maximum", "Range %1–%2",
-                             root.minPct, root.maxPct)
-                onClicked: root.limitsToggled()
+                             root.entry.minPct, root.entry.maxPct)
+                onClicked: root.entry.toggleLimits()
             }
         }
 
@@ -124,20 +112,20 @@ Item {
 
                 Layout.fillWidth: true
                 style: root.style
-                percent: root.percent
-                enabled: root.controllable && root.hasValue
-                Accessible.name: root.name
+                percent: root.entry.percent
+                enabled: root.entry.controllable && root.hasValue
+                Accessible.name: root.entry.name
                 Accessible.description: root.hasValue
-                    ? i18ndc(root.domain, "Brightness percentage", "%1%", root.percent)
+                    ? i18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
                     : i18ndc(root.domain, "No value is known yet", "—")
 
-                onRequested: p => root.requested(p)
+                onRequested: p => root.entry.request(p)
             }
 
             Text {
                 Layout.preferredWidth: Math.max(implicitWidth, root.style.snap(38))
                 horizontalAlignment: Text.AlignRight
-                text: root.hasValue ? root.percent + "%" : "—"
+                text: root.hasValue ? root.entry.percent + "%" : "—"
                 textFormat: Text.PlainText
                 font: root.style.value
                 color: root.hasValue ? root.style.ink : root.style.inkSecondary
@@ -147,7 +135,7 @@ Item {
         // --- automatic range: day maximum and night minimum -----------------
         ColumnLayout {
             Layout.fillWidth: true
-            visible: root.hasLimits && root.limitsExpanded
+            visible: root.entry.hasLimits && root.entry.limitsOpen
             spacing: root.style.snap(6)
 
             RowLayout {
@@ -168,10 +156,10 @@ Item {
                     style: root.style
                     trackHeight: root.style.snap(18)
                     showSun: false
-                    enabled: root.controllable && root.hasLimits
-                    percent: root.maxPct
+                    enabled: root.entry.controllable && root.entry.hasLimits
+                    percent: root.entry.maxPct
                     from: Math.round(nightMin.value)
-                    onRequested: p => root.limitsRequested(Math.round(nightMin.value), p)
+                    onRequested: p => root.entry.setLimits(Math.round(nightMin.value), p)
                     Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                 }
                 Text {
@@ -202,10 +190,10 @@ Item {
                     style: root.style
                     trackHeight: root.style.snap(18)
                     showSun: false
-                    enabled: root.controllable && root.hasLimits
-                    percent: root.minPct
+                    enabled: root.entry.controllable && root.entry.hasLimits
+                    percent: root.entry.minPct
                     to: Math.round(dayMax.value)
-                    onRequested: p => root.limitsRequested(p, Math.round(dayMax.value))
+                    onRequested: p => root.entry.setLimits(p, Math.round(dayMax.value))
                     Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                 }
                 Text {

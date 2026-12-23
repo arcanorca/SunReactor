@@ -1443,7 +1443,9 @@ void TestCyberpunkLayout::rangeDrawerPersistsAcrossMonitorsChanged()
             if (!it->isVisible()) {
                 continue;
             }
-            if ((it->property("limitsOpen").isValid() && it->property("limitsOpen").toBool())
+            const QObject *entry = it->property("entry").value<QObject *>();
+            if ((entry && entry->property("limitsOpen").toBool())
+                || (it->property("limitsOpen").isValid() && it->property("limitsOpen").toBool())
                 || (it->property("expanded").isValid() && it->property("expanded").toBool())) {
                 delegateStillOpen = true;
                 break;

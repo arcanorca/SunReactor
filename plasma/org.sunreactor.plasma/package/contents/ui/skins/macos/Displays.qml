@@ -58,18 +58,13 @@ ColumnLayout {
         spacing: 0
 
         DisplayRow {
+            entry: all
             visible: root.showAllDisplays
             Layout.fillWidth: true
             style: root.style
             domain: root.domain
-            name: all.name
-            percent: all.percent
-            controllable: root.client.isConnected
-            hasLimits: false
             hasOverride: false
             divided: true
-
-            onRequested: percent => all.request(percent)
         }
 
         Repeater {
@@ -79,25 +74,16 @@ ColumnLayout {
                 id: row
 
                 required property int index
-                readonly property DisplayRowModel entry: DisplayRowModel {
+                entry: DisplayRowModel {
                     displays: list
                     index: row.index
                 }
 
-
                 Layout.fillWidth: true
                 style: root.style
                 domain: root.domain
-                name: entry.logicalId
-                percent: entry.percent
-                minPct: entry.minPct
-                maxPct: entry.maxPct
-                hasLimits: entry.hasLimits
-                limitsExpanded: entry.limitsOpen
                 hasOverride: entry.manual || entry.held
-                controllable: entry.controllable
                 divided: index < list.count - 1
-                notice: entry.notice
                 stateText: {
                     if (entry.off) {
                         return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
@@ -119,11 +105,6 @@ ColumnLayout {
                 }
                 stateTone: entry.unavailable && !entry.off ? root.style.danger
                     : (entry.tag.length > 0 ? root.style.accent : root.style.inkSecondary)
-
-                onRequested: percent => entry.request(percent)
-                onLimitsToggled: entry.toggleLimits()
-                onLimitsRequested: (minVal, maxVal) => entry.setLimits(minVal, maxVal)
-                onClearOverrideRequested: () => entry.clear()
             }
         }
     }

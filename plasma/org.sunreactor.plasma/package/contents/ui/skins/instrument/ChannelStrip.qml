@@ -19,61 +19,45 @@ import QtQuick
 import QtQuick.Layouts
 
 import "../../components"
+import "../../modules"
 import "../../Format.js" as Format
 
 ColumnLayout {
     id: root
 
+    required property DisplayRowModel entry
     required property InstrumentStyle style
     property string channel: ""
-    property string name: ""
-    /*! What the fader shows: the override, else the applied value; -1 unknown. */
-    property int percent: -1
-    /*! What the daemon last wrote; -1 unknown. */
-    property int applied: -1
-    /*! Where the automatic curve is now; -1 unknown. */
-    property real target: -1
-    property int minPct: -1
-    property int maxPct: -1
-    property bool hasLimits: false
     property bool hasOverride: false
     property real overrideUntil: 0
-    property bool controllable: true
     /*! Short state tag ("OFF", "NO LINK", "MAN"), empty for none. */
     property string stateText: ""
     property color stateTone: style.warning
-    /*! Contested/deferred notice shown in the legend row. */
-    property string noticeText: ""
-    property bool limitsExpanded: false
 
-    signal requested(int percent)
-    signal limitsRequested(int minPct, int maxPct)
-    signal limitsToggled()
-    signal clearOverrideRequested()
 
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
-    readonly property bool hasValue: percent >= 0
+    readonly property bool hasValue: root.entry.percent >= 0
 
     spacing: style.snap(style.gap * 0.5)
     Layout.fillWidth: true
 
     SliderCommit {
         target: fader
-        reportedValue: root.hasValue ? root.percent : -1
-        onCommitted: val => root.requested(val)
+        reportedValue: root.hasValue ? root.entry.percent : -1
+        onCommitted: val => root.entry.request(val)
     }
 
     SliderCommit {
         target: minFader
-        reportedValue: root.minPct
-        onCommitted: val => root.limitsRequested(val, Math.round(maxFader.value))
+        reportedValue: root.entry.minPct
+        onCommitted: val => root.entry.setLimits(val, Math.round(maxFader.value))
     }
 
     SliderCommit {
         target: maxFader
-        reportedValue: root.maxPct
+        reportedValue: root.entry.maxPct
         unknownValue: 100
-        onCommitted: val => root.limitsRequested(Math.round(minFader.value), val)
+        onCommitted: val => root.entry.setLimits(Math.round(minFader.value), val)
     }
 
     TextMetrics {
@@ -103,10 +87,10 @@ ColumnLayout {
             Layout.minimumWidth: 0
             Layout.preferredWidth: 0
             Layout.alignment: Qt.AlignBaseline
-            text: root.name
+            text: root.entry.name
             textFormat: Text.PlainText
             font: root.style.bodyFont
-            color: root.controllable ? root.style.ink : root.style.inkMuted
+            color: root.entry.controllable ? root.style.ink : root.style.inkMuted
             elide: Text.ElideMiddle
         }
 
@@ -133,7 +117,7 @@ ColumnLayout {
             visible: root.hasOverride
             style: root.style
             text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-            onClicked: root.clearOverrideRequested()
+            onClicked: root.entry.clear()
         }
 
         Row {
@@ -147,7 +131,7 @@ ColumnLayout {
                 style: root.style
                 size: Math.round(root.style.sizeMid * 0.74)
                 font: root.style.midFont
-                text: root.hasValue ? String(root.percent) : "--"
+                text: root.hasValue ? String(root.entry.percent) : "--"
                 color: !root.hasValue ? root.style.inkMuted
                     : (fader.pressed || fader.visualFocus ? root.style.accent : root.style.ink)
             }
@@ -170,14 +154,14 @@ ColumnLayout {
         Layout.leftMargin: root.indent
         style: root.style
         known: root.hasValue
-        enabled: root.controllable && root.hasValue
-        target: root.target
-        limitMin: root.hasLimits ? root.minPct : -1
-        limitMax: root.hasLimits ? root.maxPct : -1
-        value: root.hasValue ? root.percent : 0
+        enabled: root.entry.controllable && root.hasValue
+        target: root.entry.target
+        limitMin: root.entry.hasLimits ? root.entry.minPct : -1
+        limitMax: root.entry.hasLimits ? root.entry.maxPct : -1
+        value: root.hasValue ? root.entry.percent : 0
 
-        Accessible.name: root.name
-        Accessible.description: root.hasValue ? i18ndc(root.domain, "Brightness percentage", "%1%", root.percent)
+        Accessible.name: root.entry.name
+        Accessible.description: root.hasValue ? i18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
                                               : i18ndc(root.domain, "No value is known yet", "—")
     }
 
@@ -190,8 +174,8 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            visible: root.noticeText.length > 0
-            text: root.noticeText
+            visible: root.entry.notice.length > 0
+            text: root.entry.notice
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.warning
@@ -201,7 +185,7 @@ ColumnLayout {
         Row {
             Layout.alignment: Qt.AlignVCenter
             spacing: root.style.gap
-            visible: root.noticeText.length === 0 && root.target >= 0
+            visible: root.entry.notice.length === 0 && root.entry.target >= 0
 
             Text {
                 anchors.baseline: targetValue.baseline
@@ -212,7 +196,7 @@ ColumnLayout {
             }
             Text {
                 id: targetValue
-                text: String(Math.round(root.target))
+                text: String(Math.round(root.entry.target))
                 textFormat: Text.PlainText
                 font: root.style.dataSmallFont
                 color: root.style.accent2
@@ -222,7 +206,7 @@ ColumnLayout {
         Row {
             Layout.alignment: Qt.AlignVCenter
             spacing: root.style.gap
-            visible: root.noticeText.length === 0 && root.applied >= 0 && root.applied !== root.percent
+            visible: root.entry.notice.length === 0 && root.entry.applied >= 0 && root.entry.applied !== root.entry.percent
 
             Text {
                 anchors.baseline: appliedValue.baseline
@@ -233,7 +217,7 @@ ColumnLayout {
             }
             Text {
                 id: appliedValue
-                text: String(root.applied)
+                text: String(root.entry.applied)
                 textFormat: Text.PlainText
                 font: root.style.dataSmallFont
                 color: root.style.ink
@@ -242,7 +226,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            visible: root.noticeText.length === 0 && !root.hasValue
+            visible: root.entry.notice.length === 0 && !root.hasValue
             text: i18ndc(root.domain, "Strip legend: the display has not reported a value", "No reading")
             textFormat: Text.PlainText
             font: root.style.legendFont
@@ -251,21 +235,21 @@ ColumnLayout {
 
         Item {
             Layout.fillWidth: true
-            visible: root.noticeText.length === 0
+            visible: root.entry.notice.length === 0
         }
 
         Tag {
             Layout.alignment: Qt.AlignVCenter
-            visible: root.hasLimits
+            visible: root.entry.hasLimits
             style: root.style
             interactive: true
-            bare: !root.limitsExpanded
-            filled: root.limitsExpanded
-            tone: root.limitsExpanded ? root.style.ink : root.style.inkMuted
+            bare: !root.entry.limitsOpen
+            filled: root.entry.limitsOpen
+            tone: root.entry.limitsOpen ? root.style.ink : root.style.inkMuted
             text: i18ndc(root.domain, "Strip control: automatic range, opens the limit faders", "Range %1–%2 %3",
-                         root.minPct, root.maxPct, root.limitsExpanded ? "▴" : "▾")
-            Accessible.name: i18ndc(root.domain, "Range limits", "%1%–%2%", root.minPct, root.maxPct)
-            onClicked: root.limitsToggled()
+                         root.entry.minPct, root.entry.maxPct, root.entry.limitsOpen ? "▴" : "▾")
+            Accessible.name: i18ndc(root.domain, "Range limits", "%1%–%2%", root.entry.minPct, root.entry.maxPct)
+            onClicked: root.entry.toggleLimits()
         }
     }
 
@@ -274,7 +258,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: root.indent
         Layout.topMargin: root.style.gap
-        visible: root.hasLimits && root.limitsExpanded
+        visible: root.entry.hasLimits && root.entry.limitsOpen
         columns: 3
         columnSpacing: root.style.gap2
         rowSpacing: root.style.gap
@@ -292,10 +276,10 @@ ColumnLayout {
             Layout.fillWidth: true
             style: root.style
             showScale: false
-            enabled: root.controllable && root.hasLimits
+            enabled: root.entry.controllable && root.entry.hasLimits
             from: Math.max(0, Math.round(minFader.value))
             to: 100
-            value: root.maxPct >= 0 ? root.maxPct : 100
+            value: root.entry.maxPct >= 0 ? root.entry.maxPct : 100
             Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
         }
         Text {
@@ -321,10 +305,10 @@ ColumnLayout {
             Layout.fillWidth: true
             style: root.style
             showScale: false
-            enabled: root.controllable && root.hasLimits
+            enabled: root.entry.controllable && root.entry.hasLimits
             from: 0
             to: Math.min(100, Math.round(maxFader.value))
-            value: root.minPct >= 0 ? root.minPct : 0
+            value: root.entry.minPct >= 0 ? root.entry.minPct : 0
             Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
         }
         Text {

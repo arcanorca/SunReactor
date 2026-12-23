@@ -347,12 +347,13 @@ QImage sliderPicture(Stage &stage, QQuickItem *slider)
 /*! Equal but for faint glows; a handle that moved changes far more. */
 bool samePicture(const QImage &a, const QImage &b)
 {
-    if (a.size() != b.size()) {
+    // A slider between two device pixels crops one wider or narrower.
+    if (qAbs(a.width() - b.width()) > 1 || qAbs(a.height() - b.height()) > 1) {
         return false;
     }
     int changed = 0;
-    for (int y = 0; y < a.height(); ++y) {
-        for (int x = 0; x < a.width(); ++x) {
+    for (int y = 0; y < qMin(a.height(), b.height()); ++y) {
+        for (int x = 0; x < qMin(a.width(), b.width()); ++x) {
             const QRgb p = a.pixel(x, y), q = b.pixel(x, y);
             changed += qAbs(qGray(p) - qGray(q)) > 40;
         }
