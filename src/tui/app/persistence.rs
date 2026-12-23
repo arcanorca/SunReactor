@@ -600,4 +600,18 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
         assert!(model.config.daemon.desktop_idle_sync);
     }
+
+    #[test]
+    fn test_manual_hold_row_saves_and_rejects_out_of_range_minutes() {
+        let (mut model, path, _dir) = model_on_file("# mine\n");
+
+        model.form.manual_hold_minutes_input = tui_input::Input::new(String::from("1441"));
+        assert!(!model.save_config());
+
+        model.form.manual_hold_minutes_input = tui_input::Input::new(String::from("90"));
+        assert!(model.save_config());
+        assert_eq!(model.config.daemon.external_change_hold_minutes, 90);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("external_change_hold_minutes = 90"), "{text}");
+    }
 }

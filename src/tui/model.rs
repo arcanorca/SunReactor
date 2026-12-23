@@ -330,11 +330,12 @@ pub(crate) mod settings_index {
     pub const TIME_FORMAT: usize = 4;
     pub const TEMPERATURE_UNIT: usize = 5;
     pub const IDLE_DIM: usize = 6;
-    pub const SUSPEND_DURATION: usize = 7;
-    pub const WEATHER_ENABLED: usize = 8;
-    pub const CLOUD_DIMMING: usize = 9;
-    pub const WEATHER_API_KEY: usize = 10;
-    pub const COUNT: usize = 11;
+    pub const MANUAL_HOLD: usize = 7;
+    pub const SUSPEND_DURATION: usize = 8;
+    pub const WEATHER_ENABLED: usize = 9;
+    pub const CLOUD_DIMMING: usize = 10;
+    pub const WEATHER_API_KEY: usize = 11;
+    pub const COUNT: usize = 12;
 }
 
 pub struct Model {
