@@ -1,6 +1,6 @@
 /*
- * Pixel Sun times: sunrise, solar noon and sunset, the next one in the emphasis
- * colour, over the machine's level gauge for how far the day has come. The sun's
+ * Pixel Sun times: sunrise, solar noon and sunset, the next one in reverse
+ * video, over the machine's level gauge for how far the day has come. The sun's
  * height only when the user asked for it. Module contract: modules/Modules.js.
  */
 
@@ -107,12 +107,24 @@ Item {
                                 color: pstyle.dim
                                 text: entry.modelData.label
                             }
+                            Rectangle {
+                                visible: value.next
+                                x: value.x - 2
+                                y: value.y - 1
+                                width: value.artWidth + 4
+                                height: value.capHeight + 2
+                                antialiasing: false
+                                color: pstyle.select
+                            }
                             PixelLabel {
+                                id: value
+                                readonly property bool next: entry.modelData.epoch === root.nextEpoch
+
                                 theme: root.theme
                                 style: pstyle
-                                x: times.stacked ? entry.width - artWidth : Math.floor((entry.width - artWidth) / 2)
+                                x: times.stacked ? entry.width - artWidth - 2 : Math.floor((entry.width - artWidth) / 2)
                                 y: times.stacked ? 0 : pstyle.linePitch
-                                color: entry.modelData.epoch === root.nextEpoch ? pstyle.hot : pstyle.ink
+                                color: next ? pstyle.selectInk : pstyle.ink
                                 text: PixelFormat.time(entry.modelData.epoch)
                             }
                         }

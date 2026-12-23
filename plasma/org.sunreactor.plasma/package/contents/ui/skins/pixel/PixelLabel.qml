@@ -30,6 +30,8 @@ Item {
     readonly property string shownText: capitals ? plain.toUpperCase() : plain
     readonly property bool builtin: glyphs.covers(shownText, face)
     readonly property int artWidth: builtin ? glyphs.artWidth : bitmap.artWidth
+    /*! Width of the whole text on one line, before any elision or wrap. */
+    readonly property int naturalWidth: builtin && face.length > 0 ? glyphs.measure(shownText) : artWidth
     readonly property int artHeight: builtin ? glyphs.artHeight : bitmap.artHeight
     readonly property int capHeight: builtin ? glyphs.capHeight : 8 * pitch
     readonly property bool elided: builtin && glyphs.elided

@@ -1,10 +1,10 @@
-#include <QElapsedTimer>
 #include <QColor>
 #include <QImage>
 #include <QTest>
 #include <QVariantMap>
 
 #include <climits>
+#include <ctime>
 #include <limits>
 
 #include "pixelart.h"
@@ -59,13 +59,14 @@ void TestPixelArt::longElisionIsLinearEnough()
     glyphs.setMaximumArtWidth(64);
     glyphs.setText(QString(60000, QLatin1Char('A')));
 
-    QElapsedTimer timer;
-    timer.start();
+    // CPU time, not wall time: a busy machine must not fail this.
+    const std::clock_t start = std::clock();
     const QImage image = glyphs.renderForTest();
+    const double ms = 1000.0 * double(std::clock() - start) / CLOCKS_PER_SEC;
 
     QVERIFY(!image.isNull());
     QVERIFY(image.width() <= 64);
-    QVERIFY2(timer.elapsed() < 50, qPrintable(QStringLiteral("layout took %1 ms").arg(timer.elapsed())));
+    QVERIFY2(ms < 50, qPrintable(QStringLiteral("layout took %1 ms").arg(ms)));
 }
 
 void TestPixelArt::hostileInputsStayBounded()

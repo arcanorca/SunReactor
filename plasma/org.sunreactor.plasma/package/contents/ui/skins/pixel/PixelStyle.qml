@@ -4,7 +4,7 @@
  * never a literal, so user copies get a coherent result and the conformance
  * check stays meaningful. All lengths are art pixels.
  *
- *   dmg    Game Boy: four shades, 8 x 8 tile type, framed menu boxes, a chunky grid
+ *   dmg    Game Boy: four shades, 8 x 8 tile type, framed menu boxes
  *   mac    System 6: black on white, Chicago-style type, control panel widgets
  *   amiga  Workbench 1.3: four pens, bold 8 x 8 ROM type, gadgets and windows
  *   c64    Commodore 64: one 8 x 8 character grid, reverse video, block gauges
@@ -47,8 +47,9 @@ Item {
     readonly property bool c64: kind === "c64"
     readonly property bool dmg: kind === "dmg"
 
-    /*! The desktop computers draw 1:1 pixels, the rest the theme's chunky grid. */
-    readonly property PixelGrid grid: mac || amiga || c64 ? fineGrid : theme.grid
+    /*! The machines draw on the fine grid (at most 1.5 logical px per art px, so
+        a whole row fits); other pixel themes keep the theme's chunky one. */
+    readonly property PixelGrid grid: kind === "plain" ? theme.grid : fineGrid
 
     PixelGrid {
         id: fineGrid
@@ -68,10 +69,12 @@ Item {
     readonly property color desk: theme.bg
     readonly property color paper: lightPaper ? lightest : theme.bg
     readonly property color ink: lightPaper ? darkest : theme.fg
-    /*! Secondary text: a one-bit and a four-pen screen have only ink. */
-    readonly property color dim: mac || amiga ? ink : (dmg ? mid : theme.textMuted)
-    /*! Values and the now marker. */
-    readonly property color hot: lightPaper ? darkest : (amiga ? theme.borderActive : theme.accent)
+    /*! Secondary text. Information text keeps at least 4.5:1 on the paper: the
+        one-bit, four-pen and C64 screens use the ink, the Game Boy its second
+        darkest shade (the mid one, 2.4:1, is for decoration only). */
+    readonly property color dim: dmg ? ramp[1] : (kind === "plain" ? theme.textMuted : ink)
+    /*! Values and the now marker (text: the Workbench orange is only 3:1 on blue). */
+    readonly property color hot: lightPaper ? darkest : (amiga ? theme.fg : theme.accent)
     /*! The selected control's block, and the text on it. */
     readonly property color select: lightPaper ? darkest : (amiga ? theme.borderActive : (c64 ? theme.accent : theme.fg))
     readonly property color selectInk: amiga ? theme.borderInactive : paper
@@ -84,13 +87,14 @@ Item {
     /*! Line box of the face. */
     readonly property int textHeight: mac ? 12 : (kind === "plain" ? 9 : 8)
     /*! Line to line in running text. */
-    readonly property int linePitch: mac ? 16 : (c64 ? 8 : 10)
+    readonly property int linePitch: mac ? 16 : 10
     /*! Widest a character of the face gets, for fitting decisions. */
     readonly property int advance: mac ? 8 : (kind === "plain" ? 6 : 8)
-    readonly property int buttonHeight: mac ? 18 : (amiga ? 12 : (c64 ? 8 : 11))
+    /*! C64 reverse video keeps a row of bar above and below its 7 px capitals. */
+    readonly property int buttonHeight: mac ? 18 : (amiga ? 12 : (c64 ? 9 : 11))
     readonly property int sliderHeight: mac ? 16 : (amiga ? 10 : (kind === "plain" ? 6 : 8))
     /*! Between groups of controls. */
-    readonly property int gap: c64 ? 8 : (mac ? 6 : (dmg ? 5 : 4))
+    readonly property int gap: c64 ? 8 : (mac ? 6 : 4)
 
     // --- sprites ------------------------------------------------------------------
     /*! PixelSprite colours of weather frame `frame` (an index into Sprites.WEATHER).

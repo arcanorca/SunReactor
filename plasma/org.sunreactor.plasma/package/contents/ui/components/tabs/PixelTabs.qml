@@ -32,6 +32,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
+    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))
@@ -42,12 +43,19 @@ FocusScope {
         width: parent.width
         grid: pstyle.grid
         fillsWidth: true
-        artHeight: pstyle.mac ? list.height + 1 : (pstyle.c64 ? list.height + 16 : list.height + (pstyle.kind === "plain" ? 1 : 0))
+        artHeight: pstyle.mac ? list.height + 1 : (pstyle.c64 ? list.height + 14 : list.height + (pstyle.kind === "plain" ? 1 : 0))
         regionName: "tabs"
 
         /*! The temperature does not fit a narrow bar: the tab keeps its name. */
-        /*! A stacked Game Boy menu has a line for each; elsewhere one line holds all. */
-        readonly property bool hints: pstyle.dmg || root.tabs.reduce((w, tab) => w + (tab.text.length + (tab.hint || "").length + 3) * (pstyle.mac ? 7 : (pstyle.kind === "plain" ? 6 : 8)), 0) <= artWidth
+        /*! Left of the first tab, around each caption, between tabs. */
+        readonly property int lead: pstyle.c64 ? 8 : (pstyle.dmg ? 0 : (bar ? 4 : 2))
+        readonly property int pad: pstyle.c64 ? 0 : (pstyle.dmg ? 8 : 12)
+        readonly property int between: pstyle.c64 ? 8 : (pstyle.kind === "plain" ? 6 : 4)
+        /*! Captions with their hints (the weather tab's temperature) only where one
+            line holds them all; else the tabs keep their names. */
+        readonly property bool hints: lead + root.tabs.reduce(
+            (w, tab) => w + (tab.text.length + (tab.hint ? tab.hint.length + 1 : 0)) * pstyle.advance + pad + between,
+            -between) <= artWidth
         readonly property bool bar: pstyle.mac || pstyle.amiga || pstyle.dmg
 
         Rectangle {
@@ -65,28 +73,29 @@ FocusScope {
             antialiasing: false
         }
 
-        // Too narrow for one line (the Game Boy): the menu stacks.
+        // Wraps only if a translation makes the names too long for one line.
         Flow {
             id: list
 
-            x: pstyle.c64 ? 8 : (pstyle.dmg ? 0 : (surface.bar ? 4 : 2))
-            y: pstyle.c64 ? 8 : 0
+            x: surface.lead
+            y: pstyle.c64 ? 7 : 0
             width: Math.max(1, surface.artWidth - x)
-            spacing: pstyle.c64 ? 8 : (pstyle.kind === "plain" ? 6 : 4)
+            spacing: surface.between
 
             Repeater {
-                model: root.tabs
+                model: root.tabs.length
 
                 delegate: Item {
                     id: tab
 
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: root.tabs[index]
                     readonly property bool chosen: modelData.id === root.current
                     readonly property string caption: modelData.text
                         + (surface.hints && modelData.hint ? " " + modelData.hint : "")
 
-                    width: label.artWidth + (pstyle.c64 ? 0 : (pstyle.dmg ? 12 : 12))
-                    height: pstyle.mac ? 19 : (pstyle.c64 ? 8 : (pstyle.dmg ? 12 : (pstyle.amiga ? 16 : 14)))
+                    width: label.artWidth + surface.pad
+                    height: pstyle.mac ? 19 : (pstyle.c64 ? 9 : (pstyle.dmg || pstyle.amiga ? 16 : 14))
                     activeFocusOnTab: true
 
                     Accessible.role: Accessible.PageTab
@@ -121,7 +130,7 @@ FocusScope {
                         theme: root.theme
                         style: pstyle
                         visible: pstyle.dmg && tab.chosen
-                        x: 1
+                        x: 0
                         y: label.y
                         text: "▶"
                     }
@@ -131,8 +140,8 @@ FocusScope {
 
                         theme: root.theme
                         style: pstyle
-                        x: pstyle.c64 ? 0 : (pstyle.dmg ? 10 : 6)
-                        y: pstyle.c64 ? 0 : Math.floor((tab.height - capHeight) / 2)
+                        x: pstyle.c64 ? 0 : (pstyle.dmg ? 8 : 6)
+                        y: Math.floor((tab.height - capHeight) / 2)
                         capitals: pstyle.c64 || pstyle.dmg || pstyle.kind === "plain"
                         text: tab.caption
                         color: {
@@ -147,7 +156,8 @@ FocusScope {
                     }
 
                     Rectangle {
-                        visible: tab.activeFocus
+                        // The bar itself takes focus for the arrow keys.
+                        visible: tab.activeFocus || (root.activeFocus && tab.chosen)
                         x: label.x
                         y: label.y + label.capHeight + 1
                         width: label.artWidth

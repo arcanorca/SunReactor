@@ -231,7 +231,7 @@ Item {
 
                         samples: root.showAll || !root.current ? [] : root.current.samples
                         overlays: root.showAll ? root.curves.map(c => c.samples) : []
-                        overlayColors: [pstyle.ink, pstyle.hot, pstyle.dim, pstyle.hot]
+                        overlayColors: [pstyle.ink, pstyle.select, pstyle.dim, pstyle.select]
                         now: root.now
                         applied: root.applied
                         minPct: root.current && !root.showAll ? root.current.minPct : -1
@@ -240,7 +240,7 @@ Item {
                         t1: root.t1
 
                         paperColor: pstyle.paper
-                        lineColor: pstyle.amiga ? pstyle.hot : pstyle.ink
+                        lineColor: pstyle.amiga ? pstyle.select : pstyle.ink
                         lineWeight: pstyle.mac || pstyle.amiga ? 2 : 1
                         areaColor: pstyle.dmg ? pstyle.mid : pstyle.ink
                         areaPattern: pstyle.dmg ? "checker" : "dots"
@@ -251,7 +251,7 @@ Item {
                         tickColor: pstyle.ink
                         sunColor: "transparent"
                         markerColor: pstyle.ink
-                        targetColor: pstyle.amiga ? pstyle.ink : pstyle.hot
+                        targetColor: pstyle.ink
                         appliedColor: pstyle.ink
                     }
 
@@ -333,7 +333,8 @@ Item {
                     }
                 }
 
-                // Hour axis.
+                // Hour axis: each label centred on its hour, six hours apart. A label
+                // that would have to move to fit (midnight, at both ends) is left out.
                 Item {
                     id: axis
 
@@ -348,11 +349,8 @@ Item {
                             style: pstyle
                             color: pstyle.dim
                             text: PixelFormat.hour(modelData)
-                            x: {
-                                const at = plot.xAt(root.t0 + modelData * 3600) - Math.floor(artWidth / 2);
-                                const snapped = pstyle.c64 ? Math.round(at / 8) * 8 : at;
-                                return Math.max(0, Math.min(axis.width - artWidth, snapped));
-                            }
+                            x: plot.xAt(root.t0 + modelData * 3600) - Math.floor(artWidth / 2)
+                            visible: x >= 0 && x + artWidth <= axis.width
                         }
                     }
                 }
