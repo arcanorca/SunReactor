@@ -22,7 +22,19 @@ PixelGrid::PixelGrid(QQuickItem *parent)
 int PixelGrid::deviceScale() const
 {
     const int preferred = m_preferredScale > 0 ? m_preferredScale : 2;
+    if (m_fine) {
+        return std::max(1, static_cast<int>(std::lround(preferred * 0.75 * m_dpr)));
+    }
     return std::max(2, static_cast<int>(std::lround(preferred * m_dpr)));
+}
+
+void PixelGrid::setFine(bool fine)
+{
+    if (m_fine == fine) {
+        return;
+    }
+    m_fine = fine;
+    Q_EMIT gridChanged();
 }
 
 bool PixelGrid::harness() const
