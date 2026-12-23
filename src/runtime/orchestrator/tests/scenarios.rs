@@ -1199,6 +1199,174 @@ fn mute_resume_to_lock_screen() -> Row {
     )
 }
 
+/// Starts SunReactor's own idle dim the way the watcher does.
+fn own_dim(sim: &mut Sim) {
+    sim.idle();
+    sim.run(270);
+    sim.ipc(Request::IdleDim);
+    sim.run(60);
+}
+
+/// Input returns: the watcher's two timers resume.
+fn own_wake(sim: &mut Sim) {
+    sim.active();
+    sim.ipc(Request::IdleWake);
+}
+
+/// Fails the row when the monitors did not show `want` at this point.
+fn expect_values(sim: &Sim, problems: &mut Vec<String>, when: &str, want: &[(&str, u8)]) {
+    for (id, percent) in want {
+        let shows = sim.value(id);
+        if shows != *percent {
+            problems.push(format!("{when}: {id}={shows}, want {percent}"));
+        }
+    }
+}
+
+fn finish_after(sim: Sim, name: &'static str, problems: Vec<String>, want: Want) -> Row {
+    let mut row = sim.finish(name, want);
+    row.problems.extend(problems);
+    row
+}
+
+fn unhurried(values: &'static [(&'static str, u8)]) -> Want {
+    Want {
+        max_writes: None,
+        ..auto(values)
+    }
+}
+
+fn own_dim_with_a_hold() -> Row {
+    let mut problems = Vec::new();
+    let mut sim = Sim::new(&[DESK, PANEL]);
+    sim.on(DESK, |d| d.set(80));
+    sim.run(60);
+    own_dim(&mut sim);
+    expect_values(&sim, &mut problems, "dimmed", &[(DESK, 80), (PANEL, NIGHT)]);
+    own_wake(&mut sim);
+    sim.run(90);
+    finish_after(
+        sim,
+        "own dim while a value is held: it stays",
+        problems,
+        kept(&[(DESK, 80), (PANEL, DAY)], 80),
+    )
+}
+
+fn own_dim_across_sunset() -> Row {
+    let mut problems = Vec::new();
+    let mut sim = Sim::new(&[DESK]);
+    own_dim(&mut sim);
+    sim.guard();
+    sim.run(8 * 3600);
+    sim.unguard();
+    expect_values(&sim, &mut problems, "dimmed", DESK_NIGHT);
+    own_wake(&mut sim);
+    sim.run(90);
+    finish_after(
+        sim,
+        "own dim, the sun sets, wake",
+        problems,
+        unhurried(DESK_NIGHT),
+    )
+}
+
+fn lock_during_own_dim() -> Row {
+    let mut problems = Vec::new();
+    let mut sim = Sim::new(&[DESK]);
+    own_dim(&mut sim);
+    sim.session(Change::Locked(true));
+    sim.guard();
+    sim.run(600);
+    sim.unguard();
+    expect_values(&sim, &mut problems, "locked", DESK_NIGHT);
+    // A key on the lock screen: the dim ends before the password is typed.
+    own_wake(&mut sim);
+    sim.run(30);
+    expect_values(&sim, &mut problems, "typing", DESK_DAY);
+    sim.session(Change::Locked(false));
+    sim.run(60);
+    finish_after(sim, "lock during own dim", problems, unhurried(DESK_DAY))
+}
+
+/// The restarted daemon's watcher knows nothing of the dim and will send no
+/// wake for it.
+fn restart_during_own_dim() -> Row {
+    let mut problems = Vec::new();
+    let mut sim = Sim::new(&[DESK]);
+    own_dim(&mut sim);
+    sim.restart();
+    sim.user_idle = false; // a new watcher counts from its own start
+    sim.run(20);
+    expect_values(&sim, &mut problems, "restarted", DESK_DAY);
+    sim.run(90);
+    finish_after(
+        sim,
+        "daemon restart during own dim",
+        problems,
+        unhurried(DESK_DAY),
+    )
+}
+
+/// The same when the seat already says the user is away at start.
+fn restart_during_own_dim_behind_a_lock() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    own_dim(&mut sim);
+    sim.session(Change::Locked(true));
+    sim.restart();
+    sim.guard();
+    sim.run(120);
+    sim.unguard();
+    sim.active();
+    sim.session(Change::Locked(false));
+    sim.run(90);
+    sim.finish(
+        "daemon restart during own dim, screen locked",
+        unhurried(DESK_DAY),
+    )
+}
+
+fn suspend_during_own_dim() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    own_dim(&mut sim);
+    sim.suspend();
+    sim.resume(3600);
+    own_wake(&mut sim);
+    sim.run(2);
+    show(&sim, 100); // factory value after standby
+    sim.mark(DAY);
+    sim.run(90);
+    sim.finish("suspend during own dim", unhurried(DESK_DAY))
+}
+
+/// The reload drops the watcher, which would have sent the wake.
+fn own_dim_turned_off() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    own_dim(&mut sim);
+    sim.runtime.end_idle_dim();
+    sim.run(30);
+    let mut problems = Vec::new();
+    expect_values(&sim, &mut problems, "turned off", DESK_DAY);
+    sim.active();
+    sim.run(90);
+    finish_after(
+        sim,
+        "own dim turned off in the config while dimmed",
+        problems,
+        unhurried(DESK_DAY),
+    )
+}
+
+fn buttons_during_own_dim() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    own_dim(&mut sim);
+    sim.on(DESK, |d| d.set(75));
+    sim.run(60);
+    own_wake(&mut sim);
+    sim.run(90);
+    sim.finish("monitor buttons during own dim", kept(&[(DESK, 75)], 75))
+}
+
 /// What the status text is built from while a brightness cannot be told.
 #[test]
 fn display_wait_names_the_reason_and_keeps_the_last_value() {
@@ -1640,6 +1808,14 @@ fn scenario_table() {
         resume_with_screens_off,
         daemon_start_on_lock_screen,
         mute_resume_to_lock_screen,
+        own_dim_with_a_hold,
+        own_dim_across_sunset,
+        lock_during_own_dim,
+        restart_during_own_dim,
+        restart_during_own_dim_behind_a_lock,
+        suspend_during_own_dim,
+        own_dim_turned_off,
+        buttons_during_own_dim,
     ];
     let mut table = String::from(
         "| scenario | final | on target after | writes | dimmed/dark writes | hold | result |\n\

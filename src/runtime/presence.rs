@@ -105,8 +105,12 @@ impl DaemonRuntime {
         let leaving = away && self.absence.is_none();
         // Judge what the user left behind while it is still theirs, on the seat
         // as it was: nothing has dimmed yet. An idle hint arrives after the dim
-        // and dark displays are not read.
-        if leaving && !(session.idle || session.sleeping || session.inactive || session.screens_off)
+        // and dark displays are not read. At start there is no "as it was": the
+        // daemon may have come up behind a lock screen.
+        let seen_before = std::mem::replace(&mut self.seat_known, true);
+        if leaving
+            && seen_before
+            && !(session.idle || session.sleeping || session.inactive || session.screens_off)
         {
             self.settle_returned_holds(now, true, runner);
             let _ = self.run_wake_probe(now_utc, runner);

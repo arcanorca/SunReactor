@@ -364,6 +364,27 @@ mod tests {
     }
 
     #[test]
+    fn dropping_the_watcher_is_reported_once() {
+        let mut idle_sync = test_idle_sync(true, 60);
+        idle_sync.update_config(false, 15);
+        assert!(!idle_sync.take_watcher_lost(), "there was none");
+
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let stop = Arc::clone(&shutdown);
+        let thread = std::thread::spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        idle_sync.watcher = Some(IdleWatcher::thread(shutdown, thread));
+        idle_sync.update_config(false, 15);
+        assert!(!idle_sync.take_watcher_lost(), "nothing changed");
+        idle_sync.update_config(true, 15);
+        assert!(idle_sync.take_watcher_lost());
+        assert!(!idle_sync.take_watcher_lost());
+    }
+
+    #[test]
     fn a_disabled_idle_sync_asks_the_watcher_for_no_dim() {
         assert_eq!(effective_watcher_timeout(false, 15), 0);
         assert_eq!(effective_watcher_timeout(true, 15), 15);

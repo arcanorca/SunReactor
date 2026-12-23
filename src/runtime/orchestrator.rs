@@ -92,6 +92,8 @@ pub struct DaemonRuntime {
     pub(super) last_deferred_kick: Option<Instant>,
     /// What logind last said about the seat.
     pub(super) session: Session,
+    /// The seat has been looked at since the daemon started.
+    pub(super) seat_known: bool,
     /// Set while the user is idle or the desktop has the display.
     pub(super) absence: Option<Absence>,
     pub(super) settling: Option<Settling>,
@@ -952,6 +954,7 @@ impl DaemonRuntime {
             instance_lock,
             last_deferred_kick: None,
             session: Session::default(),
+            seat_known: false,
             absence: None,
             settling: None,
             returned_until: None,
