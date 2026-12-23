@@ -45,23 +45,23 @@ impl PrivateBus {
         })
     }
 
+    /// A connection to fill with `serve_at` before [`PrivateBus::build`]:
+    /// objects added to a running connection can miss the first calls.
+    fn builder(&self) -> zbus::connection::Builder<'static> {
+        zbus::connection::Builder::address(self.address.as_str()).unwrap()
+    }
+
+    fn build(builder: zbus::connection::Builder<'static>, name: &'static str) -> zbus::Connection {
+        zbus::block_on(builder.name(name).unwrap().build()).unwrap()
+    }
+
     fn serve<I: zbus::object_server::Interface>(
         &self,
-        name: &str,
-        objects: Vec<(String, I)>,
+        name: &'static str,
+        path: &'static str,
+        object: I,
     ) -> zbus::Connection {
-        zbus::block_on(async {
-            let connection = zbus::connection::Builder::address(self.address.as_str())
-                .unwrap()
-                .build()
-                .await
-                .unwrap();
-            for (path, object) in objects {
-                connection.object_server().at(path, object).await.unwrap();
-            }
-            connection.request_name(name).await.unwrap();
-            connection
-        })
+        Self::build(self.builder().serve_at(path, object).unwrap(), name)
     }
 }
 
@@ -133,19 +133,17 @@ struct Kde {
 impl Kde {
     fn start(bus: &PrivateBus, displays: &[(&str, &str, bool)], hang: bool) -> Self {
         let writes = Writes::default();
-        let connection = bus.serve(
-            "org.kde.ScreenBrightness",
-            vec![(
-                String::from("/org/kde/ScreenBrightness"),
-                KdeRoot {
-                    names: displays
-                        .iter()
-                        .map(|(name, ..)| (*name).to_owned())
-                        .collect(),
-                    hang,
-                },
-            )],
-        );
+        let root = KdeRoot {
+            names: displays
+                .iter()
+                .map(|(name, ..)| (*name).to_owned())
+                .collect(),
+            hang,
+        };
+        let mut builder = bus
+            .builder()
+            .serve_at("/org/kde/ScreenBrightness", root)
+            .unwrap();
         for (name, label, internal) in displays {
             let display = KdeDisplay {
                 name: (*name).to_owned(),
@@ -153,13 +151,11 @@ impl Kde {
                 internal: *internal,
                 writes: Arc::clone(&writes),
             };
-            zbus::block_on(
-                connection
-                    .object_server()
-                    .at(format!("/org/kde/ScreenBrightness/{name}"), display),
-            )
-            .unwrap();
+            builder = builder
+                .serve_at(format!("/org/kde/ScreenBrightness/{name}"), display)
+                .unwrap();
         }
+        let connection = PrivateBus::build(builder, "org.kde.ScreenBrightness");
         Self { connection, writes }
     }
 
@@ -533,10 +529,8 @@ fn a_daemon_started_before_the_desktop_finds_wayland_through_systemd() {
 
     let _systemd = bus.serve(
         "org.freedesktop.systemd1",
-        vec![(
-            String::from("/org/freedesktop/systemd1"),
-            SystemdManager(vec![String::from("WAYLAND_DISPLAY=wayland-7")]),
-        )],
+        "/org/freedesktop/systemd1",
+        SystemdManager(vec![String::from("WAYLAND_DISPLAY=wayland-7")]),
     );
     write(&runner, &monitor, 43);
     assert!(runner.took("env WAYLAND_DISPLAY=wayland-7 kscreen-doctor -j"));
@@ -593,13 +587,11 @@ fn a_panel_goes_kde_then_logind_then_the_direct_paths() {
     let logind = |refuse| {
         bus.serve(
             "org.freedesktop.login1",
-            vec![(
-                String::from("/org/freedesktop/login1/session/auto"),
-                LogindSession {
-                    refuse,
-                    writes: Arc::clone(&writes),
-                },
-            )],
+            "/org/freedesktop/login1/session/auto",
+            LogindSession {
+                refuse,
+                writes: Arc::clone(&writes),
+            },
         )
     };
     let session = logind(false);
