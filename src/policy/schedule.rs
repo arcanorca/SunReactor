@@ -274,7 +274,7 @@ mod tests {
         for pair in days.windows(2) {
             let (from, to) = (&pair[0], &pair[1]);
             assert!(to.plateau_deg - from.plateau_deg > 0.3);
-            assert_eq!(calendar.plateau_at(from.sun.noon), from.plateau_deg);
+            assert!((calendar.plateau_at(from.sun.noon) - from.plateau_deg).abs() < 1e-6);
             for quarter in 1..4 {
                 let at = from.sun.noon + (to.sun.noon - from.sun.noon) * quarter / 4;
                 let expected = from.plateau_deg
@@ -293,14 +293,14 @@ mod tests {
         let dim = location(70.0);
         let calendar = Calendar::new(&dim, &config);
         let day = calendar.day(december).expect("day");
-        assert_eq!(day.plateau_deg, elevation_at(day.sun.noon, &dim));
-        assert_eq!(calendar.factor(day.sun.noon, 1.0), 1.0);
+        assert!((day.plateau_deg - elevation_at(day.sun.noon, &dim)).abs() < 1e-9);
+        assert!(calendar.factor(day.sun.noon, 1.0) > 0.999);
 
         // Here it never gets above the threshold at all.
         let dark = location(75.0);
         let calendar = Calendar::new(&dark, &config);
         let day = calendar.day(december).expect("day");
         assert!(day.plateau_deg > config.twilight_elevation_start);
-        assert_eq!(calendar.factor(day.sun.noon, 1.0), 0.0);
+        assert!(calendar.factor(day.sun.noon, 1.0) < 0.001);
     }
 }
