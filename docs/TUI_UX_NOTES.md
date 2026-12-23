@@ -21,7 +21,7 @@ Every workspace uses the same small vocabulary (`src/tui/ui/kit.rs`):
 | Accent capsule     | Focused editable value. Editing switches to a second capsule colour with `│ … │` edges and the terminal cursor. |
 | Muted label + value | Read-only information; never focusable. |
 | `●` `○` `▲`        | Available / current · inactive or unavailable · needs attention. |
-| `⎿`                | Detail for the row above. |
+| `└`                | Detail for the row above. |
 
 Colour always reinforces a glyph or border change; it is never the only signal.
 
@@ -69,6 +69,14 @@ while a value is being edited or an adjustment is waiting to be saved.
 
 On the API key field, `Enter` without typing keeps the key; press `Backspace`
 and then `Enter` to remove it.
+
+## While a display hangs
+
+The daemon answers `busy` until it gets the display back. The footer then says
+`Waiting for a display…` and the request is sent again every few seconds for a
+minute; only the last value of each action is sent, and status keeps updating.
+Quitting before a saved change is loaded takes a second `q`, and the exit
+message names the reload command.
 
 ## Terminals
 
