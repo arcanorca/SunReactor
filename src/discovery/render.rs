@@ -596,10 +596,7 @@ fn render_table(headers: &[&str], rows: &[Vec<String>]) -> String {
 
     for row in rows {
         for (index, cell) in row.iter().enumerate() {
-            let width = cell.chars().count();
-            if width > widths[index] {
-                widths[index] = width;
-            }
+            widths[index] = widths[index].max(cell.chars().count());
         }
     }
 

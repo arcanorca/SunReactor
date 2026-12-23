@@ -429,4 +429,64 @@ mod tests {
             }
         });
     }
+
+    #[test]
+    fn kde_values_round_to_the_nearest() {
+        assert_eq!(percent_of(1, 200), 1);
+        assert_eq!(percent_of(1, 201), 0);
+        // Raw 2 of 201 is half a KDE percent.
+        assert_eq!(panel_value(2, 201, 100), 1);
+    }
+
+    #[test]
+    fn the_connector_is_the_configured_one_or_the_only_match() {
+        let display = |directory: &str, matches| ConnectedDisplay {
+            directory: directory.to_owned(),
+            output: String::new(),
+            model: None,
+            matches,
+        };
+        let mut monitor = MonitorConfig::default();
+        monitor.selector.connector = Some(String::from(" card1-DP-2 "));
+        let found = |monitor: &MonitorConfig, connected: &[ConnectedDisplay]| {
+            external_connector(monitor, connected)
+                .map(|display| display.directory.clone())
+                .ok()
+        };
+        let both = [display("card1-DP-1", true), display("card1-DP-2", true)];
+        assert_eq!(found(&monitor, &both).as_deref(), Some("card1-DP-2"));
+        // Elsewhere than configured, it is followed only when it is the one match.
+        let moved = [display("card1-DP-3", true), display("card1-DP-2", false)];
+        assert_eq!(found(&monitor, &moved).as_deref(), Some("card1-DP-3"));
+        monitor.selector.connector = None;
+        assert_eq!(found(&monitor, &both), None);
+    }
+
+    #[test]
+    fn a_kde_name_that_fits_two_monitors_is_not_guessed() {
+        use crate::backends::desktop::testkit::{external, Machine, NOWHERE};
+
+        let machine = Machine::new();
+        machine.connect("card1-DP-1", "U27", 4);
+        machine.connect("card1-DP-2", "Pro U27", 5);
+        let link = machine.link(NOWHERE, NOWHERE);
+        let monitor = external("U27", "card1-DP-1");
+        let listed = |label: &str| {
+            let display = Display {
+                name: String::from("display1"),
+                label: label.to_owned(),
+                internal: false,
+                max: 100,
+            };
+            find(&link, &monitor, &[display]).map(|(display, output)| (display.name, output))
+        };
+        assert_eq!(
+            listed("Acme U27").expect("found"),
+            (String::from("display1"), String::from("DP-1"))
+        );
+        let refused = listed("Acme Pro U27").expect_err("two monitors fit");
+        assert_eq!(refused, "cannot tell which KDE display is U27");
+        let refused = listed("Acme Other").expect_err("not listed");
+        assert_eq!(refused, "KDE lists no display called U27");
+    }
 }
