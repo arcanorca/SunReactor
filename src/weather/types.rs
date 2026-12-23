@@ -253,9 +253,12 @@ pub enum WeatherError {
     MissingProvider,
     #[error("unsupported weather provider `{provider}`")]
     UnsupportedProvider { provider: String },
-    #[error("{provider} returned HTTP {status}")]
+    #[error("{provider} returned HTTP {status}: {}", http_advice(*.status))]
     HttpStatus { provider: &'static str, status: u16 },
-    #[error("{provider} request failed: {}", redact_api_key(.message))]
+    #[error(
+        "{provider} request failed: {}; check the internet connection, it is retried automatically",
+        redact_api_key(.message)
+    )]
     Transport {
         provider: &'static str,
         message: String,
@@ -270,6 +273,16 @@ pub enum WeatherError {
         provider: &'static str,
         message: String,
     },
+}
+
+/// What the user can do about an HTTP status.
+const fn http_advice(status: u16) -> &'static str {
+    match status {
+        401 | 403 => "the API key was rejected; check weather.api_key (a new key can take a few hours to start working)",
+        429 => "the request quota is used up; wait, or raise weather.refresh_minutes",
+        408 | 500..=599 => "the service is having trouble; it is retried automatically",
+        _ => "check for a SunReactor update",
+    }
 }
 
 fn format_missing_api_key(env_var: &Option<String>) -> String {

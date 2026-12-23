@@ -340,17 +340,17 @@ fn weather_state_copy(
         ),
         WeatherViewState::RateLimited => (
             String::from("Request rate limited"),
-            String::from("OpenWeather is limiting requests."),
+            String::from("Quota used up. Wait, or raise weather.refresh_minutes."),
             Some("Retry"),
         ),
         WeatherViewState::NetworkError if has_current_conditions => (
             String::from("Refresh failed"),
-            String::from("Showing last confirmed conditions."),
+            String::from("Check your connection. Showing last conditions."),
             Some("Retry"),
         ),
         WeatherViewState::NetworkError => (
             String::from("Weather unavailable"),
-            String::from("Network request failed."),
+            String::from("Check your internet connection."),
             Some("Retry"),
         ),
         WeatherViewState::ProviderError if has_current_conditions => (
