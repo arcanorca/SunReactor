@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Terminal interface
+- The terminal is restored after a crash, `kill` and `Ctrl+Z`.
+- Adapts to `NO_COLOR`, 256 and 16 colour terminals, and terminals without UTF-8; theme text reaches 4.5:1.
+- Shows the daemon's reason and fix for every display, setup and connection problem.
+- Fixed: a monitor missing from the config could get another monitor's range edited; `Enter` on the empty API key field removed the key; a delayed save could overwrite a value being typed; changes made by the widget or CLI stayed invisible until restart.
+
 ## [0.14.3] - 2026-11-28
 
 ### Added
