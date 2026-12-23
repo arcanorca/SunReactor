@@ -69,6 +69,8 @@ private Q_SLOTS:
     void testAcknowledgedStatusDoesNotLoop();
     void testRequestTimeout();
     void testBusyDaemonBurstKeepsConnectionAndState();
+    void testRefusedAsBusyIsSentAgain();
+    void testStaysBusyGivesUpAndSaysSo();
     void testThemeHotSwapping();
 
     void testNewThemeIsNormalized();
@@ -111,6 +113,7 @@ private:
     [[nodiscard]] int countRequests(const QString &name) const;
     static QJsonObject envelope(const QString &kind, const QJsonObject &fields = {});
     static QJsonObject errorResponse(const QString &code, const QString &message);
+    void serveBusy(int *refusals);
     static QJsonObject fullTheme(const QString &id);
     static QJsonObject dayCurveBody();
 
@@ -1148,6 +1151,88 @@ void TestSunReactorClient::testRequestTimeout()
     QVERIFY(!client.isConnected());
     QCOMPARE(client.mode(), SunReactorClient::Offline);
     QVERIFY(client.lastError().contains(QStringLiteral("timed out")));
+}
+
+// Stands in for the daemon's front desk: commands are refused as busy while
+// `refusals` lasts, status is still answered.
+void TestSunReactorClient::serveBusy(int *refusals)
+{
+    connect(m_server, &QLocalServer::newConnection, this, [this, refusals]() {
+        QLocalSocket *socket = m_server->nextPendingConnection();
+        connect(socket, &QLocalSocket::readyRead, socket, [this, socket, refusals]() {
+            const QByteArray line = socket->readLine();
+            const QJsonObject request = QJsonDocument::fromJson(line).object();
+            m_received.append(request);
+            QJsonObject response = envelope(QStringLiteral("ack"), {{QStringLiteral("message"), QStringLiteral("ok")}});
+            const QString name = request.value(QStringLiteral("request")).toString();
+            if (name == QLatin1String("status")) {
+                response = statusResponse(QJsonObject{});
+            } else if (!name.startsWith(QLatin1String("set_"))) {
+                response = errorResponse(QStringLiteral("invalid_request"), QStringLiteral("not here"));
+            } else if (*refusals != 0) {
+                --*refusals;
+                response = errorResponse(QStringLiteral("busy"), QStringLiteral("waiting for a display"));
+            }
+            socket->write(QJsonDocument(response).toJson(QJsonDocument::Compact) + '\n');
+            socket->disconnectFromServer();
+        });
+    });
+}
+
+void TestSunReactorClient::testRefusedAsBusyIsSentAgain()
+{
+    int refusals = 2;
+    serveBusy(&refusals);
+    SunReactorClient client(m_socketPath);
+    client.m_busyRetryTimer->setInterval(10);
+    QTRY_VERIFY(client.isConnected() && !client.isBusy());
+
+    QSignalSpy errorSpy(&client, &SunReactorClient::errorOccurred);
+    QSignalSpy retrySpy(&client, &SunReactorClient::retryingChanged);
+    client.setMonitorOverride(QStringLiteral("DP-1"), 40, 30);
+
+    const auto sent = [this]() {
+        QList<int> values;
+        for (const QJsonObject &request : std::as_const(m_received)) {
+            if (request.value(QStringLiteral("request")).toString() == QLatin1String("set_override")) {
+                values.append(request.value(QStringLiteral("percent")).toInt());
+            }
+        }
+        return values;
+    };
+    // Waiting, then delivered: two changes, however fast they come.
+    QTRY_COMPARE(retrySpy.count(), 2);
+    QVERIFY(!client.retrying());
+    QCOMPARE(sent(), (QList<int>{40, 40, 40}));
+    QCOMPARE(errorSpy.count(), 0);
+
+    // A newer value replaces the one still waiting.
+    m_received.clear();
+    refusals = 1;
+    client.m_busyRetryTimer->setInterval(60000);
+    client.setMonitorOverride(QStringLiteral("DP-1"), 50, 30);
+    QTRY_VERIFY(client.retrying());
+    client.setMonitorOverride(QStringLiteral("DP-1"), 60, 30);
+    QTRY_COMPARE(sent(), (QList<int>{50, 60}));
+    QVERIFY(!client.retrying());
+    QCOMPARE(errorSpy.count(), 0);
+}
+
+void TestSunReactorClient::testStaysBusyGivesUpAndSaysSo()
+{
+    int refusals = -1;
+    serveBusy(&refusals);
+    SunReactorClient client(m_socketPath);
+    client.m_busyRetryTimer->setInterval(10);
+    client.m_busyRetryWindowMs = 100;
+    QTRY_VERIFY(client.isConnected() && !client.isBusy());
+
+    QSignalSpy errorSpy(&client, &SunReactorClient::errorOccurred);
+    client.setMonitorLimits(QStringLiteral("DP-1"), 20, 80);
+    QTRY_COMPARE(errorSpy.count(), 1);
+    QCOMPARE(client.lastErrorCode(), QStringLiteral("gave_up"));
+    QVERIFY(!client.retrying());
+    QVERIFY(client.isConnected());
 }
 
 void TestSunReactorClient::testBusyDaemonBurstKeepsConnectionAndState()

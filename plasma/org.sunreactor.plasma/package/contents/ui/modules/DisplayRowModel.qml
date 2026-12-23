@@ -75,7 +75,8 @@ QtObject {
     // It may also keep its value, or refuse: then the daemon's is shown again.
     readonly property Timer patience: Timer {
         interval: 5000
-        onTriggered: root._forget()
+        // While the client still tries to deliver it, the value stays.
+        onTriggered: root.displays.client.retrying ? restart() : root._forget()
     }
     readonly property Connections refusal: Connections {
         target: root.displays.client
