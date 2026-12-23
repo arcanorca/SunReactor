@@ -13,7 +13,7 @@ Publishing to the AUR is a **manual step by the maintainer**. Nothing in this re
 
 ```sh
 cd packaging/aur/sunreactor-git      # or sunreactor/ (needs the v$pkgver tag to exist on GitHub)
-makepkg -f            # build + run cargo/ctest checks; add -s to install makedepends
+makepkg -f            # build + run cargo test; add -s to install makedepends
 namcap PKGBUILD
 namcap *.pkg.tar.zst
 makepkg -si           # build and install (uses sudo)

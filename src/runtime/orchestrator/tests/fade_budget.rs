@@ -175,6 +175,8 @@ fn fade_step_for_unknown_or_unsafe_monitor_is_never_written() {
 
     // Topology no longer shows the backlight device.
     runtime.last_capabilities = Some(CapabilitySnapshot {
+        ddc_problem: None,
+        ddc_unanswered: false,
         ddc_present: Vec::new(),
         backlights_present: Vec::new(),
     });

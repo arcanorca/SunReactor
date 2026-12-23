@@ -331,6 +331,12 @@ pub struct StatusResponse {
     /// Omitted when empty or not configured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location_city: Option<String>,
+    /// Displays cannot be discovered at all (missing access, module, tool).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_problem: Option<DisplayProblem>,
+    /// The location was never set and is estimated from the system timezone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub location_approximate: bool,
 }
 
 /// A resolved theme as sent in `status.theme` and the `theme` response.
@@ -600,10 +606,39 @@ pub struct MonitorStatus {
     /// Omitted by older daemons.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manual_deferred_until_epoch_s: Option<u64>,
+    /// Why this display cannot be driven right now; absent when it can.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<DisplayProblem>,
     /// Brightness path in use and why, e.g. `ddcutil (KDE does not ...)`.
     /// Omitted until the monitor was first used, and by older daemons.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub control_path: Option<String>,
+}
+
+/// Stable machine codes for [`DisplayProblem`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProblemCode {
+    DdcutilMissing,
+    I2cDevMissing,
+    I2cPermissionDenied,
+    DisplayNotFound,
+    DdcNotResponding,
+    DdcTimeout,
+    BacklightNotWritable,
+    WriteFailed,
+    /// A code sent by a newer daemon.
+    #[serde(other)]
+    Unknown,
+}
+
+/// A reason a display cannot be driven, with an optional command that fixes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DisplayProblem {
+    pub code: ProblemCode,
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fix: Option<String>,
 }
 
 /// Per-monitor hardware write accounting (DDC writes wear the monitor).
@@ -759,6 +794,8 @@ mod tests {
 
     fn sample_status_response() -> StatusResponse {
         StatusResponse {
+            display_problem: None,
+            location_approximate: false,
             daemon_alive: true,
             config_path: String::from("/c.toml"),
             tick_seconds: 60,
@@ -774,6 +811,7 @@ mod tests {
             stateful_monitors: 1,
             weather: Some(WeatherStatus::default()),
             monitors: vec![MonitorStatus {
+                problem: None,
                 logical_id: String::from("desk"),
                 backend: crate::backends::BackendKind::Ddc,
                 enabled: true,

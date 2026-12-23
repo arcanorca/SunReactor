@@ -1,6 +1,8 @@
-use crate::ipc;
+use crate::backends::BackendKind;
+use crate::config::MonitorConfig;
+use crate::ipc::{self, ProblemCode};
 use crate::runtime::orchestrator::DaemonRuntime;
-use crate::runtime::topology;
+use crate::runtime::topology::{self, ReconcileAction};
 use crate::weather;
 
 impl DaemonRuntime {
@@ -28,6 +30,54 @@ impl DaemonRuntime {
         }
     }
 
+    /// Why an enabled monitor cannot be driven, from the same topology
+    /// classification the apply gate uses and the last write failure.
+    fn monitor_problem(
+        &self,
+        monitor: &MonitorConfig,
+        action: Option<ReconcileAction>,
+    ) -> Option<ProblemCode> {
+        let observed = self.last_capabilities.as_ref()?;
+        let state = self.state.monitor(&monitor.logical_id);
+        match action? {
+            ReconcileAction::TemporarilyUnavailable => Some(match monitor.backend {
+                BackendKind::Backlight => ProblemCode::DisplayNotFound,
+                BackendKind::Ddc => observed.ddc_problem.unwrap_or_else(|| {
+                    let listed = observed.ddc_present.iter().any(|display| {
+                        crate::backends::ddc::selector_matches_discovery(&monitor.selector, display)
+                            .unwrap_or(false)
+                    });
+                    if listed || observed.ddc_unanswered {
+                        ProblemCode::DdcNotResponding
+                    } else {
+                        ProblemCode::DisplayNotFound
+                    }
+                }),
+            }),
+            ReconcileAction::Present => state
+                .filter(|state| state.backoff.is_some())
+                .and_then(|state| state.last_problem),
+            _ => None,
+        }
+    }
+
+    /// A discovery-wide problem, shown even when no monitor is configured.
+    fn display_problem(&self) -> Option<ProblemCode> {
+        let code = self.last_capabilities.as_ref()?.ddc_problem?;
+        let wants_ddc = self.config.monitors.is_empty()
+            || self
+                .config
+                .monitors
+                .iter()
+                .any(|monitor| monitor.enabled && monitor.backend == BackendKind::Ddc);
+        let access = matches!(
+            code,
+            ProblemCode::I2cPermissionDenied | ProblemCode::I2cDevMissing
+        );
+        (access || wants_ddc).then_some(code)
+    }
+
+    #[allow(clippy::too_many_lines)]
     pub(super) fn status_response(&self, now_epoch_s: u64) -> ipc::StatusResponse {
         let control = self.state.effective_control(now_epoch_s);
         let weather = self.weather_status(now_epoch_s);
@@ -85,6 +135,19 @@ impl DaemonRuntime {
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
+                    problem: monitor
+                        .enabled
+                        .then(|| {
+                            self.monitor_problem(
+                                monitor,
+                                topology
+                                    .as_ref()
+                                    .and_then(|actions| actions.get(index))
+                                    .copied(),
+                            )
+                        })
+                        .flatten()
+                        .map(crate::diagnosis::problem),
                 }
             })
             .collect();
@@ -125,6 +188,8 @@ impl DaemonRuntime {
             theme_warning: self.config.tui_theme_warning.clone(),
             temperature_unit: Some(self.config.tui_temperature_unit),
             location_city: self.config.location_city.clone(),
+            display_problem: self.display_problem().map(crate::diagnosis::problem),
+            location_approximate: self.config.location_approximate,
         }
     }
 

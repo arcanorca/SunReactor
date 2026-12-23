@@ -91,7 +91,8 @@ qt_add_qml_module(sunreactorplugin
 if (TARGET sunreactorpluginplugin)
     set_target_properties(sunreactorpluginplugin PROPERTIES
         PREFIX "lib"
-        INSTALL_RPATH "$ORIGIN;${CMAKE_INSTALL_PREFIX}/lib;${CMAKE_INSTALL_PREFIX}/lib/qt6/qml/org/sunreactor/plasma"
+        # The backing library sits beside the plugin; no build prefix is baked in.
+        INSTALL_RPATH "$ORIGIN"
     )
 endif()
 
@@ -148,7 +149,8 @@ if (BUILD_TESTING)
         plugin/themenormalize.cpp
     )
 
-    target_compile_definitions(test_sunreactorclient PRIVATE SUNREACTOR_ENABLE_HARNESS)
+    target_compile_definitions(test_sunreactorclient PRIVATE SUNREACTOR_ENABLE_HARNESS
+        SUNREACTOR_STATUS_DENIED_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/ipc/status_denied.json")
 
     target_include_directories(test_sunreactorclient PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/plugin

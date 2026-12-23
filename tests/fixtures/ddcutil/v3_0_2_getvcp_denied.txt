@@ -1,0 +1,1 @@
+Device /dev/i2c-5 is not readable and writable.  Error = EACCES(13): Permission denied

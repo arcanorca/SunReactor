@@ -167,9 +167,143 @@ test_doas_privilege_helper_selection() {
     printf '%s\n' '#!/bin/sh' 'exit 0' >"$fakebin/doas"
     chmod +x "$fakebin/doas"
     PATH="$fakebin:/usr/bin:/bin" HOME=/tmp SUNREACTOR_INSTALLER_LIBRARY=1 \
-        bash -c 'command() { if [[ "$1" == -v && "$2" == sudo ]]; then return 1; fi; builtin command "$@"; }; source "$1"; [[ "$(privilege_helper)" == doas ]]; [[ "$(package_install_command apt)" == "doas apt install ddcutil brightnessctl i2c-tools" ]]' \
+        bash -c 'command() { if [[ "$1" == -v && "$2" == sudo ]]; then return 1; fi; builtin command "$@"; }; source "$1"; [[ "$(privilege_helper)" == doas ]]; [[ "$(package_install_command apt ddcutil brightnessctl)" == "doas apt install ddcutil brightnessctl" ]]' \
         _ "$ROOT_DIR/install.sh"
     rm -rf "$fakebin"
+}
+
+# Builds a fake release widget archive and manifest in $1 for this architecture.
+make_prebuilt_fixture() {
+    local dir="$1" qt_floor="$2" arch archive
+    arch=$(uname -m)
+    archive="sunreactor-widget-1.0.0-linux-$arch.tar.gz"
+    mkdir -p "$dir/root/qml/org/sunreactor/plasma" "$dir/root/package/contents/icons"
+    printf 'module org.sunreactor.plasma\n' >"$dir/root/qml/org/sunreactor/plasma/qmldir"
+    cp /bin/true "$dir/root/qml/org/sunreactor/plasma/libsunreactorplugin.so"
+    cp /bin/true "$dir/root/qml/org/sunreactor/plasma/libsunreactorpluginplugin.so"
+    printf '{}\n' >"$dir/root/package/metadata.json"
+    printf '<svg/>\n' >"$dir/root/package/contents/icons/org.sunreactor.plasma.svg"
+    tar czf "$dir/$archive" -C "$dir/root" package qml
+    printf '%s 2.14 %s\n' "$archive" "$qt_floor" >"$dir/ABI-METADATA"
+    printf '%s  %s\n' "$(sha256_file "$dir/$archive")" "$archive" >"$dir/SHA256SUMS"
+}
+
+# Runs install_plasma_widget from a piped-style install (no local source)
+# against the fixture in $1; the host reports Qt $2.
+run_prebuilt_install() {
+    local dir="$1" host_qt="$2"
+    HOME="$dir/home" XDG_CONFIG_HOME="$dir/home/config" XDG_CACHE_HOME="$dir/home/cache" \
+        XDG_DATA_HOME="$dir/home/data" FIXTURE="$dir" HOST_QT="$host_qt" \
+        SUNREACTOR_INSTALLER_LIBRARY=1 bash -c '
+            source "$1"
+            has_local_plasma_source() { return 1; }
+            qt6_runtime_version() { printf "%s\n" "$HOST_QT"; }
+            detect_libc() { echo gnu; }
+            systemd_user_manager_available() { return 1; }
+            plasmashell_is_running() { return 1; }
+            download_plasma_source() { echo "SOURCE-FALLBACK" >&2; return 1; }
+            kpackagetool6() { return 0; }
+            curl() {
+                local out="" url=""
+                while [[ $# -gt 0 ]]; do
+                    case "$1" in -o) out="$2"; shift ;; http*) url="$1" ;; esac
+                    shift
+                done
+                cp "$FIXTURE/${url##*/}" "$out"
+            }
+            cp "$FIXTURE/SHA256SUMS" "$FIXTURE/ABI-METADATA" "$TMP_DIR/"
+            install_plasma_widget v1.0.0
+        ' _ "$ROOT_DIR/install.sh" 2>"$dir/log"
+}
+
+test_prebuilt_widget_install_and_fallbacks() {
+    local dir
+    dir=$(mktemp -d)
+    make_prebuilt_fixture "$dir" 6.8
+    run_prebuilt_install "$dir" 6.10.2
+    [[ -f "$dir/home/data/plasma/plasmoids/org.sunreactor.plasma/metadata.json" ]]
+    [[ -n "$(find "$dir/home/.local" -name libsunreactorpluginplugin.so)" ]]
+    [[ -f "$dir/home/data/icons/hicolor/scalable/apps/org.sunreactor.plasma.svg" ||
+        -f "$dir/home/.local/share/icons/hicolor/scalable/apps/org.sunreactor.plasma.svg" ]]
+    [[ "$(<"$dir/log")" != *SOURCE-FALLBACK* ]]
+
+    # Qt older than the build: source build instead.
+    rm -rf "${dir:?}/home"
+    ! run_prebuilt_install "$dir" 6.7.3 || exit 1
+    assert_contains "$(<"$dir/log")" "needs Qt 6.8 or newer"
+    assert_contains "$(<"$dir/log")" "SOURCE-FALLBACK"
+
+    # A tampered archive installs nothing and does not fall back.
+    printf 'x' >>"$dir/sunreactor-widget-1.0.0-linux-$(uname -m).tar.gz"
+    ! run_prebuilt_install "$dir" 6.10.2 || exit 1
+    assert_contains "$(<"$dir/log")" "SHA-256 mismatch"
+    [[ "$(<"$dir/log")" != *SOURCE-FALLBACK* ]]
+    [[ ! -e "$dir/home/data/plasma" ]]
+    rm -rf "$dir"
+}
+
+# Access is what counts: a uaccess ACL must not be reported as a missing group.
+test_i2c_access_and_display_report() {
+    local home out
+    home=$(mktemp -d)
+    : >"$home/i2c-0"
+    # shellcheck disable=SC2016
+    out=$(HOME="$home" NODE="$home/i2c-0" SUNREACTOR_INSTALLER_LIBRARY=1 bash -c '
+        source "$1"
+        i2c_nodes() { echo "$NODE"; }
+        ddcutil() { :; }
+        ddcutil_udev_rules_present() { return 0; }
+        backlight_needs_brightnessctl() { return 1; }
+        id() { echo users; }
+        print_dependency_hints
+    ' _ "$ROOT_DIR/install.sh" 2>&1)
+    [[ -z "$out" ]]
+
+    # shellcheck disable=SC2016
+    out=$(HOME="$home" SUNREACTOR_INSTALLER_LIBRARY=1 bash -c '
+        source "$1"
+        i2c_nodes() { :; }
+        detect_package_manager() { echo zypper; }
+        privilege_helper() { echo sudo; }
+        ddcutil() { :; }
+        ddcutil_udev_rules_present() { return 1; }
+        print_dependency_hints
+    ' _ "$ROOT_DIR/install.sh" 2>&1)
+    assert_contains "$out" "zypper install ddcutil-i2c-udev-rules"
+    assert_contains "$out" "udevadm trigger --subsystem-match=i2c-dev"
+
+    cat >"$home/discover.json" <<'JSON'
+{
+  "backends": {
+    "ddcutil": {
+      "status": "ok",
+      "message": "Detected 2 external monitor(s).",
+    }
+  },
+  "ddc_monitors": [
+    {
+      "model": "LEN P24h-20",
+      "backend_viable": true,
+    },
+    {
+      "model": "Broken",
+      "backend_viable": false,
+    }
+  ],
+  "backlight_devices": [
+    {
+      "device_name": "amdgpu_bl1",
+      "backend_viable": true,
+    }
+  ]
+}
+JSON
+    # shellcheck disable=SC2016
+    out=$(HOME="$home" SUNREACTOR_INSTALLER_LIBRARY=1 bash -c \
+        'source "$1"; discovered_display_names <"$2"; ddcutil_status_message <"$2"' \
+        _ "$ROOT_DIR/install.sh" "$home/discover.json")
+    [[ "$out" == $'LEN P24h-20\namdgpu_bl1\nDetected 2 external monitor(s).' ]]
+    rm -rf "$home"
 }
 
 # Stale org/sunreactor/plasma copies in other user QML roots are moved to the
@@ -674,6 +808,8 @@ test_invalid_xdg_path_is_rejected
 test_no_service_and_unavailable_manager
 test_no_systemd_installs_autostart_entry
 test_doas_privilege_helper_selection
+test_prebuilt_widget_install_and_fallbacks
+test_i2c_access_and_display_report
 test_systemd_setup_failure_restores_previous_installation
 test_daemon_readiness_failure_restores_previous_installation
 test_incomplete_rollback_retains_recovery_files
@@ -754,7 +890,9 @@ esac
 SHIM
     printf '#!/usr/bin/env bash\nexit 0\n' >"$fakebin/plasmashell"
     printf '#!/usr/bin/env bash\nexit 0\n' >"$fakebin/kpackagetool6"
-    chmod +x "$fakebin/cmake" "$fakebin/plasmashell" "$fakebin/kpackagetool6"
+    # Minimal CI containers have no compiler; the source build only looks for one.
+    printf '#!/usr/bin/env bash\nexit 0\n' >"$fakebin/c++"
+    chmod +x "$fakebin/cmake" "$fakebin/plasmashell" "$fakebin/kpackagetool6" "$fakebin/c++"
 }
 
 # Hides one tool from `command -v` inside a test shell: merged-/usr systems
@@ -1100,7 +1238,7 @@ test_plasma_remote_source_fallback_when_piped_or_standalone() {
         XDG_CACHE_HOME="$home/cache" XDG_DATA_HOME="$home/data" PATH="$fakebin:/usr/bin:/bin" \
         bash "$work/standalone-install.sh" --dry-run --with-plasma)
     assert_contains "$out" "decision: install"
-    assert_contains "$out" "GitHub release archive"
+    assert_contains "$out" "prebuilt sunreactor-widget"
 
     # Piped execution must also ignore $PWD/plasma and download_plasma_source must
     # unpack the tagged archive cleanly while rejecting unsafe tar members.
@@ -1120,7 +1258,7 @@ test_plasma_remote_source_fallback_when_piped_or_standalone() {
         XDG_CACHE_HOME="$home/cache" XDG_DATA_HOME="$home/data" PATH="$fakebin:/usr/bin:/bin" \
         bash -s -- --dry-run --with-plasma <"$ROOT_DIR/install.sh")
     assert_contains "$out" "decision: install"
-    assert_contains "$out" "GitHub release archive"
+    assert_contains "$out" "prebuilt sunreactor-widget"
 
     HOME="$home" XDG_CONFIG_HOME="$home/config" XDG_STATE_HOME="$home/state" \
         XDG_CACHE_HOME="$home/cache" XDG_DATA_HOME="$home/data" CMAKE_STUB_LOG="$home/cmake-calls" \

@@ -82,6 +82,10 @@ fn commit_write(
         }
         Err(error) => {
             let attempts = error.attempts();
+            state.note_write_problem(
+                &monitor.logical_id,
+                crate::diagnosis::classify_write_error(monitor.backend, &error),
+            );
             let backoff = state.record_apply_failure(
                 &monitor.logical_id,
                 monitor.backend,

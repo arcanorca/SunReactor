@@ -4,7 +4,7 @@ use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
 use crate::backends::ProcessRunner;
-use crate::runtime::topology::CapabilitySnapshot;
+use crate::discovery::DiscoveryReport;
 
 /// Slow safety net: a full `ddcutil detect` + capabilities pass is heavy bus
 /// traffic, so without any event (hotplug, resume, reload, explicit request)
@@ -12,19 +12,23 @@ use crate::runtime::topology::CapabilitySnapshot;
 pub(super) const CAPABILITY_SAFETY_REFRESH_INTERVAL: Duration = Duration::from_mins(30);
 /// Minimum gap between two observation starts, so event bursts coalesce.
 pub(super) const CAPABILITY_REFRESH_MIN_GAP: Duration = Duration::from_secs(10);
+/// Re-observation while display access is missing, so a fix applies by itself.
+pub(super) const ACCESS_RETRY_INTERVAL: Duration = Duration::from_secs(30);
+/// Re-observation while no display has been set up at all.
+pub(super) const UNCONFIGURED_RETRY_INTERVAL: Duration = Duration::from_mins(5);
 
 #[derive(Debug)]
 enum CapabilityRefreshResult {
     Completed {
         generation: u64,
-        snapshot: CapabilitySnapshot,
+        report: Box<DiscoveryReport>,
     },
     Failed,
 }
 
 #[derive(Debug)]
 pub(super) enum CapabilityRefreshPublication {
-    Published(CapabilitySnapshot),
+    Published(Box<DiscoveryReport>),
     Discarded,
     Failed,
 }
@@ -41,6 +45,8 @@ pub(super) struct CapabilityRefreshState {
     /// An event asked for a fresh observation (hotplug, resume, reload, ...).
     requested: bool,
     last_started: Option<Instant>,
+    /// Shorter safety net while something is known to be missing.
+    retry: Option<Duration>,
 }
 
 impl Default for CapabilityRefreshState {
@@ -55,6 +61,7 @@ impl Default for CapabilityRefreshState {
             generation: Arc::new(AtomicU64::new(0)),
             requested: false,
             last_started: None,
+            retry: None,
         }
     }
 }
@@ -99,7 +106,7 @@ impl CapabilityRefreshState {
                 );
                 CapabilityRefreshResult::Completed {
                     generation,
-                    snapshot: CapabilitySnapshot::from_discovery(&report),
+                    report: Box::new(report),
                 }
             }))
             .unwrap_or(CapabilityRefreshResult::Failed);
@@ -109,12 +116,9 @@ impl CapabilityRefreshState {
 
     pub(super) fn publish_completed(&mut self) -> Option<CapabilityRefreshPublication> {
         match self.rx.try_recv() {
-            Ok(CapabilityRefreshResult::Completed {
-                generation,
-                snapshot,
-            }) => {
+            Ok(CapabilityRefreshResult::Completed { generation, report }) => {
                 if generation == self.generation.load(Ordering::Acquire) {
-                    Some(CapabilityRefreshPublication::Published(snapshot))
+                    Some(CapabilityRefreshPublication::Published(report))
                 } else {
                     tracing::warn!(generation, "capability_refresh_superseded");
                     Some(CapabilityRefreshPublication::Discarded)
@@ -145,7 +149,13 @@ impl CapabilityRefreshState {
         if since < CAPABILITY_REFRESH_MIN_GAP {
             return false;
         }
-        !has_snapshot || self.requested || since >= CAPABILITY_SAFETY_REFRESH_INTERVAL
+        !has_snapshot
+            || self.requested
+            || since >= self.retry.unwrap_or(CAPABILITY_SAFETY_REFRESH_INTERVAL)
+    }
+
+    pub(super) fn set_retry(&mut self, retry: Option<Duration>) {
+        self.retry = retry;
     }
 
     pub(super) fn note_started(&mut self, now: Instant) {

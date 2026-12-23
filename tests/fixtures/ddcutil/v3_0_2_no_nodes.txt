@@ -1,0 +1,2 @@
+No /dev/i2c devices exist.
+ddcutil requires module i2c-dev.

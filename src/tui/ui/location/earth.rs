@@ -169,7 +169,13 @@ fn render_globe(
 }
 
 fn render_legend(f: &mut Frame, app: &Model, inner: Rect, styles: &SemanticStyles) {
-    let city = if app.config.location.city.trim().is_empty() {
+    let approximate = app
+        .status
+        .as_ref()
+        .is_some_and(|status| status.location_approximate);
+    let city = if approximate {
+        String::from("From timezone · set your city")
+    } else if app.config.location.city.trim().is_empty() {
         String::from("Location")
     } else {
         app.config.location.city.clone()

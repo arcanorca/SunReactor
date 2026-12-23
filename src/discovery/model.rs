@@ -170,6 +170,9 @@ pub struct DiscoveryReport {
     /// enough for automatic monitor onboarding.
     #[serde(default)]
     pub ddc_observation_complete: bool,
+    /// Why ddcutil could not see (all of) the displays.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ddc_problem: Option<crate::ipc::ProblemCode>,
     pub ddc_monitors: Vec<DdcMonitorDiscovery>,
     pub backlight_devices: Vec<BacklightDeviceDiscovery>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -183,6 +186,7 @@ pub(crate) struct DiscoverySnapshot {
     pub(crate) summary: DiscoverySummary,
     pub(crate) backends: DiscoveryBackends,
     pub(crate) ddc_observation_complete: bool,
+    pub(crate) ddc_problem: Option<crate::ipc::ProblemCode>,
     pub(crate) ddc_monitors: Vec<DdcMonitorDiscovery>,
     pub(crate) backlight_devices: Vec<BacklightDeviceDiscovery>,
 }

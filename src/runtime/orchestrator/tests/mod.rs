@@ -194,6 +194,8 @@ fn test_weather_config_report() -> ConfigReport {
 #[cfg(target_os = "linux")]
 fn test_capability_snapshot() -> CapabilitySnapshot {
     CapabilitySnapshot {
+        ddc_problem: None,
+        ddc_unanswered: false,
         ddc_present: Vec::new(),
         backlights_present: vec![crate::discovery::BacklightDeviceDiscovery {
             stable_id: String::from("backlight:intel_backlight"),
