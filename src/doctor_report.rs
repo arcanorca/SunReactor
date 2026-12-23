@@ -485,11 +485,14 @@ fn doctor_lines(report: &DoctorReport) -> Vec<String> {
                 CheckStatus::Warn => "[WARN]",
                 CheckStatus::Error => "[FAIL]",
             };
-            let fix = check
-                .fix
-                .as_ref()
-                .map_or_else(String::new, |fix| format!("\n       fix: {fix}"));
-            format!("{status} {}: {}{fix}", check.code, check.message)
+            let detail = |label: &str, value: &Option<String>| {
+                value
+                    .as_ref()
+                    .map_or_else(String::new, |value| format!("\n       {label}: {value}"))
+            };
+            let how = detail("how", &check.found_by);
+            let fix = detail("fix", &check.fix);
+            format!("{status} {}: {}{how}{fix}", check.code, check.message)
         })
         .collect()
 }

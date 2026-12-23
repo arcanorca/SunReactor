@@ -1,14 +1,19 @@
-use std::fs::{self, OpenOptions};
-use std::os::unix::fs::MetadataExt;
+mod access;
+
+use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
 
-use crate::diagnosis::Distro;
+use crate::backends::BackendKind;
+use crate::config::{MonitorConfig, MonitorSelector};
+use crate::diagnosis::System;
 use crate::discovery::{self, BackendStatusKind, DiscoveryReport};
 use crate::ipc::{ControlSocket, ProblemCode, Request, RequestEnvelope, Response};
 use crate::process::{CommandError, ProcessRunner, RealProcessRunner};
+
+pub use access::{BacklightAccessState, I2cAccessState};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DoctorReport {
@@ -24,7 +29,11 @@ pub struct CheckResult {
     pub code: String,
     pub status: CheckStatus,
     pub message: String,
-    /// A command that resolves the check on this distro.
+    /// How it was found; set on every warning and error.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub found_by: Option<String>,
+    /// One command or step that resolves it on this system; set on every
+    /// warning and error.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<String>,
 }
@@ -35,31 +44,6 @@ pub enum CheckStatus {
     Pass,
     Warn,
     Error,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum I2cAccessState {
-    AccessGrantedByUaccess,
-    AccessGrantedByI2cGroup,
-    I2cGroupConfiguredButSessionStale,
-    DeviceExistsButPermissionDenied,
-    I2cDevModuleMissing,
-    NoRelevantI2cDevice,
-    DdcCiDisabledOrUnavailable,
-    Unknown,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum BacklightAccessState {
-    SysfsWritable,
-    BrightnessctlWorks,
-    UdevOrLogindAccess,
-    VideoGroupAccess,
-    PermissionDenied,
-    BackendUnavailable,
-    Unknown,
 }
 
 pub fn run_diagnostics() -> DoctorReport {
@@ -73,7 +57,7 @@ pub fn run_diagnostics() -> DoctorReport {
         Path::new("/dev"),
         Path::new("/sys/class/i2c-dev"),
         Path::new("/sys/class/drm"),
-        Distro::detect(),
+        System::detect(),
     )
 }
 
@@ -94,7 +78,12 @@ fn path_checks<R: ProcessRunner>(
             format!("{id} is driven through {path}: {why}.")
         };
         checks.push(if path == "unavailable" {
-            CheckResult::warn("SR-PATH-UNAVAILABLE", message)
+            CheckResult::warn(
+                "SR-PATH-UNAVAILABLE",
+                message,
+                "asking each brightness path of this session without writing",
+                format!("Remove control_path from [[monitors]] `{id}` in config.toml"),
+            )
         } else {
             CheckResult::pass("SR-PATH", message)
         });
@@ -120,6 +109,9 @@ fn desktop_check<R: ProcessRunner>(
         Mirror::Ambiguous(why) | Mirror::Failed(why) => CheckResult::warn(
             "SR-KDE-NOT-IN-STEP",
             format!("KDE is not told what is written to {id}: {why}."),
+            "asking PowerDevil over D-Bus and `kscreen-doctor -j`",
+            "Run `kscreen-doctor -o` in the Plasma session and check that output is listed \
+             with DDC/CI allowed",
         ),
     })
 }
@@ -130,52 +122,71 @@ fn run_diagnostics_with<R: ProcessRunner>(
     dev_root: &Path,
     i2c_sysfs_root: &Path,
     drm_root: &Path,
-    distro: Distro,
+    system: System,
 ) -> DoctorReport {
     let mut checks = Vec::new();
+    if system.root {
+        checks.push(CheckResult::warn(
+            "SR-ROOT",
+            "doctor runs as root, so it describes root's access and configuration, not yours.",
+            "the effective user id is 0",
+            "Run `sunreactorctl doctor` as your own user",
+        ));
+    }
 
-    let current_groups = current_group_names(runner);
-    let i2c_access = classify_i2c_access(
-        dev_root,
-        i2c_sysfs_root,
-        current_groups.as_deref(),
-        configured_i2c_membership(),
+    let groups = current_group_names(runner);
+    let connectors = access::connectors(drm_root);
+    let external = connectors
+        .external
+        .as_ref()
+        .map(|external| !external.is_empty() || !discovery.ddc_monitors.is_empty());
+
+    let i2c = access::classify_i2c(
+        &access::I2cInputs {
+            dev_root,
+            sysfs_root: i2c_sysfs_root,
+            session_groups: groups.as_deref(),
+            configured_i2c: configured_i2c_membership(),
+        },
+        &connectors,
         discovery,
-        &connected_display_buses(drm_root),
     );
-    checks.push(i2c_check(i2c_access).with_fix(match i2c_access {
-        I2cAccessState::DeviceExistsButPermissionDenied => {
-            distro.fix_command(ProblemCode::I2cPermissionDenied)
+    let i2c_access = i2c.0;
+    checks.push(access::i2c_check(i2c, external == Some(true), system));
+
+    // A ddcci backlight is an external monitor, not the panel.
+    let panel = discovery
+        .backlight_devices
+        .iter()
+        .find(|device| !device.device_name.starts_with("ddcci"));
+    let logind = panel.zip(runner.desktop()).map(|(device, link)| {
+        let monitor = MonitorConfig {
+            backend: BackendKind::Backlight,
+            selector: MonitorSelector {
+                sysfs_path: Some(device.sysfs_path.clone()),
+                ..MonitorSelector::default()
+            },
+            ..MonitorConfig::default()
+        };
+        link.logind_check(&monitor)
+            .map_err(|unavailable| unavailable.why)
+    });
+    let backlight =
+        access::classify_backlight(panel, connectors.internal_panel, groups.as_deref(), logind);
+    let backlight_access = backlight.0;
+    checks.push(access::backlight_check(backlight, system));
+
+    checks.push(ddcutil_check(discovery, external, system));
+    checks.extend(sysfs_check(discovery));
+
+    // Errors about the user's own files and daemon are only warnings to root,
+    // who has neither.
+    let own = |mut check: CheckResult| {
+        if system.root && check.status == CheckStatus::Error {
+            check.status = CheckStatus::Warn;
         }
-        I2cAccessState::I2cDevModuleMissing => distro.fix_command(ProblemCode::I2cDevMissing),
-        _ => None,
-    }));
-
-    let backlight_access = classify_backlight_access(runner, discovery, current_groups.as_deref());
-    checks.push(backlight_check(backlight_access));
-
-    checks.push(
-        backend_check(
-            "SR-DDCUTIL",
-            "external DDC/CI discovery",
-            discovery.backends.ddcutil.status,
-            &discovery.backends.ddcutil.message,
-            discovery.summary.backlight_devices > 0,
-        )
-        .with_fix(
-            discovery
-                .ddc_problem
-                .and_then(|code| distro.fix_command(code)),
-        ),
-    );
-    checks.push(backend_check(
-        "SR-BACKLIGHT",
-        "internal backlight discovery",
-        discovery.backends.sysfs.status,
-        &discovery.backends.sysfs.message,
-        discovery.summary.ddc_monitors > 0,
-    ));
-
+        check
+    };
     let config = crate::config::load();
     checks.push(match &config {
         Ok(report) => CheckResult::pass(
@@ -186,7 +197,12 @@ fn run_diagnostics_with<R: ProcessRunner>(
                 report.config.monitors.len()
             ),
         ),
-        Err(error) => CheckResult::error("SR-CONFIG-ERR", error.to_string()),
+        Err(error) => own(CheckResult::error(
+            "SR-CONFIG-ERR",
+            error.to_string(),
+            "loading the configuration file",
+            "Fix what the message names in ~/.config/sunreactor/config.toml",
+        )),
     });
     if let Ok(report) = &config {
         checks.extend(path_checks(runner, &report.config.monitors));
@@ -195,30 +211,8 @@ fn run_diagnostics_with<R: ProcessRunner>(
         &crate::theme::registry(),
         config.as_ref().ok().map(|report| &report.config.tui.theme),
     ));
-
-    let daemon_program = daemon_executable();
-    checks.push(
-        match runner.run(
-            &daemon_program,
-            &[String::from("--help")],
-            Duration::from_secs(3),
-        ) {
-            Ok(output) if output.success() => CheckResult::pass(
-                "SR-DAEMON-EXEC-OK",
-                format!("sunreactord launches from {daemon_program}."),
-            ),
-            Ok(output) => CheckResult::error(
-                "SR-DAEMON-EXEC-ERR",
-                format!("sunreactord launch returned {:?}.", output.exit_code),
-            ),
-            Err(CommandError::Missing { .. }) => {
-                CheckResult::error("SR-DAEMON-EXEC-MISSING", "sunreactord is not in PATH.")
-            }
-            Err(error) => CheckResult::error("SR-DAEMON-EXEC-ERR", error.to_string()),
-        },
-    );
-
-    checks.push(check_ipc());
+    checks.push(own(daemon_check(runner, &daemon_executable())));
+    checks.push(own(check_ipc(system)));
 
     let blocking_errors = checks
         .iter()
@@ -230,6 +224,89 @@ fn run_diagnostics_with<R: ProcessRunner>(
         blocking_errors,
         i2c_access,
         backlight_access,
+    }
+}
+
+fn daemon_check<R: ProcessRunner>(runner: &R, program: &str) -> CheckResult {
+    let how = format!("running `{program} --help`");
+    let reinstall = "Run SunReactor's install.sh again";
+    match runner.run(program, &[String::from("--help")], Duration::from_secs(3)) {
+        Ok(output) if output.success() => CheckResult::pass(
+            "SR-DAEMON-EXEC-OK",
+            format!("sunreactord launches from {program}."),
+        ),
+        Ok(output) => CheckResult::error(
+            "SR-DAEMON-EXEC-ERR",
+            format!("sunreactord launch returned {:?}.", output.exit_code),
+            how,
+            reinstall,
+        ),
+        Err(CommandError::Missing { .. }) => CheckResult::error(
+            "SR-DAEMON-EXEC-MISSING",
+            "sunreactord is not installed where it can be found.",
+            how,
+            reinstall,
+        ),
+        Err(error) => CheckResult::error("SR-DAEMON-EXEC-ERR", error.to_string(), how, reinstall),
+    }
+}
+
+/// External monitors need ddcutil; without one connected nothing does.
+fn ddcutil_check(
+    discovery: &DiscoveryReport,
+    external: Option<bool>,
+    system: System,
+) -> CheckResult {
+    let status = &discovery.backends.ddcutil;
+    let how = "running `ddcutil detect`";
+    if external == Some(false) {
+        return CheckResult::pass(
+            "SR-DDCUTIL-OPTIONAL",
+            "No external monitor is connected, so ddcutil is not needed.",
+        );
+    }
+    match status.status {
+        BackendStatusKind::Ok => CheckResult::pass("SR-DDCUTIL-OK", status.message.clone()),
+        BackendStatusKind::Missing | BackendStatusKind::Unavailable => {
+            let fix = system
+                .fix_command(ProblemCode::DdcutilMissing)
+                .unwrap_or_else(|| String::from("Install ddcutil"));
+            let (code, message) = ("SR-DDCUTIL-UNAVAILABLE", status.message.clone());
+            if external == Some(true) {
+                CheckResult::error(code, message, how, fix)
+            } else {
+                CheckResult::warn(code, message, how, fix)
+            }
+        }
+        BackendStatusKind::Timeout | BackendStatusKind::Error => CheckResult::warn(
+            "SR-DDCUTIL-WARN",
+            status.message.clone(),
+            how,
+            discovery
+                .ddc_problem
+                .and_then(|code| system.fix_command(code))
+                .unwrap_or_else(|| {
+                    String::from(
+                        "Check the monitor's DDC/CI setting and cable, then run `ddcutil detect`",
+                    )
+                }),
+        ),
+    }
+}
+
+fn sysfs_check(discovery: &DiscoveryReport) -> Option<CheckResult> {
+    let status = &discovery.backends.sysfs;
+    match status.status {
+        BackendStatusKind::Ok => (!discovery.backlight_devices.is_empty())
+            .then(|| CheckResult::pass("SR-BACKLIGHT-OK", status.message.clone())),
+        // Whether that matters is the backlight access check's business.
+        BackendStatusKind::Missing | BackendStatusKind::Unavailable => None,
+        BackendStatusKind::Timeout | BackendStatusKind::Error => Some(CheckResult::warn(
+            "SR-BACKLIGHT-WARN",
+            status.message.clone(),
+            "listing /sys/class/backlight",
+            "Run `ls -l /sys/class/backlight`",
+        )),
     }
 }
 
@@ -255,6 +332,8 @@ fn theme_checks(
                     warning.replace('\n', " "),
                     theme.id
                 ),
+                "resolving tui.theme against the built-in and user themes",
+                "Set tui.theme to a name that `sunreactorctl theme list` shows",
             ),
         });
     }
@@ -262,6 +341,8 @@ fn theme_checks(
         checks.push(CheckResult::warn(
             "SR-THEME-FILE-INVALID",
             diagnostic.to_string().replace('\n', " "),
+            "reading the user theme folder",
+            "Fix or remove the theme file named above",
         ));
     }
     checks
@@ -279,285 +360,65 @@ fn daemon_executable() -> String {
 }
 
 impl CheckResult {
-    fn with_fix(mut self, fix: Option<String>) -> Self {
-        self.fix = fix;
-        self
-    }
-
     fn pass(code: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
             code: code.into(),
             status: CheckStatus::Pass,
             message: message.into(),
+            found_by: None,
             fix: None,
         }
     }
 
-    fn warn(code: impl Into<String>, message: impl Into<String>) -> Self {
+    fn warn(
+        code: impl Into<String>,
+        message: impl Into<String>,
+        found_by: impl Into<String>,
+        fix: impl Into<String>,
+    ) -> Self {
         Self {
-            code: code.into(),
             status: CheckStatus::Warn,
-            message: message.into(),
-            fix: None,
+            found_by: Some(found_by.into()),
+            fix: Some(fix.into()),
+            ..Self::pass(code, message)
         }
     }
 
-    fn error(code: impl Into<String>, message: impl Into<String>) -> Self {
+    fn error(
+        code: impl Into<String>,
+        message: impl Into<String>,
+        found_by: impl Into<String>,
+        fix: impl Into<String>,
+    ) -> Self {
         Self {
-            code: code.into(),
             status: CheckStatus::Error,
-            message: message.into(),
-            fix: None,
+            ..Self::warn(code, message, found_by, fix)
         }
     }
 }
 
-fn classify_i2c_access(
-    dev_root: &Path,
-    i2c_sysfs_root: &Path,
-    current_groups: Option<&[String]>,
-    configured_i2c: bool,
-    discovery: &DiscoveryReport,
-    display_buses: &[Vec<String>],
-) -> I2cAccessState {
-    let Ok(entries) = fs::read_dir(dev_root) else {
-        return I2cAccessState::Unknown;
-    };
-    let devices = entries
-        .flatten()
-        .filter(|entry| entry.file_name().to_string_lossy().starts_with("i2c-"))
-        .collect::<Vec<_>>();
-    if devices.is_empty() {
-        return if i2c_sysfs_root.exists() {
-            I2cAccessState::NoRelevantI2cDevice
-        } else {
-            I2cAccessState::I2cDevModuleMissing
-        };
-    }
-
-    // Any other adapter opening says nothing about the monitors: every
-    // connected external output needs one of its own buses.
-    let opens = |name: &str| {
-        OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(dev_root.join(name))
-            .is_ok()
-    };
-    if let Some(buses) = display_buses
-        .iter()
-        .find(|buses| !buses.iter().any(|bus| opens(bus)))
-    {
-        if !buses.iter().any(|bus| dev_root.join(bus).exists()) {
-            return I2cAccessState::I2cDevModuleMissing;
-        }
-        return denied_state(current_groups, configured_i2c);
-    }
-
-    for device in &devices {
-        if OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(device.path())
-            .is_ok()
-        {
-            let granted_by_i2c_group = current_groups
-                .is_some_and(|groups| groups.iter().any(|group| group == "i2c"))
-                && device
-                    .metadata()
-                    .ok()
-                    .and_then(|metadata| group_name_for_gid(metadata.gid()))
-                    .is_some_and(|group| group == "i2c");
-            if discovery.ddc_monitors.is_empty()
-                && discovery.backends.ddcutil.status == BackendStatusKind::Ok
-            {
-                return I2cAccessState::DdcCiDisabledOrUnavailable;
-            }
-            return if granted_by_i2c_group {
-                I2cAccessState::AccessGrantedByI2cGroup
-            } else {
-                I2cAccessState::AccessGrantedByUaccess
-            };
-        }
-    }
-
-    denied_state(current_groups, configured_i2c)
-}
-
-/// The i2c adapters behind each connected external connector: the `ddc` link
-/// and, for DisplayPort, the AUX adapter below the connector. Only `status` is
-/// trusted; `enabled` and `dpms` lie for lit monitors.
-fn connected_display_buses(drm_root: &Path) -> Vec<Vec<String>> {
-    let is_bus = |name: &str| {
-        name.strip_prefix("i2c-")
-            .is_some_and(|number| number.parse::<u32>().is_ok())
-    };
-    fs::read_dir(drm_root)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let path = entry.path();
-            if !name.contains('-') || discovery::is_internal_panel_connector(&name) {
-                return None;
-            }
-            if fs::read_to_string(path.join("status")).ok()?.trim() != "connected" {
-                return None;
-            }
-            let ddc = fs::read_link(path.join("ddc"))
-                .ok()
-                .and_then(|target| Some(target.file_name()?.to_string_lossy().into_owned()));
-            let buses = fs::read_dir(&path)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .map(|child| child.file_name().to_string_lossy().into_owned())
-                .chain(ddc)
-                .filter(|name| is_bus(name))
-                .collect::<Vec<_>>();
-            (!buses.is_empty()).then_some(buses)
-        })
-        .collect()
-}
-
-fn denied_state(current_groups: Option<&[String]>, configured_i2c: bool) -> I2cAccessState {
-    if configured_i2c
-        && !current_groups.is_some_and(|groups| groups.iter().any(|group| group == "i2c"))
-    {
-        I2cAccessState::I2cGroupConfiguredButSessionStale
+fn check_ipc(system: System) -> CheckResult {
+    let how = "pinging the daemon's control socket";
+    let start = if system.systemd {
+        "systemctl --user enable --now sunreactord.service"
     } else {
-        I2cAccessState::DeviceExistsButPermissionDenied
-    }
-}
-
-fn classify_backlight_access<R: ProcessRunner>(
-    runner: &R,
-    discovery: &DiscoveryReport,
-    current_groups: Option<&[String]>,
-) -> BacklightAccessState {
-    let Some(device) = discovery.backlight_devices.first() else {
-        return BacklightAccessState::BackendUnavailable;
+        "Run `sunreactord &` (the installer also adds a login autostart entry)"
     };
-    let brightness = Path::new(&device.sysfs_path).join("brightness");
-    if OpenOptions::new().write(true).open(&brightness).is_ok() {
-        if current_groups.is_some_and(|groups| groups.iter().any(|group| group == "video")) {
-            return BacklightAccessState::VideoGroupAccess;
-        }
-        return BacklightAccessState::SysfsWritable;
-    }
-
-    let args = vec![
-        String::from("--device"),
-        device.device_name.clone(),
-        String::from("get"),
-    ];
-    match runner.run("brightnessctl", &args, Duration::from_secs(3)) {
-        Ok(output) if output.success() => BacklightAccessState::BrightnessctlWorks,
-        Ok(output)
-            if format!("{}\n{}", output.stdout, output.stderr)
-                .to_ascii_lowercase()
-                .contains("permission denied") =>
-        {
-            BacklightAccessState::PermissionDenied
-        }
-        Err(CommandError::Missing { .. }) => BacklightAccessState::BackendUnavailable,
-        _ => BacklightAccessState::Unknown,
-    }
-}
-
-fn i2c_check(state: I2cAccessState) -> CheckResult {
-    match state {
-        I2cAccessState::AccessGrantedByUaccess => CheckResult::pass(
-            "SR-I2C-UACCESS-OK",
-            "I2C read/write access is already granted without relying on the i2c group.",
-        ),
-        I2cAccessState::AccessGrantedByI2cGroup => {
-            CheckResult::pass("SR-I2C-GROUP-OK", "I2C access is granted by the i2c group.")
-        }
-        I2cAccessState::I2cGroupConfiguredButSessionStale => CheckResult::error(
-            "SR-I2C-SESSION-STALE",
-            "The account is configured for i2c but this session is stale; log out and back in or reboot before hardware verification.",
-        ),
-        I2cAccessState::DeviceExistsButPermissionDenied => CheckResult::error(
-            "SR-I2C-PERMISSION-DENIED",
-            "I2C devices exist but cannot be opened read/write. Review udev/logind rules; add the user to i2c only after confirming group ownership.",
-        ),
-        I2cAccessState::I2cDevModuleMissing => CheckResult::warn(
-            "SR-I2C-DEV-MISSING",
-            "No I2C character devices or i2c-dev sysfs class were found; the i2c-dev module may be unavailable.",
-        ),
-        I2cAccessState::NoRelevantI2cDevice => CheckResult::warn(
-            "SR-I2C-NO-DEVICE",
-            "The i2c-dev subsystem exists but exposes no relevant character devices.",
-        ),
-        I2cAccessState::DdcCiDisabledOrUnavailable => CheckResult::warn(
-            "SR-DDC-CI-UNAVAILABLE",
-            "I2C access works, but ddcutil found no valid DDC/CI display; check monitor settings, cabling, docks, and GPU support.",
-        ),
-        I2cAccessState::Unknown => {
-            CheckResult::warn("SR-I2C-UNKNOWN", "I2C access could not be classified.")
-        }
-    }
-}
-
-fn backlight_check(state: BacklightAccessState) -> CheckResult {
-    match state {
-        BacklightAccessState::SysfsWritable => {
-            CheckResult::pass("SR-BACKLIGHT-SYSFS-OK", "Selected backlight sysfs control is writable.")
-        }
-        BacklightAccessState::BrightnessctlWorks => CheckResult::pass(
-            "SR-BACKLIGHTCTL-OK",
-            "brightnessctl can read the selected backlight without a brightness write.",
-        ),
-        BacklightAccessState::VideoGroupAccess => CheckResult::pass(
-            "SR-BACKLIGHT-VIDEO-OK",
-            "Selected backlight sysfs control is writable in a session with video group access.",
-        ),
-        BacklightAccessState::UdevOrLogindAccess => CheckResult::pass(
-            "SR-BACKLIGHT-UACCESS-OK",
-            "Selected backlight is available through session device access.",
-        ),
-        BacklightAccessState::PermissionDenied => CheckResult::error(
-            "SR-BACKLIGHT-PERMISSION-DENIED",
-            "The selected backlight backend reports permission denied; inspect udev/logind policy before changing groups.",
-        ),
-        BacklightAccessState::BackendUnavailable => CheckResult::warn(
-            "SR-BACKLIGHT-UNAVAILABLE",
-            "No internal backlight backend is available.",
-        ),
-        BacklightAccessState::Unknown => CheckResult::warn(
-            "SR-BACKLIGHT-UNKNOWN",
-            "The selected backlight exists but access could not be classified.",
-        ),
-    }
-}
-
-fn backend_check(
-    code: &str,
-    name: &str,
-    status: BackendStatusKind,
-    detail: &str,
-    alternative_available: bool,
-) -> CheckResult {
-    match status {
-        BackendStatusKind::Ok => CheckResult::pass(format!("{code}-OK"), detail),
-        BackendStatusKind::Missing | BackendStatusKind::Unavailable if alternative_available => {
-            CheckResult::warn(format!("{code}-OPTIONAL"), format!("{name}: {detail}"))
-        }
-        BackendStatusKind::Missing | BackendStatusKind::Unavailable => {
-            CheckResult::warn(format!("{code}-UNAVAILABLE"), format!("{name}: {detail}"))
-        }
-        BackendStatusKind::Timeout | BackendStatusKind::Error => {
-            CheckResult::warn(format!("{code}-WARN"), format!("{name}: {detail}"))
-        }
-    }
-}
-
-fn check_ipc() -> CheckResult {
     let socket = match ControlSocket::from_runtime() {
         Ok(socket) => socket,
-        Err(error) => return CheckResult::error("SR-IPC-PATH-ERR", error.to_string()),
+        Err(error) => {
+            return CheckResult::error(
+                "SR-IPC-PATH-ERR",
+                error.to_string(),
+                "resolving the control socket path",
+                "Run it inside your login session, where XDG_RUNTIME_DIR is set",
+            )
+        }
+    };
+    let restart = if system.systemd {
+        "systemctl --user restart sunreactord.service"
+    } else {
+        "Stop sunreactord and start it again"
     };
     match socket.send_request(&RequestEnvelope::new(Request::Ping)) {
         Ok(response) if matches!(response.response, Response::Pong { .. }) => {
@@ -566,8 +427,10 @@ fn check_ipc() -> CheckResult {
         Ok(response) => CheckResult::error(
             "SR-IPC-PROTOCOL-ERR",
             format!("Unexpected IPC response: {}.", response.kind_name()),
+            how,
+            restart,
         ),
-        Err(error) => CheckResult::error("SR-IPC-ERR", error.to_string()),
+        Err(error) => CheckResult::error("SR-IPC-ERR", error.to_string(), how, start),
     }
 }
 
@@ -600,93 +463,5 @@ fn configured_i2c_membership() -> bool {
     })
 }
 
-fn group_name_for_gid(gid: u32) -> Option<String> {
-    fs::read_to_string("/etc/group")
-        .ok()?
-        .lines()
-        .find_map(|line| {
-            let mut fields = line.split(':');
-            let name = fields.next()?;
-            fields.next()?;
-            let candidate = fields.next()?.parse::<u32>().ok()?;
-            (candidate == gid).then(|| name.to_owned())
-        })
-}
-
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn denied_bus_of_a_connected_output_is_not_hidden_by_another_adapter() {
-        use std::fs;
-
-        let dir = tempfile::tempdir().expect("tempdir");
-        let (dev, drm) = (dir.path().join("dev"), dir.path().join("drm"));
-        fs::create_dir_all(&dev).expect("dev");
-        // An SMBus node that opens; the DP monitor's bus is a directory, which
-        // cannot be opened for writing.
-        fs::write(dev.join("i2c-0"), "").expect("smbus");
-        fs::create_dir(dev.join("i2c-7")).expect("display bus");
-        for (connector, status) in [("card1-DP-1", "connected"), ("card1-DP-2", "disconnected")] {
-            fs::create_dir_all(drm.join(connector).join("i2c-7")).expect("connector");
-            fs::write(drm.join(connector).join("status"), status).expect("status");
-        }
-        let buses = super::connected_display_buses(&drm);
-        assert_eq!(buses, vec![vec![String::from("i2c-7")]]);
-        let report = crate::discovery::discover_with_runner(
-            &crate::backends::testutil::FakeRunner::new(),
-            dir.path(),
-        );
-        let access = super::classify_i2c_access(&dev, dir.path(), None, false, &report, &buses);
-        assert_eq!(
-            access,
-            super::I2cAccessState::DeviceExistsButPermissionDenied
-        );
-    }
-
-    use super::{
-        backlight_check, i2c_check, theme_checks, BacklightAccessState, CheckStatus, I2cAccessState,
-    };
-
-    #[test]
-    fn stale_i2c_session_is_blocking_and_explicit() {
-        let check = i2c_check(I2cAccessState::I2cGroupConfiguredButSessionStale);
-        assert_eq!(check.status, CheckStatus::Error);
-        assert!(check.message.contains("log out and back in"));
-    }
-
-    #[test]
-    fn no_ddc_display_is_not_misreported_as_permission_denied() {
-        let check = i2c_check(I2cAccessState::DdcCiDisabledOrUnavailable);
-        assert_eq!(check.status, CheckStatus::Warn);
-        assert!(check.message.contains("I2C access works"));
-    }
-
-    #[test]
-    fn backlight_permission_denied_is_blocking() {
-        let check = backlight_check(BacklightAccessState::PermissionDenied);
-        assert_eq!(check.status, CheckStatus::Error);
-    }
-
-    #[test]
-    fn theme_checks_name_broken_files_and_fail_on_unusable_configured_theme() {
-        use crate::config::ThemeId;
-        use crate::theme::{Registry, UserThemeSource};
-
-        let registry = Registry::with_user_sources(vec![UserThemeSource {
-            stem: String::from("broken"),
-            path: std::path::PathBuf::from("/virtual/broken.toml"),
-            text: Ok(String::from("id = \"broken\"\n")),
-        }]);
-
-        let checks = theme_checks(&registry, Some(&ThemeId::new("broken")));
-        assert_eq!(checks[0].code, "SR-THEME-UNRESOLVED");
-        assert_eq!(checks[0].status, CheckStatus::Error);
-        assert!(checks[0].message.contains("/virtual/broken.toml"));
-        assert_eq!(checks[1].code, "SR-THEME-FILE-INVALID");
-        assert_eq!(checks[1].status, CheckStatus::Warn);
-
-        let checks = theme_checks(&registry, Some(&ThemeId::new("nord")));
-        assert_eq!(checks[0].status, CheckStatus::Pass);
-        assert_eq!(checks[1].status, CheckStatus::Warn);
-    }
-}
+mod tests;

@@ -239,6 +239,9 @@ fn run_doctor_command(json: bool) -> anyhow::Result<String> {
                 sunreactor::doctor::CheckStatus::Error => "[FAIL]",
             };
             lines.push(format!("{} {}: {}", status, check.code, check.message));
+            if let Some(found_by) = &check.found_by {
+                lines.push(format!("       how: {found_by}"));
+            }
             if let Some(fix) = &check.fix {
                 lines.push(format!("       fix: {fix}"));
             }

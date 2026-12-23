@@ -1,0 +1,341 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use super::access::{self, BacklightAccessState, Connector, Connectors, I2cAccessState, I2cInputs};
+use super::{daemon_check, ddcutil_check, sysfs_check, theme_checks, CheckResult, CheckStatus};
+use crate::backends::testutil::FakeRunner;
+use crate::diagnosis::{Distro, System};
+use crate::discovery::{BacklightDeviceDiscovery, DiscoveryReport};
+use crate::process::{CommandError, CommandOutput, ProcessRunner};
+
+const SYSTEM: System = System {
+    distro: Distro::Arch,
+    systemd: true,
+    root: false,
+    container: false,
+    doas: false,
+    ddcutil_installed: true,
+    ddcutil_rules: true,
+};
+
+/// A machine with no programs installed at all.
+struct NothingInstalled;
+
+impl ProcessRunner for NothingInstalled {
+    fn run(
+        &self,
+        program: &str,
+        _args: &[String],
+        _timeout: Duration,
+    ) -> Result<CommandOutput, CommandError> {
+        Err(CommandError::Missing {
+            program: program.to_owned(),
+        })
+    }
+}
+
+/// A report as discovery writes it on a machine with no ddcutil and no
+/// backlight.
+fn nothing_found(root: &Path) -> DiscoveryReport {
+    crate::discovery::discover_with_runner(&NothingInstalled, &root.join("no-backlight"))
+}
+
+struct Machine {
+    dir: tempfile::TempDir,
+}
+
+impl Machine {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::create_dir_all(dir.path().join("dev")).expect("dev");
+        fs::create_dir_all(dir.path().join("sys-i2c")).expect("sysfs");
+        Self { dir }
+    }
+
+    fn path(&self, relative: &str) -> PathBuf {
+        self.dir.path().join(relative)
+    }
+
+    /// A `/dev` bus this process can open.
+    fn bus(&self, name: &str) {
+        fs::write(self.path("dev").join(name), "").expect("bus");
+    }
+
+    /// A bus that opens for reading only, even for root: a directory.
+    fn read_only_bus(&self, name: &str) {
+        fs::create_dir(self.path("dev").join(name)).expect("bus");
+    }
+
+    fn connector(&self, name: &str, status: &str, bus: Option<&str>) {
+        let directory = self.path("drm").join(name);
+        fs::create_dir_all(&directory).expect("connector");
+        fs::write(directory.join("status"), format!("{status}\n")).expect("status");
+        if let Some(bus) = bus {
+            fs::create_dir_all(directory.join(bus)).expect("aux");
+        }
+    }
+
+    fn i2c(&self, groups: &[&str], configured_i2c: bool) -> (I2cAccessState, String) {
+        let groups: Vec<String> = groups.iter().map(|group| (*group).to_owned()).collect();
+        access::classify_i2c(
+            &I2cInputs {
+                dev_root: &self.path("dev"),
+                sysfs_root: &self.path("sys-i2c"),
+                session_groups: Some(&groups),
+                configured_i2c,
+            },
+            &access::connectors(&self.path("drm")),
+            &nothing_found(self.dir.path()),
+        )
+    }
+}
+
+#[test]
+fn connectors_name_the_external_displays_and_their_buses() {
+    let machine = Machine::new();
+    machine.connector("card1-DP-1", "connected", Some("i2c-7"));
+    machine.connector("card1-DP-2", "disconnected", Some("i2c-8"));
+    machine.connector("card1-eDP-1", "connected", Some("i2c-3"));
+    fs::create_dir_all(machine.path("drm/version")).expect("not a connector");
+
+    let found = access::connectors(&machine.path("drm"));
+    assert_eq!(
+        found.external,
+        Some(vec![Connector {
+            name: String::from("card1-DP-1"),
+            buses: vec![String::from("i2c-7")],
+        }])
+    );
+    assert!(found.internal_panel);
+    let Connectors {
+        external,
+        internal_panel,
+    } = access::connectors(&machine.path("nowhere"));
+    assert_eq!((external, internal_panel), (None, false));
+}
+
+#[test]
+fn a_bus_that_only_reads_is_refused_however_many_others_open() {
+    let machine = Machine::new();
+    machine.bus("i2c-0");
+    machine.read_only_bus("i2c-7");
+    machine.connector("card1-DP-1", "connected", Some("i2c-7"));
+
+    let (state, how) = machine.i2c(&["users"], false);
+    assert_eq!(state, I2cAccessState::DeviceExistsButPermissionDenied);
+    assert!(how.starts_with("card1-DP-1: "), "{how}");
+    assert!(
+        how.contains("opens for reading but not for writing"),
+        "{how}"
+    );
+
+    let (state, how) = machine.i2c(&["users"], true);
+    assert_eq!(state, I2cAccessState::I2cGroupConfiguredButSessionStale);
+    assert!(how.contains("this session is not in it"), "{how}");
+}
+
+#[test]
+fn a_missing_module_and_a_missing_bus_are_told_apart() {
+    let machine = Machine::new();
+    machine.connector("card1-DP-1", "connected", Some("i2c-7"));
+    assert_eq!(
+        machine.i2c(&[], false).0,
+        I2cAccessState::NoRelevantI2cDevice
+    );
+    fs::remove_dir(machine.path("sys-i2c")).expect("unload");
+    assert_eq!(
+        machine.i2c(&[], false).0,
+        I2cAccessState::I2cDevModuleMissing
+    );
+    // Some bus exists, but none of the monitor's.
+    machine.bus("i2c-0");
+    let (state, how) = machine.i2c(&[], false);
+    assert_eq!(state, I2cAccessState::I2cDevModuleMissing);
+    assert!(how.contains("i2c-7"), "{how}");
+}
+
+#[test]
+fn a_laptop_alone_needs_no_i2c_and_no_ddcutil() {
+    let machine = Machine::new();
+    machine.connector("card1-eDP-1", "connected", None);
+    machine.connector("card1-DP-1", "disconnected", None);
+    let report = nothing_found(machine.dir.path());
+    assert_eq!(machine.i2c(&[], false).0, I2cAccessState::NotNeeded);
+
+    let checks = [
+        access::i2c_check(machine.i2c(&[], false), false, SYSTEM),
+        access::backlight_check(
+            access::classify_backlight(Some(&panel(&machine)), true, None, Some(Ok(()))),
+            SYSTEM,
+        ),
+        ddcutil_check(&report, Some(false), SYSTEM),
+    ];
+    for check in checks.into_iter().chain(sysfs_check(&report)) {
+        assert_eq!(check.status, CheckStatus::Pass, "{check:?}");
+    }
+    // With a monitor plugged in the same missing ddcutil blocks.
+    assert_eq!(
+        ddcutil_check(&report, Some(true), SYSTEM).status,
+        CheckStatus::Error
+    );
+    assert_eq!(
+        ddcutil_check(&report, None, SYSTEM).status,
+        CheckStatus::Warn
+    );
+}
+
+/// A panel whose `brightness` cannot be opened for writing, even by root.
+fn panel(machine: &Machine) -> BacklightDeviceDiscovery {
+    let directory = machine.path("backlight/intel_backlight");
+    fs::create_dir_all(directory.join("brightness")).expect("panel");
+    BacklightDeviceDiscovery {
+        stable_id: String::from("backlight:intel_backlight"),
+        device_name: String::from("intel_backlight"),
+        class: String::from("backlight"),
+        max_brightness: Some(100),
+        backlight_type: None,
+        probe_source: String::from("sysfs"),
+        sysfs_path: directory.display().to_string(),
+        ddcci_connector: None,
+        backend_viable: true,
+        note: None,
+    }
+}
+
+#[test]
+fn logind_counts_before_the_backlight_file_does() {
+    let machine = Machine::new();
+    let device = panel(&machine);
+    let classify = |logind| access::classify_backlight(Some(&device), true, None, logind);
+
+    assert_eq!(classify(Some(Ok(()))).0, BacklightAccessState::Logind);
+    let (state, how) = classify(Some(Err(String::from("logind: no session"))));
+    assert_eq!(state, BacklightAccessState::PermissionDenied);
+    assert!(how.contains("logind: no session"), "{how}");
+    assert_eq!(classify(None).0, BacklightAccessState::PermissionDenied);
+
+    fs::remove_dir(Path::new(&device.sysfs_path).join("brightness")).expect("replace");
+    fs::write(Path::new(&device.sysfs_path).join("brightness"), "1").expect("writable");
+    let video = [String::from("video")];
+    assert_eq!(
+        access::classify_backlight(Some(&device), true, Some(&video), None).0,
+        BacklightAccessState::VideoGroupAccess
+    );
+    assert_eq!(classify(None).0, BacklightAccessState::SysfsWritable);
+    assert_eq!(
+        access::classify_backlight(None, true, None, None).0,
+        BacklightAccessState::NoBacklightDevice
+    );
+    assert_eq!(
+        access::classify_backlight(None, false, None, None).0,
+        BacklightAccessState::NoInternalPanel
+    );
+}
+
+fn assert_complete(check: &CheckResult) {
+    let filled = |text: &Option<String>| text.as_deref().is_some_and(|text| !text.is_empty());
+    if check.status == CheckStatus::Pass {
+        assert!(check.found_by.is_none() && check.fix.is_none(), "{check:?}");
+    } else {
+        assert!(filled(&check.found_by) && filled(&check.fix), "{check:?}");
+    }
+}
+
+#[test]
+fn every_problem_says_how_it_was_found_and_what_to_do() {
+    let systems = [
+        SYSTEM,
+        System {
+            root: true,
+            ..SYSTEM
+        },
+        System {
+            container: true,
+            ..SYSTEM
+        },
+        System {
+            distro: Distro::Other,
+            systemd: false,
+            ddcutil_installed: false,
+            ddcutil_rules: false,
+            ..SYSTEM
+        },
+    ];
+    let report = nothing_found(Path::new("/nonexistent/sunreactor-doctor"));
+    for system in systems {
+        for state in [
+            I2cAccessState::NotNeeded,
+            I2cAccessState::AccessGrantedByUaccess,
+            I2cAccessState::AccessGrantedByI2cGroup,
+            I2cAccessState::I2cGroupConfiguredButSessionStale,
+            I2cAccessState::DeviceExistsButPermissionDenied,
+            I2cAccessState::I2cDevModuleMissing,
+            I2cAccessState::NoRelevantI2cDevice,
+            I2cAccessState::DdcCiDisabledOrUnavailable,
+            I2cAccessState::Unknown,
+        ] {
+            for external in [false, true] {
+                assert_complete(&access::i2c_check(
+                    (state, String::from("how")),
+                    external,
+                    system,
+                ));
+            }
+        }
+        for state in [
+            BacklightAccessState::NoInternalPanel,
+            BacklightAccessState::SysfsWritable,
+            BacklightAccessState::VideoGroupAccess,
+            BacklightAccessState::Logind,
+            BacklightAccessState::PermissionDenied,
+            BacklightAccessState::NoBacklightDevice,
+        ] {
+            assert_complete(&access::backlight_check(
+                (state, String::from("how")),
+                system,
+            ));
+        }
+        for external in [None, Some(false), Some(true)] {
+            assert_complete(&ddcutil_check(&report, external, system));
+        }
+    }
+    assert_complete(&daemon_check(&FakeRunner::new(), "sunreactord"));
+}
+
+#[test]
+fn a_missing_module_blocks_only_when_a_monitor_waits_for_it() {
+    let check = |external| {
+        access::i2c_check(
+            (I2cAccessState::I2cDevModuleMissing, String::from("how")),
+            external,
+            SYSTEM,
+        )
+    };
+    assert_eq!(check(true).status, CheckStatus::Error);
+    assert_eq!(check(false).status, CheckStatus::Warn);
+}
+
+#[test]
+fn theme_checks_name_broken_files_and_fail_on_unusable_configured_theme() {
+    use crate::config::ThemeId;
+    use crate::theme::{Registry, UserThemeSource};
+
+    let registry = Registry::with_user_sources(vec![UserThemeSource {
+        stem: String::from("broken"),
+        path: PathBuf::from("/virtual/broken.toml"),
+        text: Ok(String::from("id = \"broken\"\n")),
+    }]);
+
+    let checks = theme_checks(&registry, Some(&ThemeId::new("broken")));
+    assert_eq!(checks[0].code, "SR-THEME-UNRESOLVED");
+    assert_eq!(checks[0].status, CheckStatus::Error);
+    assert!(checks[0].message.contains("/virtual/broken.toml"));
+    assert_eq!(checks[1].code, "SR-THEME-FILE-INVALID");
+    assert_eq!(checks[1].status, CheckStatus::Warn);
+    checks.iter().for_each(assert_complete);
+
+    let checks = theme_checks(&registry, Some(&ThemeId::new("nord")));
+    assert_eq!(checks[0].status, CheckStatus::Pass);
+    assert_eq!(checks[1].status, CheckStatus::Warn);
+}
