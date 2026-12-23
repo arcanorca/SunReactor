@@ -48,7 +48,7 @@ No compiler installed, unprivileged user, the archive installed by `install.sh`,
 | openSUSE Tumbleweed | 6.12.1 | 2.44 | 3.0.2 | loads |
 | Arch Linux | 6.12.1 | 2.44 | 3.0.2 | loads |
 
-The released widget and its popup were later opened in a real `plasmashell` in containers; see [DESKTOPS.md](DESKTOPS.md#tested-in-containers). The aarch64 archive is built and load-tested only by the release workflow, which has not run yet.
+"Loads" is the plugin only: on Qt 6.8 the plasmoid itself fails in a real `plasmashell`; see [DESKTOPS.md](DESKTOPS.md#tested-in-containers). The aarch64 archive is built and load-tested only by the release workflow, which has not run yet.
 
 ### Install, update and uninstall (containers, December 24, 2026, x86_64)
 
