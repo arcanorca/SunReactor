@@ -86,11 +86,12 @@ Item {
                     text: channel.stateText
                     lit: true
                 }
-                MouseArea {
+                KeyTarget {
                     anchors.fill: parent
                     enabled: channel.hasOverride && root.client.isConnected
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: channel.entry.clear()
+                    name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", channel.entry.name)
+                    ring: root.style.ink
+                    onActivated: channel.entry.clear()
                 }
                 HoverHandler {
                     id: stateFlagHover
@@ -115,13 +116,15 @@ Item {
                     interactive: root.client.isConnected && channel.entry.hasLimits
                     hovered: rangeHover.containsMouse
                 }
-                MouseArea {
+                KeyTarget {
                     id: rangeHover
 
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: channel.entry.toggleLimits()
+                    name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", channel.entry.name,
+                                 channel.entry.minPct, channel.entry.maxPct)
+                    ring: root.style.ink
+                    onActivated: channel.entry.toggleLimits()
                 }
             }
 

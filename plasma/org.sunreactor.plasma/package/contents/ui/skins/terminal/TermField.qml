@@ -37,6 +37,14 @@ Item {
     property color labelColor: theme.fg
     property color valueColor: theme.fg
 
+    // The keyboard path is the owner's cursor; this is what a reader is told.
+    Accessible.role: adjustable ? Accessible.SpinBox : Accessible.ListItem
+    Accessible.name: label
+    Accessible.description: value
+    Accessible.onPressAction: root.clicked()
+    Accessible.onIncreaseAction: root.stepped(1)
+    Accessible.onDecreaseAction: root.stepped(-1)
+
     signal clicked()
     signal stepped(int direction)
 

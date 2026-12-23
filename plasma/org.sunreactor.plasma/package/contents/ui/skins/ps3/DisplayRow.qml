@@ -45,6 +45,9 @@ Item {
         implicitHeight: text.implicitHeight + row.style.gap
         activeFocusOnTab: true
 
+        Accessible.role: Accessible.Button
+        Accessible.name: link.label
+        Accessible.onPressAction: link.triggered()
         Keys.onReturnPressed: link.triggered()
         Keys.onSpacePressed: link.triggered()
 

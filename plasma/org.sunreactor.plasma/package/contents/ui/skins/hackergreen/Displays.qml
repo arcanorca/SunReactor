@@ -273,6 +273,9 @@ FocusScope {
                         MouseArea {
                             id: rangeHit
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", block.entry.name, block.entry.minPct, block.entry.maxPct)
+                            Accessible.onPressAction: ctl.toggleRange(block.index)
                             readonly property var span: detail.span("range")
                             visible: block.hasLimits && span !== null
                             x: detail.x + term.cx(span ? span[0] : 0)
@@ -288,6 +291,9 @@ FocusScope {
                         MouseArea {
                             id: autoHit
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", block.entry.name)
+                            Accessible.onPressAction: ctl.automatic(block.index)
                             readonly property var span: detail.span("auto")
                             visible: root.client.isConnected && span !== null
                             x: detail.x + term.cx(span ? span[0] : 0)
@@ -389,6 +395,9 @@ FocusScope {
         MouseArea {
             anchors.fill: parent
             onClicked: row.clicked()
+            Accessible.role: Accessible.ListItem
+            Accessible.name: row.label
+            Accessible.onPressAction: row.clicked()
         }
 
         TermText {

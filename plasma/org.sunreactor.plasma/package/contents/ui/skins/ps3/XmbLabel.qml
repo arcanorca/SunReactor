@@ -21,6 +21,10 @@ FocusScope {
     property bool arrow: false
     property font textFont: style.labelFont
 
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.onPressAction: activated()
+
     signal activated()
     signal moved(int delta)
     signal down()
@@ -110,6 +114,10 @@ FocusScope {
         anchors.margins: -root.style.gap
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.arrowActivated()
+        Accessible.role: Accessible.Button
+        Accessible.name: i18ndc("plasma_applet_org.sunreactor.plasma", "@action:button", "Open the menu of %1",
+                               label.text)
+        Accessible.onPressAction: root.arrowActivated()
     }
 
     MouseArea {

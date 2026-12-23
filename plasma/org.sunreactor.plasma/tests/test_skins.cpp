@@ -1,6 +1,8 @@
 // Behaviour every skin must share, run against the real client and a fake daemon.
 #include <QAccessible>
 #include <QGuiApplication>
+#include <QAccessible>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -163,6 +165,21 @@ private:
                 {QStringLiteral("monitors"),
                  QJsonArray{monitor(QStringLiteral("DP-1"), slowMs > 0 ? 40 : 30 + statuses % 20),
                             monitor(QStringLiteral("DP-3"), 50)}}};
+        QJsonArray forecast;
+        for (int h = 1; h < 9; ++h) {
+            forecast.append(QJsonObject{{QStringLiteral("dt_epoch_s"), 1700046000 + h * 3600},
+                                        {QStringLiteral("temperature"), 15 - h},
+                                        {QStringLiteral("condition"), QStringLiteral("cloudy")},
+                                        {QStringLiteral("day_phase"), QStringLiteral("day")}});
+        }
+        out[QStringLiteral("weather")] = QJsonObject{{QStringLiteral("enabled"), true},
+                                                     {QStringLiteral("state"), QStringLiteral("ready")},
+                                                     {QStringLiteral("temperature"), 15},
+                                                     {QStringLiteral("condition"), QStringLiteral("cloudy")},
+                                                     {QStringLiteral("cloud_cover_percent"), 40},
+                                                     {QStringLiteral("forecast"), forecast}};
+        out[QStringLiteral("sunrise_epoch_s")] = 1700024400;
+        out[QStringLiteral("sunset_epoch_s")] = 1700067600;
         if (m_global >= 0) {
             out[QStringLiteral("global_override_percent")] = m_global;
             out[QStringLiteral("manual_override_active")] = true;
@@ -232,7 +249,10 @@ struct Stage {
             QMetaObject::invokeMethod(client, "refreshDayCurve");
         }
         return module && QTest::qWaitForWindowExposed(&view)
-            && QTest::qWaitFor([this]() { return module->property("available").toBool(); });
+            // A module without the property (Automation) has nothing to wait for.
+            && QTest::qWaitFor([this]() { const QVariant ready = module->property("available");
+                                          // `hosted` ones are drawn by their Displays instead.
+                                          return !ready.isValid() || ready.toBool() || module->property("hosted").toBool(); });
     }
 
     /*! One more status, and its monitors applied. */
@@ -411,6 +431,95 @@ QString releaseOnSlowDaemon(Stage &stage, QQuickItem *slider, const QString &req
     return QString();
 }
 
+/*! What a screen reader is told about an item, or null. */
+QAccessibleInterface *spoken(QQuickItem *item)
+{
+    QAccessibleInterface *face = QAccessible::queryAccessibleInterface(item);
+    if (!face) {
+        return nullptr;
+    }
+    switch (face->role()) {
+    case QAccessible::Button:
+    case QAccessible::CheckBox:
+    case QAccessible::RadioButton:
+    case QAccessible::Slider:
+    case QAccessible::PageTab:
+    case QAccessible::ListItem:
+    case QAccessible::MenuItem:
+    case QAccessible::SpinBox:
+    case QAccessible::EditableText:
+    case QAccessible::Link:
+        return face;
+    default:
+        return nullptr;
+    }
+}
+
+bool takesPointer(QQuickItem *item)
+{
+    const QByteArray type = item->metaObject()->className();
+    if (type.startsWith("QQuickMouseArea")) {
+        return item->property("enabled").toBool() && item->property("acceptedButtons").toInt() != 0
+            && !item->property("cursorShape").isNull();
+    }
+    for (QObject *child : item->children()) {
+        if (QByteArray(child->metaObject()->className()) == "QQuickTapHandler") {
+            return child->property("enabled").toBool();
+        }
+    }
+    return false;
+}
+
+/*! Whether Tab reaches `item`, a part of it or the thing it is part of. */
+bool tabReaches(QQuickItem *item, QQuickItem *root)
+{
+    for (QQuickItem *up = item; up && up != root->parentItem(); up = up->parentItem()) {
+        if (up->activeFocusOnTab()) {
+            return true;
+        }
+    }
+    const auto children = item->childItems();
+    return std::any_of(children.begin(), children.end(), [](QQuickItem *child) { return child->activeFocusOnTab(); });
+}
+
+void audit(QQuickItem *item, QQuickItem *root, QStringList &out)
+{
+    if (!item->isVisible() || !item->isEnabled() || item->opacity() == 0) {
+        return;
+    }
+    if (takesPointer(item) && item->width() > 0 && item->height() > 0) {
+        QQuickItem *named = nullptr;
+        for (QQuickItem *up = item; up && up != root->parentItem() && !named; up = up->parentItem()) {
+            named = spoken(up) ? up : nullptr;
+        }
+        const QPointF at = item->mapToItem(root, QPointF(0, 0));
+        const auto where = QStringLiteral("%1 %2x%3 at %4,%5")
+                               .arg(QString::fromLatin1((named ? named : item)->metaObject()->className()).section(u'_', 0, 0))
+                               .arg(qRound(item->width())).arg(qRound(item->height()))
+                               .arg(qRound(at.x())).arg(qRound(at.y()));
+        if (!named) {
+            out.append(where + QStringLiteral(": no role"));
+        } else {
+            QAccessibleInterface *face = spoken(named);
+            if (face->text(QAccessible::Name).trimmed().isEmpty()) {
+                out.append(where + QStringLiteral(": no name"));
+            }
+            if (face->role() == QAccessible::Slider
+                && (!face->valueInterface() || !face->valueInterface()->currentValue().isValid())
+                && face->text(QAccessible::Description).isEmpty()) {
+                out.append(where + QStringLiteral(": no value"));
+            }
+            if (!tabReaches(named, root)) {
+                out.append(where + QStringLiteral(": not reachable by keyboard (%1)").arg(face->text(QAccessible::Name)));
+            }
+        }
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        audit(child, root, out);
+    }
+}
+
 } // namespace
 
 class TestSkins : public QObject
@@ -479,6 +588,34 @@ private Q_SLOTS:
         QVERIFY2(!sliders.isEmpty(), "no slider found");
         const QString broke = dragThroughStatuses(stage, sliders.last(), QStringLiteral("set_override"));
         QVERIFY2(broke.isEmpty(), qPrintable(broke));
+    }
+
+    void controlsAreAccessible_data() { skinRows(); }
+    void controlsAreAccessible()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        QStringList wrong;
+        for (const char *file : {"Displays.qml", "LightCycle.qml", "Automation.qml", "Weather.qml", "Forecast.qml",
+                                 "SunTimes.qml", "Telemetry.qml"}) {
+            const QString skin = QString::fromLatin1(QTest::currentDataTag());
+            if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                continue;
+            }
+            Stage stage;
+            QVERIFY2(stage.load(skin, QString::fromLatin1(file), themeId, renderer), file);
+            if (QLatin1String(file) == QLatin1String("Displays.qml")) {
+                openLimits(stage.module);
+            }
+            QTest::qWait(200);
+            QStringList found;
+            audit(stage.module, stage.module, found);
+            for (const QString &one : std::as_const(found)) {
+                wrong.append(QString::fromLatin1(file) + QStringLiteral(": ") + one);
+            }
+        }
+        wrong.removeDuplicates();
+        QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("\n") + wrong.join(u'\n')));
     }
 
     void releaseKeepsTheValue_data() { skinRows(); }

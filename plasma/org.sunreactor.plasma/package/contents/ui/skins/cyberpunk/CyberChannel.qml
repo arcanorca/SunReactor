@@ -85,11 +85,13 @@ ColumnLayout {
             QQC2.ToolTip.text: root.entry.notice
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
-            MouseArea {
+            KeyTarget {
                 anchors.fill: parent
                 enabled: root.canClear
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: root.entry.clear()
+                name: i18ndc(root.entry.displays.settings.domain, "@action:button", "Automatic brightness for %1",
+                             root.entry.name)
+                ring: root.style.cyan
+                onActivated: root.entry.clear()
             }
         }
         Bracket {
@@ -167,10 +169,12 @@ ColumnLayout {
                     bracketColor: root.entry.limitsOpen ? root.style.cyan : root.style.muted
                 }
 
-                MouseArea {
+                KeyTarget {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.entry.toggleLimits()
+                    name: i18ndc(root.entry.displays.settings.domain, "@action:button", "Limits for %1: %2%–%3%",
+                                 root.entry.name, root.entry.minPct, root.entry.maxPct)
+                    ring: root.style.cyan
+                    onActivated: root.entry.toggleLimits()
                 }
             }
         }

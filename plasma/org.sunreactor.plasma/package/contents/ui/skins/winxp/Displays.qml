@@ -76,11 +76,13 @@ WinWindow {
                 color: row.entry.limitsOpen ? row.style.frame : row.style.ink
                 elide: Text.ElideRight
 
-                MouseArea {
+                KeyTarget {
                     anchors.fill: parent
                     enabled: row.entry.hasLimits
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: row.entry.toggleLimits()
+                    name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", row.entry.name,
+                                 row.entry.minPct, row.entry.maxPct)
+                    ring: row.style.focus
+                    onActivated: row.entry.toggleLimits()
                 }
             }
             WinTrackbar {

@@ -178,10 +178,12 @@ Item {
                 font.pixelSize: Math.round(root.gu * 0.65)
                 color: panel.expanded ? root.style.barInk : root.style.ink
             }
-            MouseArea {
+            KeyTarget {
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: panel.entry.toggleLimits()
+                name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", panel.name,
+                             panel.minPct, panel.maxPct)
+                ring: root.style.ink
+                onActivated: panel.entry.toggleLimits()
             }
         }
         Text {

@@ -1,8 +1,8 @@
 /*
  * A chamfered button: top-right and bottom-left corners cut. Active is a solid
  * yellow face with navy text. `call` (the way back) and hover take the yellow
- * outline; a keyboard-focused button gets a cyan inner outline. The owner sets
- * activeFocusOnTab and the keys; this item only draws and reports clicks.
+ * outline; a keyboard-focused button gets a cyan inner outline. Tab reaches it
+ * and Space or Return press it.
  */
 
 pragma ComponentBehavior: Bound
@@ -28,6 +28,13 @@ Item {
     readonly property real cut: style.snap(style.tabHeight * 0.5)
 
     signal clicked()
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.onPressAction: clicked()
+    Keys.onSpacePressed: clicked()
+    Keys.onReturnPressed: clicked()
 
     implicitWidth: label.implicitWidth + hpad * 2 + cut * 2
     implicitHeight: style.tabHeight + style.gap

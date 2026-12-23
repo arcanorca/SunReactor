@@ -15,6 +15,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
@@ -88,10 +89,11 @@ Item {
                     text: DayCurve.shortName(chip.modelData.monitorId)
                     lit: root.selected === chip.index
                 }
-                MouseArea {
+                KeyTarget {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.selected = chip.index
+                    name: i18ndc(root.settings.domain, "@action:button", "Show the curve of %1", chip.modelData.monitorId)
+                    ring: root.style.legend
+                    onActivated: root.selected = chip.index
                 }
             }
         }

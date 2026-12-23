@@ -32,6 +32,17 @@ Item {
     implicitWidth: row.implicitWidth + 2 * style.gap2 * 1.5
     implicitHeight: style.pillHeight
     opacity: enabled ? 1 : 0.5
+    activeFocusOnTab: enabled
+    Keys.onSpacePressed: clicked()
+    Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
+    // The menu behind the little arrow.
+    Keys.onDownPressed: event => {
+        event.accepted = arrow;
+        if (arrow) {
+            arrowClicked();
+        }
+    }
 
     BorderImage {
         anchors.fill: parent
@@ -44,7 +55,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.focused
+        visible: root.focused || root.activeFocus
         property bool auditIgnore: true
         x: -root.style.line2 * 2
         y: -root.style.line2 * 2
