@@ -11,6 +11,7 @@ use std::fs;
 use crate::discovery::DiscoveryReport;
 use crate::doctor::{CheckStatus, DoctorReport};
 use crate::ipc::{ControlSocket, Request, RequestEnvelope, Response};
+use crate::paths::PathError;
 
 const REDACTED: &str = "<redacted>";
 
@@ -54,12 +55,12 @@ pub struct RedactionContext {
 impl RedactionContext {
     #[must_use]
     pub fn from_environment() -> Self {
-        let home = std::env::var("HOME").ok().filter(|home| home.len() > 1);
-        let username = std::env::var("USER")
-            .or_else(|_| std::env::var("LOGNAME"))
-            .ok()
-            .filter(|user| !user.is_empty());
-        Self { home, username }
+        Self {
+            home: std::env::var("HOME").ok(),
+            username: std::env::var("USER")
+                .or_else(|_| std::env::var("LOGNAME"))
+                .ok(),
+        }
     }
 }
 
@@ -68,7 +69,8 @@ impl RedactionContext {
 #[must_use]
 pub fn redact_text(text: &str, ctx: &RedactionContext) -> String {
     let mut out = text.to_owned();
-    if let Some(home) = ctx.home.as_deref().filter(|home| home.len() > 1) {
+    if let Some(home) = &ctx.home {
+        // A home of `/` trims to nothing, which replaces nothing.
         out = replace_path_prefix(&out, home.trim_end_matches('/'), "~");
     }
     out = redact_home_dirs(&out);
@@ -97,9 +99,6 @@ pub fn redact_config(text: &str, ctx: &RedactionContext) -> String {
 
 fn redact_key_value_line(line: &str) -> String {
     let trimmed = line.trim_start();
-    if trimmed.starts_with('#') || trimmed.starts_with("//") {
-        return line.to_owned();
-    }
     let indent_len = line.len() - trimmed.len();
     let Some(sep) = trimmed.find(['=', ':']) else {
         return line.to_owned();
@@ -109,10 +108,10 @@ fn redact_key_value_line(line: &str) -> String {
         .trim()
         .trim_matches(['"', '\''])
         .to_ascii_lowercase();
-    if key.is_empty()
-        || !key
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    // Comments and prose are not `key = value`.
+    if !key
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
     {
         return line.to_owned();
     }
@@ -122,7 +121,6 @@ fn redact_key_value_line(line: &str) -> String {
         return line.to_owned();
     }
     let (body, trailing) = split_trailing_comma(value_trim);
-    let quote_json = trimmed.as_bytes()[sep] == b':';
     let key_part = &trimmed[..=sep];
 
     let replacement = if COORDINATE_KEYS.contains(&key.as_str()) {
@@ -142,7 +140,6 @@ fn redact_key_value_line(line: &str) -> String {
     } else {
         None
     };
-    let _ = quote_json;
     match replacement {
         Some(value) => format!("{}{key_part} {value}{trailing}", &line[..indent_len]),
         None => line.to_owned(),
@@ -447,9 +444,7 @@ pub fn collect_inputs() -> ReportInputs {
     let config_path = crate::paths::config_file().ok();
     ReportInputs {
         version: crate::version().to_owned(),
-        git_hash: option_env!("SUNREACTOR_GIT_HASH")
-            .filter(|hash| !hash.is_empty())
-            .map(str::to_owned),
+        git_hash: git_hash(option_env!("SUNREACTOR_GIT_HASH")),
         os_release: fs::read_to_string("/etc/os-release")
             .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
             .ok()
@@ -466,13 +461,18 @@ pub fn collect_inputs() -> ReportInputs {
         doctor_healthy: Some(doctor.overall_healthy),
         discovery_summary: Some(discovery_summary(&discovery)),
         discovery_json: serde_json::to_string_pretty(&discovery_view(&discovery)).ok(),
-        daemon: probe_daemon(),
+        daemon: probe_daemon(ControlSocket::from_runtime()),
         config_text: match &config_path {
             Some(path) => fs::read_to_string(path).map_err(|error| error.to_string()),
             None => Err(String::from("config path could not be determined")),
         },
         config_path: config_path.map(|path| path.display().to_string()),
     }
+}
+
+/// An empty hash is what a build outside a checkout leaves.
+fn git_hash(built: Option<&str>) -> Option<String> {
+    built.filter(|hash| !hash.is_empty()).map(str::to_owned)
 }
 
 fn doctor_lines(report: &DoctorReport) -> Vec<String> {
@@ -535,8 +535,8 @@ fn discovery_view(report: &DiscoveryReport) -> serde_json::Value {
     })
 }
 
-fn probe_daemon() -> DaemonProbe {
-    let socket = match ControlSocket::from_runtime() {
+fn probe_daemon(socket: Result<ControlSocket, PathError>) -> DaemonProbe {
+    let socket = match socket {
         Ok(socket) => socket,
         Err(error) => return DaemonProbe::Unreachable(error.to_string()),
     };
@@ -811,5 +811,137 @@ mod tests {
         assert!(!report.contains("Istanbul"));
         assert!(report.contains("location_city"));
         assert!(report.contains(REDACTED));
+    }
+
+    /// Discovery on a machine that has nothing.
+    fn empty_discovery() -> DiscoveryReport {
+        crate::discovery::discover_with_runner(
+            &crate::backends::testutil::FakeRunner::default(),
+            std::path::Path::new("/nonexistent/backlight"),
+        )
+    }
+
+    #[test]
+    fn the_environment_names_who_to_scrub() {
+        let ctx = RedactionContext::from_environment();
+        assert_eq!(ctx.home, std::env::var("HOME").ok());
+        assert_eq!(
+            ctx.username,
+            std::env::var("USER")
+                .or_else(|_| std::env::var("LOGNAME"))
+                .ok()
+        );
+        for home in ["", "/"] {
+            let ctx = RedactionContext {
+                home: Some(String::from(home)),
+                username: Some(String::new()),
+            };
+            assert_eq!(redact_text("/etc/x y", &ctx), "/etc/x y");
+        }
+    }
+
+    #[test]
+    fn only_key_value_lines_with_a_value_are_rewritten() {
+        for kept in [
+            "# api_key = abc",
+            "// token: abc",
+            "wrong token: abc",
+            "\"token\": {",
+            "\"token\": [",
+            "token =",
+        ] {
+            assert_eq!(redact_config(kept, &ctx()), kept);
+        }
+        for secret in ["x-api-token: abc", "api_key: abc"] {
+            assert!(!redact_config(secret, &ctx()).contains("abc"), "{secret}");
+        }
+    }
+
+    #[test]
+    fn a_path_is_shortened_only_at_a_whole_name() {
+        let carol = RedactionContext {
+            home: Some(String::from("/var/lib/carol")),
+            username: None,
+        };
+        for other in ["/var/lib/carol_x", "/var/lib/carol-x", "/var/lib/carol.x"] {
+            assert_eq!(redact_text(other, &carol), other);
+        }
+        assert_eq!(redact_text("/home/a_b-c.d/x", &ctx()), "~/x");
+    }
+
+    #[test]
+    fn url_credentials_end_where_the_url_does() {
+        for kept in [
+            "\"http://host\"@x",
+            "'http://host'@x",
+            "http://host mail@example.com",
+            "http://host/a@b",
+            "http://host?a@b",
+            "http://host#a@b",
+        ] {
+            assert_eq!(redact_text(kept, &ctx()), kept);
+        }
+    }
+
+    #[test]
+    fn separators_inside_and_after_a_secret_are_told_apart() {
+        assert_eq!(
+            redact_text("?token=a?key=b&key=c&x=1", &ctx()),
+            "?token=<redacted>&key=<redacted>&x=1"
+        );
+    }
+
+    #[test]
+    fn doctor_and_discovery_are_carried_into_the_report() {
+        assert_eq!(git_hash(Some("abc")).as_deref(), Some("abc"));
+        assert_eq!(git_hash(Some("")), None);
+        let check = |status, fix: Option<&str>| crate::doctor::CheckResult {
+            code: String::from("SR-X"),
+            status,
+            message: String::from("m"),
+            found_by: fix.map(|_| String::from("looking")),
+            fix: fix.map(str::to_owned),
+        };
+        let report = DoctorReport {
+            checks: vec![
+                check(CheckStatus::Pass, None),
+                check(CheckStatus::Warn, Some("do this")),
+                check(CheckStatus::Error, None),
+            ],
+            overall_healthy: false,
+            blocking_errors: 1,
+            i2c_access: crate::doctor::I2cAccessState::I2cDevModuleMissing,
+            backlight_access: crate::doctor::BacklightAccessState::NoInternalPanel,
+        };
+        assert_eq!(
+            doctor_lines(&report),
+            [
+                "[PASS] SR-X: m",
+                "[WARN] SR-X: m\n       how: looking\n       fix: do this",
+                "[FAIL] SR-X: m",
+            ]
+        );
+
+        let discovery = crate::discovery::DiscoveryReport {
+            summary: crate::discovery::DiscoverySummary {
+                ddc_monitors: 1,
+                backlight_devices: 2,
+                viable_targets: 3,
+            },
+            ..empty_discovery()
+        };
+        assert_eq!(
+            discovery_summary(&discovery),
+            "1 DDC/CI monitor(s), 2 backlight device(s), 3 viable target(s)."
+        );
+        assert_eq!(discovery_view(&discovery)["summary"]["viable_targets"], 3);
+    }
+
+    #[test]
+    fn a_daemon_that_is_not_there_is_reported_as_such() {
+        let probe = probe_daemon(Ok(ControlSocket {
+            path: std::path::PathBuf::from("/nonexistent/sunreactor.sock"),
+        }));
+        assert!(matches!(probe, DaemonProbe::Unreachable(_)), "{probe:?}");
     }
 }
