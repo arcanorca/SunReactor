@@ -148,7 +148,7 @@ ColumnLayout {
 
                 Text {
                     anchors.baseline: time.baseline
-                    text: entry.modelData.label
+                    text: entry.modelData.label.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
@@ -169,7 +169,7 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: elevation.baseline
-                text: i18ndc(root.domain, "Short legend: the sun's height above the horizon", "Elev")
+                text: i18ndc(root.domain, "Short legend: the sun's height above the horizon", "Elev").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted

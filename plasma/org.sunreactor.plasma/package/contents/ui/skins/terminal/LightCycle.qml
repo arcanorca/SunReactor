@@ -136,7 +136,7 @@ Item {
         y: root.tabs ? term.cy(2) : 0
         width: root.width
         title: i18nd(root.domain, "Today's light cycle")
-        rightTitle: root.available ? Qt.formatDate(new Date(day.now * 1000), "ddd MMM d") : ""
+        rightTitle: root.available ? new Date(day.now * 1000).toLocaleDateString(Qt.locale(), "ddd MMM d") : ""
         contentRows: 2 + root.chartRows
         focused: switcher.activeFocus
         regionName: "curve"

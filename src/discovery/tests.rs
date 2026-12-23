@@ -236,7 +236,18 @@ fn mixed_internal_and_external_monitors_in_single_discovery_run() {
     assert!(report.config_snippet.contains("enabled = true"));
     assert!(report.config_snippet.contains("model = \"Mi Monitor\""));
     assert!(report.config_snippet.contains("sysfs_path = \""));
-    assert_eq!(report.importable_monitor_configs().len(), 2);
+    let limits = report
+        .importable_monitor_configs()
+        .iter()
+        .map(|monitor| (monitor.backend, monitor.min_pct, monitor.max_pct))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        limits,
+        [
+            (crate::backends::BackendKind::Ddc, 15, 50),
+            (crate::backends::BackendKind::Backlight, 15, 80),
+        ]
+    );
 }
 
 #[cfg(unix)]
@@ -981,12 +992,16 @@ fn zero_exit_access_failure_keeps_found_displays_and_reports_the_denied_bus() {
     let denied = detect(DENIED);
     assert_eq!(denied.backends.ddcutil.status, BackendStatusKind::Error);
     assert!(!denied.ddc_observation_complete);
+    // The fix is worded for the machine the test runs on (container, root).
+    let fix = crate::diagnosis::System::detect()
+        .fix_command(crate::ipc::ProblemCode::I2cPermissionDenied)
+        .expect("a fix for a denied bus");
     assert!(denied
         .backends
         .ddcutil
         .guidance
         .as_deref()
-        .is_some_and(|guidance| guidance.contains("udevadm trigger")));
+        .is_some_and(|guidance| guidance.contains(&fix)));
 
     let mixed = detect(&format!(
         "{}Display 1\n   I2C bus:  /dev/i2c-6\n   Monitor:  DEL:U2720Q:SN1\n",

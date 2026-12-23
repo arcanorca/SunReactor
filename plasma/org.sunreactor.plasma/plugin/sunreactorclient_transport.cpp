@@ -200,6 +200,7 @@ bool SunReactorClient::dispatchResponse(const QJsonObject &responseObj)
         // loop forever.
         const bool wasRead = sent == kStatus || sent == kDayCurve || sent == kListThemes || sent == kGetTheme;
         if (!wasRead) {
+            dropHeld(m_inFlightRequest);
             // Commands that move the policy also move today's curve.
             const bool curveMoves = sent == QLatin1String("reload_config")
                 || sent == QLatin1String("set_monitor_limits")
@@ -338,8 +339,10 @@ void SunReactorClient::transportError(const QString &message, ErrorKind kind)
             const QString droppedMessage = QStringLiteral("Dropped %1 request after transport failure")
                 .arg(requestName.isEmpty() ? QStringLiteral("unknown") : requestName);
             if (message.isEmpty()) {
-                fail(droppedMessage, m_errorKind == ErrorKind::None ? ErrorKind::NotRunning : m_errorKind);
+                fail(droppedMessage, m_errorKind == ErrorKind::None ? ErrorKind::NotRunning : m_errorKind,
+                     QStringLiteral("dropped"));
             } else {
+                m_lastErrorCode = QStringLiteral("dropped");
                 Q_EMIT errorOccurred(droppedMessage);
             }
         }
@@ -356,6 +359,15 @@ void SunReactorClient::handleError(const QJsonObject &responseObj)
     // `invalid_request`. That says "not supported", not "offline" and not
     // "broken": nothing else about the client's state changes.
     const bool rejected = code == QLatin1String("invalid_request");
+
+    // The daemon is waiting for a display and took nothing: a command is kept and
+    // sent again, a read is simply asked again by the next poll.
+    if (code == QLatin1String("busy")) {
+        if (isMutatingRequest(m_inFlightRequest)) {
+            holdBusyRequest();
+        }
+        return;
+    }
 
     if (sent == kDayCurve) {
         if (rejected) {
@@ -396,7 +408,9 @@ void SunReactorClient::handleError(const QJsonObject &responseObj)
         return;
     }
 
-    fail(QStringLiteral("%1: %2").arg(code, displayString(responseObj.value(QStringLiteral("message")))));
+    dropHeld(m_inFlightRequest);
+    fail(QStringLiteral("%1: %2").arg(code, displayString(responseObj.value(QStringLiteral("message")))),
+         ErrorKind::Protocol, QStringLiteral("rejected"));
 }
 
 

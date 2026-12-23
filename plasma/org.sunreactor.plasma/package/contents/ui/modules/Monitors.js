@@ -61,12 +61,6 @@ function hasExternalHold(monitor) {
     return externalHoldSeconds(monitor) > 0;
 }
 
-/*! Compact duration label ("<1m" or "Nm") for external-hold badges. */
-function externalHoldAge(seconds) {
-    var s = Math.max(0, Number(seconds) || 0);
-    return s < 60 ? "<1m" : Math.ceil(s / 60) + "m";
-}
-
 /*! True while live or stale cached daemon status is available to display. */
 function hasStatus(client) {
     return client !== null && client !== undefined
@@ -84,24 +78,6 @@ function hasValidLimits(monitor) {
     return monitor !== null && monitor !== undefined
         && monitor.minPct !== undefined && monitor.maxPct !== undefined
         && Number(monitor.minPct) >= 0 && Number(monitor.maxPct) >= 0;
-}
-
-/*! Short label for a daemon problem code. */
-function problemTag(code) {
-    switch (code) {
-    case "ddcutil_missing": return qsTr("No ddcutil");
-    case "i2c_dev_missing": return qsTr("No i2c-dev");
-    case "i2c_permission_denied": return qsTr("No access");
-    case "display_not_found": return qsTr("Not found");
-    case "ddc_not_responding": return qsTr("No DDC/CI");
-    case "ddc_timeout": return qsTr("Timeout");
-    case "backlight_not_writable": return qsTr("Read-only");
-    case "write_failed": return qsTr("Failed");
-    case "display_off": return qsTr("Display off");
-    case "display_not_answering": return qsTr("Waiting");
-    case "display_waking": return qsTr("Waking");
-    default: return qsTr("Error");
-    }
 }
 
 /*! The problem to explain above the display rows: { code, message, fix } when
@@ -124,44 +100,41 @@ function blockingProblem(monitors) {
 }
 
 /*! Why the display cannot be driven, else the contested or deferred notice, else
-    what the daemon says about its brightness path, or "". */
-function monitorNotice(monitor, contestedText, deferredText) {
+    what the daemon says about its brightness path, or "". `words` is the
+    ModuleSettings that says it. */
+function monitorNotice(monitor, words) {
     if (!monitor) {
         return "";
     }
     if (monitor.problemText) {
-        return monitor.problemText;
+        return words.problemText(monitor.problemCode || "", monitor.problemText);
     }
     if (monitor.contested === true) {
-        return contestedText !== undefined
-            ? contestedText
-            : qsTr("Paused: another app is changing this display");
+        return words.contestedNotice;
     }
     if (monitor.writesDeferred === true) {
-        return deferredText !== undefined
-            ? deferredText
-            : qsTr("Queued, applying shortly");
+        return words.deferredNotice;
     }
-    return monitor.pathNote || "";
+    return words.pathNoteText(monitor.pathNote || "");
 }
 
 /*! Short badge tag for compact or slotless skins (problem, "Paused", "Queued",
     "Not synced"), or "". A path note never hides a manual or external value. */
-function monitorTag(monitor, pausedText, queuedText) {
+function monitorTag(monitor, words) {
     if (!monitor) {
         return "";
     }
     if (monitor.problemCode) {
-        return problemTag(monitor.problemCode);
+        return words.problemTag(monitor.problemCode);
     }
     if (monitor.contested === true) {
-        return pausedText !== undefined ? pausedText : qsTr("Paused");
+        return words.pausedTag;
     }
     if (monitor.writesDeferred === true) {
-        return queuedText !== undefined ? queuedText : qsTr("Queued");
+        return words.queuedTag;
     }
     if (monitor.pathNote && monitor.hasOverride !== true && !hasExternalHold(monitor)) {
-        return qsTr("Not synced");
+        return words.notSyncedTag;
     }
     return "";
 }

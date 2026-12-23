@@ -140,7 +140,7 @@ Window {
                                 condition: rowItem.modelData.cond
                                 night: rowItem.modelData.night
                                 glyphStyle: cell.modelData.style
-                                palette: cell.pal
+                                inks: cell.pal
                             }
 
                             WeatherGlyph {
@@ -150,7 +150,7 @@ Window {
                                 condition: rowItem.modelData.cond
                                 night: rowItem.modelData.night
                                 glyphStyle: cell.modelData.style
-                                palette: cell.pal
+                                inks: cell.pal
                             }
                         }
                     }

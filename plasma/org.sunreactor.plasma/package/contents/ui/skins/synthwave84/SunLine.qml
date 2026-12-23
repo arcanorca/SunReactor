@@ -69,7 +69,7 @@ ColumnLayout {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: event.modelData.label
+                    text: event.modelData.label.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: event.index === root.nextIndex ? root.style.pink : root.style.cyan

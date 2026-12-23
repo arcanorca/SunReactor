@@ -35,6 +35,17 @@ impl Model {
             (schedule.milestones.first()?, true)
         };
 
+        // Tomorrow's first time is not today's: the sun has moved.
+        let next = if is_tomorrow {
+            self.tomorrow_milestones
+                .iter()
+                .find(|tomorrow| tomorrow.logical_id == schedule.logical_id)
+                .and_then(|tomorrow| tomorrow.milestones.first())
+                .unwrap_or(next)
+        } else {
+            next
+        };
+
         let time_str = if self.config.tui.use_12h_time {
             next.adjusted_time_local.format("%I:%M %p").to_string()
         } else {
@@ -76,7 +87,11 @@ impl Model {
     /// and only recalculates adjusted times from existing base times + config offsets.
     /// Use after `adjust_selected_monitor_milestone` or `reset_selected_monitor_milestone`.
     pub fn reapply_milestone_offsets(&mut self) {
-        for schedule in &mut self.monitor_milestones {
+        for schedule in self
+            .monitor_milestones
+            .iter_mut()
+            .chain(&mut self.tomorrow_milestones)
+        {
             let Some(monitor) = self
                 .config
                 .monitors

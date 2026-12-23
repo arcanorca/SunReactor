@@ -3,7 +3,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::model::{ActionKind, DaemonConnection, ErrorCategory};
-use crate::ipc::{ControlSocket, IpcError, Request, RequestEnvelope, Response, StatusResponse};
+use crate::ipc::{
+    ControlSocket, ErrorCode, IpcError, Request, RequestEnvelope, Response, StatusResponse,
+};
 
 pub(crate) enum IpcCommand {
     Send {
@@ -26,6 +28,11 @@ pub(crate) enum IpcEvent {
         action: ActionKind,
         message: String,
     },
+    /// The daemon was busy with a display; the request will be sent again.
+    CommandWaiting {
+        command_id: u64,
+        action: ActionKind,
+    },
     CommandFailed {
         command_id: u64,
         action: ActionKind,
@@ -41,6 +48,43 @@ pub(crate) struct WorkerTarget {
     pub socket_override: Option<ControlSocket>,
     /// Disabled in unit tests so no `ddcutil` process is ever started.
     pub hardware_discovery: bool,
+    pub busy_retry: BusyRetry,
+}
+
+/// How a request refused as busy is sent again. A hung display is usually
+/// given up by the daemon within a minute.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct BusyRetry {
+    pub every: Duration,
+    pub give_up: Duration,
+}
+
+impl Default for BusyRetry {
+    fn default() -> Self {
+        Self {
+            every: Duration::from_secs(4),
+            give_up: Duration::from_mins(1),
+        }
+    }
+}
+
+/// A command the daemon has not taken yet.
+struct Held {
+    command_id: u64,
+    action: ActionKind,
+    request: Request,
+    since: Instant,
+    retry_at: Instant,
+}
+
+/// Commands that replace one another: only the last value is worth sending.
+fn slot(action: ActionKind) -> u8 {
+    match action {
+        ActionKind::Suspend | ActionKind::Resume => 0,
+        ActionKind::SaveConfig | ActionKind::ReloadConfig => 1,
+        ActionKind::SetCloudDimming => 2,
+        ActionKind::RefreshWeather => 3,
+    }
 }
 
 impl WorkerTarget {
@@ -60,51 +104,34 @@ pub(crate) fn spawn_ipc_worker(
     let (evt_tx, evt_rx) = mpsc::sync_channel::<IpcEvent>(64);
 
     thread::spawn(move || {
-        let mut connection_state = DaemonConnection::Unknown;
-
+        let mut worker = Worker {
+            target,
+            evt_tx,
+            connection_state: DaemonConnection::Unknown,
+            held: Vec::new(),
+        };
         loop {
             loop {
                 match cmd_rx.try_recv() {
-                    Ok(IpcCommand::Shutdown) => return,
-                    Ok(IpcCommand::Send {
-                        command_id,
-                        action,
-                        request,
-                    }) => {
-                        send_ipc_request(
-                            &target,
-                            command_id,
-                            action,
-                            request,
-                            &evt_tx,
-                            &mut connection_state,
-                        );
+                    Ok(command) => {
+                        if !worker.handle(command) {
+                            return;
+                        }
                     }
-                    Ok(IpcCommand::DiscoverMonitors) => discover_in_background(&target, &evt_tx),
                     Err(mpsc::TryRecvError::Empty) => break,
                     Err(mpsc::TryRecvError::Disconnected) => return,
                 }
             }
 
-            poll_daemon_status(&target, &evt_tx, &mut connection_state);
+            worker.retry_due();
+            worker.poll_status();
 
             match cmd_rx.recv_timeout(poll_interval) {
-                Ok(IpcCommand::Shutdown) => return,
-                Ok(IpcCommand::Send {
-                    command_id,
-                    action,
-                    request,
-                }) => {
-                    send_ipc_request(
-                        &target,
-                        command_id,
-                        action,
-                        request,
-                        &evt_tx,
-                        &mut connection_state,
-                    );
+                Ok(command) => {
+                    if !worker.handle(command) {
+                        return;
+                    }
                 }
-                Ok(IpcCommand::DiscoverMonitors) => discover_in_background(&target, &evt_tx),
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,
             }
@@ -151,43 +178,107 @@ fn run_monitor_discovery(evt_tx: &mpsc::SyncSender<IpcEvent>) {
     let _ = evt_tx.send(IpcEvent::MonitorDiscovery(Box::new(report)));
 }
 
-fn send_ipc_request(
-    target: &WorkerTarget,
-    command_id: u64,
-    action: ActionKind,
-    request: Request,
-    evt_tx: &mpsc::SyncSender<IpcEvent>,
-    connection_state: &mut DaemonConnection,
-) {
-    let start = Instant::now();
-    tracing::info!(
-        command_id,
-        action = ?action,
-        request = request.name(),
-        "tui_ipc_request_dispatched"
-    );
+struct Worker {
+    target: WorkerTarget,
+    evt_tx: mpsc::SyncSender<IpcEvent>,
+    connection_state: DaemonConnection,
+    held: Vec<Held>,
+}
 
-    let outcome = exchange(target, request, evt_tx, connection_state);
-    let duration_ms = start.elapsed().as_millis() as u64;
-    match outcome {
-        Ok(message) => {
-            tracing::info!(command_id, action = ?action, duration_ms, response = %message, "tui_ipc_request_succeeded");
-            let _ = evt_tx.try_send(IpcEvent::CommandSucceeded {
+impl Worker {
+    /// `false` ends the worker.
+    fn handle(&mut self, command: IpcCommand) -> bool {
+        match command {
+            IpcCommand::Shutdown => {
+                // One last try, so a saved file is not left unread.
+                for held in std::mem::take(&mut self.held) {
+                    self.send(held);
+                }
+                return false;
+            }
+            IpcCommand::Send {
                 command_id,
                 action,
-                message,
-            });
-            poll_daemon_status(target, evt_tx, connection_state);
+                request,
+            } => {
+                self.held.retain(|held| slot(held.action) != slot(action));
+                let now = Instant::now();
+                self.send(Held {
+                    command_id,
+                    action,
+                    request,
+                    since: now,
+                    retry_at: now,
+                });
+            }
+            IpcCommand::DiscoverMonitors => discover_in_background(&self.target, &self.evt_tx),
         }
-        Err((error_category, message)) => {
-            tracing::warn!(command_id, action = ?action, duration_ms, category = ?error_category, error = %message, "tui_ipc_request_failed");
-            let _ = evt_tx.try_send(IpcEvent::CommandFailed {
-                command_id,
-                action,
-                error_category,
-                message,
-            });
+        true
+    }
+
+    fn retry_due(&mut self) {
+        let now = Instant::now();
+        let (due, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.held)
+            .into_iter()
+            .partition(|held| held.retry_at <= now);
+        self.held = waiting;
+        for held in due {
+            self.send(held);
         }
+    }
+
+    fn send(&mut self, mut held: Held) {
+        let Held {
+            command_id, action, ..
+        } = held;
+        let start = Instant::now();
+        tracing::info!(
+            command_id,
+            action = ?action,
+            request = held.request.name(),
+            "tui_ipc_request_dispatched"
+        );
+
+        let outcome = exchange(
+            &self.target,
+            held.request.clone(),
+            &self.evt_tx,
+            &mut self.connection_state,
+        );
+        let duration_ms = start.elapsed().as_millis() as u64;
+        match outcome {
+            Ok(message) => {
+                tracing::info!(command_id, action = ?action, duration_ms, response = %message, "tui_ipc_request_succeeded");
+                let _ = self.evt_tx.try_send(IpcEvent::CommandSucceeded {
+                    command_id,
+                    action,
+                    message,
+                });
+                self.poll_status();
+            }
+            Err((ErrorCategory::Busy, _))
+                if held.since.elapsed() < self.target.busy_retry.give_up =>
+            {
+                held.retry_at = Instant::now() + self.target.busy_retry.every;
+                self.held.push(held);
+                let _ = self
+                    .evt_tx
+                    .try_send(IpcEvent::CommandWaiting { command_id, action });
+            }
+            Err((error_category, message)) => {
+                tracing::warn!(command_id, action = ?action, duration_ms, category = ?error_category, error = %message, "tui_ipc_request_failed");
+                let _ = self.evt_tx.try_send(IpcEvent::CommandFailed {
+                    command_id,
+                    action,
+                    error_category,
+                    message,
+                });
+            }
+        }
+    }
+
+    fn poll_status(&mut self) {
+        poll_daemon_status(&self.target, &self.evt_tx, &mut self.connection_state);
     }
 }
 
@@ -212,6 +303,10 @@ fn exchange(
             let kind_name = response.kind_name();
             match response.response {
                 Response::Ack { message } => Ok(message),
+                Response::Error {
+                    code: ErrorCode::Busy,
+                    message,
+                } => Err((ErrorCategory::Busy, message)),
                 Response::Error { message, .. } => Err((ErrorCategory::DaemonRejected, message)),
                 _ => Err((
                     ErrorCategory::Transport,
@@ -316,6 +411,7 @@ mod tests {
                 path: temp.path().join("missing.sock"),
             }),
             hardware_discovery: false,
+            busy_retry: super::BusyRetry::default(),
         };
         let (command_tx, event_rx) = spawn_ipc_worker(Duration::from_secs(30), target);
 

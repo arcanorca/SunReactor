@@ -11,22 +11,24 @@ class I18nStub : public QObject
     Q_OBJECT
 public:
     using QObject::QObject;
+    /*! Appended to every translation, so a test can follow translated text. */
+    QString mark;
     Q_INVOKABLE QString i18nd(const QString &, const QString &text,
                               const QVariant &a1 = {}, const QVariant &a2 = {},
                               const QVariant &a3 = {}) const
     {
-        return formatArgs(text, a1, a2, a3);
+        return formatArgs(text, a1, a2, a3) + mark;
     }
     Q_INVOKABLE QString i18ndc(const QString &, const QString &, const QString &text,
                                const QVariant &a1 = {}, const QVariant &a2 = {},
                                const QVariant &a3 = {}) const
     {
-        return formatArgs(text, a1, a2, a3);
+        return formatArgs(text, a1, a2, a3) + mark;
     }
     Q_INVOKABLE QString i18ndp(const QString &, const QString &singular, const QString &plural,
                                int n, const QVariant &a1 = {}, const QVariant &a2 = {}) const
     {
-        return formatArgs(n == 1 ? singular : plural, n, a1, a2);
+        return formatArgs(n == 1 ? singular : plural, n, a1, a2) + mark;
     }
 
 private:

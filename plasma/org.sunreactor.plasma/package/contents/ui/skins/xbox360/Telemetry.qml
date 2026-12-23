@@ -42,9 +42,9 @@ XboxCard {
             const head = String(m.logicalId).split(/[-_ .]/)[0] || String(m.logicalId);
             parts.push(m.appliedPercent >= 0
                 ? i18ndc(domain, "Short display name, then its applied brightness", "%1 %2%",
-                         head.slice(0, 4).toUpperCase(), m.appliedPercent)
+                         head.slice(0, 4).toLocaleUpperCase(), m.appliedPercent)
                 : i18ndc(domain, "Short display name whose brightness is unknown", "%1 —",
-                         head.slice(0, 4).toUpperCase()));
+                         head.slice(0, 4).toLocaleUpperCase()));
         }
         if (client.hasTemperature) {
             parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));

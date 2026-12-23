@@ -13,6 +13,7 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
+import ".."
 import "../../engine"
 
 QQC2.AbstractButton {
@@ -37,9 +38,11 @@ QQC2.AbstractButton {
     Accessible.name: text
     Accessible.description: toolTip
 
-    QQC2.ToolTip.visible: hovered && toolTip.length > 0
-    QQC2.ToolTip.text: toolTip
-    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+    Tip {
+        theme: root.theme
+        show: root.hovered
+        text: root.toolTip
+    }
 
     background: Rectangle {
         radius: root.theme.radius
@@ -73,7 +76,7 @@ QQC2.AbstractButton {
             id: bitmapLabel
             visible: !root.iconOnly && root.text.length > 0 && root.theme.isPixel && root.theme.bitmapFont.length > 0
             theme: root.theme
-            text: root.text.toUpperCase()
+            text: root.text.toLocaleUpperCase()
             color: root.ink
         }
     }

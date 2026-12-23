@@ -103,7 +103,7 @@ Item {
 
         anchors.centerIn: parent
         anchors.verticalCenterOffset: root.lit ? root.style.hairline * 2 : 0
-        text: root.label
+        text: root.label.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.style.cap(root.style.sizeCap * 1.1)
         color: root.lit ? root.style.legend : root.style.legendMuted

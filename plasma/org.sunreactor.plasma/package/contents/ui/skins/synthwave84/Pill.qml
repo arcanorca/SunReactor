@@ -68,7 +68,7 @@ Item {
             id: label
 
             anchors.verticalCenter: parent.verticalCenter
-            text: root.text
+            text: root.text.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.filled ? root.style.onNeon : root.tone

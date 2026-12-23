@@ -82,6 +82,8 @@ pub struct System {
     pub ddcutil_installed: bool,
     /// A udev rule for ddcutil is installed.
     pub ddcutil_rules: bool,
+    /// `udevadm` is there; Alpine starts out with mdev instead.
+    pub udev: bool,
 }
 
 /// Gives an i2c group to every bus, for sessions no `uaccess` rule reaches.
@@ -127,6 +129,12 @@ impl System {
             doas: exists(&["usr/bin/doas", "bin/doas"]) && !exists(&["usr/bin/sudo", "bin/sudo"]),
             ddcutil_installed: std::env::split_paths(path).any(|dir| dir.join("ddcutil").is_file()),
             ddcutil_rules,
+            udev: exists(&[
+                "usr/bin/udevadm",
+                "usr/sbin/udevadm",
+                "bin/udevadm",
+                "sbin/udevadm",
+            ]),
         }
     }
 
@@ -150,6 +158,15 @@ impl System {
             )
         } else {
             String::from("Install ddcutil with your package manager")
+        }
+    }
+
+    /// What has to come before anything that writes or reloads udev rules.
+    fn udev_first(self) -> String {
+        if self.distro == Distro::Alpine && !self.udev {
+            format!("{}setup-devd udev && ", self.sudo())
+        } else {
+            String::new()
         }
     }
 
@@ -207,8 +224,9 @@ impl System {
             _ => format!("{sudo}groupadd -f --system i2c && {sudo}usermod -aG i2c \"$USER\""),
         };
         format!(
-            "{members} && {I2C_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-i2c.rules && \
+            "{}{members} && {sudo}mkdir -p /etc/udev/rules.d && {I2C_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-i2c.rules && \
              {}  # then log out and back in",
+            self.udev_first(),
             self.reload_udev()
         )
     }
@@ -232,9 +250,20 @@ impl System {
             _ => format!("{sudo}usermod -aG video \"$USER\""),
         };
         format!(
-            "{member} && {BACKLIGHT_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-backlight.rules \
-             && {sudo}udevadm trigger --subsystem-match=backlight --action=add  # then log out and back in"
+            "{}{member} && {sudo}mkdir -p /etc/udev/rules.d && {BACKLIGHT_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-backlight.rules \
+             && {sudo}udevadm trigger --subsystem-match=backlight --action=add  # then log out and back in",
+            self.udev_first()
         )
+    }
+
+    /// The command or step that starts a daemon that is not answering.
+    #[must_use]
+    pub fn start_daemon_command(self) -> &'static str {
+        if self.systemd {
+            "systemctl --user enable --now sunreactord.service"
+        } else {
+            "Run `sunreactord &` (the installer also adds a login autostart entry)"
+        }
     }
 
     /// The command or step that fixes `code` here, if there is one.
@@ -244,14 +273,24 @@ impl System {
         let installable = self.distro.install_ddcutil().is_some() && !self.container;
         match code {
             ProblemCode::DdcutilMissing => Some(if installable && !self.ddcutil_rules {
-                format!("{} && {}", self.install_ddcutil(), self.reload_udev())
+                format!(
+                    "{} && {}{}",
+                    self.install_ddcutil(),
+                    self.udev_first(),
+                    self.reload_udev()
+                )
             } else {
                 self.install_ddcutil()
             }),
             // Once ddcutil is there, installing it again changes nothing.
             ProblemCode::I2cPermissionDenied => Some(
                 if installable && !self.root && !self.ddcutil_installed && !self.ddcutil_rules {
-                    format!("{} && {}", self.install_ddcutil(), self.reload_udev())
+                    format!(
+                        "{} && {}{}",
+                        self.install_ddcutil(),
+                        self.udev_first(),
+                        self.reload_udev()
+                    )
                 } else {
                     self.grant_i2c()
                 },
@@ -412,6 +451,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_daemon_is_started_the_way_this_system_starts_things() {
+        assert!(PLAIN.start_daemon_command().starts_with("systemctl --user"));
+        let other = System {
+            systemd: false,
+            ..PLAIN
+        };
+        assert!(other.start_daemon_command().contains("sunreactord &"));
+    }
+
     const PLAIN: System = System {
         distro: Distro::Arch,
         systemd: true,
@@ -420,6 +469,7 @@ mod tests {
         doas: false,
         ddcutil_installed: false,
         ddcutil_rules: false,
+        udev: true,
     };
 
     const DISTROS: [Distro; 9] = [
@@ -525,6 +575,23 @@ mod tests {
             alpine.contains("addgroup \"$USER\" i2c") && !alpine.contains("usermod"),
             "{alpine}"
         );
+        assert!(!alpine.contains("setup-devd"), "{alpine}");
+        // An mdev system has neither udevadm nor a rules directory yet.
+        for code in [
+            ProblemCode::I2cPermissionDenied,
+            ProblemCode::DdcutilMissing,
+            ProblemCode::BacklightNotWritable,
+        ] {
+            let fix = System {
+                distro: Distro::Alpine,
+                udev: false,
+                ..PLAIN
+            }
+            .fix_command(code)
+            .expect("fix");
+            let setup = fix.find("sudo setup-devd udev && ").expect("udev first");
+            assert!(setup < fix.find("udevadm").expect("reload"), "{fix}");
+        }
     }
 
     #[test]
@@ -557,6 +624,7 @@ mod tests {
                 doas: false,
                 ddcutil_installed: false,
                 ddcutil_rules: false,
+                udev: false,
             }
         );
         assert!(detect(true, true).container && detect(true, true).root);

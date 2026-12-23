@@ -12,6 +12,7 @@ import QtQuick
 import QtQuick.Shapes
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
@@ -179,13 +180,15 @@ Item {
             font.pixelSize: Math.round(root.gu * 0.82)
             color: root.style.ink
         }
-        MouseArea {
+        KeyTarget {
             x: root.pad
             y: root.topBarH + Math.round(root.gu * 0.2)
             width: Math.max(1, analogClock.x - x - Math.round(root.gu * 0.4))
             height: Math.round(root.gu * 1.15)
-            cursorShape: day.curves.length > 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: root.cycle()
+            enabled: day.curves.length > 1
+            name: i18ndc(root.domain, "@action:button", "Show the next display's curve")
+            ring: root.style.ink
+            onActivated: root.cycle()
         }
 
         // The target now (or the point the scrub cursor shows).

@@ -133,6 +133,8 @@ pub(crate) fn weather_view_model(app: &Model) -> WeatherViewModel {
     let now_epoch_s = status.map_or(0, |status| status.now_epoch_s);
     let observation_age = weather
         .and_then(|weather| weather.fetched_at_epoch_s)
+        // Switched off, the age of old data says nothing.
+        .filter(|_| state != WeatherViewState::Disabled)
         .map(|fetched_at_epoch_s| format_observation_age(now_epoch_s, fetched_at_epoch_s));
     let (mut status_label, mut status_detail, _) =
         weather_state_copy(state, has_current_conditions);

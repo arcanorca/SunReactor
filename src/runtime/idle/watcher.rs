@@ -139,8 +139,9 @@ pub(super) fn spawn(timeout_minutes: u64, signals: &Arc<Signals>) -> Option<Idle
         return None;
     }
 
+    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
     #[cfg(feature = "wayland")]
-    if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
+    if wayland {
         if let Some(watcher) = super::wayland::spawn(timeout_minutes, Arc::clone(signals)) {
             return Some(watcher);
         }
@@ -148,7 +149,12 @@ pub(super) fn spawn(timeout_minutes: u64, signals: &Arc<Signals>) -> Option<Idle
     #[cfg(not(feature = "wayland"))]
     let _ = signals;
 
-    let watcher = swayidle::spawn(timeout_minutes).or_else(|| xprintidle::spawn(timeout_minutes));
+    // Without Wayland `swayidle` starts and exits at once, hiding `xprintidle`.
+    let watcher = if wayland {
+        swayidle::spawn(timeout_minutes)
+    } else {
+        xprintidle::spawn(timeout_minutes)
+    };
     if watcher.is_none() {
         tracing::info!(
             reason = "no suitable backend (swayidle and xprintidle unavailable)",

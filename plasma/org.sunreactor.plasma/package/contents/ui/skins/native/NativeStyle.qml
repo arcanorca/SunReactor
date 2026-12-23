@@ -16,12 +16,10 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-import "../../engine"
-
 Item {
     id: style
 
-    required property Theme theme
+    required property var theme
 
     /*! Whether the parts below replace Plasma's own drawing. */
     readonly property bool drawn: theme.available && theme.isNative

@@ -90,7 +90,7 @@ Rectangle {
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
-                        text: Format.timeText(slot.modelData.epochS)
+                        text: (Format.timeText(slot.modelData.epochS)).toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.label
                         color: root.style.muted

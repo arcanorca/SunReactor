@@ -398,6 +398,10 @@ fn append_ddc_candidates(
     }
 }
 
+/// A built-in panel is dimmer than a desk monitor and is used in brighter
+/// places. The kernel's `ddcci*` backlights are desk monitors.
+const PANEL_MAX_PCT: u8 = 80;
+
 fn append_backlight_candidates(
     backlight_devices: &[BacklightDeviceDiscovery],
     ddc_monitors: &[DdcMonitorDiscovery],
@@ -412,6 +416,11 @@ fn append_backlight_candidates(
             selector: MonitorSelector {
                 sysfs_path: Some(device.sysfs_path.clone()),
                 ..MonitorSelector::default()
+            },
+            max_pct: if device.device_name.starts_with("ddcci") {
+                MonitorConfig::default().max_pct
+            } else {
+                PANEL_MAX_PCT
             },
             ..MonitorConfig::default()
         });

@@ -114,7 +114,7 @@ ColumnLayout {
             id: lampLabel
 
             Layout.alignment: Qt.AlignVCenter
-            text: root.stateText
+            text: root.stateText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.tone
@@ -132,7 +132,7 @@ ColumnLayout {
                 spacing: root.style.gap
 
                 Text {
-                    text: DayCurve.shortName(readout.modelData.logicalId)
+                    text: (DayCurve.shortName(readout.modelData.logicalId)).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.cyan

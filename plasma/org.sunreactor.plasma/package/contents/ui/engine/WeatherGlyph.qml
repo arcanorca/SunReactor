@@ -7,8 +7,8 @@
  *       condition: "partly_cloudy"   // see WeatherGlyphs.js for the list
  *       night: false
  *       glyphStyle: "line"           // "line" (monoline) or "solid" (two tones)
- *       palette: { fg: "#f2f2f0", text_muted: "#8a8781", accent: "#ff5500",
- *                  secondary_accent: "#f0b01e", warning: "#d97706", bg: "#161616" }
+ *       inks: { fg: "#f2f2f0", text_muted: "#8a8781", accent: "#ff5500",
+ *               secondary_accent: "#f0b01e", warning: "#d97706", bg: "#161616" }
  *       size: 22
  *   }
  *
@@ -38,7 +38,7 @@ Item {
     /*! { fg, text_muted, accent, secondary_accent, warning, bg } as colour strings, or
         { ramp: [dark, ..., light] } (four shades) when the glyph must stay on a
         monochrome ramp: every role is then one of the shades (WeatherGlyphs.js). */
-    override property var palette: ({})
+    property var inks: ({})
     /*! Logical px. */
     property real size: 24
 
@@ -55,7 +55,7 @@ Item {
 
     readonly property var elements: G.build(condition, night,
                                             glyphStyle === "solid" ? "solid" : "line",
-                                            unit, strokeWidth, palette)
+                                            unit, strokeWidth, inks)
 
     implicitWidth: side
     implicitHeight: side

@@ -43,7 +43,7 @@ NativeCard {
         iconName: "brightness-high"
         percent: all.percent
         controllable: all.controllable
-        hint: all.manual ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
+        hint: all.stateText
         onRequested: percent => all.request(percent)
     }
 
@@ -87,18 +87,9 @@ NativeCard {
             hasOverride: entry.manual
             controllable: entry.controllable
             notice: entry.notice
-            hint: {
-                if (entry.off) {
-                    return i18ndc(root.domain, "This display is excluded from automation", "Off");
-                }
-                if (entry.unavailable) {
-                    return i18ndc(root.domain, "This display is not answering", "Unavailable");
-                }
-                if (entry.tag.length > 0) {
-                    return entry.tag;
-                }
-                return entry.manual ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : "";
-            }
+            // The hold has its own badge, with the way back beside it.
+            hint: entry.held ? "" : entry.stateText
+            problemEntry: entry
 
             onRequested: percent => entry.request(percent)
             onLimitsToggled: entry.toggleLimits()

@@ -11,6 +11,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Templates as T
 import org.sunreactor.plasma
 
 import "../../engine"
@@ -178,9 +179,53 @@ Item {
         }
     }
 
+    // The pause durations as the machine draws a menu: a square box, inverse video.
     ModeDurationMenu {
         id: durations
 
         control: root.control
+        padding: root.theme.grid.unit * 2
+        background: Rectangle {
+            implicitWidth: root.theme.gridUnit * 12
+            color: root.theme.bg
+            border.width: root.theme.grid.unit
+            border.color: root.theme.fg
+        }
+
+        Component.onCompleted: {
+            for (let i = 0; i < count; ++i) {
+                const item = itemAt(i) as T.MenuItem;
+                if (item) {
+                    item.contentItem = face.createObject(item, { item: item });
+                    item.background = bar.createObject(item, { item: item });
+                }
+            }
+        }
+    }
+
+    Component {
+        id: face
+
+        Text {
+            required property T.MenuItem item
+
+            text: item.text
+            textFormat: Text.PlainText
+            font.family: root.theme.bodyFont
+            font.pixelSize: root.theme.fontSizeBody
+            color: item.highlighted ? root.theme.bg : root.theme.fg
+            renderType: Text.NativeRendering
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    Component {
+        id: bar
+
+        Rectangle {
+            required property T.MenuItem item
+
+            color: item.highlighted ? root.theme.fg : "transparent"
+        }
     }
 }

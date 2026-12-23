@@ -106,6 +106,28 @@ QString mix(const QString &a, const QString &b, double t)
         .name(QColor::HexRgb);
 }
 
+double luminance(const QColor &c)
+{
+    const auto linear = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * linear(c.redF()) + 0.7152 * linear(c.greenF()) + 0.0722 * linear(c.blueF());
+}
+
+/// `colour`, moved toward the text colour until it reads at 4.5:1 on `bg`.
+/// These tokens carry information as text in every skin.
+QString readable(const QString &colour, const QString &bg, const QString &fg)
+{
+    const double ground = luminance(QColor(bg));
+    QString out = colour;
+    for (int step = 1; step <= 20; ++step) {
+        const double ink = luminance(QColor(out));
+        if ((std::max(ink, ground) + 0.05) / (std::min(ink, ground) + 0.05) >= 4.5) {
+            break;
+        }
+        out = mix(colour, fg, step / 20.0);
+    }
+    return out;
+}
+
 const QStringList &defaultModules()
 {
     return moduleIds();
@@ -138,12 +160,12 @@ QVariantMap normalizePalette(const QJsonObject &palette, const QJsonObject &flat
     pal[QStringLiteral("fg")] = fg;
     pal[QStringLiteral("accent")] = accent;
     pal[QStringLiteral("secondaryAccent")] = secondary;
-    pal[QStringLiteral("textMuted")] = muted;
+    pal[QStringLiteral("textMuted")] = readable(muted, bg, fg);
     pal[QStringLiteral("borderActive")] = orDerived("border_active", accent);
     pal[QStringLiteral("borderInactive")] = orDerived("border_inactive", mix(bg, muted, 0.5));
-    pal[QStringLiteral("success")] = orDerived("success", secondary);
-    pal[QStringLiteral("warning")] = orDerived("warning", accent);
-    pal[QStringLiteral("error")] = orDerived("error", QStringLiteral("#d9534f"));
+    pal[QStringLiteral("success")] = readable(orDerived("success", secondary), bg, fg);
+    pal[QStringLiteral("warning")] = readable(orDerived("warning", accent), bg, fg);
+    pal[QStringLiteral("error")] = readable(orDerived("error", QStringLiteral("#d9534f")), bg, fg);
     return pal;
 }
 

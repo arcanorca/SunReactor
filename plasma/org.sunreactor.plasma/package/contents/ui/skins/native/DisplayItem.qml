@@ -13,6 +13,7 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
+import "../../modules"
 import "../../engine"
 import "../../components"
 
@@ -38,6 +39,8 @@ PlasmaComponents3.ItemDelegate {
     property bool limitsExpanded: false
     /*! Full contested/deferred notice shown as tooltip on the compact tag. */
     property string notice: ""
+    /*! The row's model, for the reason and fix of a blocked display. */
+    property DisplayRowModel problemEntry: null
     /*! Optional daemon hold map: { remainingS, observedPercent }. */
     property var externalHold: null
     /*! Hides the hold immediately after a cancel click until the next status. */
@@ -73,7 +76,7 @@ PlasmaComponents3.ItemDelegate {
     }
 
     function externalHoldBadgeText(remainingS) {
-        return i18ndc(domain, "External brightness hold badge", "external · %1",
+        return i18ndc(domain, "External brightness hold badge", "Held · %1",
                       holdShortText(remainingS));
     }
 
@@ -406,6 +409,17 @@ PlasmaComponents3.ItemDelegate {
                     font.family: root.theme.digitsFont
                     font.pixelSize: root.theme.fontSizeSmall
                     color: root.theme.fg
+                }
+            }
+
+            Loader {
+                Layout.fillWidth: true
+                active: root.problemEntry !== null && root.problemEntry.reason.length > 0
+                visible: active
+                sourceComponent: ProblemNote {
+                    entry: root.problemEntry
+                    ink: root.theme.fg
+                    family: root.theme.bodyFont
                 }
             }
         }

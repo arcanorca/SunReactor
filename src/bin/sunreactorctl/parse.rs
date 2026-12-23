@@ -30,6 +30,8 @@ pub(crate) const THEME_USAGE: &str = "usage: sunreactorctl theme <list [--json] 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CliCommand {
     Status,
+    /// The daemon's status as JSON, for status bars and scripts.
+    StatusJson,
     Suspend {
         minutes: Option<u64>,
     },
@@ -86,7 +88,11 @@ pub(crate) fn parse_command(args: &[String]) -> anyhow::Result<CliCommand> {
         None => Ok(CliCommand::Tui),
         #[cfg(not(feature = "tui"))]
         None => Ok(CliCommand::Status),
-        Some("status") => Ok(CliCommand::Status),
+        Some("status") => match args.get(1..) {
+            Some([]) => Ok(CliCommand::Status),
+            Some([flag]) if flag == "--json" || flag == "-j" => Ok(CliCommand::StatusJson),
+            _ => anyhow::bail!("usage: sunreactorctl status [--json]"),
+        },
         Some("suspend") => parse_suspend_command(&args[1..]),
         Some("resume") => Ok(CliCommand::Resume),
         Some("idle-dim") => Ok(CliCommand::IdleDim),
@@ -386,6 +392,16 @@ mod tests {
 
     fn parse(args: &[&str]) -> anyhow::Result<CliCommand> {
         parse_command(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn status_takes_json_and_nothing_else() {
+        assert!(matches!(parse(&["status"]), Ok(CliCommand::Status)));
+        assert!(matches!(
+            parse(&["status", "--json"]),
+            Ok(CliCommand::StatusJson)
+        ));
+        assert!(parse(&["status", "--jsn"]).is_err());
     }
 
     #[cfg(target_os = "linux")]

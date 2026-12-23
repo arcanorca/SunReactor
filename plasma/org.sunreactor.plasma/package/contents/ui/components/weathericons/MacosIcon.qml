@@ -28,7 +28,7 @@ Item {
         condition: root.condition
         night: root.night
         glyphStyle: "solid"
-        palette: root.theme.glyphColours(root.surface, root.ink)
+        inks: root.theme.glyphColours(root.surface, root.ink)
         size: Math.round(root.size)
     }
 }

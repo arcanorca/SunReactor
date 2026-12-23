@@ -182,7 +182,7 @@ class FakeDaemon:
                 milestones.append({"id": "rise_50", "label": "Rise 50%", "t": rise_half["t"], "pct": rise_half["pct"]})
             milestones.append({"id": "peak", "label": "Peak", "t": sun["solar_noon"], "pct": self.target(m, sun["solar_noon"], sun)})
             if set_half:
-                milestones.append({"id": "set_50", "label": "Set 50%", "t": set_half["t"], "pct": set_half["pct"]})
+                milestones.append({"id": "fall_50", "label": "Fall 50%", "t": set_half["t"], "pct": set_half["pct"]})
             milestones.append({"id": "night_floor", "label": "Dusk", "t": sun["dusk"], "pct": self.target(m, sun["dusk"], sun)})
             monitors.append({"monitor_id": m["logical_id"], "min_pct": m["min_pct"], "max_pct": m["max_pct"],
                              "samples": samples, "milestones": milestones})

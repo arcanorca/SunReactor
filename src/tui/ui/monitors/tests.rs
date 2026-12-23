@@ -855,7 +855,7 @@
         let buffer2 = terminal.backend().buffer().clone();
         let (rx, ry, _) = find_in_buffer(&buffer2, "Animation rate").unwrap();
         assert_eq!(buffer2.get(rx - 2, ry).symbol(), "❯");
-        let fps = format!("{} fps", model.config.tui.fps);
+        let fps = format!("{} fps", model.animation_fps());
         let (_, _, fps_cell) = find_in_buffer(&buffer2, &fps).unwrap();
         assert_eq!(fps_cell.bg, palette.accent);
 

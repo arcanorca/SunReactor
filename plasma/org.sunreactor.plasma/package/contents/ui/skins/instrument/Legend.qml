@@ -27,7 +27,7 @@ Item {
         id: label
 
         anchors.verticalCenter: parent.verticalCenter
-        text: root.text
+        text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.style.legendFont
         color: root.color
@@ -52,7 +52,7 @@ Item {
         Text {
             visible: root.trailing.length > 0
             anchors.verticalCenter: parent.verticalCenter
-            text: root.trailing
+            text: root.trailing.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkFaint

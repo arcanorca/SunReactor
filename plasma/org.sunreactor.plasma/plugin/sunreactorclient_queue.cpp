@@ -28,6 +28,99 @@ bool SunReactorClient::isMutatingRequest(const QJsonObject &request)
     return name != QStringLiteral("status") && name != kDayCurve && name != kListThemes
         && name != kGetTheme && name != QStringLiteral("ping");
 }
+namespace {
+/*! Whether `newer` makes `older` pointless: the same control of the same display.
+    Clearing every override replaces each display's. */
+bool replaces(const QJsonObject &newer, const QJsonObject &older)
+{
+    const auto control = [](const QJsonObject &request) {
+        const QString name = request.value(QStringLiteral("request")).toString();
+        if (name == QLatin1String("clear_override")) {
+            return QStringLiteral("set_override");
+        }
+        return name == QLatin1String("resume") ? QStringLiteral("suspend") : name;
+    };
+    if (control(newer) != control(older)) {
+        return false;
+    }
+    const QString target = requestMonitorKey(newer);
+    return target == requestMonitorKey(older)
+        || (target == QLatin1String("<global>")
+            && newer.value(QStringLiteral("request")).toString() == QLatin1String("clear_override"));
+}
+} // namespace
+
+void SunReactorClient::holdBusyRequest()
+{
+    for (const QueuedRequest &queued : std::as_const(m_requestQueue)) {
+        if (replaces(queued.object, m_inFlightRequest)) {
+            return; // A newer value is already on its way.
+        }
+    }
+    const bool held = std::any_of(m_held.cbegin(), m_held.cend(), [this](const QueuedRequest &waiting) {
+        return waiting.object == m_inFlightRequest;
+    });
+    if (!held) {
+        const bool first = m_held.isEmpty();
+        m_held.append({m_inFlightRequest, m_inFlightQueuedAtMs, 0});
+        if (first) {
+            Q_EMIT retryingChanged();
+        }
+    }
+    if (!m_busyRetryTimer->isActive()) {
+        m_busyRetryTimer->start();
+    }
+}
+
+void SunReactorClient::dropHeld(const QJsonObject &requestObj)
+{
+    const auto removed = m_held.removeIf([&requestObj](const QueuedRequest &waiting) {
+        return replaces(requestObj, waiting.object);
+    });
+    if (removed > 0 && m_held.isEmpty()) {
+        m_busyRetryTimer->stop();
+        Q_EMIT retryingChanged();
+    }
+}
+
+void SunReactorClient::clearHeld()
+{
+    m_busyRetryTimer->stop();
+    if (!m_held.isEmpty()) {
+        m_held.clear();
+        Q_EMIT retryingChanged();
+    }
+}
+
+void SunReactorClient::onBusyRetryTriggered()
+{
+    const qint64 now = m_elapsed.elapsed();
+    const auto expired = m_held.removeIf([this, now](const QueuedRequest &waiting) {
+        return now - waiting.queuedAtMs >= m_busyRetryWindowMs;
+    });
+    for (const QueuedRequest &waiting : std::as_const(m_held)) {
+        const bool queued = std::any_of(m_requestQueue.cbegin(), m_requestQueue.cend(),
+            [&waiting](const QueuedRequest &other) { return other.object == waiting.object; });
+        if (!queued && !(m_isBusy && !m_responseHandled && m_inFlightRequest == waiting.object)) {
+            m_requestQueue.enqueue(waiting);
+        }
+    }
+    if (!m_held.isEmpty()) {
+        m_busyRetryTimer->start();
+    }
+    if (expired > 0) {
+        if (m_held.isEmpty()) {
+            Q_EMIT retryingChanged();
+        }
+        fail(QStringLiteral("The daemon stayed busy; the change was not applied"),
+             ErrorKind::Protocol, QStringLiteral("gave_up"));
+    }
+    if (!m_isBusy && !m_processNextScheduled && !m_reconnectTimer->isActive()
+        && m_socket->state() == QLocalSocket::UnconnectedState) {
+        processNextRequest();
+    }
+}
+
 void SunReactorClient::pruneStaleMutatingRequests()
 {
     if (m_isConnected || m_requestQueue.isEmpty() || m_disconnectedAtMs < 0) {
@@ -76,6 +169,10 @@ void SunReactorClient::enqueueRequest(const QJsonObject &requestObj)
     // Status is idempotent: never queue a second one behind a pending query.
     if (name == QStringLiteral("status") && isQueued(name)) {
         return;
+    }
+
+    if (isMutatingRequest(requestObj)) {
+        dropHeld(requestObj);
     }
 
     // Per-monitor mutations are replaceable until they reach the daemon: the

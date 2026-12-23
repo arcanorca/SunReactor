@@ -261,7 +261,7 @@ ColumnLayout {
                             condition: "clear"
                             night: false
                             glyphStyle: "solid"
-                            palette: root.style.glyphPalette
+                            inks: root.style.glyphPalette
                         }
                     }
                 }

@@ -107,7 +107,7 @@ Item {
         Text {
             Layout.alignment: Qt.AlignHCenter
             Layout.maximumWidth: Math.max(digitsBox.implicitWidth, root.style.snap(root.style.unit * 4.5))
-            text: readout.label
+            text: readout.label.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.cap(root.style.sizeCap)
             color: root.style.inkMuted
@@ -133,7 +133,7 @@ Item {
                 Text {
                     Layout.alignment: Qt.AlignBottom
                     visible: readout.clock.suffix.length > 0 && !readout.stacked
-                    text: readout.clock.suffix
+                    text: readout.clock.suffix.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(readout.suffixSize)
                     color: root.style.inkMuted
@@ -143,7 +143,7 @@ Item {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 visible: readout.stacked
-                text: readout.clock.suffix
+                text: readout.clock.suffix.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(readout.suffixSize)
                 color: root.style.inkMuted

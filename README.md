@@ -197,6 +197,8 @@ A KDE Plasma 6 panel widget lives in [`plasma/`](plasma/). It shows the current 
 - Installation, settings and troubleshooting are in [KDE Plasma widget](#-kde-plasma-widget).
 
 ### 3. Scriptable Control CLI (`sunreactorctl`)
+
+Without Plasma, a [Waybar module and keyboard shortcuts](contrib/waybar/README.md) use the same commands; other bars can read `sunreactorctl status --json`.
 ```bash
 sunreactorctl status               # Inspect live daemon state, solar angles, and device topology
 sunreactorctl discover             # Probe and identify all connected DDC and sysfs monitors

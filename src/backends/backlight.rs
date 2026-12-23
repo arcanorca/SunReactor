@@ -27,13 +27,11 @@ fn backlight_root() -> &'static Path {
     }
 }
 
-/// Raw backlight step for a percent: the nearest step, and never 0 for a
-/// non-zero percent (raw 0 switches many panels off).
+/// Raw backlight step for a percent: the nearest step, and never 0. Raw 0
+/// switches many panels off, and the control to undo it with; 0% is the same
+/// as 1%, the lowest that is lit.
 pub(crate) fn percent_to_raw(percent: u8, max: u64) -> u64 {
-    let percent = u64::from(clamp_percent(percent));
-    if percent == 0 {
-        return 0;
-    }
+    let percent = u64::from(clamp_percent(percent).max(1));
     (percent.saturating_mul(max).saturating_add(50) / 100).clamp(1.min(max), max)
 }
 
@@ -438,7 +436,10 @@ fn apply_brightnessctl_with_roots<R: ProcessRunner>(
         String::from("--device"),
         device_name.clone(),
         String::from("set"),
-        step.map_or_else(|| format!("{percent}%"), |(raw, _)| raw.to_string()),
+        step.map_or_else(
+            || format!("{}%", percent.max(1)),
+            |(raw, _)| raw.to_string(),
+        ),
     ];
 
     match runner.run("brightnessctl", &args, timeout) {
@@ -929,7 +930,7 @@ mod tests {
     }
 
     #[test]
-    fn sysfs_fallback_zero_percent_writes_zero() {
+    fn zero_percent_leaves_the_panel_lit() {
         let tmpdir = tempdir_with_backlight("panel0", 255);
         let sysfs_path = tmpdir.path().join("panel0");
         let monitor = backlight_monitor_with_root(
@@ -942,7 +943,7 @@ mod tests {
 
         let written = fs::read_to_string(sysfs_path.join("brightness"))
             .expect("brightness file should exist");
-        assert_eq!(written, "0");
+        assert_eq!(written, "3");
     }
 
     #[test]
@@ -1044,7 +1045,7 @@ mod tests {
             // 10% of 7 rounds to step 1, never to 0 (panel off).
             (7, 10, "1", 14),
             (7, 1, "1", 14),
-            (7, 0, "0", 0),
+            (7, 0, "1", 14),
             (255, 50, "128", 50),
         ] {
             let root = tempdir_with_backlight("panel0", max);

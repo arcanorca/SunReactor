@@ -18,6 +18,7 @@ SunReactorClient::SunReactorClient(const QString &customSocketPath, QObject *par
     , m_themeListRetryTimer(new QTimer(this))
     , m_reconnectTimer(new QTimer(this))
     , m_graceTimer(new QTimer(this))
+    , m_busyRetryTimer(new QTimer(this))
     , m_customSocketPath(customSocketPath)
 {
     m_elapsed.start();
@@ -49,6 +50,10 @@ SunReactorClient::SunReactorClient(const QString &customSocketPath, QObject *par
     m_graceTimer->setSingleShot(true);
     m_graceTimer->setInterval(kStatusGraceMs);
     connect(m_graceTimer, &QTimer::timeout, this, &SunReactorClient::onGraceTimerTriggered);
+
+    m_busyRetryTimer->setSingleShot(true);
+    m_busyRetryTimer->setInterval(kBusyRetryMs);
+    connect(m_busyRetryTimer, &QTimer::timeout, this, &SunReactorClient::onBusyRetryTriggered);
 
     // Defer the first query so QML can still assign socketPath this tick.
     QTimer::singleShot(0, this, &SunReactorClient::queryStatus);
@@ -152,6 +157,7 @@ void SunReactorClient::setSocketPath(const QString &path)
     m_lastBackoffWindowMs = kInitialReconnectBackoffMs;
     m_disconnectedAtMs = -1;
     m_requestQueue.clear();
+    clearHeld();
     m_readBuffer.clear();
     m_watchdogTimer->stop();
     m_reconnectTimer->stop();
@@ -210,6 +216,7 @@ void SunReactorClient::setPollingEnabled(bool enabled)
         m_reconnectBackoffMs = kInitialReconnectBackoffMs;
         m_lastBackoffWindowMs = kInitialReconnectBackoffMs;
         m_requestQueue.clear();
+        clearHeld();
         m_readBuffer.clear();
         if (m_socket->isOpen() || m_socket->state() != QLocalSocket::UnconnectedState) {
             m_socket->abort();
@@ -390,9 +397,10 @@ void SunReactorClient::setConnected(bool connected, bool allowGrace)
     }
 }
 
-void SunReactorClient::fail(const QString &message, ErrorKind kind)
+void SunReactorClient::fail(const QString &message, ErrorKind kind, const QString &code)
 {
     setErrorKind(kind);
     m_lastError = message;
+    m_lastErrorCode = code;
     Q_EMIT errorOccurred(m_lastError);
 }

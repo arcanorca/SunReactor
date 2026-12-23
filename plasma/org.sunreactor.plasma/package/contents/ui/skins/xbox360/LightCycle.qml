@@ -117,6 +117,8 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
                         text: day.scrubbing
                             ? Format.timeText(day.readTime)
                             : i18ndc(root.domain, "Brightness the curve targets at the current time", "Target now")
@@ -127,6 +129,8 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
                         visible: day.appliedNow >= 0
                         opacity: day.scrubbing ? 0 : 1
                         text: i18ndc(root.domain, "What the daemon last wrote, in percent", "Applied %1", day.appliedNow)

@@ -57,5 +57,5 @@ function appliedFor(monitors, logicalId) {
 function shortName(id) {
     var text = String(id);
     var head = text.split(/[-_ .]/)[0] || text;
-    return head.slice(0, 4).toUpperCase();
+    return head.slice(0, 4).toLocaleUpperCase();
 }

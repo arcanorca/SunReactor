@@ -1,0 +1,5 @@
+FROM docker.io/library/ubuntu:22.04
+LABEL sunreactor-w8=1
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential musl-tools curl ca-certificates binutils >/dev/null
+ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.97.1 --target x86_64-unknown-linux-musl

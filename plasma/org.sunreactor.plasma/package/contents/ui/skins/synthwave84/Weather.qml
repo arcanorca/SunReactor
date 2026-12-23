@@ -79,7 +79,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             visible: root.client.locationCity.length > 0
-            text: root.client.locationCity.toUpperCase()
+            text: (root.client.locationCity.toLocaleUpperCase()).toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.style.cyan
@@ -103,7 +103,7 @@ ColumnLayout {
                     condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
                     night: root.client.hasWeatherReading && root.client.weatherIsNight
                     glyphStyle: "line"
-                    palette: root.style.glyphPalette
+                    inks: root.style.glyphPalette
                 }
             }
             RowLayout {
@@ -120,7 +120,7 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignBaseline
                     visible: root.client.hasTemperature
-                    text: Format.tempUnit(root.client.isFahrenheit)
+                    text: (Format.tempUnit(root.client.isFahrenheit)).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.cyan
@@ -181,7 +181,7 @@ ColumnLayout {
                     spacing: root.style.gap
 
                     Text {
-                        text: extra.modelData.k
+                        text: extra.modelData.k.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan

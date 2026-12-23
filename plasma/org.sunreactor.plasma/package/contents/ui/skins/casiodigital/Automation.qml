@@ -68,7 +68,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: root.control.primaryText
+                text: root.control.primaryText.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(Math.max(10, Math.round(root.style.unit * 0.62)))
                 color: root.control.hinting ? root.style.backlight : root.style.ink
