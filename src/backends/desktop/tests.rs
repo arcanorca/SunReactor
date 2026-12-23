@@ -664,3 +664,52 @@ fn only_the_users_own_changes_are_reported() {
     kde.announce("display1", 7000, ":1.999", "");
     assert_eq!(wait(&runner.link), [(String::from("Mi Monitor"), 70)]);
 }
+
+#[test]
+fn a_gnome_change_is_read_from_the_panel_it_wrote() {
+    let Some(bus) = PrivateBus::start() else {
+        return;
+    };
+    let machine = Machine::new();
+    machine.panel("intel_backlight", 1000);
+    let _session = bus.serve(
+        "org.freedesktop.login1",
+        "/org/freedesktop/login1/session/auto",
+        LogindSession {
+            refuse: false,
+            writes: Arc::default(),
+        },
+    );
+    let runner = Runner::new(machine.link(&bus.address, &bus.address), "");
+    let monitors = [panel("intel_backlight")];
+    write(&runner, &monitors[0], 40);
+    assert_eq!(path_of(&runner, &monitors[0]).0, "logind");
+    listen(Arc::downgrade(&runner.link));
+
+    // gnome-shell wrote the panel and says so, without a value.
+    fs::write(
+        machine
+            .root
+            .path()
+            .join("backlight/intel_backlight/brightness"),
+        "650",
+    )
+    .unwrap();
+    let shell = zbus::block_on(bus.builder().build()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut changes = Vec::new();
+    while changes.is_empty() && Instant::now() < deadline {
+        zbus::block_on(shell.emit_signal(
+            None::<()>,
+            "/org/gnome/Shell/Brightness",
+            "org.gnome.Shell.Brightness",
+            "BrightnessChanged",
+            &(),
+        ))
+        .unwrap();
+        // Longer than the settle time, or each signal would restart it.
+        std::thread::sleep(super::GNOME_SETTLE + Duration::from_millis(100));
+        changes = runner.link.take_user_changes(&monitors);
+    }
+    assert_eq!(changes, [(String::from("panel"), 65)]);
+}
