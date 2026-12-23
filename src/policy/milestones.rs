@@ -294,8 +294,9 @@ pub(crate) fn unadjusted_instant(
         anchors[index].0 = anchors[index].0.max(anchors[index - 1].0);
     }
 
-    // The first anchor at or after `at`, and the one before it.
-    let end = anchors.partition_point(|(moved, _)| *moved < at);
+    // The last anchor at or before `at`, and the one after it: milestones moved
+    // onto one minute are all reached in that minute.
+    let end = anchors.partition_point(|(moved, _)| *moved <= at);
     let Some(&[(moved_from, base_from), (moved_to, base_to)]) =
         anchors.get(end.wrapping_sub(1)..=end)
     else {
@@ -544,6 +545,23 @@ mod tests {
         assert!(schedule[8].target_percent > 0, "{:?}", schedule[8]);
     }
 
+    #[test]
+    fn milestones_pushed_onto_one_minute_are_reached_together() {
+        use AutomationMilestone::Rise25;
+        let location = istanbul();
+        let config = SolarPolicyConfig::default();
+        let calendar = Calendar::new(&location, &config);
+        let day = calendar.day(date()).unwrap();
+        let base = base_milestones(&calendar, &day).unwrap();
+        let (rise25, peak) = (base[1], base[4]);
+        // Delaying the first quarter past solar noon takes the others with it.
+        let delay = (peak - rise25).num_minutes() + 30;
+        let moved = monitor(&[(Rise25, i16::try_from(delay).unwrap())]);
+        let together = rise25 + Duration::minutes(delay);
+
+        assert_eq!(unadjusted_instant(&calendar, &moved, together), peak);
+    }
+
     /// Offsets that push one night floor past the next rise start never make
     /// the curve's time run backwards.
     #[test]
@@ -561,5 +579,11 @@ mod tests {
             assert!(now >= previous, "{at}: {now} < {previous}");
             previous = now;
         }
+        // The night floor wins: at 03:00 the monitor is still dimming along
+        // yesterday evening's curve.
+        let noon = calendar.day(date()).unwrap().sun.noon;
+        let retimed = unadjusted_instant(&calendar, &moved, noon - Duration::hours(9));
+        assert!(retimed < noon - Duration::hours(12), "{retimed}");
+        assert!(calendar.factor(retimed, 1.0) > 0.0);
     }
 }
