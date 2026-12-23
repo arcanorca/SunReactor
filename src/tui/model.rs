@@ -399,6 +399,8 @@ pub struct Model {
     pub(crate) quit_refused: bool,
     /// A saved file the busy daemon has not loaded yet.
     pub(crate) reload_waiting: bool,
+    /// How to start a daemon that stopped answering.
+    pub(crate) daemon_fix: Option<&'static str>,
     /// The last frame was only the "too small" notice.
     pub(crate) too_small: bool,
     pub(crate) terminal_caps: super::caps::TerminalCaps,

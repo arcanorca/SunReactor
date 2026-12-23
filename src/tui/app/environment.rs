@@ -163,6 +163,7 @@ impl Model {
             secret_edited: false,
             quit_refused: false,
             reload_waiting: false,
+            daemon_fix: None,
             too_small: false,
             terminal_caps: crate::tui::caps::TerminalCaps::default(),
             last_config_mutation: None,

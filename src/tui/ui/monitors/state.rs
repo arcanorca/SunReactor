@@ -62,9 +62,9 @@ pub(crate) fn render_monitor_workspace_state(
                     styles.status_warning,
                 ));
             }
-            if cfg!(target_os = "linux") {
+            if let Some(fix) = app.daemon_fix {
                 lines.extend(wrapped(
-                    "Fix: systemctl --user enable --now sunreactord.service",
+                    &format!("Fix: {fix}"),
                     area.width.saturating_sub(4),
                     styles.text_primary,
                 ));

@@ -20,6 +20,9 @@ pub(super) fn handle_ipc(event: IpcEvent, model: &mut Model) {
         }
         IpcEvent::Disconnected(reason) => {
             model.daemon_error = Some(reason);
+            // Detection reads system files, so it runs once per disconnect.
+            model.daemon_fix = cfg!(target_os = "linux")
+                .then(|| crate::diagnosis::System::detect().start_daemon_command());
             model.daemon_connection = DaemonConnection::Disconnected;
             model.status = None;
             model.rollback_cloud_dimming();
