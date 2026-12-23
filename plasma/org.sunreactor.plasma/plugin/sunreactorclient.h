@@ -66,6 +66,11 @@ private:
     Q_PROPERTY(bool statusStale READ statusStale NOTIFY statusStaleChanged)
     Q_PROPERTY(bool isBusy READ isBusy NOTIFY busyChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY errorOccurred)
+    /*! What lastError is about, for a UI that words it itself: "gave_up" (the daemon
+        stayed busy), "dropped", "rejected" (by the daemon) or "" (transport). */
+    Q_PROPERTY(QString lastErrorCode READ lastErrorCode NOTIFY errorOccurred)
+    /*! A command the busy daemon did not take is waiting to be sent again. */
+    Q_PROPERTY(bool retrying READ retrying NOTIFY retryingChanged)
     Q_PROPERTY(ErrorKind errorKind READ errorKind NOTIFY errorKindChanged)
     Q_PROPERTY(QString socketPath READ socketPath WRITE setSocketPath NOTIFY socketPathChanged)
     Q_PROPERTY(bool popupOpen READ popupOpen WRITE setPopupOpen NOTIFY popupOpenChanged)
@@ -160,6 +165,8 @@ public:
     [[nodiscard]] bool statusStale() const { return m_statusStale; }
     [[nodiscard]] bool isBusy() const { return m_isBusy; }
     [[nodiscard]] QString lastError() const { return m_lastError; }
+    [[nodiscard]] QString lastErrorCode() const { return m_lastErrorCode; }
+    [[nodiscard]] bool retrying() const { return !m_held.isEmpty(); }
     [[nodiscard]] ErrorKind errorKind() const { return m_errorKind; }
     [[nodiscard]] QString socketPath() const { return m_customSocketPath; }
     [[nodiscard]] bool popupOpen() const { return m_popupOpen; }
@@ -288,6 +295,7 @@ Q_SIGNALS:
     void doctorReportCopied(bool fullReport);
     void socketPathChanged();
     void busyChanged();
+    void retryingChanged();
     void popupOpenChanged();
     void pollingEnabledChanged();
     void themeChanged();
@@ -310,6 +318,7 @@ private Q_SLOTS:
     void onSlowTimerTriggered();
     void onThemeListRetryTriggered();
     void onGraceTimerTriggered();
+    void onBusyRetryTriggered();
 
 private:
     [[nodiscard]] QJsonObject request(const QString &name) const;
@@ -345,7 +354,12 @@ private:
     void setConnected(bool connected, bool allowGrace);
     void setBusy(bool busy);
     void setErrorKind(ErrorKind kind);
-    void fail(const QString &message, ErrorKind kind = ErrorKind::Protocol);
+    void fail(const QString &message, ErrorKind kind = ErrorKind::Protocol, const QString &code = QString());
+    /*! Keeps a command the busy daemon did not take, to send it again. */
+    void holdBusyRequest();
+    /*! Forgets held commands that `requestObj` replaces. */
+    void dropHeld(const QJsonObject &requestObj);
+    void clearHeld();
     [[nodiscard]] static ErrorKind socketErrorKind(QLocalSocket::LocalSocketError socketError);
     void scheduleReconnect();
     void pruneStaleMutatingRequests();
@@ -361,6 +375,8 @@ private:
     QTimer *m_themeListRetryTimer = nullptr;
     QTimer *m_reconnectTimer = nullptr;
     QTimer *m_graceTimer = nullptr;
+    QTimer *m_busyRetryTimer = nullptr;
+    int m_busyRetryWindowMs = 30000;
 
     struct QueuedRequest {
         QJsonObject object;
@@ -368,6 +384,7 @@ private:
         int attempts = 0;
     };
     QQueue<QueuedRequest> m_requestQueue;
+    QList<QueuedRequest> m_held;
     QJsonObject m_inFlightRequest;
     QByteArray m_readBuffer;
     bool m_responseHandled = true;
@@ -382,6 +399,7 @@ private:
 
     QString m_customSocketPath;
     QString m_lastError;
+    QString m_lastErrorCode;
     ErrorKind m_errorKind = ErrorKind::None;
 
     bool m_isConnected = false;

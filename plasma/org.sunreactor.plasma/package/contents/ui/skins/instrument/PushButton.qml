@@ -37,7 +37,7 @@ T.Button {
     contentItem: Text {
         id: label
 
-        text: control.text
+        text: control.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: control.style.legendFont
         color: control.down ? control.style.theme.onColor(control.tone) : control.tone

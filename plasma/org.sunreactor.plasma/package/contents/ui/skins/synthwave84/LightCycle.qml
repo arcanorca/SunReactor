@@ -68,9 +68,9 @@ ColumnLayout {
         if (!m) {
             return "";
         }
-        let step = m.label;
+        let step = root.settings.milestoneText(m);
         if (m.pct >= 0) {
-            step = i18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", m.label, m.pct);
+            step = i18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", root.settings.milestoneText(m), m.pct);
         }
         return i18ndc(domain, "Time of the next step, then what happens then", "Next %1 · %2",
                       Format.timeText(m.t), step);
@@ -157,7 +157,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: i18ndc(root.domain, "Synthwave heading of the brightness curve", "Daylight")
+            text: i18ndc(root.domain, "Synthwave heading of the brightness curve", "Daylight").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.headingFont
             color: root.style.pink
@@ -458,10 +458,10 @@ ColumnLayout {
                     spacing: root.style.gap
 
                     Text {
-                        text: scrub.active
+                        text: (scrub.active
                             ? i18ndc(root.domain, "Time of day, then the brightness the curve targets then",
                                      "%1 · %2%", Format.timeText(scrub.time), Math.round(scrub.pct))
-                            : i18ndc(root.domain, "Label above the hero percentage: the brightness right now", "Now")
+                            : i18ndc(root.domain, "Label above the hero percentage: the brightness right now", "Now")).toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan

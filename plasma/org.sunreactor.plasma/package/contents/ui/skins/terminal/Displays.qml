@@ -27,6 +27,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
@@ -49,10 +50,6 @@ FocusScope {
     /*! The master control only from three displays: with two it repeats the two rows. */
     readonly property bool showAll: monitors.length > 2
     readonly property bool available: list.available
-    /*! Rows per control: name and value, the bar (two rows), the state line. */
-    readonly property int controlRows: 4
-    /*! An open range editor: its track and the two boundary fields. */
-    readonly property int rangeRows: 3
 
     TermMetrics {
         id: term
@@ -85,8 +82,8 @@ FocusScope {
         monitors.forEach((m, i) => out.push({ mon: i }));
         return out;
     }
-    readonly property int openRanges: monitors.filter(m => list.expandedLimits[m.logicalId] === true).length
-    readonly property int contentRows: Math.max(1, rows.length * controlRows + openRanges * rangeRows)
+    // Counted from what is drawn: a blocked display adds its reason and fix.
+    readonly property int contentRows: Math.max(1, Math.round(column.height / term.ch))
 
     activeFocusOnTab: true
     implicitHeight: frame.implicitHeight
@@ -213,6 +210,9 @@ FocusScope {
                         MouseArea {
                             anchors.fill: parent
                             onClicked: ctl.select(block.mon, "value")
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: block.entry.name
+                            Accessible.onPressAction: ctl.select(block.mon, "value")
                         }
                     }
 
@@ -252,7 +252,7 @@ FocusScope {
                                 const out = [];
                                 if (block.isAll) {
                                     out.push({ t: "● ", c: block.manual ? t.warning : t.success });
-                                    out.push({ t: block.manual ? i18ndc(root.domain, "This brightness was set by hand", "Manual")
+                                    out.push({ t: block.manual ? block.entry.stateText
                                                                 : i18ndc(root.domain, "Brightness follows the automatic curve", "Auto"),
                                                c: block.manual ? t.warning : t.success, b: true });
                                     out.push({ t: " · ", c: t.borderInactive, shed: 1 });
@@ -268,17 +268,17 @@ FocusScope {
                                 const m = block.m;
                                 const notice = block.entry.notice;
                                 if (!m.enabled) {
-                                    out.push({ t: "○ " + i18ndc(root.domain, "This display is excluded from automation", "Off"), c: t.textMuted });
+                                    out.push({ t: "○ " + block.entry.stateText, c: t.textMuted });
                                 } else if (m.unreachable) {
                                     out.push({ t: "▲ " + i18ndc(root.domain, "Display is not answering; seconds until the next try",
                                                                 "Retrying in %1s", m.backoffRemainingS), c: t.warning });
-                                } else if (block.unavailable) {
-                                    out.push({ t: "▲ " + i18ndc(root.domain, "This display is not answering", "Unavailable"), c: t.warning });
+                                } else if (block.unavailable || block.entry.reason.length > 0) {
+                                    out.push({ t: "▲ " + block.entry.stateText, c: t.warning });
                                 } else if (notice.length > 0) {
                                     out.push({ t: "▲ " + notice, c: t.warning, b: true });
                                 } else if (block.manual) {
                                     out.push({ t: "● ", c: t.warning });
-                                    out.push({ t: i18ndc(root.domain, "This brightness was set by hand", "Manual"), c: t.warning, b: true });
+                                    out.push({ t: block.entry.stateText, c: t.warning, b: true });
                                     if (root.client.overrideUntilEpochS > 0) {
                                         out.push({ t: " " + i18ndc(root.domain, "Placeholder is a time of day", "until %1",
                                                                    Format.timeText(root.client.overrideUntilEpochS)), c: t.textMuted, shed: 1 });
@@ -313,6 +313,9 @@ FocusScope {
                         MouseArea {
                             id: rangeHit
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", block.entry.name, block.entry.minPct, block.entry.maxPct)
+                            Accessible.onPressAction: ctl.toggleRange(block.mon)
                             readonly property var span: detail.span("range")
                             visible: block.hasLimits && span !== null
                             x: detail.x + term.cx(span ? span[0] : 0)
@@ -328,6 +331,9 @@ FocusScope {
                         MouseArea {
                             id: autoHit
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", block.entry.name)
+                            Accessible.onPressAction: ctl.automatic(block.mon)
                             readonly property var span: detail.span("auto")
                             visible: root.client.isConnected && span !== null
                             x: detail.x + term.cx(span ? span[0] : 0)
@@ -337,6 +343,19 @@ FocusScope {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: ctl.automatic(block.mon)
                         }
+                    }
+
+                    ProblemNote {
+                        x: term.cx(2)
+                        width: parent.width - term.cx(2)
+                        entry: block.entry
+                        ink: root.theme.fg
+                        tone: root.theme.warning
+                        family: term.family
+                        pixelSize: root.theme.fontSizeSmall
+                        radius: 0
+                        // A whole number of text rows: the frame counts in them.
+                        height: Math.ceil(implicitHeight / term.ch) * term.ch
                     }
 
                     // Range editor (displays only).

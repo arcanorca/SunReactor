@@ -104,7 +104,7 @@ Item {
 
         Text {
             Layout.alignment: Qt.AlignBaseline
-            text: "%"
+            text: ("%").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.label
             color: root.style.muted

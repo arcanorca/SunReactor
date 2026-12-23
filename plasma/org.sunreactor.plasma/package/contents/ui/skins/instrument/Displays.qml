@@ -87,22 +87,7 @@ ColumnLayout {
                 channel: String(index + 1).padStart(2, "0")
                 hasOverride: entry.manual || entry.held
                 overrideUntil: entry.manual ? root.client.overrideUntilEpochS : 0
-                stateText: {
-                    if (entry.off) {
-                        return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
-                    }
-                    if (entry.unavailable) {
-                        return i18ndc(root.domain, "Tag: this display is not answering", "No link");
-                    }
-                    if (entry.manual) {
-                        return i18ndc(root.domain, "Tag: this brightness was set by hand", "Man");
-                    }
-                    if (entry.held) {
-                        return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                      entry.holdAge);
-                    }
-                    return "";
-                }
+                stateText: entry.stateShort
                 stateTone: entry.off ? root.style.inkMuted
                     : (entry.unavailable ? root.style.danger : root.style.warning)
             }

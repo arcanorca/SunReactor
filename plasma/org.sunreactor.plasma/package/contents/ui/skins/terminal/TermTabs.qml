@@ -11,6 +11,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import "../../components"
 import "../../engine"
 
 FocusScope {
@@ -79,13 +80,17 @@ FocusScope {
             inverse: isCurrent && root.activeFocus
             inverseColor: root.theme.accent
 
-            MouseArea {
+            KeyTarget {
                 id: tabMouse
 
                 anchors.fill: parent
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.activated(tab.index)
+                name: root.labels[tab.index]
+                // The strip is the Tab stop; arrows and digits move in it.
+                activeFocusOnTab: false
+                ring: root.theme.accent
+                Accessible.role: Accessible.PageTab
+                onActivated: root.activated(tab.index)
             }
         }
     }

@@ -27,7 +27,7 @@ Item {
     property int maximumLines: 1
 
     readonly property string plain: text.replace(/[\u00a0\u2009\u202f]/g, " ")
-    readonly property string shownText: capitals ? plain.toUpperCase() : plain
+    readonly property string shownText: capitals ? plain.toLocaleUpperCase() : plain
     readonly property bool builtin: glyphs.covers(shownText, face)
     readonly property int artWidth: builtin ? glyphs.artWidth : bitmap.artWidth
     /*! Width of the whole text on one line, before any elision or wrap. */

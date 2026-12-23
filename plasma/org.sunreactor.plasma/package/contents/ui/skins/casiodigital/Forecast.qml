@@ -116,7 +116,7 @@ Item {
 
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: slot.hourText
+                            text: slot.hourText.toLocaleUpperCase()
                             textFormat: Text.PlainText
                             font: root.style.cap(root.style.sizeCap)
                             color: root.style.inkMuted
@@ -151,7 +151,7 @@ Item {
                             }
                             Text {
                                 Layout.alignment: Qt.AlignTop
-                                text: "°"
+                                text: ("°").toLocaleUpperCase()
                                 textFormat: Text.PlainText
                                 font: root.style.cap(root.style.sizeCap)
                                 color: root.style.inkMuted

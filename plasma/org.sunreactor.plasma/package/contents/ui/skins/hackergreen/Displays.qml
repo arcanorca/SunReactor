@@ -18,6 +18,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../terminal"
@@ -232,16 +233,16 @@ FocusScope {
                                 const m = block.m;
                                 const notice = block.entry.notice;
                                 if (!m.enabled) {
-                                    out.push({ t: i18ndc(root.domain, "This display is excluded from automation", "[ OFF ]"), c: t.textMuted, b: true });
+                                    out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.textMuted, b: true });
                                 } else if (m.unreachable) {
                                     out.push({ t: i18ndc(root.domain, "Display is not answering; seconds until the next try",
                                                          "[ RETRY %1s ]", m.backoffRemainingS), c: t.warning, b: true });
-                                } else if (block.unavailable) {
-                                    out.push({ t: i18ndc(root.domain, "This display is not answering", "[ OFFLINE ]"), c: t.error, b: true });
+                                } else if (block.unavailable || block.entry.reason.length > 0) {
+                                    out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.error, b: true });
                                 } else if (notice.length > 0) {
                                     out.push(Hg.flag(t, "warn", notice));
                                 } else if (block.manual) {
-                                    out.push(Hg.flag(t, "warn", i18ndc(root.domain, "This brightness was set by hand", "MANUAL")));
+                                    out.push(Hg.flag(t, "warn", block.entry.stateText.toLocaleUpperCase()));
                                 } else {
                                     out.push(Hg.flag(t, "ok", i18ndc(root.domain, "Brightness follows the automatic curve", "AUTO")));
                                 }
@@ -259,7 +260,7 @@ FocusScope {
                                                 c: autoHit.containsMouse ? t.accent : t.textMuted, k: "auto2" });
                                 }
                                 // The target goes first when the line is too long: the way back (the key hint) stays.
-                                const target = { t: " target " + block.target + "%", c: t.textMuted };
+                                const target = { t: " " + i18ndc(root.domain, "Placeholder is the brightness the curve targets now", "target %1%", block.target), c: t.textMuted };
                                 const used = out.concat(tail).reduce((n, r) => n + term.len(r.t), 0);
                                 if (block.target >= 0 && m.enabled && !block.unavailable
                                         && used + term.len(target.t) <= Math.max(0, root.innerCols - 2)) {
@@ -272,6 +273,9 @@ FocusScope {
                         MouseArea {
                             id: rangeHit
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", block.entry.name, block.entry.minPct, block.entry.maxPct)
+                            Accessible.onPressAction: ctl.toggleRange(block.index)
                             readonly property var span: detail.span("range")
                             visible: block.hasLimits && span !== null
                             x: detail.x + term.cx(span ? span[0] : 0)
@@ -287,6 +291,9 @@ FocusScope {
                         MouseArea {
                             id: autoHit
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", block.entry.name)
+                            Accessible.onPressAction: ctl.automatic(block.index)
                             readonly property var span: detail.span("auto")
                             visible: root.client.isConnected && span !== null
                             x: detail.x + term.cx(span ? span[0] : 0)
@@ -296,6 +303,19 @@ FocusScope {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: ctl.automatic(block.index)
                         }
+                    }
+
+                    ProblemNote {
+                        x: term.cx(2)
+                        width: parent.width - term.cx(2)
+                        entry: block.entry
+                        ink: root.theme.fg
+                        tone: root.theme.warning
+                        family: term.family
+                        pixelSize: root.theme.fontSizeSmall
+                        radius: 0
+                        // A whole number of text rows: the frame counts in them.
+                        height: Math.ceil(implicitHeight / term.ch) * term.ch
                     }
 
                     // The range: the track, then the minimum and maximum rows.
@@ -375,6 +395,9 @@ FocusScope {
         MouseArea {
             anchors.fill: parent
             onClicked: row.clicked()
+            Accessible.role: Accessible.ListItem
+            Accessible.name: row.label
+            Accessible.onPressAction: row.clicked()
         }
 
         TermText {

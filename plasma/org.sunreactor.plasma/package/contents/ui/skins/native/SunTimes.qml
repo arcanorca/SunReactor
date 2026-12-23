@@ -84,6 +84,8 @@ NativeCard {
                         Layout.fillWidth: true
                         text: entry.modelData.label
                         textFormat: Text.PlainText
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
                         font.family: root.theme.bodyFont
                         font.pixelSize: root.theme.fontSizeSmall
                         color: root.theme.nativeStyle.secondaryText

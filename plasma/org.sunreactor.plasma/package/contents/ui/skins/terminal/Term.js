@@ -82,16 +82,7 @@ function repeat(glyph, count) {
     uses the first word of the display name ("mi-monitor" -> "Mi"). */
 function shortName(logicalId) {
     const head = String(logicalId).split(/[-_ .]/)[0] || String(logicalId);
-    return head.charAt(0).toUpperCase() + head.slice(1, 8);
-}
-
-/*! "11h 25m" for a span in seconds, "—" when unknown. */
-function duration(seconds) {
-    if (!(seconds > 0)) {
-        return "—";
-    }
-    const minutes = Math.round(seconds / 60);
-    return Math.floor(minutes / 60) + "h " + String(minutes % 60).padStart(2, "0") + "m";
+    return head.charAt(0).toLocaleUpperCase() + head.slice(1, 8);
 }
 
 function smoothstep(t) {

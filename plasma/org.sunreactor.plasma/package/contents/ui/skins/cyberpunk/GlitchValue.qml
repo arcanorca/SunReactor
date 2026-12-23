@@ -25,7 +25,7 @@ Item {
 
         x: primary.x - root.offset
         y: primary.y
-        text: root.text
+        text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.font
         color: root.style.red
@@ -36,7 +36,7 @@ Item {
 
         x: primary.x + root.offset
         y: primary.y
-        text: root.text
+        text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.font
         color: root.style.cyan
@@ -46,7 +46,7 @@ Item {
         id: primary
 
         x: root.offset
-        text: root.text
+        text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.font
         color: root.color

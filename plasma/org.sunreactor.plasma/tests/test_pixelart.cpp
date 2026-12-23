@@ -20,6 +20,7 @@ private Q_SLOTS:
     void hostileInputsStayBounded();
     void pixelTextOversizedInputsStayBounded();
     void tileLettersHaveThinStrokes();
+    void everyFaceHasTheTurkishLetters();
 };
 
 class TestGlyphs : public PixelGlyphs
@@ -173,6 +174,19 @@ void TestPixelArt::pixelTextOversizedInputsStayBounded()
 }
 
 /*! The Game Boy face is light: a 2 x 2 lit block reads as a bold letter. */
+void TestPixelArt::everyFaceHasTheTurkishLetters()
+{
+    PixelGlyphs glyphs;
+    for (const char *face : {"small", "tiny", "chicago", "rom8", "tile"}) {
+        for (const QChar letter : QString::fromUtf8("çÇğĞıİöÖşŞüÜ")) {
+            // The tiny face draws capitals only.
+            const bool tinyLower = QLatin1String(face) == QLatin1String("tiny") && letter.isLower();
+            QVERIFY2(tinyLower || glyphs.covers(QString(letter), QString::fromLatin1(face)),
+                     qPrintable(QString::fromLatin1(face) + u' ' + letter));
+        }
+    }
+}
+
 void TestPixelArt::tileLettersHaveThinStrokes()
 {
     const GlyphTables::Face &face = GlyphTables::tileFace();

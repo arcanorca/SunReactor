@@ -63,7 +63,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             visible: root.client.locationCity.length > 0
-            text: "LOC // " + root.client.locationCity.toUpperCase()
+            text: i18ndc(root.domain, "HUD caption: location", "LOC // %1", root.client.locationCity).toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.style.cyan
@@ -118,9 +118,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
-                text: root.client.hasWeatherReading
+                text: (root.client.hasWeatherReading
                     ? (weatherText.conditionLabel(root.client.weatherCondition) || i18nd(root.domain, "No weather reading"))
-                    : root.stateNote
+                    : root.stateNote).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.client.hasWeatherReading ? root.style.labelFont : root.style.bodyFont
                 color: root.client.hasWeatherReading ? root.style.ink : root.style.muted
@@ -137,16 +137,16 @@ ColumnLayout {
 
                 Text {
                     visible: root.client.weatherStale
-                    text: i18ndc(root.domain, "Tag: the weather reading is out of date", "STALE")
+                    text: i18ndc(root.domain, "Tag: the weather reading is out of date", "STALE").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.red
                 }
                 Text {
                     visible: !root.client.weatherStale
-                    text: root.change >= 2 ? i18ndc(root.domain, "Legend: weather is dimming the displays", "DIM")
+                    text: (root.change >= 2 ? i18ndc(root.domain, "Legend: weather is dimming the displays", "DIM")
                         : (root.change <= -2 ? i18ndc(root.domain, "Legend: weather is brightening the displays", "BOOST")
-                                             : i18ndc(root.domain, "Legend: weather has no effect now", "NO EFFECT"))
+                                             : i18ndc(root.domain, "Legend: weather has no effect now", "NO EFFECT"))).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.muted
@@ -183,7 +183,7 @@ ColumnLayout {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: extra.modelData.k
+                        text: extra.modelData.k.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.muted

@@ -76,7 +76,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: root.title
+                text: root.title.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap)
                 color: root.style.legend
@@ -92,7 +92,7 @@ Item {
             }
             Text {
                 visible: root.trailing.length > 0
-                text: root.trailing
+                text: root.trailing.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap)
                 color: root.style.legendMuted

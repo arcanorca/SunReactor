@@ -15,6 +15,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 
@@ -75,11 +76,13 @@ WinWindow {
                 color: row.entry.limitsOpen ? row.style.frame : row.style.ink
                 elide: Text.ElideRight
 
-                MouseArea {
+                KeyTarget {
                     anchors.fill: parent
                     enabled: row.entry.hasLimits
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: row.entry.toggleLimits()
+                    name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", row.entry.name,
+                                 row.entry.minPct, row.entry.maxPct)
+                    ring: row.style.focus
+                    onActivated: row.entry.toggleLimits()
                 }
             }
             WinTrackbar {
@@ -97,10 +100,22 @@ WinWindow {
                 font: row.style.figureFont
                 color: row.style.ink
             }
+            // Measures the word a release can bring, so the column is as wide
+            // before it as after.
             WinButton {
-                visible: row.hasOverride || row.entry.hasLimits || row.hint.length > 0
-                enabled: row.hasOverride ? root.client.isConnected : row.entry.hasLimits
-                Layout.preferredWidth: Math.max(row.style.snap(row.style.unit * 2.9), implicitWidth)
+                id: byHand
+                visible: false
+                style: row.style
+                text: i18ndc(root.domain, "Display state: set by hand", "Manual")
+            }
+            WinButton {
+                // Its place is kept while it is empty, so that a brightness set
+                // by hand does not shorten the track under the pointer.
+                readonly property bool shown: row.hasOverride || row.entry.hasLimits || row.hint.length > 0
+                opacity: shown ? 1 : 0
+                enabled: shown && (row.hasOverride ? root.client.isConnected : row.entry.hasLimits)
+                Layout.preferredWidth: Math.max(row.style.snap(row.style.unit * 2.9), implicitWidth,
+                                                byHand.implicitWidth)
                 Layout.preferredHeight: row.style.snap(row.style.sizeBody * 1.45)
                 style: row.style
                 current: !row.hasOverride && row.entry.limitsOpen
@@ -183,6 +198,14 @@ WinWindow {
                 }
             }
         }
+
+        ProblemNote {
+            Layout.fillWidth: true
+            entry: row.entry
+            ink: row.style.ink
+            family: row.style.smallFont.family
+            pixelSize: row.style.smallFont.pixelSize
+        }
     }
 
     WinGroupBox {
@@ -196,8 +219,7 @@ WinWindow {
             visible: root.showAllDisplays
             style: root.ui
             hasOverride: all.manual
-            hint: all.manual
-                ? i18ndc(root.domain, "This brightness was set by hand", "Manual") : ""
+            hint: all.stateText
         }
 
         Repeater {

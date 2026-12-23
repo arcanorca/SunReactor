@@ -311,7 +311,7 @@ Item {
             compare(holdDisplay.holdShortText(59), "<1m");
             compare(holdDisplay.holdShortText(60), "1m");
             compare(holdDisplay.holdShortText(1321), "23m");
-            compare(holdDisplay.externalHoldBadgeText(1321), "external · 23m");
+            compare(holdDisplay.externalHoldBadgeText(1321), "Held · 23m");
             compare(holdDisplay.externalHoldTooltipText(1321),
                     "Brightness was changed outside SunReactor; auto resumes in 23 min");
 

@@ -440,9 +440,9 @@ PlasmaExtras.Representation {
             return i18nd(root.domain,
                 "sunreactord did not answer in time. Check its status or restart it with:");
         case SunReactorClient.Protocol:
-            return root.client.lastError.length > 0
-                ? root.client.lastError
-                : i18nd(root.domain, "Received an unexpected or malformed response from sunreactord.");
+            // The detail is the client's or the daemon's, in English.
+            return i18nd(root.domain, "Received an unexpected or malformed response from sunreactord.")
+                + (root.client.lastError.length > 0 ? "\n" + root.client.lastError : "");
         default:
             return i18nd(root.domain,
                 "The background service is not answering. Start it with:");
@@ -517,7 +517,7 @@ PlasmaExtras.Representation {
                     target: root.client
 
                     function onErrorOccurred(errorMessage: string): void {
-                        commandError.text = errorMessage;
+                        commandError.text = moduleSettings.commandError(root.client.lastErrorCode, errorMessage);
                         commandErrorExpiry.restart();
                     }
                 }

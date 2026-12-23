@@ -112,7 +112,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: root.control.primaryText
+            text: root.control.primaryText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.control.hinting ? root.style.yellow : root.style.ink
@@ -136,7 +136,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             visible: text.length > 0
-            text: root.control.note
+            text: root.control.note.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.style.pink

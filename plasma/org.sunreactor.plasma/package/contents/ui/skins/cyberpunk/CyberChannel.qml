@@ -15,6 +15,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import "../../components"
 import "../../modules"
 import org.kde.kirigami as Kirigami
 
@@ -63,7 +64,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.preferredWidth: 0
-            text: root.entry.name
+            text: root.entry.name.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.headFont
             color: root.style.ink
@@ -71,7 +72,7 @@ ColumnLayout {
         }
         Text {
             visible: root.stateText.length > 0
-            text: root.stateText
+            text: root.stateText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.stateTone
@@ -84,11 +85,13 @@ ColumnLayout {
             QQC2.ToolTip.text: root.entry.notice
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
-            MouseArea {
+            KeyTarget {
                 anchors.fill: parent
                 enabled: root.canClear
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: root.entry.clear()
+                name: i18ndc(root.entry.displays.settings.domain, "@action:button", "Automatic brightness for %1",
+                             root.entry.name)
+                ring: root.style.cyan
+                onActivated: root.entry.clear()
             }
         }
         Bracket {
@@ -166,10 +169,12 @@ ColumnLayout {
                     bracketColor: root.entry.limitsOpen ? root.style.cyan : root.style.muted
                 }
 
-                MouseArea {
+                KeyTarget {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.entry.toggleLimits()
+                    name: i18ndc(root.entry.displays.settings.domain, "@action:button", "Limits for %1: %2%–%3%",
+                                 root.entry.name, root.entry.minPct, root.entry.maxPct)
+                    ring: root.style.cyan
+                    onActivated: root.entry.toggleLimits()
                 }
             }
         }
@@ -249,5 +254,15 @@ ColumnLayout {
                 bracketColor: root.style.muted
             }
         }
+    }
+
+    ProblemNote {
+        Layout.fillWidth: true
+        entry: root.entry
+        ink: root.style.ink
+        tone: root.style.yellow
+        family: root.style.tinyFont.family
+        pixelSize: root.style.tinyFont.pixelSize
+        radius: 0
     }
 }

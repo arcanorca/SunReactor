@@ -16,6 +16,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "Casio.js" as Casio
@@ -65,7 +66,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.entry.name
+                text: channel.entry.name.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap * 1.15)
                 color: root.style.ink
@@ -85,11 +86,12 @@ Item {
                     text: channel.stateText
                     lit: true
                 }
-                MouseArea {
+                KeyTarget {
                     anchors.fill: parent
                     enabled: channel.hasOverride && root.client.isConnected
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: channel.entry.clear()
+                    name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", channel.entry.name)
+                    ring: root.style.ink
+                    onActivated: channel.entry.clear()
                 }
                 HoverHandler {
                     id: stateFlagHover
@@ -114,13 +116,15 @@ Item {
                     interactive: root.client.isConnected && channel.entry.hasLimits
                     hovered: rangeHover.containsMouse
                 }
-                MouseArea {
+                KeyTarget {
                     id: rangeHover
 
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: channel.entry.toggleLimits()
+                    name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", channel.entry.name,
+                                 channel.entry.minPct, channel.entry.maxPct)
+                    ring: root.style.ink
+                    onActivated: channel.entry.toggleLimits()
                 }
             }
 
@@ -132,7 +136,7 @@ Item {
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
-                text: "%"
+                text: ("%").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeBody)
                 color: root.style.inkMuted
@@ -162,7 +166,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.4)
-                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN")
+                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -182,7 +186,7 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
                     horizontalAlignment: Text.AlignRight
-                    text: minBar.shown + "%"
+                    text: (minBar.shown + "%").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.ink
@@ -195,7 +199,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.4)
-                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX")
+                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -215,12 +219,22 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
                     horizontalAlignment: Text.AlignRight
-                    text: maxBar.shown + "%"
+                    text: (maxBar.shown + "%").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.ink
                 }
             }
+        }
+
+        ProblemNote {
+            Layout.fillWidth: true
+            entry: channel.entry
+            ink: root.style.ink
+            family: root.style.cap(root.style.sizeCap).family
+            pixelSize: root.style.cap(root.style.sizeCap).pixelSize
+            capitals: true
+            radius: 1
         }
     }
 
@@ -238,8 +252,7 @@ Item {
             entry: all
             visible: root.showAllDisplays
             hasOverride: all.manual
-            stateText: all.manual
-                ? i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN") : ""
+            stateText: all.stateShort.toLocaleUpperCase()
         }
 
         Repeater {
@@ -255,25 +268,7 @@ Item {
                 }
 
                 hasOverride: entry.manual || entry.held
-                stateText: {
-                    if (entry.off) {
-                        return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
-                    }
-                    if (entry.unavailable) {
-                        return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
-                    }
-                    if (entry.tag.length > 0) {
-                        return entry.tag;
-                    }
-                    if (entry.manual) {
-                        return i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN");
-                    }
-                    if (entry.held) {
-                        return i18ndc(root.domain, "External brightness hold badge, compact", "EXT %1",
-                                      entry.holdAge);
-                    }
-                    return "";
-                }
+                stateText: entry.stateShort.toLocaleUpperCase()
             }
         }
     }

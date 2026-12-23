@@ -94,7 +94,7 @@ Item {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: root.text
+            text: root.text.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.label
             color: root.ink

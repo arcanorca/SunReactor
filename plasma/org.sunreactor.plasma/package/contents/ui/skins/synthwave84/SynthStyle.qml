@@ -103,8 +103,8 @@ QtObject {
     readonly property font labelFont: makeFont(bodyFamily, sizeLabel, Font.DemiBold, sizeLabel * 0.16, true, false)
     readonly property font dataFont: makeFont(dataFamily, sizeBody, Font.Normal, 0, false, true)
     readonly property font dataSmallFont: makeFont(dataFamily, sizeLabel, Font.Normal, 0, false, true)
-    /*! Sheared section headings. */
-    readonly property font headingFont: makeFont(displayFamily, sizeHeading, Font.Bold, sizeHeading * 0.12, true, false)
+    /*! Sheared section headings. Orbitron has no ğ, İ or ş: Turkish words take the body face. */
+    readonly property font headingFont: makeFont(/^(tr|az)/.test(Qt.locale().name) ? bodyFamily : displayFamily, sizeHeading, Font.Bold, sizeHeading * 0.12, true, false)
     readonly property font readoutFont: makeFont(displayFamily, sizeReadout, Font.Bold, 0, false, false)
     readonly property font heroFont: makeFont(displayFamily, sizeHero, Font.Black, -sizeHero * 0.02, false, false)
 

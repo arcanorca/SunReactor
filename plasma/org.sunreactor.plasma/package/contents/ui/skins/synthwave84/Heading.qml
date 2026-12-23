@@ -24,7 +24,7 @@ RowLayout {
         id: label
 
         Layout.alignment: Qt.AlignVCenter
-        text: root.text
+        text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.style.headingFont
         color: root.tone

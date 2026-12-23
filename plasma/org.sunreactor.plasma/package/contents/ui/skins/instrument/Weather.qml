@@ -70,7 +70,7 @@ ColumnLayout {
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             visible: root.client.locationCity.length > 0 && maxW > 0
             width: visible ? Math.min(Math.ceil(cityMetrics.advanceWidth) + 2, root.style.floorSnap(maxW)) : 0
-            text: root.client.locationCity
+            text: root.client.locationCity.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -109,7 +109,7 @@ ColumnLayout {
             }
             Text {
                 anchors.baseline: temperature.baseline
-                text: Format.tempUnit(root.client.isFahrenheit)
+                text: (Format.tempUnit(root.client.isFahrenheit)).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -148,9 +148,9 @@ ColumnLayout {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.change >= 2 ? i18ndc(root.domain, "Legend: weather is dimming the displays", "Dim")
+                text: (root.change >= 2 ? i18ndc(root.domain, "Legend: weather is dimming the displays", "Dim")
                     : (root.change <= -2 ? i18ndc(root.domain, "Legend: weather is brightening the displays", "Boost")
-                                         : i18ndc(root.domain, "Legend: weather has no effect now", "No effect"))
+                                         : i18ndc(root.domain, "Legend: weather has no effect now", "No effect"))).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -212,7 +212,7 @@ ColumnLayout {
 
                 Text {
                     anchors.baseline: extraValue.baseline
-                    text: extra.modelData.k
+                    text: extra.modelData.k.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted

@@ -156,7 +156,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: root.control.primaryText
+            text: root.control.primaryText.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.statusTone
