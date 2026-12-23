@@ -20,6 +20,8 @@ pub(crate) struct Display {
     pub(crate) plugged: bool,
     /// Does not answer DDC at all (standby, waking, switched away).
     pub(crate) silent: bool,
+    /// Takes writes but no longer answers reads.
+    pub(crate) mute: bool,
     /// The panel shows nothing (blanked, lid closed, asleep), whether or not
     /// it still answers. Writing to it now is writing to a sleeping display.
     pub(crate) dark: bool,
@@ -43,6 +45,7 @@ impl Display {
             now_ms: 0,
             plugged: true,
             silent: false,
+            mute: false,
             dark: false,
             glitches: Vec::new(),
             ignore_writes: 0,
@@ -124,7 +127,7 @@ pub(super) fn read(monitor: &MonitorConfig) -> Option<Result<BackendObservation,
     let handle = display(monitor)?;
     let mut display = handle.lock().unwrap_or_else(PoisonError::into_inner);
     display.reads += 1;
-    if !display.plugged || display.silent {
+    if !display.plugged || display.silent || display.mute {
         return Some(Err(no_answer("timed out")));
     }
     if display.null_every > 0 && display.reads % display.null_every == 0 {

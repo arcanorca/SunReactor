@@ -15,11 +15,11 @@
 //! so parallel tests cannot see each other.
 
 use super::types::{
-    CONTESTED_BACKOFF_SECONDS, CONTEST_QUICK_REVERT_SECONDS, CONTEST_THRESHOLD_EVENTS,
-    CONTEST_WINDOW_SECONDS, DISCONNECT_MIN_FAILED_READS, DISCONNECT_MIN_SPAN_SECONDS,
-    EXTERNAL_CHANGE_THRESHOLD_PCT, MANUAL_MAX_WRITES_PER_WINDOW, MANUAL_MIN_GAP_SECONDS,
-    MANUAL_WINDOW_SECONDS, OWN_WRITE_GRACE_SECONDS, RECOVERY_SETTLED_SECONDS,
-    RECOVERY_WINDOW_SECONDS,
+    BLIND_REASSERT_INTERVAL_SECONDS, CONTESTED_BACKOFF_SECONDS, CONTEST_QUICK_REVERT_SECONDS,
+    CONTEST_THRESHOLD_EVENTS, CONTEST_WINDOW_SECONDS, DISCONNECT_MIN_FAILED_READS,
+    DISCONNECT_MIN_SPAN_SECONDS, EXTERNAL_CHANGE_THRESHOLD_PCT, MANUAL_MAX_WRITES_PER_WINDOW,
+    MANUAL_MIN_GAP_SECONDS, MANUAL_WINDOW_SECONDS, OWN_WRITE_GRACE_SECONDS,
+    RECOVERY_SETTLED_SECONDS, RECOVERY_WINDOW_SECONDS,
 };
 use crate::config::MonitorConfig;
 use crate::state::CLOCK_SKEW_TOLERANCE_S;
@@ -177,9 +177,23 @@ pub(crate) fn note_ignored_write(logical_id: &str) {
     with_monitor(logical_id, |health| health.waking = true);
 }
 
+/// Silent for less than [`BLIND_REASSERT_INTERVAL_SECONDS`]: worth waiting for.
+/// Longer than that it may be a monitor that only takes writes.
+pub(crate) fn recently_silent(logical_id: &str, now_epoch_s: u64) -> bool {
+    stopped_answering(logical_id)
+        && with_registry(|registry| {
+            registry
+                .get(logical_id)
+                .and_then(|health| health.first_failure_epoch_s)
+                .is_some_and(|first| {
+                    now_epoch_s.saturating_sub(first) < BLIND_REASSERT_INTERVAL_SECONDS
+                })
+        })
+}
+
 /// A monitor that used to answer and now does not: asleep, waking or switched
 /// away. One that never answered is not counted (it may be write-only).
-pub(crate) fn stopped_answering(logical_id: &str) -> bool {
+fn stopped_answering(logical_id: &str) -> bool {
     with_registry(|registry| {
         registry
             .get(logical_id)

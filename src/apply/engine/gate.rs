@@ -315,9 +315,9 @@ pub(super) fn external_hold_gate<R: ProcessRunner>(
     ControlFlow::Continue(true)
 }
 
-/// Holds back writes to a display that may not be listening: its connector is
+/// Holds back writes to a display that may not be listening: it is
 /// disconnected, the user is away (the desktop owns a dimmed or blanked
-/// display), or a monitor that used to answer has stopped answering.
+/// display), or a monitor that used to answer has just stopped answering.
 ///
 /// Invariant: at most one read, and nothing is sent to a sleeping monitor. An
 /// explicit request skips everything but the connector check.
@@ -328,19 +328,19 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
     sinks: &mut ApplySinks<'_>,
 ) -> ControlFlow<ApplyRecord> {
     let monitor = facts.monitor;
-    let silent = || {
-        health::stopped_answering(&monitor.logical_id)
-            && read_monitor_percent(runner, monitor, settings).is_err()
-    };
-    let detail = if settings.dry_run {
+    if settings.dry_run {
         return ControlFlow::Continue(());
-    } else if health::connector_off(monitor) {
+    }
+    let unreadable = || read_monitor_percent(runner, monitor, settings).is_err();
+    // A configured connector may be stale (cable moved), so it alone is not
+    // proof: the monitor must be silent too.
+    let detail = if health::connector_off(monitor) && unreadable() {
         "waiting for the display: disconnected"
     } else if facts.forced {
         return ControlFlow::Continue(());
     } else if facts.ownership.unattended() {
         "paused while the user is away"
-    } else if silent() {
+    } else if health::recently_silent(&monitor.logical_id, facts.now_epoch_s) && unreadable() {
         "waiting for the display: it does not answer"
     } else {
         return ControlFlow::Continue(());

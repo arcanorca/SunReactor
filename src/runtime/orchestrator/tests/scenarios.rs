@@ -1097,6 +1097,62 @@ fn lid_without_external() -> Row {
     sim.finish("lid close/open, laptop alone, no suspend", auto(PANEL_DAY))
 }
 
+fn mute_after_start() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.on(DESK, |d| d.mute = true);
+    sim.run(7 * 3600);
+    sim.mark(NIGHT);
+    sim.run(90);
+    sim.finish(
+        "monitor stops answering reads, still takes writes, sunset",
+        Want {
+            values: DESK_NIGHT,
+            hold: None,
+            max_writes: None,
+        },
+    )
+}
+
+/// What the status text is built from while a brightness cannot be told.
+#[test]
+fn display_wait_names_the_reason_and_keeps_the_last_value() {
+    use crate::apply::DisplayWait;
+
+    let mut sim = Sim::new(&[DESK, PANEL]);
+    sim.run(60);
+    let wait = |sim: &Sim, id| sim.runtime.display_wait(id);
+    assert_eq!(wait(&sim, DESK), (None, Some(DAY)));
+
+    sim.session(Change::Lid(true));
+    assert_eq!(
+        wait(&sim, PANEL),
+        (Some(DisplayWait::DisplayOff), Some(DAY))
+    );
+    assert_eq!(wait(&sim, DESK).0, None);
+    sim.session(Change::Lid(false));
+
+    sim.on(DESK, |d| d.silent = true);
+    sim.run(60);
+    assert_eq!(
+        wait(&sim, DESK),
+        (Some(DisplayWait::NotAnswering), Some(DAY))
+    );
+
+    sim.on(DESK, |d| {
+        d.silent = false;
+        d.ignore_writes = 1;
+        d.set(15);
+    });
+    sim.hotplug();
+    let mut waking = false;
+    for _ in 0..30 {
+        sim.run(1);
+        waking |= wait(&sim, DESK).0 == Some(DisplayWait::Waking);
+    }
+    assert!(waking, "an ignored write reads as waking");
+    assert_eq!(wait(&sim, DESK), (None, Some(DAY)));
+}
+
 fn repeated_idle_cycles() -> Row {
     let mut sim = Sim::new(&[DESK]);
     for _ in 0..4 {
@@ -1149,6 +1205,7 @@ fn scenario_table() {
         refresh_keeps_the_hold,
         hold_survives_dim_and_lock,
         lid_without_external,
+        mute_after_start,
     ];
     let mut table = String::from(
         "| scenario | final | on target after | writes | dimmed/dark writes | hold | result |\n\
