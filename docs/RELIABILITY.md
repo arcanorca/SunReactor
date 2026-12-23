@@ -92,8 +92,10 @@ The control socket stays local-only and intentionally small.
   guarantee is made for an individual request or an unbounded arrival stream
 - a hardware command runs on the main loop. When one holds the loop for 5 seconds, a second thread
   takes over the socket: `status` is answered from the last snapshot (at most a second older than
-  the stall), `ping` answers, and every other request gets the `busy` error and is not queued
-  (tested with a `setvcp` that never returns)
+  the stall) and `ping` answers. `idle-dim` and `idle-wake` are sent once by the idle watchers, so
+  the last one is acknowledged, kept and handled as soon as the loop is back, before the socket.
+  Every other request gets the `busy` error and is not queued (tested with a `setvcp` that never
+  returns)
 
 ### Logging
 
@@ -155,6 +157,11 @@ same way) 10 seconds later:
 - darker than left, on an external DDC monitor: KDE dims those in software only and GNOME has no
   DDC (sources in `DESKTOPS.md`, checked 2026-12-23). An idle script that dims one with `ddcutil`
   restores within the 10 seconds, and the hold is dropped.
+
+Going back to what the monitor showed when the user left is a restore, not a choice: a desktop that
+dimmed before SunReactor did saves that value and puts it back over SunReactor's dim. A value
+nobody chose becomes the baseline, so a correction that has to wait (write budget) is not taken for
+the user's change later.
 
 Never after a lock, blank or sleep, never for the built-in panel after its lid was closed (other
 monitors of a docked laptop count), never for a monitor that stopped answering meanwhile, and never
@@ -234,6 +241,8 @@ is still reported as such.
 ### Known Limits
 
 - A laptop panel darkened while there is no input is taken for the desktop's dim and restored.
+- When the write budget runs out in the middle of a fade and a desktop restores its value over it,
+  that value can be held as a change for the hold's time (random seed 1470).
 - An idle script that dims a DDC monitor and takes more than 10 seconds after input returns to
   restore it leaves a hold at the dimmed value until the restore is seen (a restore of exactly the
   previous value releases it).
@@ -248,10 +257,12 @@ is still reported as such.
 `runtime/orchestrator/tests/scenarios.rs` runs these against virtual monitors with firmware quirks,
 a virtual clock and the real decision code (`cargo test --lib scenario_table -- --nocapture`).
 `scenarios/random.rs` runs the same simulator with events in random order from fixed seeds and
-checks four rules: after calm the monitor shows the target or a value a person chose, no hold
+checks five rules: after calm the monitor shows the target or a value a person chose, no hold
 without a person, no write to a dark or disconnected display, at most 90 writes per monitor per
-hour. A failure is shrunk to the shortest event list; `SUNREACTOR_SIM_SEEDS=3000 cargo test --lib
-random_runs` runs longer.
+hour (a fade counts as one), and nothing stays dimmed after a wake. The events include a hardware
+call that hangs while the user leaves or returns, and SunReactor's own idle dim. A failure is shrunk
+to the shortest event list; `SUNREACTOR_SIM_SEEDS=3000 cargo test --lib random_runs` runs longer
+(`1000..2000` splits it over processes). Seed 1470 is the one known failure of the first 3000.
 "Before" is the behaviour ahead of these rules.
 
 | Scenario | Before | Now |
@@ -286,6 +297,7 @@ random_runs` runs longer.
 | Panel with 7 raw levels across sunset | 256 writes | 37 writes |
 | Panel with 15 raw levels across sunset | 121 writes | 34 writes |
 | SunReactor's own idle dim, then wake | dimmed to 0% | dims to `min_pct` |
+| Desktop dims before SunReactor's dim and restores first | held at the restored value | ok |
 | User change, then "Update Now" | overwritten | held |
 | User change, then lock, dim, blank, unlock | not measured | held |
 | Lid close and open, laptop alone | not measured | ok |

@@ -1,15 +1,20 @@
 //! Seeded random runs of the simulator: whatever happens in whatever order,
-//! four things must hold.
+//! five things must hold.
 //!
 //! 1. After calm the monitor shows the target, or a value a person chose.
 //! 2. No hold without a person.
 //! 3. No write to a dark or disconnected display.
-//! 4. At most [`WRITES_PER_HOUR`] writes per monitor per hour.
+//! 4. At most [`WRITES_PER_HOUR`] writes per monitor per hour. A fade counts
+//!    as one, as it does for the daemon's own write budget.
+//! 5. After a wake and calm nothing stays dimmed, even when the wake arrived
+//!    while a hardware call held the loop.
 //!
 //! A failing seed is shrunk to the shortest list of events that still fails.
 //! `SUNREACTOR_SIM_SEEDS=5000 cargo test random_runs` runs longer.
 
 use super::*;
+use crate::ipc::{Request, Response};
+use crate::runtime::front_desk::answer_for_the_loop;
 
 const FIXED_SEEDS: u64 = 60;
 const EVENTS: usize = 30;
@@ -20,9 +25,17 @@ const CALM_S: u64 = 900;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Event {
-    /// Input stops; the desktop may dim the hardware itself.
+    /// Input stops; the desktop may dim the hardware itself, and SunReactor's
+    /// own watcher may ask for its idle dim.
     Idle {
         desktop_dims: bool,
+        own_dim: bool,
+    },
+    /// A hardware call hangs: the loop does not come round, and the front desk
+    /// takes what the watcher sends meanwhile.
+    Hang {
+        seconds: u64,
+        user: Meanwhile,
     },
     Return,
     Lock {
@@ -57,6 +70,15 @@ enum Event {
     Wait {
         seconds: u64,
     },
+}
+
+/// What the person does while the loop hangs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Meanwhile {
+    Nothing,
+    Leaves,
+    Returns,
+    ReturnsAndLeaves,
 }
 
 /// splitmix64: small, seeded and the same everywhere.
@@ -94,9 +116,19 @@ impl Dice {
     }
 
     fn event(&mut self) -> Event {
-        match self.below(16) {
+        match self.below(19) {
             0 | 1 => Event::Idle {
                 desktop_dims: self.flip(),
+                own_dim: self.flip(),
+            },
+            16..=18 => Event::Hang {
+                seconds: 6 + self.below(300),
+                user: [
+                    Meanwhile::Nothing,
+                    Meanwhile::Leaves,
+                    Meanwhile::Returns,
+                    Meanwhile::ReturnsAndLeaves,
+                ][self.below(4) as usize],
             },
             2 | 3 => Event::Return,
             4 => Event::Lock { dims: self.flip() },
@@ -142,6 +174,10 @@ struct World {
     saved: Vec<(&'static str, u8)>,
     lid_closed: bool,
     idle: bool,
+    /// SunReactor's watcher asked for its dim and has not taken it back.
+    own_dimmed: bool,
+    /// The idle signal the front desk keeps for the loop.
+    kept: Option<Request>,
     /// Every value a person chose, per monitor.
     chosen: Vec<(&'static str, u8)>,
     broken: Option<String>,
@@ -154,6 +190,8 @@ impl World {
             saved: Vec::new(),
             lid_closed: false,
             idle: false,
+            own_dimmed: false,
+            kept: None,
             chosen: Vec::new(),
             broken: None,
         }
@@ -201,6 +239,9 @@ impl World {
         }
         let was_idle = std::mem::replace(&mut self.idle, false);
         self.sim.active();
+        if std::mem::take(&mut self.own_dimmed) {
+            self.sim.ipc(Request::IdleWake);
+        }
         if was_idle || !self.saved.is_empty() {
             self.sim.run(1);
             self.desktop_restore();
@@ -208,17 +249,72 @@ impl World {
         self.sim.run(2);
     }
 
+    fn leave(&mut self, desktop_dims: bool, own_dim: bool) {
+        self.idle = true;
+        self.sim.idle();
+        self.sim.run(120);
+        if own_dim && !self.sim.seat.screens_off {
+            self.own_dimmed = true;
+            self.sim.ipc(Request::IdleDim);
+        }
+        if desktop_dims && !self.sim.seat.screens_off {
+            self.desktop_dim();
+        }
+        self.sim.run(30);
+    }
+
+    /// An idle signal that reaches the front desk instead of the loop.
+    fn knock(&mut self, request: Request) {
+        let answer = answer_for_the_loop(request, None, &mut self.kept);
+        assert!(!matches!(answer.response, Response::Error { .. }) || self.kept.is_none());
+    }
+
+    /// The loop is stuck in a hardware call for `seconds`.
+    fn hang(&mut self, seconds: u64, user: Meanwhile) {
+        self.sim.asleep = true;
+        self.sim.run(seconds);
+        let returns = matches!(user, Meanwhile::Returns | Meanwhile::ReturnsAndLeaves);
+        if returns && self.idle {
+            // Input: the desktop restores what it dimmed without the daemon.
+            self.idle = false;
+            self.sim.user_idle = false;
+            if self.sim.seat.screens_off {
+                self.darken(false, false);
+                self.sim.seat.screens_off = false;
+            }
+            self.sim.seat.locked = false;
+            self.desktop_restore();
+            if std::mem::take(&mut self.own_dimmed) {
+                self.knock(Request::IdleWake);
+            }
+            self.sim.run(2);
+        }
+        if matches!(user, Meanwhile::Leaves | Meanwhile::ReturnsAndLeaves)
+            && !self.idle
+            && !self.sim.seat.screens_off
+        {
+            self.idle = true;
+            self.sim.user_idle = true;
+            self.own_dimmed = true;
+            self.knock(Request::IdleDim);
+        }
+        self.sim.asleep = false;
+        // As the loop does when it comes round: the kept signal first.
+        if let Some(signal) = self.kept.take() {
+            self.sim.ipc(signal);
+        }
+        self.sim.run(10);
+    }
+
     fn apply(&mut self, event: Event) {
         match event {
-            Event::Idle { desktop_dims } => {
+            Event::Hang { seconds, user } => self.hang(seconds, user),
+            Event::Idle {
+                desktop_dims,
+                own_dim,
+            } => {
                 if !self.idle {
-                    self.idle = true;
-                    self.sim.idle();
-                    self.sim.run(120);
-                    if desktop_dims && !self.sim.seat.screens_off {
-                        self.desktop_dim();
-                    }
-                    self.sim.run(30);
+                    self.leave(desktop_dims, own_dim);
                 }
             }
             Event::Return => self.come_back(),
@@ -287,6 +383,8 @@ impl World {
             }
             Event::Restart => {
                 self.sim.restart();
+                // The dim is not saved, and the old watcher is gone with it.
+                self.own_dimmed = false;
                 // The new watcher counts from its own start.
                 let idle = self.idle;
                 self.sim.user_idle = false;
@@ -358,6 +456,10 @@ impl World {
         }
         self.come_back();
         self.sim.run(CALM_S);
+        if self.sim.runtime.state.desktop_idle_dimmed {
+            self.broken
+                .get_or_insert(String::from("rule 5: still dimmed after the wake"));
+        }
         // At sunrise the target moves a few points within one tick.
         let (target, before) = (self.sim.target(), self.sim.target_before(70));
         let near = target.min(before).saturating_sub(2)..=target.max(before) + 2;
@@ -385,6 +487,8 @@ impl World {
                     at / 1000
                 ));
             }
+            // The steps of a fade land in one pass of the loop.
+            writes.dedup_by_key(|(at, ..)| *at);
             let burst = writes
                 .iter()
                 .enumerate()
@@ -439,16 +543,112 @@ fn shrink(mut events: Vec<Event>) -> (Vec<Event>, String) {
 
 #[test]
 fn random_runs() {
-    let seeds = std::env::var("SUNREACTOR_SIM_SEEDS")
-        .ok()
-        .and_then(|seeds| seeds.parse().ok())
-        .unwrap_or(FIXED_SEEDS);
-    for seed in 0..seeds {
+    // `3000`, or `1000..2000` to split a long run over processes.
+    let asked = std::env::var("SUNREACTOR_SIM_SEEDS").unwrap_or_default();
+    let (from, to) = asked.split_once("..").unwrap_or(("0", &asked));
+    let from: u64 = from.parse().unwrap_or(0);
+    let to = to.parse().unwrap_or(FIXED_SEEDS);
+    for seed in from..to {
         let mut dice = Dice(seed);
         let events: Vec<Event> = (0..EVENTS).map(|_| dice.event()).collect();
         if run(&events).is_some() {
             let (events, why) = shrink(events);
             panic!("seed {seed}: {why}\n{events:#?}");
         }
+    }
+}
+
+/// Sequences longer runs failed on, so that the normal suite keeps them.
+#[test]
+fn found_by_longer_runs() {
+    use Event::{Blank, Button, Hang, Idle, Lock, Return, Silence, Sleep, Slider, Unplug, Wait};
+    use Meanwhile::{Leaves, Returns};
+    let dimmed_twice = Idle {
+        desktop_dims: true,
+        own_dim: true,
+    };
+    let runs: [&[Event]; 5] = [
+        // A correction put off by the write budget was later held as a choice.
+        &[
+            dimmed_twice,
+            Unplug { factory: 50 },
+            Lock { dims: true },
+            Slider {
+                monitor: 1,
+                percent: 25,
+            },
+            Hang {
+                seconds: 252,
+                user: Returns,
+            },
+        ],
+        &[
+            dimmed_twice,
+            Slider {
+                monitor: 0,
+                percent: 23,
+            },
+            Sleep {
+                seconds: 76,
+                factory: Some(100),
+            },
+            Hang {
+                seconds: 252,
+                user: Returns,
+            },
+        ],
+        // The desktop restored over a button press made while it was dimmed.
+        &[
+            dimmed_twice,
+            Button {
+                monitor: 0,
+                percent: 32,
+            },
+            Return,
+            Return,
+            Wait { seconds: 5 },
+        ],
+        // The target restored by the desktop left the baseline at the dim.
+        &[
+            dimmed_twice,
+            Blank { silent: true },
+            Hang {
+                seconds: 258,
+                user: Returns,
+            },
+            Hang {
+                seconds: 289,
+                user: Leaves,
+            },
+        ],
+        // A hold dropped as a restore left the baseline at the dim.
+        &[
+            Silence { seconds: 701 },
+            Silence { seconds: 508 },
+            dimmed_twice,
+            Silence { seconds: 438 },
+            Wait { seconds: 876 },
+            Blank { silent: true },
+            Slider {
+                monitor: 0,
+                percent: 65,
+            },
+            Unplug { factory: 0 },
+            dimmed_twice,
+            Button {
+                monitor: 0,
+                percent: 32,
+            },
+            Wait { seconds: 723 },
+            Wait { seconds: 4512 },
+            Return,
+            Hang {
+                seconds: 126,
+                user: Returns,
+            },
+        ],
+    ];
+    for events in runs {
+        assert_eq!(run(events), None, "{events:#?}");
     }
 }
