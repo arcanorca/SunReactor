@@ -32,6 +32,16 @@ def parse(path):
     return entries
 
 
+# In a right-to-left language a number with its unit, and a range, must stand in
+# a left-to-right isolate (U+2066 ... U+2069), or bidi reordering tears it apart:
+# "°C 15" for 15 °C, the % of "1%-50%" on the wrong side. Arabic-Indic digits
+# also reorder inside it unless a U+200E stands before the dash of a range.
+RIGHT_TO_LEFT = ("ar", "fa", "he")
+NUMBER = r"[−+\-]?%\d"
+UNIT = r"(?:[ \u00a0\u202f]?(?:%(?!\d)|٪|°[CF]?|m/s))"
+TORN = re.compile(rf"(?<!\u2066)(?:{NUMBER}{UNIT}|[−+]%\d)(?!\u2069)|{NUMBER}{UNIT}?[ \u00a0]?–")
+
+
 def placeholders(text):
     return set(re.findall(r"%\d", text))
 
@@ -82,6 +92,8 @@ def check(path, template):
                 found.append(f"markup differs: {name} -> {text!r}")
             if edges(text) != edges(key[1]):
                 found.append(f"leading/trailing space differs: {name} -> {text!r}")
+            if path.parent.name in RIGHT_TO_LEFT and TORN.search(text):
+                found.append(f"number with unit not isolated (U+2066, U+2069): {name} -> {text!r}")
         if len(key[1]) >= 4 and texts:
             longest = max(texts, key=len)
             ratios.append((len(longest) / len(key[1]), key[1], longest))

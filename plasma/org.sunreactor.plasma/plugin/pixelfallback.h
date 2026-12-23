@@ -21,6 +21,23 @@ namespace PixelFallback {
 
 constexpr int kDesignSize = 8; // of every pixel font here: draw at whole multiples only
 
+/*!
+ * `text` without bidi marks and isolates. The glyph tables draw left to right
+ * glyph by glyph, so the marks have nothing to do there and no glyph.
+ */
+inline QString withoutBidiMarks(const QString &text)
+{
+    QString out;
+    out.reserve(text.size());
+    for (const QChar c : text) {
+        const char16_t u = c.unicode();
+        if (u != u'\u200e' && u != u'\u200f' && (u < u'\u2066' || u > u'\u2069')) {
+            out.append(c);
+        }
+    }
+    return out;
+}
+
 inline QFont pixelFont(const QString &family, int pixelSize)
 {
     QFont font(family);

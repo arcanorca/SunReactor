@@ -47,6 +47,10 @@ of `ctest`) checks the files. After adding or changing a message in QML, run
 `sh plasma/org.sunreactor.plasma/Messages.sh` and translate it in every
 language.
 
+In Arabic, Persian and Hebrew, put every number with its unit, and every range,
+between U+2066 and U+2069 (with a U+200E before the dash of a range), or bidi
+reordering tears it apart. The check names the ones that are not.
+
 In Japanese, Chinese, Korean or Vietnamese also run
 `tools/build_pixel_fonts.py` (needs fontTools and, the first time, the network):
 the pixel skins' fonts hold only the characters the translations use. The

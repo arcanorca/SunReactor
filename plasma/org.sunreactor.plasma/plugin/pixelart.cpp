@@ -1,4 +1,5 @@
 #include "pixelart.h"
+#include "pixelfallback.h"
 #include "glyphtables.h"
 
 #include <QLocale>
@@ -155,13 +156,14 @@ int PixelGlyphs::cellHeight() const
 
 QString PixelGlyphs::shown(const QString &text) const
 {
-    return m_capitals ? QLocale().toUpper(text) : text;
+    const QString bare = PixelFallback::withoutBidiMarks(text);
+    return m_capitals ? QLocale().toUpper(bare) : bare;
 }
 
 bool PixelGlyphs::covers(const QString &text, const QString &face) const
 {
     const QString f = face.isEmpty() ? m_face : face;
-    const QString s = m_capitals ? QLocale().toUpper(text) : text;
+    const QString s = shown(text);
     for (const char32_t c : codepoints(s)) {
         if (f == QLatin1String("seg")) {
             if (!segFace().contains(c) && !isSegNarrow(c)) {

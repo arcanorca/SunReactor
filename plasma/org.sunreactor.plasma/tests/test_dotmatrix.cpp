@@ -24,6 +24,7 @@ private Q_SLOTS:
     void descendersAddRows();
     void accentIndexMarksOneCharacter();
     void otherScriptsAreDrawnWholeFromAPixelFont();
+    void bidiMarksNeitherShowNorSwitchFonts();
     void hostileInputsStayBounded();
 };
 
@@ -124,6 +125,16 @@ void TestDotMatrix::otherScriptsAreDrawnWholeFromAPixelFont()
         QVERIFY2(lit > 8, word);
         QCOMPARE(text.rows(), text.rowsPerGlyph() + text.descentRows());
     }
+}
+
+void TestDotMatrix::bidiMarksNeitherShowNorSwitchFonts()
+{
+    DotText plain;
+    plain.setText(QStringLiteral("15%"));
+    DotText marked;
+    marked.setText(QString::fromUtf8("\u206615%\u2069"));
+    QVERIFY(marked.covers(marked.text()));
+    QCOMPARE(marked.cols(), plain.cols());
 }
 
 void TestDotMatrix::hostileInputsStayBounded()

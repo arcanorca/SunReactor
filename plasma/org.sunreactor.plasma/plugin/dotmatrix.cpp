@@ -517,7 +517,7 @@ bool DotText::covers(const QString &text) const
         return false;
     }
     const Face &face = tiny() ? GlyphTables::tinyFace() : GlyphTables::smallFace();
-    for (const char32_t c : text.toUcs4()) {
+    for (const char32_t c : PixelFallback::withoutBidiMarks(text).toUcs4()) {
         if (!findGlyph(face, tiny() ? upperCase(c) : c)) {
             return false;
         }
@@ -534,7 +534,7 @@ void DotText::refill()
     const bool isTiny = tiny();
     const Face &face = isTiny ? GlyphTables::tinyFace() : GlyphTables::smallFace();
     const int capRows = isTiny ? 5 : 7;
-    const QList<char32_t> chars = codePoints(m_text);
+    const QList<char32_t> chars = codePoints(PixelFallback::withoutBidiMarks(m_text));
 
     std::vector<const Glyph *> glyphs;
     glyphs.reserve(static_cast<size_t>(chars.size()));

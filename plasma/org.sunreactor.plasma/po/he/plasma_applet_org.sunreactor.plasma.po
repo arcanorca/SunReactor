@@ -546,37 +546,37 @@ msgstr "נתון ישן"
 #, javascript-format
 msgctxt "Placeholder is a percentage"
 msgid "Dimming displays by %1%"
-msgstr "עמעום הצגים ב־%1%"
+msgstr "עמעום הצגים ב־⁦%1%⁩"
 
 #: package/contents/ui/components/WeatherText.qml:160
 #, javascript-format
 msgctxt "Placeholder is a percentage"
 msgid "Dimming by %1%"
-msgstr "עמעום ב־%1%"
+msgstr "עמעום ב־⁦%1%⁩"
 
 #: package/contents/ui/components/WeatherText.qml:161
 #, javascript-format
 msgctxt "Placeholder is a percentage"
 msgid "Dim %1%"
-msgstr "כהה יותר %1%"
+msgstr "כהה יותר ⁦%1%⁩"
 
 #: package/contents/ui/components/WeatherText.qml:164
 #, javascript-format
 msgctxt "Placeholder is a percentage"
 msgid "Brightening displays by %1%"
-msgstr "הבהרת הצגים ב־%1%"
+msgstr "הבהרת הצגים ב־⁦%1%⁩"
 
 #: package/contents/ui/components/WeatherText.qml:165
 #, javascript-format
 msgctxt "Placeholder is a percentage"
 msgid "Brightening by %1%"
-msgstr "הבהרה ב־%1%"
+msgstr "הבהרה ב־⁦%1%⁩"
 
 #: package/contents/ui/components/WeatherText.qml:166
 #, javascript-format
 msgctxt "Placeholder is a percentage"
 msgid "Brighter %1%"
-msgstr "בהיר יותר %1%"
+msgstr "בהיר יותר ⁦%1%⁩"
 
 #: package/contents/ui/components/WeatherText.qml:168
 msgid "No change"
@@ -632,7 +632,7 @@ msgstr "מרגיש כמו"
 #: package/contents/ui/skins/xbox360/Weather.qml:50
 msgctxt "Temperature in degrees, compact"
 msgid "%1°"
-msgstr "%1°"
+msgstr "⁦%1°⁩"
 
 #: package/contents/ui/components/WeatherText.qml:194
 #: package/contents/ui/components/WeatherText.qml:195
@@ -659,7 +659,7 @@ msgstr "לחות"
 #, javascript-format
 msgctxt "Percentage"
 msgid "%1%"
-msgstr "%1%"
+msgstr "⁦%1%⁩"
 
 #: package/contents/ui/components/WeatherText.qml:200
 #: package/contents/ui/skins/nothing/Weather.qml:89
@@ -691,7 +691,7 @@ msgstr "רוח"
 #: package/contents/ui/skins/xbox360/Weather.qml:58
 msgctxt "Wind speed in metres per second"
 msgid "%1 m/s"
-msgstr "%1 m/s"
+msgstr "⁦%1 m/s⁩"
 
 #: package/contents/ui/components/WeatherText.qml:206
 #: package/contents/ui/components/WeatherText.qml:207
@@ -709,12 +709,12 @@ msgstr "איכות אוויר"
 #: package/contents/ui/components/WeatherText.qml:217
 msgctxt "Temperature in degrees Fahrenheit"
 msgid "%1 °F"
-msgstr "%1 °F"
+msgstr "⁦%1 °F⁩"
 
 #: package/contents/ui/components/WeatherText.qml:218
 msgctxt "Temperature in degrees Celsius"
 msgid "%1 °C"
-msgstr "%1 °C"
+msgstr "⁦%1 °C⁩"
 
 #: package/contents/ui/components/WeatherText.qml:229
 msgctxt "Temperature, then sky condition"
@@ -812,7 +812,7 @@ msgstr "זמני השמש"
 #: package/contents/ui/panel/PanelLabels.qml:36
 msgctxt "Temperature in degrees, panel-sized"
 msgid "%1°"
-msgstr "%1°"
+msgstr "⁦%1°⁩"
 
 #: package/contents/ui/config/ConfigGeneral.qml:312
 #: package/contents/ui/config/ConfigGeneral.qml:325
@@ -835,7 +835,7 @@ msgstr "—"
 #: package/contents/ui/panel/PanelLabels.qml:38
 msgctxt "Sun height above the horizon, panel-sized"
 msgid "%1°"
-msgstr "%1°"
+msgstr "⁦%1°⁩"
 
 #: package/contents/ui/config/ConfigGeneral.qml:337
 msgid "How the widget looks in the panel right now"
@@ -926,7 +926,7 @@ msgstr "עמעום מרבי בגלל עננים:"
 #: package/contents/ui/config/ConfigGeneral.qml:468
 msgctxt "Cloud dimming percentage"
 msgid "%1 %"
-msgstr "%1 %"
+msgstr "⁦%1 %⁩"
 
 #: package/contents/ui/config/ConfigGeneral.qml:469
 #: package/contents/ui/config/ConfigGeneral.qml:478
@@ -1016,7 +1016,7 @@ msgstr "אוטומטי (לפי המסך)"
 #, javascript-format
 msgctxt "Scale option"
 msgid "%1% (Standard)"
-msgstr "%1% (רגיל)"
+msgstr "⁦%1%⁩ (רגיל)"
 
 #: package/contents/ui/config/ConfigGeneral.qml:709
 msgid "Fine scale adjustment:"
@@ -1026,13 +1026,13 @@ msgstr "כוונון עדין:"
 #, javascript-format
 msgctxt "Scale status"
 msgid "Auto (%1%)"
-msgstr "אוטו׳ (%1%)"
+msgstr "אוטו׳ (⁦%1%⁩)"
 
 #: package/contents/ui/config/ConfigGeneral.qml:725
 #, javascript-format
 msgctxt "Percentage scale"
 msgid "%1%"
-msgstr "%1%"
+msgstr "⁦%1%⁩"
 
 #: package/contents/ui/config/ConfigGeneral.qml:732
 msgid "Reset to automatic scale"
@@ -1218,7 +1218,7 @@ msgstr "נדרשת הגדרת SunReactor"
 #, javascript-format
 msgctxt "Placeholder is a percentage"
 msgid "Screen brightness at %1%"
-msgstr "בהירות המסך %1%"
+msgstr "בהירות המסך ⁦%1%⁩"
 
 #: package/contents/ui/main.qml:192
 msgid "Screen brightness is not known yet"
@@ -1227,7 +1227,7 @@ msgstr "בהירות המסך עדיין לא ידועה"
 #: package/contents/ui/main.qml:199
 msgctxt "Display name, then its brightness percentage"
 msgid "%1 at %2%"
-msgstr "%1: %2%"
+msgstr "%1: ⁦%2%⁩"
 
 #: package/contents/ui/main.qml:201
 msgctxt "Placeholder is a display name"
@@ -1361,7 +1361,7 @@ msgstr "להפסיק לכוון לזמן מה. החץ מציע משכים אחר
 #: package/contents/ui/skins/synthwave84/LightCycle.qml:73
 msgctxt "Milestone name, then the brightness it targets"
 msgid "%1 → %2%"
-msgstr "%1 → %2%"
+msgstr "%1 ← ⁦%2%⁩"
 
 #: package/contents/ui/modules/ModeControl.qml:106
 #: package/contents/ui/skins/synthwave84/LightCycle.qml:75
@@ -1478,7 +1478,7 @@ msgstr "תחילת העלייה"
 #, javascript-format
 msgctxt "Name of a step of the day's brightness curve"
 msgid "Rise %1%"
-msgstr "עלייה %1%"
+msgstr "עלייה ⁦%1%⁩"
 
 #: package/contents/ui/modules/ModuleSettings.qml:53
 msgctxt "Name of a step of the day's brightness curve"
@@ -1491,7 +1491,7 @@ msgstr "שיא"
 #, javascript-format
 msgctxt "Name of a step of the day's brightness curve"
 msgid "Fall %1%"
-msgstr "ירידה %1%"
+msgstr "ירידה ⁦%1%⁩"
 
 #: package/contents/ui/modules/ModuleSettings.qml:57
 msgctxt "Name of a step of the day's brightness curve"
@@ -1630,7 +1630,7 @@ msgstr "הצג מתעורר."
 #: package/contents/ui/modules/ModuleSettings.qml:127
 #, javascript-format
 msgid "Last known brightness: %1%."
-msgstr "בהירות ידועה אחרונה: %1%."
+msgstr "בהירות ידועה אחרונה: ⁦%1%⁩."
 
 #: package/contents/ui/panel/Readout.qml:195
 msgctxt "Percent sign after a brightness value in the panel"
@@ -1665,7 +1665,7 @@ msgstr "בהירות אוטומטית עבור %1"
 #: package/contents/ui/skins/winxp/Displays.qml:82
 msgctxt "@action:button"
 msgid "Limits for %1: %2%–%3%"
-msgstr "גבולות %1: ‏%2%–%3%"
+msgstr "גבולות %1: ‏⁦%2%‎–%3%⁩"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:169
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:195
@@ -1764,7 +1764,7 @@ msgstr "היעד כעת"
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:163
 #, javascript-format
 msgid "Applied %1%"
-msgstr "הוחל %1%"
+msgstr "הוחל ⁦%1%⁩"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:164
 msgid "Applied: unknown"
@@ -1914,7 +1914,7 @@ msgstr "%1 משבצות"
 #: package/contents/ui/skins/xbox360/LightCycle.qml:54
 msgctxt "Display name, then the brightness the curve targets now"
 msgid "%1: %2% now"
-msgstr "%1: %2% כעת"
+msgstr "%1: ⁦%2%⁩ כעת"
 
 #: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
 msgctxt "Panel title: today's brightness curve"
@@ -2102,7 +2102,7 @@ msgstr "אוטו׳"
 #: package/contents/ui/skins/terminal/Displays.qml:293
 msgctxt "Brightness range limits"
 msgid "range %1–%2%"
-msgstr "טווח %1–%2%"
+msgstr "טווח ⁦%1‎–%2%⁩"
 
 #: package/contents/ui/skins/hackergreen/Displays.qml:259
 #: package/contents/ui/skins/terminal/Displays.qml:121
@@ -2117,7 +2117,7 @@ msgstr "אוטו׳"
 #, javascript-format
 msgctxt "Placeholder is the brightness the curve targets now"
 msgid "target %1%"
-msgstr "יעד %1%"
+msgstr "יעד ⁦%1%⁩"
 
 #: package/contents/ui/skins/hackergreen/Displays.qml:329
 #: package/contents/ui/skins/terminal/Displays.qml:369
@@ -2166,7 +2166,7 @@ msgstr "יעד "
 #, javascript-format
 msgctxt "Brightness the weather is taking away right now"
 msgid "weather −%1%"
-msgstr "מזג אוויר −%1%"
+msgstr "מזג אוויר ⁦−%1%⁩"
 
 #: package/contents/ui/skins/hackergreen/LightCycle.qml:177
 msgctxt "The weather takes nothing away right now"
@@ -2283,7 +2283,7 @@ msgstr "מתחת לאופק"
 #, javascript-format
 msgctxt "Brightness percentage"
 msgid "%1%"
-msgstr "%1%"
+msgstr "⁦%1%⁩"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:56
 msgctxt "Apparent temperature"
@@ -2386,14 +2386,14 @@ msgstr "אין נתון"
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:247
 msgctxt "Strip control: automatic range, opens the limit faders"
 msgid "Range %1–%2 %3"
-msgstr "טווח %1–%2 %3"
+msgstr "טווח ⁦%1‎–%2⁩ %3"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:249
 #: package/contents/ui/skins/native/DisplayItem.qml:303
 #, javascript-format
 msgctxt "Range limits"
 msgid "%1%–%2%"
-msgstr "%1%–%2%"
+msgstr "⁦%1%‎–%2%⁩"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:266
 #: package/contents/ui/skins/macos/DisplayRow.qml:148
@@ -2489,7 +2489,7 @@ msgstr "מזג אוויר"
 #: package/contents/ui/skins/instrument/LightCycle.qml:199
 msgctxt "Brightness the weather takes away, in percent points"
 msgid "−%1"
-msgstr "−%1"
+msgstr "⁦−%1⁩"
 
 #: package/contents/ui/skins/instrument/LightCycle.qml:209
 msgctxt "Readout: the display's automatic minimum and maximum"
@@ -2499,7 +2499,7 @@ msgstr "טווח"
 #: package/contents/ui/skins/instrument/LightCycle.qml:217
 msgctxt "Minimum to maximum percent"
 msgid "%1–%2"
-msgstr "%1–%2"
+msgstr "⁦%1‎–%2⁩"
 
 #: package/contents/ui/skins/instrument/LightCycle.qml:476
 msgctxt "Plot label: automatic maximum"
@@ -2572,7 +2572,7 @@ msgstr "גובה"
 #: package/contents/ui/skins/winxp/SunStatus.qml:100
 msgctxt "Angle in degrees"
 msgid "%1°"
-msgstr "%1°"
+msgstr "⁦%1°⁩"
 
 #: package/contents/ui/skins/instrument/Weather.qml:61
 msgctxt "Instrument legend over the weather reading"
@@ -2610,7 +2610,7 @@ msgstr "ללא השפעה"
 #, javascript-format
 msgctxt "Percent points removed"
 msgid "−%1%"
-msgstr "−%1%"
+msgstr "⁦−%1%⁩"
 
 #: package/contents/ui/skins/instrument/Weather.qml:187
 #: package/contents/ui/skins/nothing/Weather.qml:73
@@ -2618,12 +2618,12 @@ msgstr "−%1%"
 #, javascript-format
 msgctxt "Percent points added"
 msgid "+%1%"
-msgstr "+%1%"
+msgstr "⁦+%1%⁩"
 
 #: package/contents/ui/skins/macos/DisplayRow.qml:100
 msgctxt "Range button: the automatic minimum and maximum"
 msgid "Range %1–%2"
-msgstr "טווח %1–%2"
+msgstr "טווח ⁦%1‎–%2⁩"
 
 #: package/contents/ui/skins/macos/Displays.qml:51
 msgctxt "Accessible name of the brightness list"
@@ -2673,7 +2673,7 @@ msgstr "זריחה %1"
 #: package/contents/ui/skins/macos/SunTimes.qml:156
 msgctxt "Solar elevation in degrees"
 msgid "%1°"
-msgstr "%1°"
+msgstr "⁦%1°⁩"
 
 #: package/contents/ui/skins/macos/SunTimes.qml:166
 msgctxt "Sunset time"
@@ -2767,7 +2767,7 @@ msgstr "נתון ישן"
 #: package/contents/ui/skins/macos/Weather.qml:169
 msgctxt "Today's high and low temperature"
 msgid "H %1°  L %2°"
-msgstr "H %1°  L %2°"
+msgstr "H ⁦%1°⁩  L ⁦%2°⁩"
 
 #: package/contents/ui/skins/native/Automation.qml:38
 #: package/contents/ui/skins/ps3/Automation.qml:44
@@ -2802,13 +2802,13 @@ msgstr "החזרת הצג הזה לאוטומטי"
 #: package/contents/ui/skins/synthwave84/LightCycle.qml:463
 msgctxt "Time of day, then the brightness the curve targets then"
 msgid "%1 · %2%"
-msgstr "%1 · %2%"
+msgstr "%1 · ⁦%2%⁩"
 
 #: package/contents/ui/skins/native/LightCycle.qml:124
 #, javascript-format
 msgctxt "Brightness the curve targets now"
 msgid "Now %1%"
-msgstr "כעת %1%"
+msgstr "כעת ⁦%1%⁩"
 
 #: package/contents/ui/skins/native/LightCycle.qml:135
 #: package/contents/ui/skins/synthwave84/LightCycle.qml:526
@@ -2816,28 +2816,28 @@ msgstr "כעת %1%"
 #, javascript-format
 msgctxt "Brightness the weather is taking away right now"
 msgid "Weather −%1%"
-msgstr "מזג אוויר −%1%"
+msgstr "מזג אוויר ⁦−%1%⁩"
 
 #: package/contents/ui/skins/native/SunTimes.qml:159
 #: package/contents/ui/skins/nothing/SunTimes.qml:179
 #: package/contents/ui/skins/pixel/SunTimes.qml:151
 msgctxt "Placeholder is an angle in degrees"
 msgid "Sun %1° above the horizon"
-msgstr "השמש %1° מעל האופק"
+msgstr "השמש ⁦%1°⁩ מעל האופק"
 
 #: package/contents/ui/skins/native/SunTimes.qml:161
 #: package/contents/ui/skins/nothing/SunTimes.qml:181
 #: package/contents/ui/skins/pixel/SunTimes.qml:153
 msgctxt "Placeholder is an angle in degrees"
 msgid "Sun %1° below the horizon"
-msgstr "השמש %1° מתחת לאופק"
+msgstr "השמש ⁦%1°⁩ מתחת לאופק"
 
 #: package/contents/ui/skins/native/Telemetry.qml:41
 #: package/contents/ui/skins/ps3/Telemetry.qml:63
 #: package/contents/ui/skins/xbox360/Telemetry.qml:44
 msgctxt "Short display name, then its applied brightness"
 msgid "%1 %2%"
-msgstr "%1 %2%"
+msgstr "%1 ⁦%2%⁩"
 
 #: package/contents/ui/skins/native/Telemetry.qml:43
 #: package/contents/ui/skins/ps3/Telemetry.qml:65
@@ -2849,7 +2849,7 @@ msgstr "%1 —"
 #: package/contents/ui/skins/native/Weather.qml:108
 msgctxt "Apparent temperature, compact"
 msgid "Feels like %1°"
-msgstr "מרגיש כמו %1°"
+msgstr "מרגיש כמו ⁦%1°⁩"
 
 #: package/contents/ui/skins/native/Weather.qml:110
 msgid "Temperature"
@@ -2919,7 +2919,7 @@ msgstr "כעת"
 #, javascript-format
 msgctxt "Brightness the display has right now"
 msgid "Set %1%"
-msgstr "נקבע %1%"
+msgstr "נקבע ⁦%1%⁩"
 
 #: package/contents/ui/skins/nds/ModeRows.qml:44
 msgctxt "Mode segment, compact: follow the sun again"
@@ -2990,7 +2990,7 @@ msgstr "אוטומציה"
 #: package/contents/ui/skins/nothing/Displays.qml:158
 msgctxt "Range limits"
 msgid "RANGE %1–%2"
-msgstr "טווח %1–%2"
+msgstr "טווח ⁦%1‎–%2⁩"
 
 #: package/contents/ui/skins/nothing/Displays.qml:159
 msgid "Open brightness range limits"
@@ -3080,7 +3080,7 @@ msgstr "צגים"
 #: package/contents/ui/skins/pixel/Displays.qml:171
 msgctxt "Range limits, compact"
 msgid "%1–%2"
-msgstr "%1–%2"
+msgstr "⁦%1‎–%2⁩"
 
 #: package/contents/ui/skins/pixel/Displays.qml:266
 msgctxt "Night minimum boundary, compact"
@@ -3101,7 +3101,7 @@ msgstr "היום"
 #, javascript-format
 msgctxt "Brightness the weather takes away"
 msgid "Weather −%1%"
-msgstr "מזג אוויר −%1%"
+msgstr "מזג אוויר ⁦−%1%⁩"
 
 #: package/contents/ui/skins/pixel/SunTimes.qml:73
 #: package/contents/ui/skins/xbox360/SunTimes.qml:48
@@ -3137,7 +3137,7 @@ msgstr "צגים"
 #: package/contents/ui/skins/synthwave84/Displays.qml:217
 msgctxt "Range limits"
 msgid "%1–%2%"
-msgstr "%1–%2%"
+msgstr "⁦%1‎–%2%⁩"
 
 #: package/contents/ui/skins/synthwave84/Displays.qml:247
 msgctxt "Button: drop the brightness set by hand"
@@ -3313,13 +3313,13 @@ msgstr "הכול"
 #: package/contents/ui/skins/xbox360/Displays.qml:215
 msgctxt "Automatic range of a display, as min–max percent"
 msgid "%1–%2"
-msgstr "%1–%2"
+msgstr "⁦%1‎–%2⁩"
 
 #: package/contents/ui/skins/wii/Displays.qml:238
 #: package/contents/ui/skins/xbox360/Displays.qml:220
 msgctxt "Strip control: automatic range, opens the limit sliders"
 msgid "Range %1–%2"
-msgstr "טווח %1–%2"
+msgstr "טווח ⁦%1‎–%2⁩"
 
 #: package/contents/ui/skins/wii/Displays.qml:288
 #: package/contents/ui/skins/xbox360/Displays.qml:264
@@ -3376,14 +3376,14 @@ msgstr "לא עדכני"
 #, javascript-format
 msgctxt "Short: the weather dims the displays by a percentage"
 msgid "Dims %1%"
-msgstr "מעמעם %1%"
+msgstr "מעמעם ⁦%1%⁩"
 
 #: package/contents/ui/skins/wii/Weather.qml:52
 #: package/contents/ui/skins/xbox360/Weather.qml:41
 #, javascript-format
 msgctxt "Short: the weather brightens the displays by a percentage"
 msgid "Brightens %1%"
-msgstr "מבהיר %1%"
+msgstr "מבהיר ⁦%1%⁩"
 
 #: package/contents/ui/skins/wii/Weather.qml:72
 #: package/contents/ui/skins/xbox360/Weather.qml:61
@@ -3460,7 +3460,7 @@ msgstr "הכול"
 #, javascript-format
 msgctxt "Light cycle caption: the brightness the curve targets now"
 msgid "Target now %1%"
-msgstr "היעד כעת %1%"
+msgstr "היעד כעת ⁦%1%⁩"
 
 #: package/contents/ui/skins/winxp/SunStatus.qml:31
 msgctxt "Sun times: sunrise"
@@ -3515,7 +3515,7 @@ msgstr "פעיל"
 #: package/contents/ui/skins/winxp/Telemetry.qml:53
 msgctxt "Taskbar: short display name, then its applied brightness"
 msgid "%1 %2%"
-msgstr "%1 %2%"
+msgstr "%1 ⁦%2%⁩"
 
 #: package/contents/ui/skins/winxp/Telemetry.qml:55
 msgctxt "Taskbar: short display name whose brightness is unknown"

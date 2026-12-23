@@ -31,6 +31,12 @@ function tempRounded(celsius, isFahrenheit) {
     return Math.round(tempValue(celsius, isFahrenheit));
 }
 
+/// A number with its unit, or a range, that stays whole inside right-to-left
+/// text (the right-to-left catalogs hold the same isolates).
+function isolate(text) {
+    return Qt.locale().textDirection === Qt.RightToLeft ? "\u2066" + text + "\u2069" : text;
+}
+
 /// Unit suffix for the active temperature unit.
 function tempUnit(isFahrenheit) {
     return isFahrenheit ? "°F" : "°C";
@@ -40,5 +46,5 @@ function tempUnit(isFahrenheit) {
 function tempText(celsius, isFahrenheit, decimals) {
     const v = tempValue(celsius, isFahrenheit);
     const n = decimals > 0 ? v.toFixed(decimals) : String(Math.round(v));
-    return n + tempUnit(isFahrenheit);
+    return isolate(n + tempUnit(isFahrenheit));
 }
