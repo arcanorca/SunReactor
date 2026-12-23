@@ -48,30 +48,6 @@ pub(crate) fn raw_to_percent(raw: u64, max: u64) -> u8 {
     u8::try_from(percent).unwrap_or(100)
 }
 
-/// Compares two backlight device paths and returns `true` when they are
-/// provably different pins.
-///
-/// The kernel warns that multiple `/sys/class/backlight/<device>` entries can
-/// represent the same physical panel, so SunReactor never manufactures
-/// physical identity. Logical duplication safety must come from the config
-/// validator: it can only prove two monitored backlight targets are distinct
-/// when both pin an explicit `sysfs_path`, and both pins differ.
-// Not yet wired into config validation; kept with its tests as the only
-// sound backlight disjointness rule (see doc above).
-#[allow(dead_code)]
-pub(crate) fn backlight_selectors_disjoint(
-    left: &MonitorSelector,
-    right: &MonitorSelector,
-) -> Option<bool> {
-    let left_path = normalized(&left.sysfs_path);
-    let right_path = normalized(&right.sysfs_path);
-
-    match (left_path, right_path) {
-        (Some(left_path), Some(right_path)) => Some(left_path != right_path),
-        _ => None,
-    }
-}
-
 /// Selects the stable control interface for a backlight monitor.
 ///
 /// Accepts:
@@ -195,26 +171,11 @@ fn resolve_backlight_device_name_with_roots(
 /// The diagnostic string is a legacy/deprecation notice: this syntactic form
 /// was accepted historically but never provided safe physical targeting
 /// (the connector was effectively ignored by the old first-device fallback).
-pub(crate) fn resolve_connector_backlight_legacy(
+fn resolve_connector_backlight_legacy(
     selector: &MonitorSelector,
     drm_root: &Path,
     backlight_root: &Path,
 ) -> Result<(String, String), BackendError> {
-    if selector.ddc_bus.is_some()
-        || selector.ddc_address.is_some()
-        || normalized(&selector.serial).is_some()
-        || normalized(&selector.model).is_some()
-        || normalized(&selector.edid).is_some()
-    {
-        return Err(BackendError::InvalidSelector {
-            backend: BackendKind::Backlight,
-            field: "connector",
-            message: String::from(
-                "connector-only backlight resolution requires exactly a connector field",
-            ),
-        });
-    }
-
     let connector_name = normalized(&selector.connector).ok_or(BackendError::MissingSelector {
         backend: BackendKind::Backlight,
         expected: "connector (for legacy connector-only backlight configs)",
@@ -513,7 +474,7 @@ fn apply_sysfs_with_roots(
 
     let max_brightness = read_attribute(&device_dir, "max_brightness")?;
     let raw_value = percent_to_raw(percent, max_brightness);
-    write_brightness(&device_dir, &device_name, raw_value)?;
+    write_brightness(&device_dir, raw_value)?;
 
     Ok(BackendWrite {
         backend: BackendKind::Backlight,
@@ -524,12 +485,6 @@ fn apply_sysfs_with_roots(
             suffix = diagnostic.map(|d| format!("; {d}")).unwrap_or_default(),
         ),
     })
-}
-
-/// Returns the sysfs device directory path for a given backlight device name.
-#[cfg(test)]
-fn sysfs_device_dir(device_name: &str) -> PathBuf {
-    Path::new(SYSFS_BACKLIGHT_ROOT).join(device_name)
 }
 
 /// Reads one numeric attribute of a backlight device.
@@ -558,11 +513,7 @@ pub(crate) fn read_attribute(device_dir: &Path, name: &str) -> Result<u64, Backe
 }
 
 /// Writes a raw brightness value to the sysfs `brightness` file.
-fn write_brightness(
-    device_dir: &Path,
-    _device_name: &str,
-    raw_value: u64,
-) -> Result<(), BackendError> {
+fn write_brightness(device_dir: &Path, raw_value: u64) -> Result<(), BackendError> {
     let path = device_dir.join("brightness");
     fs::write(&path, raw_value.to_string()).map_err(|err| BackendError::Io {
         backend: BackendKind::Backlight,
@@ -682,11 +633,6 @@ mod tests {
         assert_eq!(
             super::resolve_backlight_device_name(&intel.selector).unwrap(),
             "intel_backlight"
-        );
-        // Two pins are provably different control interfaces.
-        assert_eq!(
-            super::backlight_selectors_disjoint(&acpi.selector, &intel.selector),
-            Some(true)
         );
     }
 
@@ -958,14 +904,6 @@ mod tests {
         assert!(error
             .to_string()
             .contains("expected the backlight device directory"));
-    }
-
-    // --- sysfs fallback path construction ---
-
-    #[test]
-    fn sysfs_device_dir_constructs_correct_path() {
-        let dir = super::sysfs_device_dir("intel_backlight");
-        assert_eq!(dir, Path::new("/sys/class/backlight/intel_backlight"));
     }
 
     // --- percentage-to-raw conversion ---
@@ -1299,5 +1237,141 @@ mod tests {
         // resolve_device_name() validation passes.
         let canonical_path = format!("/sys/class/backlight/{device_name}");
         backlight_monitor(Some(canonical_path))
+    }
+
+    #[test]
+    fn percent_of_a_raw_step_rounds_to_the_nearest() {
+        for (raw, max, percent) in [(1, 8, 13), (1, 3, 33), (2, 3, 67), (9, 8, 100), (0, 0, 0)] {
+            assert_eq!(super::raw_to_percent(raw, max), percent, "{raw} of {max}");
+        }
+    }
+
+    #[test]
+    fn a_selector_that_names_anything_else_is_refused() {
+        let refused = |change: fn(&mut MonitorSelector)| {
+            let mut monitor = backlight_monitor(None);
+            change(&mut monitor.selector);
+            super::resolve_backlight_device_name(&monitor.selector).expect_err("refused")
+        };
+        for change in [
+            (|selector| selector.ddc_bus = Some(4)) as fn(&mut MonitorSelector),
+            |selector| selector.ddc_address = Some(0x37),
+        ] {
+            assert!(refused(change).to_string().contains("DDC selectors"));
+        }
+        // A connector with a loose identity next to it proves nothing.
+        for change in [
+            (|selector| selector.serial = Some(String::from("S1"))) as fn(&mut MonitorSelector),
+            |selector| selector.model = Some(String::from("M")),
+            |selector| selector.edid = Some(String::from("00")),
+        ] {
+            let mut monitor = backlight_monitor(None);
+            monitor.selector.connector = Some(String::from("card1-eDP-1"));
+            change(&mut monitor.selector);
+            assert!(matches!(
+                super::resolve_backlight_device_name(&monitor.selector),
+                Err(BackendError::MissingSelector { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn only_a_single_device_name_pins_a_backlight() {
+        let canonical = super::canonical_configured_sysfs_path;
+        let expected = Some(String::from("/sys/class/backlight/panel"));
+        assert_eq!(canonical("panel"), expected);
+        assert_eq!(canonical(" /sys/class/backlight/panel "), expected);
+        for hostile in [
+            "",
+            "   ",
+            ".",
+            "..",
+            "a/b",
+            "a\\b",
+            "/sys/class/backlight",
+            "/sys/class/backlight/ ",
+            "/sys/class/backlight/..",
+            "/sys/class/backlight/a/b",
+            "/sys/class/leds/panel",
+        ] {
+            assert_eq!(canonical(hostile), None, "{hostile:?}");
+        }
+    }
+
+    #[test]
+    fn a_pinned_brightnessctl_path_leaves_sysfs_alone() {
+        let tmpdir = tempdir_with_backlight("panel0", 100);
+        let mut monitor = backlight_monitor(Some(String::from("/sys/class/backlight/panel0")));
+        monitor.control_path = Some(crate::config::ControlPath::Brightnessctl);
+        let runner = FakeRunner::new().with_success(
+            "brightnessctl",
+            &[
+                "--quiet",
+                "--class",
+                "backlight",
+                "--device",
+                "panel0",
+                "set",
+                "40",
+            ],
+            "",
+        );
+
+        let written = apply_with_runner_roots_for_test(
+            &runner,
+            &monitor,
+            40,
+            std::time::Duration::from_secs(2),
+            Path::new("/nonexistent/sunreactor-test-drm"),
+            tmpdir.path(),
+        )
+        .expect("brightnessctl write");
+
+        assert!(written.detail.starts_with("applied via brightnessctl"));
+        assert_eq!(runner.calls().len(), 1);
+    }
+
+    #[test]
+    fn brightnessctl_is_given_a_percent_when_the_range_reads_zero() {
+        let tmpdir = tempdir_with_backlight("panel0", 0);
+        let mut monitor = backlight_monitor(Some(String::from("/sys/class/backlight/panel0")));
+        monitor.control_path = Some(crate::config::ControlPath::Brightnessctl);
+        let runner = FakeRunner::new().with_success(
+            "brightnessctl",
+            &[
+                "--quiet",
+                "--class",
+                "backlight",
+                "--device",
+                "panel0",
+                "set",
+                "40%",
+            ],
+            "",
+        );
+
+        let written = apply_with_runner_roots_for_test(
+            &runner,
+            &monitor,
+            40,
+            std::time::Duration::from_secs(2),
+            Path::new("/nonexistent/sunreactor-test-drm"),
+            tmpdir.path(),
+        )
+        .expect("brightnessctl write");
+
+        assert_eq!(written.applied_percent, 40);
+    }
+
+    #[test]
+    fn sysfs_errors_name_their_kind() {
+        use std::io::{Error, ErrorKind};
+        for (kind, label) in [
+            (ErrorKind::PermissionDenied, "permission denied"),
+            (ErrorKind::NotFound, "file not found"),
+            (ErrorKind::Other, "I/O error"),
+        ] {
+            assert_eq!(super::classify_io_error(&Error::from(kind)), label);
+        }
     }
 }
