@@ -42,6 +42,22 @@ ChakraPetch-Regular.ttf     Chakra Petch         OFL 1.1        (c) 2018 The Cha
                                                                 (https://github.com/m4rc1e/Chakra-Petch); OFL-ChakraPetch.txt
 ChakraPetch-SemiBold.ttf    Chakra Petch         OFL 1.1        same source and copyright
 ChakraPetch-Bold.ttf        Chakra Petch         OFL 1.1        same source and copyright
+pixel-ja.ttf                SunReactor Pixel JA  OFL 1.1        subset of Fusion Pixel 8px (TakWolf);
+                                                                OFL-SunReactorPixel.txt
+pixel-zh-cn.ttf             SunReactor Pixel SC  OFL 1.1        same (Simplified Chinese shapes)
+pixel-zh-tw.ttf             SunReactor Pixel TC  OFL 1.1        same (Traditional Chinese shapes)
+pixel-ko-vi.ttf             SunReactor Pixel KV  OFL 1.1        subset of Galmuri7 (Lee Minseo)
+
+Scripts the pixel skins cannot draw
+-----------------------------------
+
+A label with a character its glyph table or bitmap font lacks is drawn whole in
+another font (plugin/pixelfallback.h): Press Start 2P for Cyrillic and Greek,
+a pixel-*.ttf for Japanese, Chinese, Korean and Vietnamese, and the system's
+font for the rest. Arabic, Hebrew and Devanagari have no pixel font that fits
+an 8 px line (GNU Unifont needs 16 and overlapped the rows), so they are the
+system's too. The pixel-*.ttf hold ASCII and the translations' characters;
+rebuild them with tools/build_pixel_fonts.py after changing a translation.
 
 Font roles (Theme.qml) and native pixel grids
 ---------------------------------------------

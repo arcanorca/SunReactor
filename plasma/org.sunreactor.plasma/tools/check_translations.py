@@ -88,6 +88,25 @@ def check(path, template):
     return found, sorted(ratios, reverse=True)
 
 
+def unbuilt_glyphs():
+    """Translated characters the pixel fonts were not rebuilt for."""
+    try:
+        from fontTools.ttLib import TTFont
+        from build_pixel_fonts import FONTS, SUBSETS, characters
+    except ImportError:
+        print("pixel fonts not checked: fontTools is not installed")
+        return []
+    found = []
+    for name, _, _, _, languages in SUBSETS:
+        drawn = TTFont(FONTS / name).getBestCmap()
+        for language in languages:
+            # The return-key sign is in no pixel font; the system's draws it.
+            missing = sorted(c for c in characters(language) if c.isalpha() and ord(c) not in drawn)
+            if missing:
+                found.append(f"{language}: {name} lacks {''.join(missing)}; run tools/build_pixel_fonts.py")
+    return found
+
+
 def main():
     template = parse(PO / f"{DOMAIN}.pot")
     files = sorted(PO.glob(f"*/{DOMAIN}.po"))
@@ -100,6 +119,9 @@ def main():
         if "--report" in sys.argv:
             for ratio, source, text in ratios[:5]:
                 print(f"{path.parent.name}\t{ratio:.1f}x\t{source}\t{text}")
+    for line in unbuilt_glyphs():
+        print(line)
+        failed += 1
     print(f"{len(files)} languages, {len(template) - 1} messages, {failed} problems")
     return 1 if failed or not files else 0
 

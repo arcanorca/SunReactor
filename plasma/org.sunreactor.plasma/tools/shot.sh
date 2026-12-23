@@ -202,8 +202,24 @@ if [[ -n "$UILANG" ]]; then
     LOCALE_BUILD="$(dirname "$QMLDIR")/locale"
     [[ -d "$LOCALE_BUILD/$UILANG" ]] || { echo "no translations under $LOCALE_BUILD/$UILANG (build first)" >&2; exit 2; }
     cp -r "$LOCALE_BUILD" "$WORK/data/locale"
-    VIEW_LANG="${UILANG}_${UILANG^^}.UTF-8"
+    case "$UILANG" in
+        *_*) territory="$UILANG" ;;
+        ar) territory=ar_EG ;; ca) territory=ca_ES ;; cs) territory=cs_CZ ;; da) territory=da_DK ;;
+        el) territory=el_GR ;; fa) territory=fa_IR ;; he) territory=he_IL ;; hi) territory=hi_IN ;;
+        ja) territory=ja_JP ;; ko) territory=ko_KR ;; nb) territory=nb_NO ;; sv) territory=sv_SE ;;
+        uk) territory=uk_UA ;; vi) territory=vi_VN ;; *) territory="${UILANG}_${UILANG^^}" ;;
+    esac
+    VIEW_LANG="$territory.UTF-8"
     extra_env+=("LANGUAGE=$UILANG")
+    # gettext ignores LANGUAGE under a locale the system has not generated:
+    # generate it (and the default, which LOCPATH would hide) for this run.
+    if ! locale -a | grep -qix "$territory.utf8"; then
+        mkdir -p "$WORK/locales"
+        for name in "$territory" en_US; do
+            localedef -c -i "$name" -f UTF-8 "$WORK/locales/$name.UTF-8" >/dev/null 2>&1 || true
+        done
+        extra_env+=("LOCPATH=$WORK/locales")
+    fi
 fi
 cp -r "$HERE/harness/containment" "$WORK/data/plasma/plasmoids/org.sunreactor.harness"
 # The layout audit is loaded by the containment only under --audit; it lives next to main.qml.

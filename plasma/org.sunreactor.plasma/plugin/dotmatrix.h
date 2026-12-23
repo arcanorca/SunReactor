@@ -120,8 +120,9 @@ private:
  * Text from the 5x7 (or 3x5) glyph tables, one dot per glyph pixel. `size` is
  * an integer scale: every glyph pixel becomes size x size dots. `letterSpacing`
  * is in glyph pixels (scaled with the glyph). `accentIndex` names one character
- * (code point index) to draw in accent. Characters the face lacks are a blank
- * cell; `covers()` says whether the face can show a string.
+ * (code point index) to draw in accent. A string with a character the face
+ * lacks is drawn whole from a pixel font (pixelfallback.h), dot for pixel;
+ * `covers()` says whether the face can show a string.
  *
  * Height: `rowsPerGlyph` is the capital box in dot rows; `descentRows` is the
  * extra rows the text needs for descenders (0 when none).
@@ -162,6 +163,9 @@ public:
 
 protected:
     void refill() override;
+    void refillFromFont();
+    /*! One glyph pixel: `size` x `size` cells. */
+    void putBlock(int x, int y, int cell);
 
 private:
     [[nodiscard]] bool tiny() const;

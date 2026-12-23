@@ -193,6 +193,10 @@ if (BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/plugin
     )
 
+    target_compile_definitions(test_dotmatrix PRIVATE
+        FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/fonts"
+    )
+
     target_link_libraries(test_dotmatrix PRIVATE
         Qt6::Core
         Qt6::Gui
@@ -203,7 +207,7 @@ if (BUILD_TESTING)
 
     add_test(NAME test_dotmatrix COMMAND test_dotmatrix)
     set_tests_properties(test_dotmatrix PROPERTIES
-        ENVIRONMENT "XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
     # Pixel glyph layout regression: a daemon-controlled long label must not make
     # elision rescan the whole string once per character.
