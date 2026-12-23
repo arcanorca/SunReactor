@@ -10,6 +10,7 @@ pkgbase = sunreactor-git
 	makedepends = cargo
 	makedepends = cmake
 	makedepends = extra-cmake-modules
+	makedepends = gettext
 	makedepends = qt6-base
 	makedepends = qt6-declarative
 	makedepends = libplasma

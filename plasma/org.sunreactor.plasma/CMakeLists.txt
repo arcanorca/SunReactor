@@ -48,7 +48,15 @@ add_library(sunreactorplugin SHARED)
 
 # Plasma reads a package's own contents/locale. The catalogs are built into the
 # source package, which every installer copies: cmake --install, install.sh, the
-# prebuilt widget and the distribution packages. Not committed.
+# prebuilt widget and the distribution packages. Not committed. In the source
+# tree because install.sh copies package/ from there; a build with a read-only
+# source (the release container) names another folder.
+set(SUNREACTOR_LOCALE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale
+    CACHE PATH "Where the compiled translations are written")
+if (Plasma_FOUND AND NOT SUNREACTOR_LOCALE_DIR STREQUAL ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale)
+    install(DIRECTORY ${SUNREACTOR_LOCALE_DIR}/
+        DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.sunreactor.plasma/contents/locale)
+endif()
 if (Gettext_FOUND)
     set(domain plasma_applet_org.sunreactor.plasma)
     file(GLOB catalogs CONFIGURE_DEPENDS po/*/${domain}.po)
@@ -56,7 +64,7 @@ if (Gettext_FOUND)
     foreach(catalog ${catalogs})
         get_filename_component(language ${catalog} DIRECTORY)
         get_filename_component(language ${language} NAME)
-        set(folder ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale/${language}/LC_MESSAGES)
+        set(folder ${SUNREACTOR_LOCALE_DIR}/${language}/LC_MESSAGES)
         add_custom_command(OUTPUT ${folder}/${domain}.mo
             COMMAND ${CMAKE_COMMAND} -E make_directory ${folder}
             COMMAND ${GETTEXT_MSGFMT_EXECUTABLE} -o ${folder}/${domain}.mo ${catalog}

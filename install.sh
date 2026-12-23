@@ -1096,10 +1096,10 @@ qt6_runtime_version() {
 
 widget_build_packages() {
     case "$1" in
-        pacman) echo "base-devel cmake extra-cmake-modules qt6-base qt6-declarative" ;;
-        apt) echo "cmake extra-cmake-modules g++ make qt6-base-dev qt6-declarative-dev" ;;
-        dnf) echo "cmake extra-cmake-modules gcc-c++ make qt6-qtbase-devel qt6-qtdeclarative-devel" ;;
-        zypper) echo "cmake kf6-extra-cmake-modules gcc-c++ make qt6-core-devel qt6-gui-devel qt6-network-devel qt6-qml-devel qt6-quick-devel" ;;
+        pacman) echo "base-devel cmake extra-cmake-modules gettext qt6-base qt6-declarative" ;;
+        apt) echo "cmake extra-cmake-modules g++ gettext make qt6-base-dev qt6-declarative-dev" ;;
+        dnf) echo "cmake extra-cmake-modules gcc-c++ gettext make qt6-qtbase-devel qt6-qtdeclarative-devel" ;;
+        zypper) echo "cmake kf6-extra-cmake-modules gcc-c++ gettext-tools make qt6-core-devel qt6-gui-devel qt6-network-devel qt6-qml-devel qt6-quick-devel" ;;
         *) return 1 ;;
     esac
 }
