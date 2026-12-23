@@ -550,7 +550,7 @@ KCM.SimpleKCM {
                         Math.max(0, root.sortedThemes.findIndex(t => t.id === root.cfg_pinnedTheme)),
                         ListView.Contain)
                     QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
-                    section.property: "modelData.group"
+                    section.property: "group"
                     section.delegate: Kirigami.ListSectionHeader {
                         required property string section
 
