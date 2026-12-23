@@ -14,7 +14,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/DayCurve.js" as DayCurve
 import "../../Format.js" as Format
 
 Item {
@@ -28,23 +27,27 @@ Item {
         theme: root.theme
     }
     readonly property string domain: settings.domain
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0 && curves[0].samples.length > 1
+    readonly property var curve: day.curve
+    readonly property var curves: day.curves
+    readonly property bool available: day.available
 
-    property int selected: 0
-    readonly property bool showAll: selected < 0 && curves.length > 1
-    readonly property var current: curves.length > 0 ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current && !showAll ? current.samples : []
-    readonly property var sun: available && curve.sun ? curve.sun : ({})
-    readonly property real now: client.nowEpochS
-    readonly property real t0: available ? curves[0].samples[0].t : 0
-    readonly property real t1: available ? curves[0].samples[curves[0].samples.length - 1].t : 1
-    readonly property real targetNow: samples.length > 1 ? DayCurve.valueAt(samples, now, "pct") : -1
-    property real scrubTime: -1
-    readonly property bool scrubbing: scrubTime >= 0 && samples.length > 1
-    readonly property real heroValue: scrubbing ? DayCurve.valueAt(samples, scrubTime, "pct") : targetNow
-    readonly property int applied: current && !showAll ? DayCurve.appliedFor(root.client.monitors, current.monitorId) : -1
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property bool showAll: day.showAll
+    readonly property var current: day.current
+    readonly property var samples: showAll ? [] : day.samples
+    readonly property var sun: day.sun
+    readonly property real now: day.now
+    readonly property real t0: day.t0
+    readonly property real t1: day.t1
+    readonly property real targetNow: showAll ? -1 : day.targetNow
+    property alias scrubTime: day.scrubTime
+    readonly property bool scrubbing: day.scrubbing
+    readonly property real heroValue: scrubbing ? day.readTarget : targetNow
+    readonly property int applied: showAll ? -1 : day.appliedNow
     readonly property string title: showAll
         ? i18ndc(domain, "Show the curves of every display", "All")
         : (current ? String(current.monitorId) : "")

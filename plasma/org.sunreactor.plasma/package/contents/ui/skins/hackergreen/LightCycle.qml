@@ -40,19 +40,21 @@ Item {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property var curve: day.curve
+    readonly property var curves: day.curves
+    readonly property bool available: day.available
 
-    /*! Index into `curves`; curves.length = "All". */
-    property int selected: 0
-    readonly property bool showAll: selected >= curves.length && curves.length > 1
-    readonly property var current: curves.length > 0 ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property bool showAll: day.showAll
+    readonly property var current: day.current
 
-    readonly property real t0: available ? curves[0].samples[0].t : 0
-    readonly property real t1: available ? curves[0].samples[curves[0].samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
+    readonly property real t0: day.t0
+    readonly property real t1: day.t1
+    readonly property real now: day.now
     readonly property bool use12h: /a/i.test(Qt.locale().timeFormat(Locale.ShortFormat))
 
     TermMetrics {
@@ -105,8 +107,8 @@ Item {
     readonly property color rainColor: root.theme.mix(root.theme.bg, root.theme.textMuted, 0.34)
 
     readonly property int nowCol: colOf(now)
-    readonly property bool nowInside: available && now >= t0 && now <= t1
-    readonly property real targetNow: current && nowInside ? DayCurve.valueAt(current.samples, now, "pct") : -1
+    readonly property bool nowInside: day.nowInDay
+    readonly property real targetNow: day.targetNow
     readonly property real costNow: current && nowInside
         ? DayCurve.valueAt(current.samples, now, "pctNoWeather") - DayCurve.valueAt(current.samples, now, "pct") : 0
     /*! All curves at this moment, averaged, for the "All" hero. */

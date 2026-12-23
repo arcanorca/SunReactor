@@ -36,19 +36,20 @@ Item {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property var curve: day.curve
+    readonly property var curves: day.curves
+    readonly property bool available: day.available
 
-    /*! Index into `curves`; curves.length = "All". */
-    property int selected: 0
-    readonly property bool showAll: selected >= curves.length && curves.length > 1
-    readonly property var current: curves.length > 0 ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property var current: day.current
 
-    readonly property real t0: available ? curves[0].samples[0].t : 0
-    readonly property real t1: available ? curves[0].samples[curves[0].samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
+    readonly property real t0: day.t0
+    readonly property real t1: day.t1
+    readonly property real now: day.now
     readonly property bool use12h: /a/i.test(Qt.locale().timeFormat(Locale.ShortFormat))
 
     TermMetrics {
@@ -100,8 +101,7 @@ Item {
     }
 
     readonly property int nowCol: colOf(now)
-    readonly property bool nowInside: available && now >= t0 && now <= t1
-    readonly property real targetNow: current && nowInside ? DayCurve.valueAt(current.samples, now, "pct") : -1
+    readonly property bool nowInside: day.nowInDay
     readonly property real costNow: current && nowInside
         ? DayCurve.valueAt(current.samples, now, "pctNoWeather") - DayCurve.valueAt(current.samples, now, "pct") : 0
 
@@ -151,7 +151,7 @@ Item {
         // Legend: target now, or under the pointer; what the weather costs on the left.
         TermRuns {
             tm: term
-            visible: !root.showAll && root.costNow >= 1 && !scrub.containsMouse
+            visible: !day.showAll && root.costNow >= 1 && !scrub.containsMouse
             runs: [{ t: "▼ ", c: root.theme.warning },
                    { t: i18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
                                Math.round(root.costNow)), c: root.theme.textMuted }]
@@ -165,7 +165,7 @@ Item {
             x: term.cx(frame.innerCols - usedCells)
             cells: frame.innerCols
             runs: {
-                if (root.showAll) {
+                if (day.showAll) {
                     const colors = [root.theme.accent, root.theme.secondaryAccent, root.theme.textMuted];
                     let out = [];
                     root.curves.forEach((c, i) => {
@@ -185,8 +185,8 @@ Item {
                 }
                 const out = [{ t: "━ ", c: root.theme.accent },
                              { t: i18nd(root.domain, "Brightness target"), c: root.theme.textMuted }];
-                if (root.targetNow >= 0) {
-                    out.push({ t: " " + Math.round(root.targetNow) + "%", c: root.theme.fg, b: true });
+                if (day.targetNow >= 0) {
+                    out.push({ t: " " + Math.round(day.targetNow) + "%", c: root.theme.fg, b: true });
                 }
                 return out;
             }
@@ -224,7 +224,7 @@ Item {
             // Row bands: the area's colour steps from the accent at the top
             // to the background at the bottom, one shade per row.
             Repeater {
-                model: root.showAll ? 0 : root.chartRows
+                model: day.showAll ? 0 : root.chartRows
 
                 delegate: Rectangle {
                     required property int index
@@ -244,7 +244,7 @@ Item {
             // Per column: background down to the top of the area, then the
             // weather share in the warning tint.
             Repeater {
-                model: root.showAll ? 0 : root.columns.length
+                model: day.showAll ? 0 : root.columns.length
 
                 delegate: Item {
                     id: column
@@ -275,7 +275,7 @@ Item {
 
             // "All": each display's curve as a heavy line at its top.
             Repeater {
-                model: root.showAll ? root.curves : []
+                model: day.showAll ? root.curves : []
 
                 delegate: Item {
                     id: allCurve
@@ -321,7 +321,7 @@ Item {
                         let s = "";
                         for (let c = 0; c < root.plotCols; ++c) {
                             const d = root.columns[c];
-                            s += root.showAll || !d || d.topRow > row ? "┈" : " ";
+                            s += day.showAll || !d || d.topRow > row ? "┈" : " ";
                         }
                         return s;
                     }
@@ -339,7 +339,7 @@ Item {
             }
             Rectangle {
                 readonly property var colData: root.columns[root.nowCol]
-                visible: root.nowInside && !root.showAll && colData !== undefined
+                visible: root.nowInside && !day.showAll && colData !== undefined
                 x: term.lineX(root.nowCol)
                 y: colData ? (root.plotHDev - colData.fill) / term.dpr : 0
                 width: term.lw
@@ -350,7 +350,7 @@ Item {
             TermText {
                 tm: term
                 readonly property var colData: root.columns[root.nowCol]
-                visible: root.nowInside && !root.showAll && colData !== undefined && colData.topRow >= 1
+                visible: root.nowInside && !day.showAll && colData !== undefined && colData.topRow >= 1
                 x: term.cx(root.nowCol)
                 y: colData ? term.cy(colData.topRow - 1) : 0
                 value: "●"
@@ -364,7 +364,7 @@ Item {
                 readonly property bool free: root.columns.every(d => d.topRow > 1)
                 readonly property string label: " " + i18ndc(root.domain, "The current time on the chart", "Now %1",
                                                                 root.shortTime(root.now)) + " "
-                visible: root.nowInside && !root.showAll && free && term.len(label) + 2 < root.plotCols
+                visible: root.nowInside && !day.showAll && free && term.len(label) + 2 < root.plotCols
                 x: term.cx(Math.max(0, Math.min(root.plotCols - term.len(label), root.nowCol - Math.floor(term.len(label) / 2))))
                 value: label
                 strong: true
@@ -398,7 +398,7 @@ Item {
         // Hour axis. Its background is the sky light of each column (night dark,
         // day light), so the day's phases read without a row of their own.
         Repeater {
-            model: root.available && !root.showAll ? root.plotCols : 0
+            model: root.available && !day.showAll ? root.plotCols : 0
 
             delegate: Rectangle {
                 required property int index

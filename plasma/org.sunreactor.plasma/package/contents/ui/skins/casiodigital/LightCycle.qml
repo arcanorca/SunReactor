@@ -31,21 +31,18 @@ Item {
     readonly property CasioStyle style: CasioStyle {
         theme: root.theme
     }
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property var curve: day.curve
+    readonly property bool available: day.available
 
-    /*! Index into `curves`. */
-    property int selected: 0
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current ? current.samples : []
-    readonly property real t0: samples.length > 0 ? samples[0].t : 0
-    readonly property real t1: samples.length > 0 ? samples[samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
-    readonly property real targetNow: current ? DayCurve.valueAt(samples, now, "pct") : -1
-    readonly property real appliedNow: DayCurve.appliedFor(root.client.monitors, current ? current.monitorId : "")
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property var samples: day.samples
+    readonly property real t0: day.t0
+    readonly property real t1: day.t1
+    readonly property real now: day.now
     readonly property var clock: Casio.clockParts(Format.timeText(now))
 
     readonly property int slots: 30
@@ -77,7 +74,7 @@ Item {
 
         titleItems: Repeater {
             // One flag per display, on the title row, when there is more than one.
-            model: root.curves.length > 1 ? root.curves : []
+            model: day.curves.length > 1 ? day.curves : []
 
             delegate: Item {
                 id: chip
@@ -119,7 +116,7 @@ Item {
 
                         style: root.style
                         size: root.style.digitHero
-                        text: Casio.numberText(Math.round(root.targetNow), 3)
+                        text: Casio.numberText(Math.round(day.targetNow), 3)
                         Accessible.name: i18nd(root.settings.domain, "Brightness the curve targets now")
                     }
                     Text {
@@ -165,8 +162,8 @@ Item {
                 }
                 Text {
                     Layout.alignment: Qt.AlignRight
-                    text: root.appliedNow >= 0
-                        ? i18nd(root.settings.domain, "Applied %1%", Math.round(root.appliedNow))
+                    text: day.appliedNow >= 0
+                        ? i18nd(root.settings.domain, "Applied %1%", Math.round(day.appliedNow))
                         : i18nd(root.settings.domain, "Applied: unknown")
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)

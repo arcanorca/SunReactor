@@ -12,6 +12,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -69,6 +70,9 @@ private:
         if (name == QLatin1String("status")) {
             resp[QStringLiteral("response")] = name;
             resp[QStringLiteral("status")] = status();
+        } else if (name == QLatin1String("day_curve")) {
+            resp[QStringLiteral("response")] = name;
+            resp[QStringLiteral("day_curve")] = dayCurve();
         } else {
             if (name.startsWith(QLatin1String("set_"))) {
                 writes.append(req);
@@ -77,6 +81,31 @@ private:
         }
         sock->write(QJsonDocument(resp).toJson(QJsonDocument::Compact) + '\n');
         sock->flush();
+    }
+
+    static QJsonObject dayCurve()
+    {
+        const qint64 t0 = 1700002800;
+        QJsonArray samples;
+        for (int i = 0; i <= 96; ++i) {
+            const int pct = 20 + (i < 48 ? i : 96 - i);
+            samples.append(QJsonObject{{QStringLiteral("t"), t0 + i * 900},
+                                       {QStringLiteral("pct"), pct},
+                                       {QStringLiteral("pct_no_weather"), pct + 10}});
+        }
+        const auto entry = [&](const QString &id) {
+            return QJsonObject{{QStringLiteral("monitor_id"), id},
+                               {QStringLiteral("min_pct"), 20},
+                               {QStringLiteral("max_pct"), 90},
+                               {QStringLiteral("samples"), samples}};
+        };
+        return {{QStringLiteral("date"), QStringLiteral("2026-11-17")},
+                {QStringLiteral("step_minutes"), 15},
+                {QStringLiteral("sun"), QJsonObject{{QStringLiteral("sunrise"), t0 + 21600},
+                                                    {QStringLiteral("solar_noon"), t0 + 43200},
+                                                    {QStringLiteral("sunset"), t0 + 64800}}},
+                {QStringLiteral("monitors"),
+                 QJsonArray{entry(QStringLiteral("DP-1")), entry(QStringLiteral("DP-3"))}}};
     }
 
     static QJsonObject monitor(const QString &id, int percent)
@@ -162,6 +191,9 @@ struct Stage {
         view.requestActivate();
         client = root->property("client").value<QObject *>();
         module = root->property("module").value<QQuickItem *>();
+        if (file == QLatin1String("LightCycle.qml")) {
+            QMetaObject::invokeMethod(client, "refreshDayCurve");
+        }
         return module && QTest::qWaitForWindowExposed(&view)
             && QTest::qWaitFor([this]() { return module->property("available").toBool(); });
     }
@@ -307,6 +339,36 @@ private:
     }
 
 private Q_SLOTS:
+    void init()
+    {
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
+    }
+
+    void curveScrubs_data() { skinRows(); }
+    void curveScrubs()
+    {
+        if (qstrcmp(QTest::currentDataTag(), "casiodigital") == 0 || qstrcmp(QTest::currentDataTag(), "winxp") == 0) {
+            QSKIP("this chart has no cursor");
+        }
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        Stage stage;
+        QVERIFY(stage.load(QString::fromLatin1(QTest::currentDataTag()), QStringLiteral("LightCycle.qml"),
+                           themeId, renderer));
+        QTest::qWait(400);
+        const QImage still = stage.view.grabWindow();
+        // The pointer somewhere over the plot moves a cursor or a readout.
+        bool moved = false;
+        const qreal h = stage.module->height();
+        for (int row = 1; row < 10 && !moved; ++row) {
+            QTest::mouseMove(&stage.view, QPoint(240, int(h * row / 10)));
+            QTest::mouseMove(&stage.view, QPoint(250, int(h * row / 10)));
+            QTest::qWait(60);
+            moved = stage.view.grabWindow() != still;
+        }
+        QVERIFY2(moved, "nothing followed the pointer");
+    }
+
     void dragSurvivesStatuses_data() { skinRows(); }
     void dragSurvivesStatuses()
     {

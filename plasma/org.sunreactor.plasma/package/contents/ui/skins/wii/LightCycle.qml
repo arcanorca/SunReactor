@@ -37,28 +37,19 @@ ColumnLayout {
         theme: root.theme
     }
 
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property var curve: day.curve
+    readonly property bool available: day.available
 
-    /*! Index into `curves`: the display whose curve is drawn. */
-    property int selected: 0
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current ? current.samples : []
-    readonly property real t0: samples.length > 0 ? samples[0].t : 0
-    readonly property real t1: samples.length > 0 ? samples[samples.length - 1].t : 1
-    readonly property var sun: curve && curve.sun ? curve.sun : ({})
-    readonly property real now: client.nowEpochS
-    readonly property bool nowInDay: now >= t0 && now <= t1
-    readonly property real nowTarget: DayCurve.valueAt(samples, now, "pct")
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property var current: day.current
+    readonly property var sun: day.sun
+    readonly property real now: day.now
 
-    /*! The time under the pointer; `hovering` false means "now". */
-    property bool hovering: false
-    property real hoverT: 0
-    readonly property real readTarget: hovering ? DayCurve.valueAt(samples, hoverT, "pct") : nowTarget
-    readonly property int appliedNow: DayCurve.appliedFor(root.client.monitors, current ? current.monitorId : "")
+    readonly property real readTarget: day.readTarget
 
     function pctText(v) {
         return v >= 0 ? String(Math.round(v)) : "—";
@@ -114,17 +105,17 @@ ColumnLayout {
                     spacing: 0
 
                     Text {
-                        text: root.hovering
-                            ? Format.timeText(root.hoverT)
+                        text: day.scrubbing
+                            ? Format.timeText(day.readTime)
                             : i18ndc(root.domain, "Brightness the curve targets at the current time", "Target now")
                         textFormat: Text.PlainText
                         font: root.style.captionBoldFont
                         color: root.style.inkSoft
                     }
                     Text {
-                        visible: root.appliedNow >= 0
-                        opacity: root.hovering ? 0 : 1
-                        text: i18ndc(root.domain, "What the daemon last wrote, in percent", "Applied %1", root.appliedNow)
+                        visible: day.appliedNow >= 0
+                        opacity: day.scrubbing ? 0 : 1
+                        text: i18ndc(root.domain, "What the daemon last wrote, in percent", "Applied %1", day.appliedNow)
                         textFormat: Text.PlainText
                         font: root.style.captionFont
                         color: root.style.inkSoft
@@ -137,7 +128,7 @@ ColumnLayout {
 
                 // Which display's curve: one pill per display, when there are several.
                 Repeater {
-                    model: root.curves.length > 1 ? root.curves : []
+                    model: day.curves.length > 1 ? day.curves : []
 
                     delegate: WiiPill {
                         id: channel
@@ -169,14 +160,14 @@ ColumnLayout {
                 Layout.preferredHeight: root.style.snap(root.style.unit * 2.75)
 
                 function xAt(t) {
-                    return (t - root.t0) / Math.max(1, root.t1 - root.t0) * width;
+                    return (t - day.t0) / Math.max(1, day.t1 - day.t0) * width;
                 }
                 function yAt(pct) {
                     return (1 - Math.max(0, Math.min(100, pct)) / 100) * height;
                 }
                 function linePath() {
                     const out = [];
-                    for (const s of root.samples) {
+                    for (const s of day.samples) {
                         out.push(Qt.point(xAt(s.t), yAt(s.pct)));
                     }
                     return out;
@@ -193,10 +184,10 @@ ColumnLayout {
                 // Night is a pale band, twilight a lighter one.
                 Repeater {
                     model: root.sun.sunrise > 0 && root.sun.sunset > 0 ? [
-                        { from: root.t0, to: root.sun.dawn > 0 ? root.sun.dawn : root.sun.sunrise, shade: 1.0 },
+                        { from: day.t0, to: root.sun.dawn > 0 ? root.sun.dawn : root.sun.sunrise, shade: 1.0 },
                         { from: root.sun.dawn > 0 ? root.sun.dawn : root.sun.sunrise, to: root.sun.sunrise, shade: 0.5 },
                         { from: root.sun.sunset, to: root.sun.dusk > 0 ? root.sun.dusk : root.sun.sunset, shade: 0.5 },
-                        { from: root.sun.dusk > 0 ? root.sun.dusk : root.sun.sunset, to: root.t1, shade: 1.0 },
+                        { from: root.sun.dusk > 0 ? root.sun.dusk : root.sun.sunset, to: day.t1, shade: 1.0 },
                     ] : []
 
                     delegate: Rectangle {
@@ -232,7 +223,7 @@ ColumnLayout {
                         fillColor: root.style.alpha(root.style.sky, 0.6)
 
                         PathPolyline {
-                            path: root.samples.length > 1 ? plot.areaPath() : []
+                            path: day.samples.length > 1 ? plot.areaPath() : []
                         }
                     }
                     ShapePath {
@@ -243,7 +234,7 @@ ColumnLayout {
                         joinStyle: ShapePath.RoundJoin
 
                         PathPolyline {
-                            path: root.samples.length > 1 ? plot.linePath() : []
+                            path: day.samples.length > 1 ? plot.linePath() : []
                         }
                     }
                 }
@@ -254,11 +245,11 @@ ColumnLayout {
 
                     readonly property real d: root.style.snap(root.style.unit * 1.2)
 
-                    visible: root.nowInDay && !root.hovering && root.nowTarget >= 0
+                    visible: day.nowInDay && !day.scrubbing && day.targetNow >= 0
                     width: d
                     height: d
                     x: Math.max(0, Math.min(plot.width - d, plot.xAt(root.now) - d / 2))
-                    y: Math.max(0, Math.min(plot.height - d, plot.yAt(root.nowTarget) - d / 2))
+                    y: Math.max(0, Math.min(plot.height - d, plot.yAt(day.targetNow) - d / 2))
 
                     Rectangle {
                         anchors.fill: parent
@@ -287,11 +278,11 @@ ColumnLayout {
 
                 // The hover read-out: a small dot on the curve at the pointer's time.
                 Rectangle {
-                    visible: root.hovering && root.readTarget >= 0
+                    visible: day.scrubbing && root.readTarget >= 0
                     width: root.style.snap(root.style.unit * 0.5)
                     height: width
                     radius: width / 2
-                    x: plot.xAt(root.hoverT) - width / 2
+                    x: plot.xAt(day.readTime) - width / 2
                     y: plot.yAt(root.readTarget) - height / 2
                     antialiasing: true
                     color: root.style.accentLine
@@ -303,12 +294,10 @@ ColumnLayout {
                     anchors.fill: parent
                     acceptedButtons: Qt.NoButton
                     hoverEnabled: true
-                    onEntered: root.hovering = true
-                    onExited: root.hovering = false
+                    onExited: day.scrubTime = -1
                     onPositionChanged: mouse => {
                         const f = Math.max(0, Math.min(1, mouse.x / Math.max(1, plot.width)));
-                        root.hoverT = root.t0 + f * (root.t1 - root.t0);
-                        root.hovering = true;
+                        day.scrubTime = day.timeAt(f);
                     }
                 }
             }
@@ -330,7 +319,7 @@ ColumnLayout {
 
                         y: 0
                         x: index === 0 ? 0 : (index === 4 ? axis.width - width : modelData * axis.width - width / 2)
-                        text: Format.timeText(root.t0 + modelData * (root.t1 - root.t0))
+                        text: Format.timeText(day.t0 + modelData * (day.t1 - day.t0))
                         textFormat: Text.PlainText
                         font: root.style.captionFont
                         color: root.style.inkSoft
