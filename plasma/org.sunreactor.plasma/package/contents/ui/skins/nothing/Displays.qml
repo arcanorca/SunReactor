@@ -201,7 +201,7 @@ Rectangle {
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0
                     horizontalAlignment: Text.AlignRight
-                    text: (minDotSlider.shown + "%").toLocaleUpperCase()
+                    text: Format.percent(minDotSlider.shown).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.ink
@@ -234,7 +234,7 @@ Rectangle {
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0
                     horizontalAlignment: Text.AlignRight
-                    text: (maxDotSlider.shown + "%").toLocaleUpperCase()
+                    text: Format.percent(maxDotSlider.shown).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.ink

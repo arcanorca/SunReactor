@@ -27,6 +27,7 @@ import "../../engine"
 import "../../modules"
 import "Term.js" as Term
 import "../../modules/DayCurve.js" as DayCurve
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -174,12 +175,12 @@ Item {
                             { t: root.shortTime(t) + " ", c: root.theme.textMuted },
                             { t: i18ndc(root.domain, "Brightness the curve targets at the time under the pointer",
                                         "target"), c: root.theme.textMuted },
-                            { t: " " + Math.round(pct) + "%", c: root.theme.fg, b: true }];
+                            { t: " " + Format.percent(Math.round(pct)), c: root.theme.fg, b: true }];
                 }
                 const out = [{ t: "━ ", c: root.theme.accent },
                              { t: i18nd(root.domain, "Brightness target"), c: root.theme.textMuted }];
                 if (day.targetNow >= 0) {
-                    out.push({ t: " " + Math.round(day.targetNow) + "%", c: root.theme.fg, b: true });
+                    out.push({ t: " " + Format.percent(Math.round(day.targetNow)), c: root.theme.fg, b: true });
                 }
                 return out;
             }
@@ -199,7 +200,7 @@ Item {
                 // A label whose row a higher label already took is skipped.
                 visible: index === 0 || root.rowOf(root.labelPcts[index - 1]) !== row
                 y: term.cy(1 + row)
-                value: Term.padStart(modelData + "%", 4)
+                value: Term.padStart(Format.percent(modelData), 4)
                 color: root.theme.textMuted
             }
         }

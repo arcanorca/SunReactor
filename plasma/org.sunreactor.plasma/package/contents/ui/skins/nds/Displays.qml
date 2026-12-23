@@ -18,6 +18,7 @@ import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../modules/Monitors.js" as Monitors
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -192,7 +193,7 @@ Item {
             x: panel.width - Math.round(root.gu * 0.8) - implicitWidth
             y: Math.round(root.gu * 0.28)
             text: panel.hint.length > 0 ? panel.hint
-                : (knob.shown >= 0 ? Math.round(knob.shown) + "%" : "--")
+                : (knob.shown >= 0 ? Format.percent(Math.round(knob.shown)) : "--")
             font.family: root.style.family
             font.weight: Font.Bold
             font.pixelSize: Math.round(root.gu * (panel.hint.length > 0 ? 0.85 : 1.2))
@@ -282,7 +283,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.round(root.gu * 2.1)
                         horizontalAlignment: Text.AlignRight
-                        text: Math.round(limitKnob.shown) + "%"
+                        text: Format.percent(Math.round(limitKnob.shown))
                         font.family: root.style.family
                         font.weight: Font.Bold
                         font.pixelSize: Math.round(root.gu * 0.7)
@@ -365,7 +366,7 @@ Item {
 
         Accessible.role: Accessible.Slider
         Accessible.name: accessibleName
-        Accessible.description: shown >= 0 ? Math.round(shown) + "%" : ""
+        Accessible.description: shown >= 0 ? Format.percent(Math.round(shown)) : ""
 
         // The crisp pixel track, its fill, the automatic range's ends, and the pixel thumb.
         Rectangle {

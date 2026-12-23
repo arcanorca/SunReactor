@@ -17,6 +17,7 @@ import QtQuick.Shapes
 
 import "../../components"
 import "Geometry.js" as G
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -35,7 +36,7 @@ Item {
     property bool interactive: false
     property color litColor: style.yellow
     property string accessibleName: ""
-    property string valueText: value >= 0 ? value + "%" : "--"
+    property string valueText: value >= 0 ? Format.percent(value) : "--"
 
     signal committed(int value)
 

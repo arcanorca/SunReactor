@@ -16,6 +16,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../../engine"
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -41,7 +42,7 @@ Item {
     property string accessibleName: ""
     Accessible.role: Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.description: value >= 0 ? value + "%" : ""
+    Accessible.description: value >= 0 ? Format.percent(value) : ""
     Accessible.onIncreaseAction: if (interactive) released(Math.min(100, value + 1))
     Accessible.onDecreaseAction: if (interactive) released(Math.max(0, value - 1))
 

@@ -83,7 +83,7 @@ ColumnLayout {
                        warn: false });
         }
         out.push({ k: i18ndc(domain, "Weather tile: how much the weather dims the displays", "Dimming"),
-                   v: root.change >= 1 ? "−" + root.change + "%" : i18ndc(domain, "No dimming", "None"),
+                   v: root.change >= 1 ? i18ndc(domain, "Percent points removed", "−%1%", root.change) : i18ndc(domain, "No dimming", "None"),
                    warn: root.change >= 1 });
         return out.slice(0, 4);
     }

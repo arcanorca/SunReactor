@@ -42,6 +42,17 @@ UNIT = r"(?:[ \u00a0\u202f]?(?:%(?!\d)|٪|°[CF]?|m/s))"
 TORN = re.compile(rf"(?<!\u2066)(?:{NUMBER}{UNIT}|[−+]%\d)(?!\u2069)|{NUMBER}{UNIT}?[ \u00a0]?–")
 
 
+# Every message writes a number and its percent sign as the "Percentage" one
+# does (39%, 39 %, %39), so one page never mixes two forms.
+AFTER = re.compile(r"%\d([ \u00a0\u202f]?)[%٪](?!\d)")
+BEFORE = re.compile(r"[%٪]%\d")
+
+
+def percent_form(text):
+    """The forms `text` uses: "before", or the space in front of the sign."""
+    return set(AFTER.findall(text)) | ({"before"} if BEFORE.search(text) else set())
+
+
 def placeholders(text):
     return set(re.findall(r"%\d", text))
 
@@ -67,6 +78,8 @@ def check(path, template):
     want = {(e.get("msgctxt"), e["msgid"]): e for e in template if e["msgid"]}
     found += [f"not in the template: {key[1]!r}" for key in have.keys() - want.keys()]
     ratios = []
+    percent = have.get(("Percentage", "%1%"), {}).get("msgstr", "")
+    form = percent_form(percent)
     for key, source in want.items():
         entry = have.get(key)
         name = repr(key[1])
@@ -92,6 +105,8 @@ def check(path, template):
                 found.append(f"markup differs: {name} -> {text!r}")
             if edges(text) != edges(key[1]):
                 found.append(f"leading/trailing space differs: {name} -> {text!r}")
+            if percent_form(text) - form and AFTER.search(key[1]):
+                found.append(f"percent sign not as in \"Percentage\" ({percent!r}): {name} -> {text!r}")
             if path.parent.name in RIGHT_TO_LEFT and TORN.search(text):
                 found.append(f"number with unit not isolated (U+2066, U+2069): {name} -> {text!r}")
         if len(key[1]) >= 4 and texts:

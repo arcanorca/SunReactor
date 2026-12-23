@@ -24,6 +24,7 @@ import "../../modules"
 import "../terminal"
 import "../terminal/Term.js" as Term
 import "Hg.js" as Hg
+import "../../Format.js" as Format
 
 FocusScope {
     id: root
@@ -139,7 +140,7 @@ FocusScope {
                 HgValue {
                     tm: term
                     x: term.cx(15 + root.gaugeCells + 1)
-                    shownText: master.shown >= 0 ? master.shown + "%" : "—"
+                    shownText: master.shown >= 0 ? Format.percent(master.shown) : "—"
                     strong: ctl.isCursor(-1, "value")
                 }
             }
@@ -209,7 +210,7 @@ FocusScope {
                         HgValue {
                             tm: term
                             x: term.cx(15 + root.gaugeCells + 1)
-                            shownText: block.shown >= 0 ? block.shown + "%" : "—"
+                            shownText: block.shown >= 0 ? Format.percent(block.shown) : "—"
                             strong: block.current
                             color: block.manual ? root.theme.warning : root.theme.fg
                         }

@@ -72,7 +72,7 @@ Item {
             out.push([i18ndc(domain, "Short label: apparent temperature", "Feels"), Format.tempRounded(d.feelsLikeC, client.isFahrenheit) + "°"]);
         }
         if (d.humidityPercent !== undefined) {
-            out.push([i18ndc(domain, "Short label: relative humidity", "RH"), Math.round(d.humidityPercent) + "%"]);
+            out.push([i18ndc(domain, "Short label: relative humidity", "RH"), Format.percent(Math.round(d.humidityPercent))]);
         }
         if (d.windSpeedMps !== undefined) {
             out.push([i18ndc(domain, "Wind speed", "Wind"), d.windSpeedMps.toFixed(1) + "m/s"]);

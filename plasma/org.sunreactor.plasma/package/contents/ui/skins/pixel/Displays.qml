@@ -19,6 +19,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../modules/Monitors.js" as Monitors
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -241,7 +242,7 @@ Item {
                                 style: pstyle
                                 x: row.width - artWidth
                                 y: Math.floor((slider.height - capHeight) / 2)
-                                text: slider.known ? slider.shown + "%" : "--"
+                                text: slider.known ? Format.percent(slider.shown) : "--"
                                 color: pstyle.hot
                             }
                         }
@@ -288,7 +289,7 @@ Item {
                                     style: pstyle
                                     x: row.width - artWidth
                                     y: limitSlider.y + Math.floor((limitSlider.height - capHeight) / 2)
-                                    text: limitSlider.shown + "%"
+                                    text: Format.percent(limitSlider.shown)
                                 }
                             }
                         }

@@ -212,7 +212,7 @@ Item {
             id: tipText
 
             anchors.centerIn: parent
-            text: Format.timeText(root.hoverTime) + "  " + Math.round(root.hoverValue) + "%"
+            text: Format.timeText(root.hoverTime) + "  " + Format.percent(Math.round(root.hoverValue))
             textFormat: Text.PlainText
             font: root.style.captionMedium
             color: root.style.ink
