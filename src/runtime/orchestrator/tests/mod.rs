@@ -3,7 +3,7 @@ use super::*;
 use crate::backends::FailureKind;
 use crate::backends::{testutil::FakeRunner, BackendKind};
 use crate::config::{
-    Config, ConfigError, ConfigReport, ConfigSource, DaemonConfig, LocationConfig, LogLevel,
+    self, Config, ConfigError, ConfigReport, ConfigSource, DaemonConfig, LocationConfig, LogLevel,
     MonitorConfig, MonitorSelector, SolarPolicyConfig, WeatherConfig,
 };
 use crate::ipc::{Request, Response};

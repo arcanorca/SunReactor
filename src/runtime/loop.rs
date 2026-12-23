@@ -14,10 +14,11 @@ use crate::platform::DisplayEventSources;
 
 use super::front_desk::{FrontDesk, BUSY_AFTER};
 use super::idle::DesktopIdleSync;
-use super::orchestrator::{
-    classify_ipc_accept_error, log_accept_error_rate_limited, log_tick, log_tick_error,
-    AcceptErrorAction, DaemonRuntime, RuntimeError, ACCEPT_BACKOFF,
+use super::logging::{
+    classify_ipc_accept_error, log_tick, log_tick_error, AcceptErrorAction, AcceptLog,
+    ACCEPT_BACKOFF,
 };
+use super::orchestrator::{DaemonRuntime, RuntimeError};
 
 const IPC_DRAIN_MAX_REQUESTS: usize = 16;
 const IPC_DRAIN_MAX_DURATION: Duration = Duration::from_millis(8);
@@ -112,6 +113,7 @@ impl LoopCadence {
 
 fn drain_ready_connections<F>(
     listener: &BoundControlSocket,
+    log: &mut AcceptLog,
     handle: F,
 ) -> Result<IpcDrainOutcome, RuntimeError>
 where
@@ -119,6 +121,7 @@ where
 {
     drain_ready_connections_within(
         listener,
+        log,
         IPC_DRAIN_MAX_REQUESTS,
         IPC_DRAIN_MAX_DURATION,
         handle,
@@ -130,6 +133,7 @@ where
 /// request count is under test, independent of CPU load.
 fn drain_ready_connections_within<F>(
     listener: &BoundControlSocket,
+    log: &mut AcceptLog,
     max_requests: usize,
     max_duration: Duration,
     mut handle: F,
@@ -154,11 +158,11 @@ where
             Ok(None) => return Ok(outcome),
             Err(error) => match classify_ipc_accept_error(&error) {
                 AcceptErrorAction::DropConnection => {
-                    log_accept_error_rate_limited(&error, AcceptErrorAction::DropConnection);
+                    log.note(&error, AcceptErrorAction::DropConnection);
                     dropped += 1;
                 }
                 AcceptErrorAction::BackOff => {
-                    log_accept_error_rate_limited(&error, AcceptErrorAction::BackOff);
+                    log.note(&error, AcceptErrorAction::BackOff);
                     std::thread::sleep(ACCEPT_BACKOFF);
                     return Ok(outcome);
                 }
@@ -176,7 +180,9 @@ impl DaemonRuntime {
         cadence: &mut LoopCadence,
         desktop_idle: &mut DesktopIdleSync,
     ) -> Result<IpcDrainOutcome, RuntimeError> {
-        let outcome = drain_ready_connections(listener, |stream| {
+        // Lent out while the handler borrows the runtime.
+        let mut log = std::mem::take(&mut self.accept_log);
+        let outcome = drain_ready_connections(listener, &mut log, |stream| {
             let request_outcome = self.handle_ipc_stream(stream);
             if request_outcome.tick_attempted {
                 let now_utc = Utc::now();
@@ -189,8 +195,9 @@ impl DaemonRuntime {
                     self.config.daemon.desktop_idle_timeout_minutes,
                 );
             }
-        })?;
-        Ok(outcome)
+        });
+        self.accept_log = log;
+        outcome
     }
 
     pub(super) fn perform_loop_action<R: ProcessRunner + Sync>(
@@ -688,6 +695,7 @@ mod loop_timing_tests {
         let handled = std::sync::atomic::AtomicUsize::new(0);
         let first = drain_ready_connections_within(
             &listener,
+            &mut AcceptLog::default(),
             IPC_DRAIN_MAX_REQUESTS,
             TEST_DRAIN_DEADLINE,
             |stream| {
@@ -703,6 +711,7 @@ mod loop_timing_tests {
         while second_processed < 2 && Instant::now() < deadline {
             let second = drain_ready_connections_within(
                 &listener,
+                &mut AcceptLog::default(),
                 IPC_DRAIN_MAX_REQUESTS,
                 TEST_DRAIN_DEADLINE,
                 |stream| {
@@ -746,6 +755,7 @@ mod loop_timing_tests {
         let handled = std::sync::atomic::AtomicUsize::new(0);
         let result = drain_ready_connections_within(
             &listener,
+            &mut AcceptLog::default(),
             IPC_DRAIN_MAX_REQUESTS,
             TEST_DRAIN_DEADLINE,
             |stream| {
@@ -781,7 +791,7 @@ mod loop_timing_tests {
         )
         .expect("request should write");
         let started = Instant::now();
-        let result = drain_ready_connections(&listener, |_stream| {
+        let result = drain_ready_connections(&listener, &mut AcceptLog::default(), |_stream| {
             std::thread::sleep(IPC_DRAIN_MAX_DURATION + Duration::from_millis(4));
         })
         .expect("drain should succeed");

@@ -1,3 +1,4 @@
+mod bootstrap;
 pub(super) mod capabilities;
 pub(super) mod clock;
 #[cfg(target_os = "linux")]
@@ -5,8 +6,10 @@ pub(crate) mod events;
 pub mod fade;
 mod first_run;
 mod front_desk;
+mod holds;
 pub mod idle;
 pub(super) mod ipc;
+mod logging;
 pub(super) mod r#loop;
 pub mod orchestrator;
 pub mod presence;

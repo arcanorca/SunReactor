@@ -37,7 +37,7 @@ fn io_error(code: i32) -> ipc::IpcError {
 #[cfg(target_os = "linux")]
 #[test]
 fn accept_errors_drop_the_connection_and_only_a_dead_listener_is_fatal() {
-    use crate::runtime::orchestrator::{classify_ipc_accept_error, AcceptErrorAction};
+    use crate::runtime::logging::{classify_ipc_accept_error, AcceptErrorAction};
     let protocol = ipc::IpcError::Protocol {
         message: String::from("Rejecting connection from unauthorized UID: 4242"),
     };
