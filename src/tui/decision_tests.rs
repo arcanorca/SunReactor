@@ -1669,6 +1669,7 @@ fn a_busy_daemon_gets_the_last_value_again_until_it_takes_it() {
         give_up: Duration::from_secs(20),
     };
     let (_dir, tx, rx, taken) = busy_daemon(3, retry);
+    let asked = Instant::now();
     let cloud = |percent| Request::SetCloudDimming { percent };
     send(&tx, 1, ActionKind::SetCloudDimming, cloud(10));
     send(&tx, 2, ActionKind::SaveConfig, Request::ReloadConfig);
@@ -1684,6 +1685,7 @@ fn a_busy_daemon_gets_the_last_value_again_until_it_takes_it() {
             _ => {}
         }
     }
+    assert!(asked.elapsed() >= 3 * retry.every, "retries are spaced");
     done.sort_unstable();
     assert_eq!(done, [2, 3], "the replaced value is never reported");
     assert!(statuses > 0, "status keeps updating");
@@ -1816,6 +1818,101 @@ fn a_second_cloud_change_rolls_back_to_what_the_daemon_had() {
     assert_eq!(model.config.weather.cloud_dimming_percent(), before);
 }
 
+fn event(model: &mut Model, event: super::worker::IpcEvent) {
+    update::update(model, Message::Ipc(event));
+}
+
+fn failed_busy(model: &mut Model) -> String {
+    let ActionState::Pending {
+        command_id, action, ..
+    } = model.action_state
+    else {
+        panic!("nothing sent");
+    };
+    event(
+        model,
+        super::worker::IpcEvent::CommandFailed {
+            command_id,
+            action,
+            error_category: super::model::ErrorCategory::Busy,
+            message: "busy".into(),
+        },
+    );
+    match &model.action_state {
+        ActionState::Warning { message, .. } | ActionState::Error { message, .. } => {
+            message.clone()
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_busy_failure_says_a_display_hangs() {
+    let mut model = two_monitor_model();
+    model.resume_writes();
+    assert!(failed_busy(&mut model).ends_with("a display is not answering"));
+    model.config_dirty = true;
+    assert!(model.save_config());
+    assert_eq!(
+        failed_busy(&mut model),
+        "Saved; a display hangs — save again"
+    );
+}
+
+#[test]
+fn only_the_saves_own_answer_ends_the_wait_for_a_reload() {
+    use super::worker::IpcEvent;
+    for succeeds in [true, false] {
+        let mut model = two_monitor_model();
+        model.config_dirty = true;
+        assert!(model.save_config());
+        let save = refused_busy(&mut model);
+        let answer = |model: &mut Model, command_id, action| {
+            event(
+                model,
+                if succeeds {
+                    IpcEvent::CommandSucceeded {
+                        command_id,
+                        action,
+                        message: "done".into(),
+                    }
+                } else {
+                    IpcEvent::CommandFailed {
+                        command_id,
+                        action,
+                        error_category: super::model::ErrorCategory::Busy,
+                        message: "busy".into(),
+                    }
+                },
+            );
+        };
+        answer(&mut model, save + 100, ActionKind::Resume);
+        assert!(model.reload_waiting, "{succeeds}");
+        answer(&mut model, save, ActionKind::SaveConfig);
+        assert!(!model.reload_waiting, "{succeeds}");
+    }
+}
+
+#[test]
+fn a_replaced_requests_wait_does_not_relabel_the_new_one() {
+    let mut model = two_monitor_model();
+    model.resume_writes();
+    let ActionState::Pending { command_id, .. } = model.action_state else {
+        panic!("nothing sent");
+    };
+    event(
+        &mut model,
+        super::worker::IpcEvent::CommandWaiting {
+            command_id: command_id + 100,
+            action: ActionKind::Resume,
+        },
+    );
+    assert!(matches!(
+        &model.action_state,
+        ActionState::Pending { description, .. } if description != super::model::WAITING_FOR_DISPLAY
+    ));
+}
+
 #[test]
 fn tomorrows_first_milestone_has_tomorrows_time() {
     let mut model = two_monitor_model();
@@ -1872,6 +1969,23 @@ fn an_empty_workspace_offers_only_what_works() {
     model.status = Some(dummy_status(0));
     model.monitor_discovery = MonitorDiscoveryState::Complete(Box::new(empty_report()));
     assert_eq!(labels(&model), ["Scan"]);
+    let mut report = empty_report();
+    report
+        .backlight_devices
+        .push(crate::discovery::BacklightDeviceDiscovery {
+            stable_id: "backlight:panel".into(),
+            device_name: "panel".into(),
+            class: "backlight".into(),
+            max_brightness: Some(100),
+            backlight_type: Some("raw".into()),
+            probe_source: "fixture".into(),
+            sysfs_path: "/sys/class/backlight/panel".into(),
+            ddcci_connector: None,
+            backend_viable: true,
+            note: None,
+        });
+    model.monitor_discovery = MonitorDiscoveryState::Complete(Box::new(report));
+    assert_eq!(labels(&model), ["Add"]);
 }
 
 fn empty_report() -> crate::discovery::DiscoveryReport {
