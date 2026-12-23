@@ -41,39 +41,15 @@ pub fn get_solar_elevation(
     ))
 }
 
-/// Resolves a local civil datetime in `location.timezone`.
-///
-/// This is the timezone-safe companion to `local_datetime_at_utc()`. It keeps
-/// DST ambiguity and nonexistent-local-time handling explicit for higher-level
-/// scheduling logic that stores human-readable local times.
-pub fn local_datetime(
-    datetime: NaiveDateTime,
-    location: &Location,
-) -> Result<DateTime<FixedOffset>, SolarError> {
-    Ok(resolve_local_datetime(datetime, location)?.fixed_offset())
-}
-
-/// Returns a policy-friendly solar sample for a UTC instant.
-///
-/// This is the runtime-oriented helper that sunreactor uses to avoid guessing
-/// the host timezone. `day_elevation_full_deg` and
-/// `twilight_elevation_start_deg` are the same thresholds used by the config
-/// model and policy engine.
+/// The sun's elevation at a UTC instant, without guessing the host timezone.
 pub fn sample_at_utc(
     datetime: DateTime<Utc>,
     location: &Location,
-    twilight_elevation_start_deg: f64,
-    day_elevation_full_deg: f64,
 ) -> Result<SolarSample, SolarError> {
     validate_location(location)?;
 
     let elevation_deg = solar_elevation_utc(datetime, location.latitude, location.longitude);
     Ok(SolarSample {
-        phase: classify_elevation(
-            elevation_deg,
-            twilight_elevation_start_deg,
-            day_elevation_full_deg,
-        ),
         elevation_deg: elevation_deg as f32,
     })
 }
@@ -95,20 +71,6 @@ pub fn local_datetime_at_utc(
 fn utc_offset(local_type: &tz::LocalTimeType) -> FixedOffset {
     FixedOffset::east_opt(local_type.ut_offset())
         .expect("invariant: tz database UTC offsets are within ±24h")
-}
-
-pub(crate) fn classify_elevation(
-    elevation_deg: f64,
-    twilight_elevation_start_deg: f64,
-    day_elevation_full_deg: f64,
-) -> SolarPhase {
-    if elevation_deg >= day_elevation_full_deg {
-        SolarPhase::Day
-    } else if elevation_deg <= twilight_elevation_start_deg {
-        SolarPhase::Night
-    } else {
-        SolarPhase::Transition
-    }
 }
 
 pub(crate) fn validate_location(location: &Location) -> Result<(), SolarError> {
@@ -254,6 +216,40 @@ fn resolve_local_datetime_in_timezone(
     }
 }
 
+/// The solar noon that belongs to `date`: the transit nearest its civil noon
+/// by the zone's standard offset. Consecutive dates are always one solar day
+/// apart, even where the timezone is far from the longitude.
+fn solar_noon_of(date: NaiveDate, location: &Location) -> Result<DateTime<Utc>, SolarError> {
+    let utc_noon = date
+        .and_hms_opt(12, 0, 0)
+        .ok_or(SolarError::DateOutOfRange)?
+        .and_utc();
+    let mean = utc_noon - Duration::seconds((location.longitude * 240.0) as i64);
+    let civil = utc_noon - Duration::seconds(i64::from(standard_offset(date.year(), location)?));
+    let days = ((civil - mean).num_seconds() as f64 / 86_400.0).round() as i64;
+    let mean = mean + Duration::days(days);
+    // The equation of time stays within 17 minutes of the mean.
+    let window = Duration::hours(2);
+    find_solar_noon(mean - window, mean + window, location)
+}
+
+/// The zone's offset without daylight saving: the lower of January's and
+/// July's.
+fn standard_offset(year: i32, location: &Location) -> Result<i32, SolarError> {
+    let at = |month| {
+        let instant = NaiveDate::from_ymd_opt(year, month, 1)
+            .and_then(|date| date.and_hms_opt(0, 0, 0))
+            .ok_or(SolarError::DateOutOfRange)?
+            .and_utc();
+        location
+            .timezone
+            .find_local_time_type(instant.timestamp())
+            .map(tz::LocalTimeType::ut_offset)
+            .map_err(|_| SolarError::DateOutOfRange)
+    };
+    Ok(at(1)?.min(at(7)?))
+}
+
 /// The sun events of a local calendar day, anchored on its solar noon: dawn
 /// and sunrise are the crossings in the half day before noon, sunset and dusk
 /// those in the half day after it, so sunset always follows sunrise even where
@@ -265,27 +261,13 @@ pub fn safe_get_sun_events(
 ) -> Result<SafeSunEvents, SolarError> {
     validate_location(location)?;
 
-    let timezone_label = location.timezone_name.as_str();
-    let start_local = resolve_date_boundary(date, &location.timezone, timezone_label)?;
-    let next_date = date.succ_opt().ok_or(SolarError::DateOutOfRange)?;
-    let end_local = resolve_date_boundary(next_date, &location.timezone, timezone_label)?;
-    let noon = find_solar_noon(
-        start_local.with_timezone(&Utc),
-        end_local.with_timezone(&Utc),
-        location,
-    )?;
+    let noon = solar_noon_of(date, location)?;
 
     let half_day = Duration::hours(12);
     let rising = |threshold| {
-        find_event_crossing(
-            noon - half_day,
-            noon,
-            location,
-            threshold,
-            CrossingDirection::Rising,
-        )
-        .map(|at| local_datetime_at_utc(at, location))
-        .transpose()
+        rising_crossing(noon - half_day, noon, location, threshold)
+            .map(|at| local_datetime_at_utc(at, location))
+            .transpose()
     };
     let falling = |threshold| {
         find_event_crossing(
@@ -308,6 +290,17 @@ pub fn safe_get_sun_events(
     })
 }
 
+/// The first instant in `from..=to` at which the sun climbs past
+/// `threshold_deg`, if it does.
+pub(crate) fn rising_crossing(
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+    location: &Location,
+    threshold_deg: f64,
+) -> Option<DateTime<Utc>> {
+    find_event_crossing(from, to, location, threshold_deg, CrossingDirection::Rising)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -319,6 +312,109 @@ mod tests {
         resolve_date_boundary(date, &location.timezone, zone)
             .unwrap_or_else(|error| panic!("{zone} {date}: {error}"))
             .with_timezone(&Utc)
+    }
+
+    fn wall_time(
+        datetime: NaiveDateTime,
+        location: &Location,
+    ) -> Result<DateTime<FixedOffset>, SolarError> {
+        Ok(resolve_local_datetime(datetime, location)?.fixed_offset())
+    }
+
+    /// Kiribati keeps UTC+14 at 157° west, more than half a day off the sun.
+    #[test]
+    fn a_zone_far_from_its_longitude_gets_the_events_of_its_own_date() {
+        let location = Location::from_timezone_name(1.87, -157.4, "Pacific/Kiritimati").unwrap();
+        for month in [1, 4, 7, 10] {
+            let date = NaiveDate::from_ymd_opt(2026, month, 15).unwrap();
+            let events = safe_get_sun_events(date, &location).unwrap();
+            assert_eq!(events.noon.date_naive(), date);
+            assert_eq!(events.sunrise.unwrap().date_naive(), date);
+            assert_eq!(events.sunset.unwrap().date_naive(), date);
+        }
+    }
+
+    #[test]
+    fn a_zone_without_data_for_a_date_says_out_of_range() {
+        // One transition and no rule for what comes after it.
+        let zone = tz::TimeZone::new(
+            vec![tz::timezone::Transition::new(0, 0)],
+            vec![tz::LocalTimeType::new(0, false, None).unwrap()],
+            Vec::new(),
+            None,
+        )
+        .unwrap();
+        let noon = NaiveDate::from_ymd_opt(2026, 6, 15)
+            .and_then(|date| date.and_hms_opt(12, 0, 0))
+            .unwrap();
+        assert!(matches!(
+            resolve_local_datetime_in_timezone(noon, &zone, "test"),
+            Err(SolarError::DateOutOfRange)
+        ));
+    }
+
+    /// Sun events are exact to the second: past the threshold at the instant,
+    /// short of it one second earlier; noon is the highest of its day.
+    #[test]
+    fn sun_events_are_the_first_second_past_their_threshold() {
+        use crate::solar::ephemeris::solar_elevation_utc;
+
+        for (zone, latitude, longitude) in [
+            ("Europe/Istanbul", 41.0, 29.0),
+            ("Pacific/Auckland", -36.85, 174.76),
+            ("America/Anchorage", 61.2, -149.9),
+        ] {
+            let location = Location::from_timezone_name(latitude, longitude, zone).unwrap();
+            for month in [1, 4, 7, 10] {
+                let date = NaiveDate::from_ymd_opt(2026, month, 15).unwrap();
+                let events = safe_get_sun_events(date, &location).unwrap();
+                let elevation = |at: DateTime<FixedOffset>, offset_s| {
+                    let at = at.with_timezone(&Utc) + Duration::seconds(offset_s);
+                    solar_elevation_utc(at, latitude, longitude)
+                };
+                for (event, threshold, rising) in [
+                    (events.dawn, -6.0, true),
+                    (events.sunrise, -0.833, true),
+                    (events.sunset, -0.833, false),
+                    (events.dusk, -6.0, false),
+                ] {
+                    let Some(at) = event else { continue };
+                    let above = |offset_s| (elevation(at, offset_s) >= threshold) == rising;
+                    let past = if rising {
+                        above(0) && !above(-1)
+                    } else {
+                        elevation(at, 0) <= threshold && elevation(at, -1) > threshold
+                    };
+                    assert!(past, "{zone} {date}: {at} at {threshold}");
+                }
+                let peak = elevation(events.noon, 0);
+                for offset_s in [-3600, -600, -60, -10, -2, 2, 10, 60, 600, 3600] {
+                    assert!(elevation(events.noon, offset_s) <= peak, "{zone} {date}");
+                }
+                assert!(events.dawn < events.sunrise && events.sunset < events.dusk);
+            }
+        }
+    }
+
+    #[test]
+    fn coordinates_off_the_globe_are_refused() {
+        let at = |latitude, longitude| {
+            let location = Location::from_timezone_name(latitude, longitude, "UTC").unwrap();
+            validate_location(&location).is_ok()
+        };
+        assert!(at(90.0, 180.0) && at(-90.0, -180.0));
+        for (latitude, longitude) in [(90.1, 0.0), (-90.1, 0.0), (0.0, 180.1), (0.0, -180.1)] {
+            assert!(!at(latitude, longitude), "{latitude} {longitude}");
+        }
+    }
+
+    /// Samoa skipped all of 30 December 2011.
+    #[test]
+    fn a_skipped_day_starts_at_the_next_instant_that_exists() {
+        assert_eq!(
+            boundary_utc("Pacific/Apia", 2011, 12, 30),
+            boundary_utc("Pacific/Apia", 2011, 12, 31)
+        );
     }
 
     #[test]
@@ -357,7 +453,7 @@ mod tests {
             .and_hms_opt(0, 30, 0)
             .unwrap();
         assert!(matches!(
-            local_datetime(skipped, &cairo),
+            wall_time(skipped, &cairo),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
     }
@@ -453,7 +549,7 @@ mod tests {
         );
     }
     #[test]
-    fn sample_at_utc_classifies_phase_from_elevation_thresholds() {
+    fn sample_at_utc_reads_the_suns_elevation() {
         let location =
             Location::from_timezone_name(0.0, 0.0, "UTC").expect("timezone should parse");
         let noon = Utc
@@ -461,8 +557,7 @@ mod tests {
             .single()
             .expect("UTC datetime should be valid");
 
-        let sample = sample_at_utc(noon, &location, -6.0, 3.0).expect("sample should resolve");
-        assert_eq!(sample.phase, SolarPhase::Day);
+        let sample = sample_at_utc(noon, &location).expect("sample should resolve");
         assert!(sample.elevation_deg > 80.0);
     }
 
@@ -479,11 +574,11 @@ mod tests {
             .and_hms_opt(2, 30, 0)
             .unwrap();
         assert!(matches!(
-            local_datetime(gap, &berlin),
+            wall_time(gap, &berlin),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
         assert!(matches!(
-            local_datetime(fold, &berlin),
+            wall_time(fold, &berlin),
             Err(SolarError::AmbiguousLocalTime { .. })
         ));
     }
@@ -496,7 +591,7 @@ mod tests {
             .unwrap()
             .and_hms_opt(12, 0, 0)
             .unwrap();
-        let resolved = local_datetime(ordinary, &new_york).expect("ordinary time should resolve");
+        let resolved = wall_time(ordinary, &new_york).expect("ordinary time should resolve");
         assert_eq!(resolved.offset().local_minus_utc(), -4 * 60 * 60);
     }
 
@@ -513,11 +608,11 @@ mod tests {
             .and_hms_opt(1, 30, 0)
             .unwrap();
         assert!(matches!(
-            local_datetime(gap, &new_york),
+            wall_time(gap, &new_york),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
         assert!(matches!(
-            local_datetime(fold, &new_york),
+            wall_time(fold, &new_york),
             Err(SolarError::AmbiguousLocalTime { .. })
         ));
 
@@ -527,7 +622,7 @@ mod tests {
             .and_hms_opt(2, 30, 0)
             .unwrap();
         assert_eq!(
-            local_datetime(ordinary, &utc)
+            wall_time(ordinary, &utc)
                 .expect("UTC local time should be unique")
                 .offset()
                 .local_minus_utc(),
@@ -560,11 +655,11 @@ mod tests {
             .unwrap();
 
         assert!(matches!(
-            local_datetime(spring_gap, &lord_howe),
+            wall_time(spring_gap, &lord_howe),
             Err(SolarError::NonexistentLocalTime { .. })
         ));
         assert!(matches!(
-            local_datetime(autumn_fold, &lord_howe),
+            wall_time(autumn_fold, &lord_howe),
             Err(SolarError::AmbiguousLocalTime { .. })
         ));
     }

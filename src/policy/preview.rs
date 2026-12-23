@@ -9,10 +9,10 @@
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 
 use crate::config::{MonitorConfig, SolarPolicyConfig};
-use crate::policy::schedule::day_schedule;
+use crate::policy::schedule::Calendar;
 use crate::policy::{
-    compute_monitor_milestones, compute_policy, MonitorMilestone, MonitorMilestoneSchedule,
-    PerMonitorTarget, PolicyContext, PolicyError,
+    compute_monitor_milestones, compute_policy, evaluate, MonitorMilestone,
+    MonitorMilestoneSchedule, PerMonitorTarget, PolicyContext, PolicyError,
 };
 use crate::solar::{self, Location, SolarError};
 
@@ -60,11 +60,13 @@ impl<'a> PreviewInputs<'a> {
     ) -> Result<Vec<Vec<u8>>, PolicyError> {
         let sample_count = sample_count.min(MAX_CURVE_SAMPLES);
         let mut curves = vec![Vec::with_capacity(sample_count); self.monitors.len()];
+        let calendar = Calendar::new(self.location, self.config);
+        let context = self.context(start_utc, weather_multiplier);
         for index in 0..sample_count {
             let at = start_utc + Duration::minutes(i64::from(step_minutes) * index as i64);
             for (curve, target) in curves
                 .iter_mut()
-                .zip(self.targets_at(at, weather_multiplier)?)
+                .zip(evaluate(&calendar, &context, at)?.targets)
             {
                 curve.push(target.percent);
             }
@@ -159,8 +161,7 @@ pub fn day_curve(
 ) -> Result<DayCurve, PolicyError> {
     let step_minutes = step_minutes.max(1);
     let day = local_day(now_utc, inputs.location)?;
-    let schedule = day_schedule(day.date, inputs.location, inputs.config)?;
-    let events = &schedule.sun;
+    let events = solar::safe_get_sun_events(day.date, inputs.location)?;
     let sun = DaySun {
         dawn: events.dawn.map(|t| t.with_timezone(&Utc)),
         sunrise: events.sunrise.map(|t| t.with_timezone(&Utc)),
@@ -181,9 +182,7 @@ pub fn day_curve(
 
     // Milestones for the cycle containing solar noon, i.e. today's cycle
     // even when the request arrives before sunrise.
-    let reference = sun
-        .solar_noon
-        .unwrap_or(day.start_utc + Duration::hours(12));
+    let reference = events.noon.with_timezone(&Utc);
     let (schedules, milestones_error) = match inputs.milestones(reference) {
         Ok(schedules) => (schedules, None),
         Err(error) => (Vec::new(), Some(error)),
@@ -409,5 +408,30 @@ mod tests {
         };
         assert_eq!(rise50(&shifted) - rise50(&base), Duration::minutes(45));
         assert_ne!(base.monitors[0].samples, shifted.monitors[0].samples);
+    }
+
+    /// A 25 hour day at one minute is the longest curve ever asked for; a
+    /// coarse curve keeps its samples at their own times.
+    #[test]
+    fn curve_samples_sit_at_their_own_times() {
+        let location = Location::from_timezone_name(41.0, 29.0, "Europe/Istanbul").unwrap();
+        let config = SolarPolicyConfig::default();
+        let monitors = vec![monitor("mi-monitor", 0, 100)];
+        let inputs = PreviewInputs {
+            location: &location,
+            config: &config,
+            monitors: &monitors,
+        };
+        let start = Utc.with_ymd_and_hms(2026, 10, 13, 0, 0, 0).unwrap();
+
+        let endless = inputs.sample_curves(start, 1, usize::MAX, None).unwrap();
+        assert_eq!(endless[0].len(), 25 * 60 + 1);
+
+        let coarse = inputs.sample_curves(start, 180, 8, None).unwrap();
+        for (index, percent) in coarse[0].iter().enumerate() {
+            let at = start + Duration::hours(3 * index as i64);
+            assert_eq!(*percent, inputs.targets_at(at, None).unwrap()[0].percent);
+        }
+        assert!(coarse[0].contains(&0) && coarse[0].contains(&100));
     }
 }

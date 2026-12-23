@@ -22,5 +22,6 @@ pub mod wake;
 pub mod waker;
 pub(super) mod weather_refresh;
 
+pub use logging::{daemon_subscriber, LogLevelHandle};
 pub use orchestrator::{DaemonRuntime, IpcOutcome, RuntimeError, TickReport};
 pub use weather_refresh::WeatherRefreshState;

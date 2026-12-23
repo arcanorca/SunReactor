@@ -1561,6 +1561,10 @@ msgstr "Başarısız"
 
 #: package/contents/ui/modules/ModuleSettings.qml:99
 msgctxt "Short label for a display problem"
+msgid "Config error"
+msgstr "Ayar hatası"
+
+msgctxt "Short label for a display problem"
 msgid "Display off"
 msgstr "Ekran kapalı"
 

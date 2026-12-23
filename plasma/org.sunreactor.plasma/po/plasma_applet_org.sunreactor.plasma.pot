@@ -1564,6 +1564,11 @@ msgctxt "Short label for a display problem"
 msgid "Failed"
 msgstr ""
 
+#: package/contents/ui/modules/ModuleSettings.qml:100
+msgctxt "Short label for a display problem"
+msgid "Config error"
+msgstr ""
+
 #: package/contents/ui/modules/ModuleSettings.qml:99
 msgctxt "Short label for a display problem"
 msgid "Display off"

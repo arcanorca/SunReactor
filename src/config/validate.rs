@@ -1,6 +1,6 @@
 use crate::backends::BackendKind;
 use crate::config::ControlPath;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use super::{
     Config, ConfigError, DaemonConfig, LocationConfig, MonitorConfig, MonitorSelector,
@@ -14,6 +14,8 @@ const MAX_GAIN: f64 = 4.0;
 /// persisted configuration validation would reject.
 pub const MAX_TRANSITION_GAMMA: f64 = 4.0;
 const MIN_TICK_SECONDS: u64 = 5;
+/// The daemon adds this to the monotonic clock; unbounded values overflow it.
+const MAX_TICK_SECONDS: u64 = 3600;
 /// Below this the daemon would keep the I2C bus needlessly busy.
 const MIN_PROBE_SECONDS: u64 = 2;
 const MAX_PROBE_SECONDS: u64 = 3600;
@@ -37,6 +39,40 @@ impl Config {
             Err(ConfigError::Validation(errors))
         }
     }
+
+    /// The monitors, by index, that cannot be used as written, with the reason.
+    /// `None` when something outside them is wrong too. A missing or repeated id
+    /// is left for [`Config::validate`] to refuse.
+    pub(super) fn invalid_monitors(&self) -> Option<BTreeMap<usize, String>> {
+        let mut outside = Vec::new();
+        validate_daemon(&self.daemon, &mut outside);
+        validate_location(&self.location, &mut outside);
+        validate_solar_policy(&self.solar_policy, &mut outside);
+        validate_weather(&self.weather, &mut outside);
+        if !outside.is_empty() {
+            return None;
+        }
+
+        let mut enabled_ddc = Vec::new();
+        let mut invalid = BTreeMap::new();
+        for (index, monitor) in self.monitors.iter().enumerate() {
+            let mut errors = Vec::new();
+            let mut ddc = Vec::new();
+            validate_monitor(index, monitor, &mut HashSet::new(), &mut ddc, &mut errors);
+            if errors.is_empty() {
+                enabled_ddc.append(&mut ddc);
+            } else {
+                let reasons: Vec<_> = errors.iter().map(ToString::to_string).collect();
+                invalid.insert(index, reasons.join("; "));
+            }
+        }
+        // Which of two overlapping selectors is meant is unknown: leave both.
+        for (left, right, message) in ddc_conflicts(&enabled_ddc) {
+            invalid.insert(left, message.clone());
+            invalid.insert(right, message);
+        }
+        Some(invalid)
+    }
 }
 
 impl DaemonConfig {
@@ -46,6 +82,15 @@ impl DaemonConfig {
     /// still validate without clamping.
     pub(super) fn clamp_legacy_operational_values(&mut self) -> Vec<String> {
         let mut warnings = Vec::new();
+        // Only the upper end: a tick below the minimum is an error.
+        clamp_legacy(
+            &mut warnings,
+            "daemon.tick_seconds",
+            &mut self.tick_seconds,
+            0,
+            MAX_TICK_SECONDS,
+            "seconds",
+        );
         clamp_legacy(
             &mut warnings,
             "daemon.desktop_idle_timeout_minutes",
@@ -111,6 +156,13 @@ fn validate_daemon(daemon: &DaemonConfig, errors: &mut Vec<ValidationError>) {
         errors.push(ValidationError::new(
             "daemon.tick_seconds",
             format!("must be at least {MIN_TICK_SECONDS} to avoid busy polling"),
+        ));
+    }
+
+    if daemon.tick_seconds > MAX_TICK_SECONDS {
+        errors.push(ValidationError::new(
+            "daemon.tick_seconds",
+            format!("must be at most {MAX_TICK_SECONDS}"),
         ));
     }
 
@@ -199,7 +251,14 @@ fn validate_solar_policy(solar: &SolarPolicyConfig, errors: &mut Vec<ValidationE
         solar.min_write_delta_pct,
     );
 
-    if solar.twilight_elevation_start >= solar.day_elevation_full {
+    // TOML writes `nan` and `inf`; neither orders, so the check below would
+    // let them through and every tick would fail.
+    if !solar.twilight_elevation_start.is_finite() || !solar.day_elevation_full.is_finite() {
+        errors.push(ValidationError::new(
+            "solar_policy",
+            "twilight_elevation_start and day_elevation_full must be finite numbers",
+        ));
+    } else if solar.twilight_elevation_start >= solar.day_elevation_full {
         errors.push(ValidationError::new(
             "solar_policy",
             "twilight_elevation_start must be lower than day_elevation_full",
@@ -344,21 +403,29 @@ fn validate_milestone_adjustments(
 }
 
 fn validate_ddc_disjointness(enabled_ddc: &[EnabledDdc], errors: &mut Vec<ValidationError>) {
+    for (_, right, message) in ddc_conflicts(enabled_ddc) {
+        errors.push(ValidationError::new(
+            format!("monitors[{right}].selector"),
+            message,
+        ));
+    }
+}
+
+/// The pairs of monitor indices whose selectors are not provably different
+/// displays, with the reason.
+fn ddc_conflicts(enabled_ddc: &[EnabledDdc]) -> Vec<(usize, usize, String)> {
+    let mut conflicts = Vec::new();
     for (position, (left_index, left, left_args)) in enabled_ddc.iter().enumerate() {
         for (right_index, right, right_args) in enabled_ddc.iter().skip(position + 1) {
-            match crate::backends::ddc::selector_relation(left, right) {
-                Ok(crate::backends::ddc::DdcSelectorRelation::ProvablyDisjoint) => {}
-                Ok(relation) => errors.push(ValidationError::new(
-                    format!("monitors[{right_index}].selector"),
-                    format!("monitors[{left_index}] and monitors[{right_index}] use DDC selectors that may address the same display ({relation:?}): `{left_args:?}` overlaps `{right_args:?}`; use pairwise disjoint selectors"),
-                )),
-                Err(error) => errors.push(ValidationError::new(
-                    format!("monitors[{right_index}].selector"),
-                    error.to_string(),
-                )),
-            }
+            let message = match crate::backends::ddc::selector_relation(left, right) {
+                Ok(crate::backends::ddc::DdcSelectorRelation::ProvablyDisjoint) => continue,
+                Ok(relation) => format!("monitors[{left_index}] and monitors[{right_index}] use DDC selectors that may address the same display ({relation:?}): `{left_args:?}` overlaps `{right_args:?}`; use pairwise disjoint selectors"),
+                Err(error) => error.to_string(),
+            };
+            conflicts.push((*left_index, *right_index, message));
         }
     }
+    conflicts
 }
 
 fn validate_weather(weather: &WeatherConfig, errors: &mut Vec<ValidationError>) {

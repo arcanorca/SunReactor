@@ -298,6 +298,7 @@ impl System {
             ProblemCode::I2cDevMissing => Some(self.load_i2c_dev()),
             ProblemCode::BacklightNotWritable => Some(self.grant_backlight()),
             ProblemCode::DisplayNotFound => Some(String::from("sunreactorctl discover")),
+            ProblemCode::ConfigInvalid => Some(String::from("sunreactorctl reload-config")),
             ProblemCode::WriteFailed => Some(String::from("sunreactorctl doctor")),
             ProblemCode::DdcNotResponding
             | ProblemCode::DdcTimeout
@@ -325,6 +326,7 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
             ProblemCode::DdcTimeout => "Monitor timed out.",
             ProblemCode::BacklightNotWritable => "Permission denied: backlight.",
             ProblemCode::WriteFailed => "Brightness write failed.",
+            ProblemCode::ConfigInvalid => "config.toml is invalid.",
             ProblemCode::DisplayOff => "The display is off.",
             ProblemCode::DisplayNotAnswering => "Waiting for the display.",
             ProblemCode::DisplayWaking => "The display is waking.",

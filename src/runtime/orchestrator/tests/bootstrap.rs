@@ -203,6 +203,7 @@ fn one_shot_bootstrap_does_not_create_socket_directory() {
 
     DaemonRuntime::bootstrap_with_paths_mode(
         test_config_report(),
+        None,
         state_path,
         socket_path.clone(),
         false,
