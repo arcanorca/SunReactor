@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::config::{MonitorConfig, MonitorSelector};
+use crate::config::{ControlPath, MonitorConfig, MonitorSelector};
 
 use super::{
     clamp_percent, command_failure, map_command_error, BackendError, BackendKind, BackendWrite,
@@ -14,6 +14,8 @@ use super::{
 };
 
 const SYSFS_BACKLIGHT_ROOT: &str = "/sys/class/backlight";
+/// How the detail of a direct sysfs write starts.
+pub(crate) const SYSFS_DETAIL: &str = "applied via sysfs";
 
 /// Where the kernel lists backlight devices.
 fn backlight_root() -> &'static Path {
@@ -83,6 +85,17 @@ pub(crate) fn backlight_selectors_disjoint(
 /// multiple backlight devices exist and has no encoding in the generated
 /// config, so callers cannot detect ambiguous pins.  Discovery always
 /// writes an explicit `sysfs_path`, so real users never lose a panel.
+/// The device `selector` pins, looked up under the given sysfs roots.
+#[cfg(target_os = "linux")]
+pub(crate) fn resolve_device_in(
+    selector: &MonitorSelector,
+    drm_root: &Path,
+    backlight_root: &Path,
+) -> Result<String, BackendError> {
+    resolve_backlight_device_name_with_roots(selector, drm_root, backlight_root)
+        .map(|(device_name, _)| device_name)
+}
+
 #[cfg(test)]
 pub(crate) fn resolve_backlight_device_name(
     selector: &MonitorSelector,
@@ -400,7 +413,7 @@ pub(crate) fn read_with_runner<R: ProcessRunner>(
 }
 
 #[cfg(target_os = "linux")]
-fn read_with_roots(
+pub(crate) fn read_with_roots(
     monitor: &MonitorConfig,
     drm_root: &Path,
     backlight_root: &Path,
@@ -416,6 +429,30 @@ fn read_with_roots(
 }
 
 fn apply_with_runner_roots<R: ProcessRunner>(
+    runner: &R,
+    monitor: &MonitorConfig,
+    percent: u8,
+    timeout: Duration,
+    drm_root: &Path,
+    backlight_root: &Path,
+) -> Result<BackendWrite, BackendError> {
+    let sysfs = || apply_sysfs_with_roots(monitor, percent, drm_root, backlight_root);
+    let brightnessctl = || {
+        apply_brightnessctl_with_roots(runner, monitor, percent, timeout, drm_root, backlight_root)
+    };
+    match monitor.control_path {
+        Some(ControlPath::Sysfs) => sysfs(),
+        Some(ControlPath::Brightnessctl) => brightnessctl(),
+        // sysfs is writable with a udev rule; brightnessctl may manage where it
+        // is not (it asks logind itself). Without it, the sysfs error says more.
+        _ => sysfs().or_else(|sysfs_error| match brightnessctl() {
+            Err(BackendError::MissingProgram { .. }) => Err(sysfs_error),
+            other => other,
+        }),
+    }
+}
+
+fn apply_brightnessctl_with_roots<R: ProcessRunner>(
     runner: &R,
     monitor: &MonitorConfig,
     percent: u8,
@@ -458,47 +495,19 @@ fn apply_with_runner_roots<R: ProcessRunner>(
             "brightnessctl",
             &output,
         )),
-        Err(error) => {
-            let mapped = map_command_error(BackendKind::Backlight, error);
-            if matches!(
-                &mapped,
-                BackendError::MissingProgram { program, .. } if program == "brightnessctl"
-            ) {
-                return apply_sysfs_fallback_with_roots(monitor, percent, drm_root, backlight_root);
-            }
-            Err(mapped)
-        }
+        Err(error) => Err(map_command_error(BackendKind::Backlight, error)),
     }
 }
 
-/// Applies brightness via direct sysfs write, bypassing `brightnessctl`.
-///
-/// Reads `max_brightness` from the device directory and writes the
-/// computed raw value to the `brightness` file. Intended as a fallback
-/// when `brightnessctl` is not installed.
-// Fallback for hosts without brightnessctl; not yet selected by dispatch,
-// exercised by tests.
-#[allow(dead_code)]
-pub(crate) fn apply_sysfs_fallback(
-    monitor: &MonitorConfig,
-    percent: u8,
-) -> Result<BackendWrite, BackendError> {
-    apply_sysfs_fallback_with_roots(
-        monitor,
-        percent,
-        Path::new("/sys/class/drm"),
-        Path::new(SYSFS_BACKLIGHT_ROOT),
-    )
-}
-
-fn apply_sysfs_fallback_with_roots(
+/// Writes the nearest raw step to the device's `brightness` file.
+fn apply_sysfs_with_roots(
     monitor: &MonitorConfig,
     percent: u8,
     drm_root: &Path,
     backlight_root: &Path,
 ) -> Result<BackendWrite, BackendError> {
     let percent = clamp_percent(percent);
-    let (device_name, _) =
+    let (device_name, diagnostic) =
         resolve_backlight_device_name_with_roots(&monitor.selector, drm_root, backlight_root)?;
     let device_dir = backlight_root.join(&device_name);
 
@@ -510,7 +519,10 @@ fn apply_sysfs_fallback_with_roots(
         backend: BackendKind::Backlight,
         applied_percent: raw_to_percent(raw_value, max_brightness),
         attempts: 1,
-        detail: format!("applied via sysfs direct write to {device_name}"),
+        detail: format!(
+            "{SYSFS_DETAIL} direct write to {device_name}{suffix}",
+            suffix = diagnostic.map(|d| format!("; {d}")).unwrap_or_default(),
+        ),
     })
 }
 
@@ -521,7 +533,7 @@ fn sysfs_device_dir(device_name: &str) -> PathBuf {
 }
 
 /// Reads one numeric attribute of a backlight device.
-fn read_attribute(device_dir: &Path, name: &str) -> Result<u64, BackendError> {
+pub(crate) fn read_attribute(device_dir: &Path, name: &str) -> Result<u64, BackendError> {
     let path = device_dir.join(name);
     let failed = |message: String| BackendError::Io {
         backend: BackendKind::Backlight,
@@ -1150,66 +1162,72 @@ mod tests {
     // --- apply() fallback behavior ---
 
     #[test]
-    fn apply_with_runner_does_not_fallback_on_success() {
-        let monitor = backlight_monitor(Some(String::from("/sys/class/backlight/intel_backlight")));
-        let runner = FakeRunner::new().with_success(
-            "brightnessctl",
-            &[
-                "--quiet",
-                "--class",
-                "backlight",
-                "--device",
-                "intel_backlight",
-                "set",
-                "70%",
-            ],
-            "",
-        );
-
-        let result = apply_with_runner(&runner, &monitor, 70, std::time::Duration::from_secs(2))
-            .expect("should succeed via brightnessctl");
-
-        assert!(result.detail.contains("brightnessctl"));
-    }
-
-    #[test]
-    fn apply_with_runner_returns_missing_program_when_brightnessctl_absent() {
-        let tmpdir = tempdir_with_backlight("intel_backlight", 1000);
-        let monitor = backlight_monitor(Some(String::from("/sys/class/backlight/intel_backlight")));
+    fn a_writable_sysfs_is_written_without_brightnessctl() {
+        let root = tempdir_with_backlight("intel_backlight", 1000);
+        let monitor = backlight_monitor(Some(String::from("intel_backlight")));
         let runner = FakeRunner::new();
-        runner.push_response(
-            "brightnessctl",
-            &[
-                "--quiet",
-                "--class",
-                "backlight",
-                "--device",
-                "intel_backlight",
-                "set",
-                "500",
-            ],
-            Err(CommandError::Missing {
-                program: String::from("brightnessctl"),
-            }),
-        );
 
         let result = apply_with_runner_roots_for_test(
             &runner,
             &monitor,
-            50,
+            70,
             std::time::Duration::from_secs(2),
             Path::new("/nonexistent/drm"),
-            tmpdir.path(),
+            root.path(),
         )
-        .expect("missing brightnessctl should use sysfs fallback");
+        .expect("sysfs write");
 
-        assert_eq!(result.applied_percent, 50);
-        assert!(result.detail.contains("sysfs direct write"));
-        assert_eq!(
-            fs::read_to_string(tmpdir.path().join("intel_backlight/brightness"))
-                .expect("fallback should write brightness"),
-            "500"
+        assert!(result.detail.starts_with(super::SYSFS_DETAIL));
+        assert!(runner.calls().is_empty());
+    }
+
+    #[test]
+    fn brightnessctl_takes_over_when_sysfs_is_not_writable() {
+        let root = tempdir_with_backlight("intel_backlight", 1000);
+        // A directory where the attribute should be makes the write fail.
+        fs::create_dir(root.path().join("intel_backlight/brightness")).expect("mkdir");
+        let mut monitor = backlight_monitor(Some(String::from("intel_backlight")));
+        let args = [
+            "--quiet",
+            "--class",
+            "backlight",
+            "--device",
+            "intel_backlight",
+            "set",
+            "700",
+        ];
+        let apply = |runner: &FakeRunner, monitor: &MonitorConfig| {
+            apply_with_runner_roots_for_test(
+                runner,
+                monitor,
+                70,
+                std::time::Duration::from_secs(2),
+                Path::new("/nonexistent/drm"),
+                root.path(),
+            )
+        };
+
+        let runner = FakeRunner::new().with_success("brightnessctl", &args, "");
+        let result = apply(&runner, &monitor).expect("brightnessctl write");
+        assert!(result.detail.contains("brightnessctl"));
+
+        // Without brightnessctl the sysfs error is the one worth showing.
+        let runner = FakeRunner::new();
+        runner.push_response(
+            "brightnessctl",
+            &args,
+            Err(CommandError::Missing {
+                program: String::from("brightnessctl"),
+            }),
         );
+        let error = apply(&runner, &monitor).expect_err("nothing can write");
+        assert!(matches!(&error, BackendError::Io { program, .. } if program == "sysfs"));
+
+        // A pinned path has no second choice.
+        monitor.control_path = Some(crate::config::ControlPath::Sysfs);
+        let runner = FakeRunner::new();
+        apply(&runner, &monitor).expect_err("pinned to sysfs");
+        assert!(runner.calls().is_empty());
     }
 
     // --- test helpers ---
@@ -1231,7 +1249,7 @@ mod tests {
         percent: u8,
         root: &str,
     ) -> Result<super::BackendWrite, BackendError> {
-        super::apply_sysfs_fallback_with_roots(
+        super::apply_sysfs_with_roots(
             monitor,
             percent,
             Path::new("/nonexistent/drm"),
@@ -1253,6 +1271,7 @@ mod tests {
             gain: 1.0,
             transition_gamma: 1.4,
             milestone_adjustments: Vec::new(),
+            control_path: None,
             selector: MonitorSelector {
                 connector: None,
                 serial: None,

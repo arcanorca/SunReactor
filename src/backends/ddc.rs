@@ -596,6 +596,58 @@ fn identity_match_count(selector: &MonitorSelector, root: &Path) -> usize {
         .count()
 }
 
+/// A connected display as the kernel and its EDID describe it.
+#[cfg(target_os = "linux")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ConnectedDisplay {
+    /// sysfs directory, e.g. `card1-DP-1`.
+    pub(crate) directory: String,
+    /// Connector name compositors use, e.g. `DP-1`.
+    pub(crate) output: String,
+    pub(crate) model: Option<String>,
+    /// Whether it is the display `selector` describes.
+    pub(crate) matches: bool,
+}
+
+/// Every connected connector under `root`, marked against `selector`. Without
+/// identity fields the selector matches by connector name or DDC bus.
+#[cfg(target_os = "linux")]
+pub(crate) fn connected_displays(selector: &MonitorSelector, root: &Path) -> Vec<ConnectedDisplay> {
+    let identified = [&selector.edid, &selector.serial, &selector.model]
+        .into_iter()
+        .any(|field| normalized(field).is_some());
+    std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let path = entry.path();
+            if std::fs::read_to_string(path.join("status")).ok()?.trim() != "connected" {
+                return None;
+            }
+            let directory = entry.file_name().into_string().ok()?;
+            let output = directory.split_once('-')?.1.to_owned();
+            let identity = std::fs::read(path.join("edid"))
+                .ok()
+                .and_then(|bytes| EdidIdentity::parse(&bytes));
+            let matches = if identified {
+                identity
+                    .as_ref()
+                    .is_some_and(|found| found.matches(selector))
+            } else {
+                normalized(&selector.connector).as_deref() == Some(directory.as_str())
+                    || selector.ddc_bus.is_some() && selector.ddc_bus == connector_bus(&path)
+            };
+            Some(ConnectedDisplay {
+                directory,
+                output,
+                model: identity.and_then(|found| found.model),
+                matches,
+            })
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DdcSelectorPlan {
     args: Vec<String>,
@@ -2289,6 +2341,7 @@ mod tests {
             gain: 1.0,
             transition_gamma: 1.4,
             milestone_adjustments: Vec::new(),
+            control_path: None,
             selector,
         }
     }

@@ -165,6 +165,7 @@ fn test_config_report() -> ConfigReport {
                 gain: 1.0,
                 transition_gamma: 1.4,
                 milestone_adjustments: Vec::new(),
+                control_path: None,
                 selector: MonitorSelector {
                     connector: None,
                     serial: None,

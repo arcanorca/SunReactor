@@ -12,9 +12,9 @@ pub use io::{
     load, parse_text, render, save, save_raw, save_raw_to_path, save_to_path, write_default,
 };
 pub use model::{
-    Config, DaemonConfig, LocationConfig, LogLevel, MonitorConfig, MonitorMilestoneAdjustment,
-    MonitorSelector, MotionLevel, SolarPolicyConfig, TemperatureUnit, ThemeId, TuiConfig,
-    WeatherConfig, WeatherProvider,
+    Config, ControlPath, DaemonConfig, LocationConfig, LogLevel, MonitorConfig,
+    MonitorMilestoneAdjustment, MonitorSelector, MotionLevel, SolarPolicyConfig, TemperatureUnit,
+    ThemeId, TuiConfig, WeatherConfig, WeatherProvider,
 };
 pub use template::DEFAULT_CONFIG_TEMPLATE;
 pub use validate::MAX_TRANSITION_GAMMA;
