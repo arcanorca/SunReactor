@@ -241,8 +241,6 @@ is still reported as such.
 ### Known Limits
 
 - A laptop panel darkened while there is no input is taken for the desktop's dim and restored.
-- When the write budget runs out in the middle of a fade and a desktop restores its value over it,
-  that value can be held as a change for the hold's time (random seed 1470).
 - An idle script that dims a DDC monitor and takes more than 10 seconds after input returns to
   restore it leaves a hold at the dimmed value until the restore is seen (a restore of exactly the
   previous value releases it).
@@ -262,7 +260,7 @@ without a person, no write to a dark or disconnected display, at most 90 writes 
 hour (a fade counts as one), and nothing stays dimmed after a wake. The events include a hardware
 call that hangs while the user leaves or returns, and SunReactor's own idle dim. A failure is shrunk
 to the shortest event list; `SUNREACTOR_SIM_SEEDS=3000 cargo test --lib random_runs` runs longer
-(`1000..2000` splits it over processes). Seed 1470 is the one known failure of the first 3000.
+(`1000..2000` splits it over processes).
 "Before" is the behaviour ahead of these rules.
 
 | Scenario | Before | Now |
