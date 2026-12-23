@@ -1547,3 +1547,28 @@ fn every_drawing_glyph_has_a_drawing_like_ascii_form() {
         assert!("-|+/\\Xx#_.=".contains(&shown), "{glyph} -> {shown}");
     }
 }
+
+#[test]
+fn losing_the_daemon_keeps_a_save_as_a_warning_and_fails_the_rest() {
+    for (action, warning) in [(ActionKind::SaveConfig, true), (ActionKind::Resume, false)] {
+        let mut model = two_monitor_model();
+        model.action_state = ActionState::Pending {
+            command_id: 1,
+            action,
+            description: String::new(),
+            started_at: Instant::now(),
+        };
+        update::update(
+            &mut model,
+            Message::Ipc(super::worker::IpcEvent::Disconnected("gone".into())),
+        );
+        assert_eq!(
+            matches!(model.action_state, ActionState::Warning { .. }),
+            warning
+        );
+        assert_eq!(
+            matches!(model.action_state, ActionState::Error { .. }),
+            !warning
+        );
+    }
+}
