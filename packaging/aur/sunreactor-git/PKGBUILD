@@ -40,7 +40,7 @@ build() {
   cmake -S plasma/org.sunreactor.plasma -B build-plasma \
     -DCMAKE_BUILD_TYPE=None \
     -DCMAKE_INSTALL_PREFIX=/usr \
-    -DBUILD_TESTING=ON
+    -DBUILD_TESTING=OFF  # the test build compiles the screenshot harness into the plugin
   cmake --build build-plasma
 }
 
@@ -49,7 +49,6 @@ check() {
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
   cargo test --frozen
-  QT_QPA_PLATFORM=offscreen ctest --test-dir build-plasma --output-on-failure
 }
 
 package_sunreactor-git() {
