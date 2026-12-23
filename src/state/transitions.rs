@@ -373,6 +373,13 @@ impl RuntimeState {
         }
     }
 
+    /// The monitor shows `percent` and nobody chose it. It becomes the
+    /// baseline, so that a correction which has to wait (write budget) is not
+    /// later taken for the user's own change.
+    pub fn note_unchosen(&mut self, logical_id: &str, percent: u8) {
+        self.monitor_mut(logical_id).last_applied_percent = Some(percent.min(100));
+    }
+
     pub fn record_integrity_check(&mut self, logical_id: &str, now_epoch_s: u64) {
         self.monitor_mut(logical_id).last_integrity_check_at_epoch_s = Some(now_epoch_s);
     }

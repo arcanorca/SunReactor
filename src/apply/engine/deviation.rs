@@ -122,6 +122,15 @@ impl Readback<'_> {
             }
         }
         if self.matches(sinks, observed) {
+            // The target, put there by someone else (a desktop's restore): the
+            // baseline follows, or a moved target makes it look like a change.
+            let stale = self
+                .monitor_state
+                .last_applied_percent
+                .is_some_and(|last| !matches_within_quantization(observed, last));
+            if stale && !self.dry_run && matches_within_quantization(observed, self.requested) {
+                sinks.state.note_unchosen(logical_id, observed);
+            }
             return Deviation::Matches(observed);
         }
         if self.dry_run {
@@ -151,6 +160,7 @@ impl Readback<'_> {
         {
             return Deviation::Contested;
         }
+        sinks.state.note_unchosen(logical_id, observed);
         Deviation::Drift(observed)
     }
 }
