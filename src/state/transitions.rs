@@ -196,26 +196,6 @@ impl RuntimeState {
         self.suspend_until_epoch_s = None;
     }
 
-    pub fn clear_suspend(&mut self) {
-        self.suspend_indefinite = false;
-        self.suspend_until_epoch_s = None;
-    }
-
-    #[must_use]
-    pub fn backoff_remaining(
-        &self,
-        logical_id: &str,
-        backend: BackendKind,
-        now_epoch_s: u64,
-    ) -> Option<Duration> {
-        backoff_remaining(
-            self.monitor(logical_id)
-                .and_then(|monitor| monitor.backoff.as_ref()),
-            backend,
-            now_epoch_s,
-        )
-    }
-
     pub fn expire_transient_flags(&mut self, now_epoch_s: u64) -> bool {
         let mut changed = false;
 
@@ -286,11 +266,6 @@ impl RuntimeState {
         monitor.last_integrity_check_at_epoch_s = None;
         monitor.last_problem = None;
         monitor.backoff = None;
-    }
-
-    /// Counts one hardware write attempt (successful or not).
-    pub fn count_hardware_write(&mut self, logical_id: &str) -> u64 {
-        self.count_hardware_write_attempts(logical_id, 1)
     }
 
     /// Counts `attempts` actual setvcp/sysfs write attempts of one backend
@@ -607,11 +582,6 @@ impl RuntimeState {
 
 impl ManualOverrideState {
     #[must_use]
-    pub fn is_active(&self, now_epoch_s: u64) -> bool {
-        self.global_percent(now_epoch_s).is_some() || self.targets_active(now_epoch_s)
-    }
-
-    #[must_use]
     pub fn global_percent(&self, now_epoch_s: u64) -> Option<u8> {
         if self.global_active(now_epoch_s) {
             self.global_percent.map(|percent| percent.min(100))
@@ -795,26 +765,6 @@ pub(crate) fn write_interval_active(
         }
         None => false,
     }
-}
-
-pub(crate) fn backoff_remaining(
-    backoff: Option<&FailureBackoffState>,
-    backend: BackendKind,
-    now_epoch_s: u64,
-) -> Option<Duration> {
-    let backoff = backoff?;
-    if backoff.backend != backend {
-        return None;
-    }
-
-    let suppress_until_epoch_s = backoff.suppress_until_epoch_s?;
-    if suppress_until_epoch_s <= now_epoch_s {
-        return None;
-    }
-
-    Some(Duration::from_secs(
-        suppress_until_epoch_s.saturating_sub(now_epoch_s),
-    ))
 }
 
 pub(crate) fn next_failure_backoff(
@@ -1038,5 +988,209 @@ mod tests {
         let over = state.effective_control(100);
         assert!(!over.suspended);
         assert_eq!(over.suspend_until_epoch_s, None);
+    }
+
+    #[test]
+    fn pruning_reports_whether_it_removed_anything() {
+        let mut state = RuntimeState::default();
+        state.record_apply_success("desk", 40, 100);
+        state.set_monitor_override("desk", 40, None);
+        assert!(!state.prune_to_configured_monitors(["desk"]));
+        assert!(state.prune_to_configured_monitors([]));
+
+        let mut only_state = RuntimeState::default();
+        only_state.record_apply_success("desk", 40, 100);
+        assert!(only_state.prune_to_configured_monitors([]));
+
+        // The last target goes, the global override stays.
+        let mut only_override = RuntimeState::default();
+        only_override.set_global_override(55, None);
+        only_override.set_monitor_override("desk", 40, None);
+        assert!(only_override.prune_to_configured_monitors([]));
+    }
+
+    #[test]
+    fn clearing_an_override_says_whether_there_was_one() {
+        let mut state = RuntimeState::default();
+        assert!(!state.clear_override());
+        state.set_global_override(55, None);
+        assert!(state.clear_override());
+        assert_eq!(state.manual_override, None);
+
+        state.set_global_override(55, None);
+        state.set_monitor_override("desk", 40, None);
+        assert!(state.clear_auto_matched_monitor_overrides(100, [("desk", 40)]));
+    }
+
+    #[test]
+    fn a_budget_event_leaves_the_window_exactly_when_it_ends() {
+        let mut state = RuntimeState::default();
+        state.record_budget_event("desk", 100, 600);
+        state.record_budget_event("desk", 700, 600);
+        assert_eq!(state.monitor_mut("desk").ledger.recent_events, [700]);
+    }
+
+    #[test]
+    fn the_budget_resumes_when_enough_events_have_left_the_window() {
+        let mut state = RuntimeState::default();
+        state.monitor_mut("desk").ledger.recent_events = vec![100, 200];
+        assert_eq!(state.budget_resume_at("desk", 300, 600, 2), Some(700));
+        assert_eq!(state.budget_resume_at("desk", 700, 600, 2), None);
+        state.monitor_mut("desk").ledger.recent_events = vec![100, 200, 300];
+        assert_eq!(state.budget_resume_at("desk", 350, 600, 2), Some(800));
+    }
+
+    fn stamped(at: u64, backoff_until: u64) -> RuntimeState {
+        let mut state = RuntimeState::default();
+        let monitor = state.monitor_mut("desk");
+        monitor.last_applied_at_epoch_s = Some(at);
+        monitor.last_integrity_check_at_epoch_s = Some(at);
+        monitor.ledger.recent_events = vec![at, at];
+        monitor.ledger.correction_streak = Some((40, 38, 1, at));
+        monitor.backoff = Some(FailureBackoffState {
+            backend: BackendKind::Ddc,
+            failure_kind: FailureKind::Transient,
+            consecutive_failures: 1,
+            suppress_until_epoch_s: Some(backoff_until),
+        });
+        state
+    }
+
+    #[test]
+    fn only_times_beyond_the_skew_are_pulled_back_to_now() {
+        let skew = CLOCK_SKEW_TOLERANCE_S;
+        let longest = 1_000 + BACKOFF_BASE_SECONDS + skew;
+
+        let mut plausible = stamped(1_000 + skew, longest);
+        assert_eq!(plausible.clamp_future_timestamps(1_000), 0);
+        assert_eq!(plausible, stamped(1_000 + skew, longest));
+
+        let mut future = stamped(1_001 + skew, longest + 1);
+        assert_eq!(future.clamp_future_timestamps(1_000), 6);
+        assert_eq!(future, stamped(1_000, 1_000 + BACKOFF_BASE_SECONDS));
+    }
+
+    #[test]
+    fn a_clock_jump_moves_every_window_both_ways() {
+        let mut state = stamped(1_000, 1_005);
+        state.shift_window_timestamps(100);
+        assert_eq!(state, stamped(1_100, 1_105));
+        state.shift_window_timestamps(-100);
+        assert_eq!(state, stamped(1_000, 1_005));
+    }
+
+    #[test]
+    fn restored_ledgers_keep_only_events_still_in_the_window() {
+        let mut state = RuntimeState::default();
+        state.monitor_mut("desk").ledger.recent_events = vec![400, 401];
+        state.sanitize_restored_ledgers(1_000, 600);
+        assert_eq!(state.monitor_mut("desk").ledger.recent_events, [401]);
+    }
+
+    #[test]
+    fn a_saved_hold_must_be_possible_to_be_restored() {
+        let restored = |since, until, max_hold_s| {
+            let mut state = RuntimeState::default();
+            state.external_holds.insert(
+                String::from("desk"),
+                PersistedHold {
+                    since_epoch_s: since,
+                    until_epoch_s: until,
+                    observed_percent: 70,
+                },
+            );
+            state
+                .restorable_holds(1_900, max_hold_s, ["desk"].into_iter())
+                .len()
+        };
+        assert_eq!(restored(1_800, 2_000, 500), 1);
+        assert_eq!(restored(1_800, 1_900, 500), 0, "expired");
+        assert_eq!(restored(1_000, 2_000, 500), 0, "longer than a hold");
+        assert_eq!(restored(1_900, 1_903, 0), 0, "holds are off");
+    }
+
+    #[test]
+    fn saving_keeps_every_monitor_that_has_something_to_remember() {
+        let mut state = RuntimeState::default();
+        state.monitor_mut("written").last_applied_at_epoch_s = Some(1);
+        state.monitor_mut("checked").last_integrity_check_at_epoch_s = Some(1);
+        state.monitor_mut("empty");
+        let kept: Vec<String> = state.normalized().monitors.into_keys().collect();
+        assert_eq!(kept, ["checked", "written"]);
+    }
+
+    #[test]
+    fn saving_drops_weather_only_when_nothing_was_ever_fetched() {
+        let weather = |provider: &str, fetched_at_epoch_s| {
+            RuntimeState {
+                weather: Some(crate::state::WeatherSnapshotMetadata {
+                    provider: provider.to_owned(),
+                    fetched_at_epoch_s,
+                    ..crate::state::WeatherSnapshotMetadata::default()
+                }),
+                ..RuntimeState::default()
+            }
+            .normalized()
+            .weather
+            .is_some()
+        };
+        assert!(weather("", 5));
+        assert!(weather("open-meteo", 0));
+        assert!(!weather(" ", 0));
+    }
+
+    #[test]
+    fn an_override_is_over_at_its_end() {
+        let manual = ManualOverrideState {
+            global_percent: Some(55),
+            global_expires_at_epoch_s: Some(100),
+            targets: BTreeMap::from([(String::from("desk"), 40)]),
+            expires_at_epoch_s: Some(100),
+        };
+        assert!(manual.global_active(99) && manual.targets_active(99));
+        assert!(!manual.global_active(100) && !manual.targets_active(100));
+
+        let mut running = manual.clone();
+        assert!(!running.clear_expired(99));
+        assert_eq!(running, manual);
+    }
+
+    #[test]
+    fn a_write_is_allowed_again_when_the_interval_ends() {
+        let minute = Duration::from_mins(1);
+        assert!(write_interval_active(Some(100), 159, minute));
+        assert!(!write_interval_active(Some(100), 160, minute));
+    }
+
+    #[test]
+    fn backoff_counts_on_only_for_the_same_backend_and_kind() {
+        let first = next_failure_backoff(None, BackendKind::Ddc, FailureKind::Transient, 0);
+        let again = |backend, kind| {
+            next_failure_backoff(Some(&first), backend, kind, 0).consecutive_failures
+        };
+        assert_eq!(again(BackendKind::Ddc, FailureKind::Transient), 2);
+        assert_eq!(again(BackendKind::Ddc, FailureKind::Persistent), 1);
+        assert_eq!(again(BackendKind::Backlight, FailureKind::Transient), 1);
+    }
+
+    #[test]
+    fn saving_repairs_a_backoff_that_counts_nothing() {
+        let backoff_after_save = |until| {
+            let mut state = RuntimeState::default();
+            let monitor = state.monitor_mut("desk");
+            monitor.last_applied_percent = Some(40);
+            monitor.backoff = Some(FailureBackoffState {
+                backend: BackendKind::Ddc,
+                failure_kind: FailureKind::Transient,
+                consecutive_failures: 0,
+                suppress_until_epoch_s: until,
+            });
+            state.normalized().monitors["desk"]
+                .backoff
+                .as_ref()
+                .map(|backoff| backoff.consecutive_failures)
+        };
+        assert_eq!(backoff_after_save(Some(5)), Some(1));
+        assert_eq!(backoff_after_save(None), None);
     }
 }
