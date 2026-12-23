@@ -13,6 +13,8 @@
 # org/sunreactor/plasma (default: build/qml; build the plugin first).
 # Env: ICON_QML overrides qml6.
 set -euo pipefail
+# SHOT_BIN_DIR: extra directory for Xvfb/xvfb-run when they are not installed system-wide.
+[[ -z "${SHOT_BIN_DIR:-}" ]] || export PATH="$SHOT_BIN_DIR:$PATH"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$HERE")"
@@ -60,7 +62,7 @@ status=0
 for dpr in $DPRS; do
     name="icon_sheet_${THEME}_dpr${dpr}.png"
     log="$WORK/qml_${dpr}.log"
-    env -i HOME="$HOME" PATH="/usr/bin:/usr/sbin:/bin" LANG="C.UTF-8" TZ="Europe/Istanbul" \
+    env -i HOME="$HOME" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="C.UTF-8" TZ="Europe/Istanbul" \
         XDG_RUNTIME_DIR="$WORK/run" XDG_CONFIG_HOME="$WORK/config" XDG_CACHE_HOME="$WORK/cache" \
         QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR="$dpr" QT_FORCE_STDERR_LOGGING=1 \
         QML_XHR_ALLOW_FILE_READ=1 QML_IMPORT_PATH="$QMLDIR" \

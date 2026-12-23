@@ -13,6 +13,8 @@
 # pass there.
 # Same isolation as shot.sh: env -i, own Xvfb and D-Bus, private XDG dirs.
 set -euo pipefail
+# SHOT_BIN_DIR: extra directory for Xvfb/xvfb-run when they are not installed system-wide.
+[[ -z "${SHOT_BIN_DIR:-}" ]] || export PATH="$SHOT_BIN_DIR:$PATH"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$HERE")"
@@ -63,7 +65,7 @@ sleep 0.3
 import -window root "$WORK/root.png"
 kill \$P 2>/dev/null; wait \$P 2>/dev/null
 EOF
-        env -i HOME="$HOME" PATH="/usr/bin:/usr/sbin:/bin" LANG="en_US.UTF-8" TZ="Europe/Istanbul" \
+        env -i HOME="$HOME" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="en_US.UTF-8" TZ="Europe/Istanbul" \
             XDG_RUNTIME_DIR="$WORK/run" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data" \
             XDG_CACHE_HOME="$WORK/cache" QML_IMPORT_PATH="$QMLDIR" QT_SCALE_FACTOR="$scale" \
             QT_QPA_PLATFORM=xcb SUNREACTOR_HARNESS=1 QT_FORCE_STDERR_LOGGING=1 \

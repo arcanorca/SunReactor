@@ -55,6 +55,8 @@
 #     (fake_daemon.py also refuses to bind the real path);
 #   - QML_IMPORT_PATH is only --qml (the build tree), never ~/.local/lib/qt6/qml.
 set -euo pipefail
+# SHOT_BIN_DIR: extra directory for Xvfb/xvfb-run when they are not installed system-wide.
+[[ -z "${SHOT_BIN_DIR:-}" ]] || export PATH="$SHOT_BIN_DIR:$PATH"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$HERE")"
@@ -268,7 +270,7 @@ fi
 kill \$VP 2>/dev/null
 wait \$VP 2>/dev/null
 EOF
-    env -i HOME="$HOME" USER="${USER:-}" PATH="/usr/bin:/usr/sbin:/bin" LANG="en_US.UTF-8" \
+    env -i HOME="$HOME" USER="${USER:-}" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="en_US.UTF-8" \
         TZ="Europe/Istanbul" \
         XDG_RUNTIME_DIR="$WORK/run" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data" \
         XDG_CACHE_HOME="$WORK/cache" QML_IMPORT_PATH="$QMLDIR" QT_SCALE_FACTOR="$scale" \

@@ -13,6 +13,8 @@
 # XMLHttpRequest, which Qt only allows for local files when QML_XHR_ALLOW_FILE_READ
 # is set; this script sets it for that one process. Env: DOT_QML overrides qml6.
 set -euo pipefail
+# SHOT_BIN_DIR: extra directory for Xvfb/xvfb-run when they are not installed system-wide.
+[[ -z "${SHOT_BIN_DIR:-}" ]] || export PATH="$SHOT_BIN_DIR:$PATH"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT=""
@@ -51,7 +53,7 @@ mkdir -p "$WORK/run" "$WORK/config" "$WORK/cache"
 chmod 700 "$WORK/run"
 
 xvfb-run -a -s "-screen 0 1920x1080x24" sh -c '
-    exec env -i HOME="$1" PATH="/usr/bin:/usr/sbin:/bin" LANG="C.UTF-8" TZ="Europe/Istanbul" \
+    exec env -i HOME="$1" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="C.UTF-8" TZ="Europe/Istanbul" \
         XDG_RUNTIME_DIR="$2" XDG_CONFIG_HOME="$3" XDG_CACHE_HOME="$4" DISPLAY="$DISPLAY" \
         QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR="$5" QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_READ=1 \
         QML_IMPORT_PATH="$6" timeout 120 "$7" "$8" -- "$9"

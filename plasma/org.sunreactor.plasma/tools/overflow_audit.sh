@@ -49,6 +49,8 @@
 # Environment: SHOT_POPUP_W / SHOT_POPUP_H (logical px, default 900 x 1000),
 # SHOT_SCREEN (default 3840x2160), SHOT_SERVERNUM (first display, default 80).
 set -euo pipefail
+# SHOT_BIN_DIR: extra directory for Xvfb/xvfb-run when they are not installed system-wide.
+[[ -z "${SHOT_BIN_DIR:-}" ]] || export PATH="$SHOT_BIN_DIR:$PATH"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$HERE")"

@@ -9,6 +9,8 @@
 # XMLHttpRequest, which Qt only allows for local files when QML_XHR_ALLOW_FILE_READ
 # is set; this script sets it for that one process. Env: GLYPH_QML overrides qml6.
 set -euo pipefail
+# SHOT_BIN_DIR: extra directory for Xvfb/xvfb-run when they are not installed system-wide.
+[[ -z "${SHOT_BIN_DIR:-}" ]] || export PATH="$SHOT_BIN_DIR:$PATH"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT=""
@@ -41,7 +43,7 @@ trap cleanup EXIT
 mkdir -p "$WORK/run" "$WORK/config" "$WORK/cache"
 chmod 700 "$WORK/run"
 
-env -i HOME="$HOME" PATH="/usr/bin:/usr/sbin:/bin" LANG="C.UTF-8" TZ="Europe/Istanbul" \
+env -i HOME="$HOME" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="C.UTF-8" TZ="Europe/Istanbul" \
     XDG_RUNTIME_DIR="$WORK/run" XDG_CONFIG_HOME="$WORK/config" XDG_CACHE_HOME="$WORK/cache" \
     QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR="$SCALE" QT_FORCE_STDERR_LOGGING=1 QML_XHR_ALLOW_FILE_READ=1 \
     timeout 120 "$QML" "$HERE/harness/GlyphGallery.qml" -- "$OUT/$NAME" \
