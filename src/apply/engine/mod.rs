@@ -16,6 +16,7 @@
 //! cheaper reconciliation loop that shares the external-change rules in
 //! [`gate`].
 
+mod deviation;
 mod gate;
 mod plan;
 mod probe;
@@ -28,7 +29,7 @@ mod write;
 use probe::probe_and_correct_with;
 pub(crate) use probe::{probe_and_correct_with_external_state, ProbeInputs, ProbeSinks};
 
-use super::types::{ApplySettings, ApplySummary, ExternalHold};
+use super::types::{ApplySettings, ApplySummary, ExternalHold, Presence};
 use crate::backends::{ProcessRunner, RealProcessRunner};
 use crate::config::{Config, MonitorConfig};
 use crate::policy::PolicyOutput;
@@ -91,6 +92,7 @@ pub(crate) fn apply_policy_with_runner_reconciled<R: ProcessRunner + Sync>(
         settings_override,
         None,
         None,
+        Presence::default(),
     )
 }
 
@@ -108,6 +110,7 @@ pub(crate) fn apply_policy_with_runner_reconciled_external<R: ProcessRunner + Sy
     settings_override: Option<ApplySettings>,
     external_holds: Option<&mut BTreeMap<String, ExternalHold>>,
     recovery_until_epoch_s: Option<u64>,
+    presence: Presence,
 ) -> ApplySummary {
     let actions = crate::runtime::topology::reconcile(monitors, capabilities);
     let inputs = ApplyInputs {
@@ -119,6 +122,7 @@ pub(crate) fn apply_policy_with_runner_reconciled_external<R: ProcessRunner + Sy
         settings_override,
         reconcile_actions: &actions,
         recovery_until_epoch_s,
+        presence,
     };
     run_apply(
         &inputs,
@@ -176,6 +180,7 @@ pub(crate) fn apply_policy_with_runner_monitors<R: ProcessRunner + Sync>(
         settings_override,
         reconcile_actions: &[],
         recovery_until_epoch_s: None,
+        presence: Presence::default(),
     };
     run_apply(
         &inputs,
@@ -209,6 +214,7 @@ pub(crate) fn apply_policy_with_runner_monitors_external<R: ProcessRunner + Sync
         settings_override,
         reconcile_actions: &[],
         recovery_until_epoch_s,
+        presence: Presence::default(),
     };
     run_apply(
         &inputs,
@@ -237,6 +243,7 @@ struct ApplyInputs<'a, R> {
     /// While `now_epoch_s` is before this deadline, drift is corrected instead
     /// of being treated as an external change.
     recovery_until_epoch_s: Option<u64>,
+    presence: Presence,
 }
 
 /// The mutable runtime collaborators one apply run updates.

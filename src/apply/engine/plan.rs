@@ -6,8 +6,8 @@ use super::{ApplyInputs, ApplySinks};
 use crate::apply::decision::{admit_write, AdmissionFacts, SkipReason, WritePath};
 use crate::apply::health;
 use crate::apply::types::{
-    ApplyRecord, ApplySettings, ApplyStatus, MANUAL_MAX_WRITES_PER_WINDOW, MANUAL_MIN_GAP_SECONDS,
-    MANUAL_WINDOW_SECONDS, WRITE_BUDGET_WINDOW_SECONDS,
+    ApplyRecord, ApplySettings, ApplyStatus, Presence, MANUAL_MAX_WRITES_PER_WINDOW,
+    MANUAL_MIN_GAP_SECONDS, MANUAL_WINDOW_SECONDS, WRITE_BUDGET_WINDOW_SECONDS,
 };
 use crate::backends::ProcessRunner;
 use crate::config::MonitorConfig;
@@ -76,6 +76,7 @@ impl<'a> TargetFacts<'a> {
         requested_percent: u8,
         state: &RuntimeState,
         recovery_until_epoch_s: Option<u64>,
+        presence: Presence,
         now_epoch_s: u64,
         forced: bool,
     ) -> Self {
@@ -83,10 +84,17 @@ impl<'a> TargetFacts<'a> {
             .monitor(&monitor.logical_id)
             .cloned()
             .unwrap_or_default();
-        let ownership =
-            Ownership::observe(&monitor_state, recovery_until_epoch_s, now_epoch_s).with_hardware(
-                health::observe_hardware(monitor, recovery_until_epoch_s, now_epoch_s),
-            );
+        let ownership = Ownership::observe(
+            &monitor_state,
+            recovery_until_epoch_s,
+            presence,
+            now_epoch_s,
+        )
+        .with_hardware(health::observe_hardware(
+            monitor,
+            recovery_until_epoch_s,
+            now_epoch_s,
+        ));
         Self {
             monitor,
             requested_percent,
@@ -132,6 +140,7 @@ pub(super) fn plan_targets<'a, R: ProcessRunner>(
 fn build_admission_facts<'a>(
     monitor: &'a MonitorConfig,
     topology_allowed: bool,
+    display_off: bool,
     active_hold_until_epoch_s: Option<u64>,
     monitor_state: Option<&'a MonitorRuntimeState>,
     settings: &ApplySettings,
@@ -139,10 +148,8 @@ fn build_admission_facts<'a>(
     post_readback_in_recovery: Option<bool>,
 ) -> AdmissionFacts<'a> {
     AdmissionFacts {
-        logical_id: &monitor.logical_id,
-        backend: monitor.backend,
-        enabled: monitor.enabled,
         topology_allowed,
+        display_off,
         active_hold_until_epoch_s,
         last_applied_percent: monitor_state.and_then(|s| s.last_applied_percent),
         last_applied_at_epoch_s: monitor_state.and_then(|s| s.last_applied_at_epoch_s),
@@ -152,11 +159,13 @@ fn build_admission_facts<'a>(
         budget_exempt: forced,
         fade_target_percent: None,
         check_rate_limits: post_readback_in_recovery.is_some(),
+        ..AdmissionFacts::of(monitor)
     }
 }
 
 /// Runs the gate chain for one target. The order of the gates is part of the
 /// observable behavior (it decides which skip reason wins).
+#[allow(clippy::too_many_lines)] // the gate chain, in its observable order
 fn plan_target<'a, R: ProcessRunner>(
     inputs: &ApplyInputs<'a, R>,
     resolved: &ResolvedSettings,
@@ -185,9 +194,11 @@ fn plan_target<'a, R: ProcessRunner>(
 
     // Pre-readback admission: never touch hardware (not even sysfs or getvcp)
     // when topology, enablement, contested back-off, or an active hold skips it.
+    let display_off = inputs.presence.display_off(monitor);
     let pre_facts = build_admission_facts(
         monitor,
         topology_allowed,
+        display_off,
         active_hold.map(|hold| hold.until_epoch_s),
         snapshot_state,
         settings,
@@ -212,10 +223,12 @@ fn plan_target<'a, R: ProcessRunner>(
         requested_percent,
         sinks.state,
         inputs.recovery_until_epoch_s,
+        inputs.presence,
         inputs.now_epoch_s,
         resolved.forced,
     );
     let expired_hold = gate::external_hold_gate(&facts, inputs.runner, settings, sinks)?;
+    gate::unattended_gate(&facts, inputs.runner, settings, sinks)?;
     let reassert_is_due =
         gate::integrity_gate(&facts, inputs.runner, settings, expired_hold, sinks)?;
     hysteresis_gate(&facts, settings, reassert_is_due)?;
@@ -224,6 +237,7 @@ fn plan_target<'a, R: ProcessRunner>(
     let post_facts = build_admission_facts(
         monitor,
         topology_allowed,
+        display_off,
         None,
         Some(&facts.monitor_state),
         settings,
@@ -275,6 +289,7 @@ fn cancel_active_fade(sinks: &mut ApplySinks<'_>, logical_id: &str) {
     }
 }
 
+#[allow(clippy::too_many_lines)] // one record per skip reason
 fn skip_record_for_reason(
     reason: SkipReason,
     monitor: &MonitorConfig,
@@ -286,6 +301,16 @@ fn skip_record_for_reason(
     sinks: &mut ApplySinks<'_>,
 ) -> ApplyRecord {
     match reason {
+        SkipReason::DisplayOff => {
+            cancel_active_fade(sinks, &monitor.logical_id);
+            monitor_record(
+                monitor,
+                requested_percent,
+                requested_percent,
+                ApplyStatus::SkippedHysteresis,
+                String::from("waiting for the display: asleep, lid closed or another session"),
+            )
+        }
         SkipReason::Topology => monitor_record(
             monitor,
             requested_percent,

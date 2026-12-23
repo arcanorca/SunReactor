@@ -11,6 +11,7 @@
 //! |---|---|---|---|---|---|
 //! | Topology | yes | no | yes | yes | `Tick`/`FadeStep`/`Forced` gate on `CapabilitySnapshot`; `Probe` reads verified bus/sysfs directly to catch wake/reconnect before topology refresh. |
 //! | Disabled monitor | yes | yes (caller) | yes | yes | Disabled monitors never receive reads or writes. |
+//! | Display off (sleep, other session, lid) | yes | yes | yes | yes | A sleeping display is never read or written, not even on request; the value is applied when it is back. |
 //! | Contested back-off | yes | yes | yes (auto; user fade passes) | passes | Stop fighting external DDC controllers automatically; explicit user overrides and user fades still apply. |
 //! | External hold | yes | yes (probe hold gate) | yes | yes (cleared by override/resume/clear) | Respect user OSD adjustments; IPC commands that set brightness clear holds up front. |
 //! | Failure backoff | yes | no | no (drops on error) | bypass | Ticks back off failing backends; `Probe` tests recovery; `Forced` tries immediately; `FadeStep` cancels on first failure. |
@@ -25,6 +26,7 @@ use super::types::{
     MAX_WRITES_PER_WINDOW, MIN_CORRECTION_INTERVAL_SECONDS, WRITE_BUDGET_WINDOW_SECONDS,
 };
 use crate::backends::{BackendError, BackendKind, BackendWrite, FailureKind};
+use crate::config::MonitorConfig;
 use crate::state::{self, FailureBackoffState, RuntimeState};
 use std::time::Duration;
 
@@ -67,6 +69,8 @@ pub enum SkipReason {
         retry_at_epoch_s: u64,
     },
     AlreadyMatches,
+    /// The display is off: nothing is read or written.
+    DisplayOff,
 }
 
 /// Read-only snapshot of target state and configuration passed to [`admit_write`].
@@ -76,6 +80,9 @@ pub(crate) struct AdmissionFacts<'a> {
     pub backend: BackendKind,
     pub enabled: bool,
     pub topology_allowed: bool,
+    /// The machine sleeps, another session owns the seat, or the lid hides
+    /// this panel.
+    pub display_off: bool,
     pub active_hold_until_epoch_s: Option<u64>,
     pub last_applied_percent: Option<u8>,
     pub last_applied_at_epoch_s: Option<u64>,
@@ -92,8 +99,32 @@ pub(crate) struct AdmissionFacts<'a> {
     pub check_rate_limits: bool,
 }
 
+impl<'a> AdmissionFacts<'a> {
+    /// Facts that block nothing but a disabled monitor; callers add what they
+    /// know with struct-update syntax.
+    pub(crate) fn of(monitor: &'a MonitorConfig) -> Self {
+        Self {
+            logical_id: &monitor.logical_id,
+            backend: monitor.backend,
+            enabled: monitor.enabled,
+            topology_allowed: true,
+            display_off: false,
+            active_hold_until_epoch_s: None,
+            last_applied_percent: None,
+            last_applied_at_epoch_s: None,
+            backoff: None,
+            min_apply_interval: Duration::ZERO,
+            in_recovery: false,
+            budget_exempt: false,
+            fade_target_percent: None,
+            check_rate_limits: false,
+        }
+    }
+}
+
 /// Evaluates whether `path` is permitted to write to `facts.logical_id` at
 /// `now_epoch_s`. See the module-level table for per-path rules.
+#[allow(clippy::too_many_lines)] // one ordered table of rules
 pub(crate) fn admit_write(
     path: WritePath,
     facts: &AdmissionFacts<'_>,
@@ -110,6 +141,10 @@ pub(crate) fn admit_write(
 
     if !facts.enabled {
         return Err(SkipReason::Disabled);
+    }
+
+    if facts.display_off {
+        return Err(SkipReason::DisplayOff);
     }
 
     let bypass_contested = matches!(path, WritePath::Forced)
@@ -251,6 +286,7 @@ mod tests {
             backend: BackendKind::Ddc,
             enabled: true,
             topology_allowed: true,
+            display_off: false,
             active_hold_until_epoch_s: None,
             last_applied_percent: Some(50),
             last_applied_at_epoch_s: Some(900),

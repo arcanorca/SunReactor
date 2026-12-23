@@ -36,6 +36,8 @@ fn try_main() -> anyhow::Result<()> {
             initialize_tracing()?;
             let shutdown_flag = Arc::new(AtomicBool::new(false));
             install_shutdown_handlers(Arc::clone(&shutdown_flag))?;
+            #[cfg(target_os = "linux")]
+            sunreactor::backends::desktop::start();
             let mut runtime = if once {
                 DaemonRuntime::bootstrap_once()?
             } else {
@@ -52,6 +54,8 @@ fn try_main() -> anyhow::Result<()> {
                 );
                 runtime.refresh_capabilities();
                 let report = runtime.run_once()?;
+                #[cfg(target_os = "linux")]
+                runtime.follow_desktop();
                 println!(
                     "level=info event=tick mode=once tick_duration_ms={} monitors_evaluated={} writes_attempted={} writes_skipped={} failures={}",
                     report.tick_duration.as_millis(),

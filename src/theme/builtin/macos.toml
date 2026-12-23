@@ -2,6 +2,7 @@ id = "macos"
 name = "macOS"
 aliases = ["mac", "modernmac", "sequoia"]
 family = "instrument"
+group = "desktop"
 
 [palette]
 bg = "#1e1e1e"
@@ -14,6 +15,18 @@ text_muted = "#98989d"
 success = "#30d158"
 warning = "#ffd60a"
 error = "#ff453a"
+
+[palette_light]
+bg = "#ececef"
+fg = "#1d1d1f"
+accent = "#007aff"
+secondary_accent = "#af52de"
+border_active = "#007aff"
+border_inactive = "#d1d1d6"
+text_muted = "#636366"
+success = "#28cd41"
+warning = "#e08600"
+error = "#ff3b30"
 
 [tui]
 glyph_style = "rounded"

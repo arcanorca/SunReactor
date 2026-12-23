@@ -65,7 +65,12 @@ fn commit_write(
     );
     match result {
         Ok(done) => {
-            state.record_apply_success(&monitor.logical_id, done.applied_percent, now_epoch_s);
+            state.record_write_success(
+                &monitor.logical_id,
+                write.applied_percent,
+                done.applied_percent,
+                now_epoch_s,
+            );
             ApplyRecord {
                 logical_id: monitor.logical_id.clone(),
                 backend: Some(done.backend),

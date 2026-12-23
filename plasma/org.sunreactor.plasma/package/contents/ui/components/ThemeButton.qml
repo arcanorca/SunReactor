@@ -7,6 +7,8 @@
  * app, a lock when pinned, a warning sign when the daemon fell back. Click, Space
  * or Return opens ThemePicker under it. Tokens only, so every renderer draws the
  * same glyph; the frame, the hover fill and the corner radius follow the theme.
+ * The native renderer shows it as a desktop tool button: an icon, no frame until
+ * hovered or focused, and a badge only for a pin or a warning.
  */
 
 pragma ComponentBehavior: Bound
@@ -36,6 +38,7 @@ QQC2.AbstractButton {
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     /*! The Nothing flagship draws a 24 px round hairline with a dot matrix (skins/nothing/ThemeGlyph.qml). */
     readonly property bool dotted: theme.themeId === "nothing"
+    readonly property bool plain: theme.isNative
     readonly property bool pinned: themeMode === "pinned" && pinnedId.length > 0
     readonly property bool warned: client.themeWarning.length > 0
     readonly property bool pickerOpen: picker.opened
@@ -114,7 +117,8 @@ QQC2.AbstractButton {
             : (root.pickerOpen || root.down ? root.theme.alpha(root.accentColor, 0.25)
                : root.hovered ? root.theme.alpha(root.theme.fg, 0.08) : "transparent")
         border.width: root.dotted ? root.theme.hairline
-            : (root.theme.border === "none" && !root.visualFocus ? 0 : root.theme.lineWidth)
+            : ((root.theme.border === "none" || root.plain && !root.hovered && !root.pickerOpen)
+               && !root.visualFocus ? 0 : root.theme.lineWidth)
         border.color: root.dotted
             ? (root.visualFocus || root.hovered || root.pickerOpen ? root.theme.fg : root.theme.borderInactive)
             : (root.visualFocus || root.hovered || root.pickerOpen ? root.accentColor : root.theme.line)
@@ -149,11 +153,21 @@ QQC2.AbstractButton {
             sourceComponent: dottedGlyph
         }
 
+        Kirigami.Icon {
+            visible: root.plain
+            anchors.centerIn: parent
+            width: Math.round(Kirigami.Units.iconSizes.smallMedium * root.theme.scaleFactor)
+            height: width
+            source: "draw-watercolor"
+            isMask: true
+            color: root.theme.fg
+        }
+
         // The swatch, centred on whole device pixels.
         Item {
             id: swatch
 
-            visible: !root.dotted
+            visible: !root.dotted && !root.plain
             x: root.snapped((parent.width - width) / 2)
             y: root.snapped((parent.height - height) / 2)
             width: root.cell * 2
@@ -209,7 +223,7 @@ QQC2.AbstractButton {
 
         // The corner badge, on a ring in the surface colour so it reads over the frame.
         Rectangle {
-            visible: !root.dotted
+            visible: !root.dotted && (!root.plain || root.pinned || root.warned)
             x: parent.width - width
             y: 0
             width: root.badgeSize

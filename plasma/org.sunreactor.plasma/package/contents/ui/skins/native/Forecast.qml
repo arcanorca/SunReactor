@@ -11,17 +11,19 @@ import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
-import "../engine"
-import "../components"
-import "../Format.js" as Format
-import "ForecastRules.js" as ForecastRules
+import "../../engine"
+import "../../modules"
+import "../../components"
+import "../../Format.js" as Format
+import "../../modules/ForecastRules.js" as ForecastRules
 
-PlasmaComponents3.ItemDelegate {
+NativeCard {
     id: root
 
     required property Theme theme
     required property SunReactorClient client
     required property ModuleSettings settings
+    style: theme.nativeStyle
 
     /*! How many intervals to show; five fits the popup at its narrowest. */
     property int slots: 5
@@ -32,11 +34,10 @@ PlasmaComponents3.ItemDelegate {
 
     Layout.fillWidth: true
 
-    background.visible: false
-    hoverEnabled: false
     Accessible.ignored: true
 
-    contentItem: RowLayout {
+    RowLayout {
+        Layout.fillWidth: true
         spacing: root.theme.spacing
 
         Repeater {
@@ -59,7 +60,7 @@ PlasmaComponents3.ItemDelegate {
                     font.features: ({ "tnum": 1 })
                     font.family: root.theme.digitsFont
                     font.pixelSize: root.theme.fontSizeSmall
-                    color: root.theme.textMuted
+                    color: root.theme.nativeStyle.secondaryText
                     elide: Text.ElideRight
                 }
 

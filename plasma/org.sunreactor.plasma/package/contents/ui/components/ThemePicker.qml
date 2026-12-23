@@ -2,7 +2,7 @@
  * The theme picker: a compact popover under ThemeButton, right-aligned to it.
  * Its first row is "Follow SunReactor", with the terminal app's theme named
  * under it and a check while following. Below it, one row per daemon theme,
- * grouped by family under small captions: a four-chip palette strip, the name,
+ * grouped (the theme's own `group`) under small captions: a four-chip palette strip, the name,
  * and a check on the applied one. While the list is empty a status row says
  * whether it is still loading or the daemon is too old to offer other themes.
  * The rows follow the list as it arrives, open or closed.
@@ -112,14 +112,16 @@ QQC2.Popup {
     focus: true
     closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutsideParent
 
-    function familyLabel(family) {
-        switch (family) {
-        case "pixel":
-            return i18ndc(domain, "Theme family", "Pixel");
-        case "terminal":
-            return i18ndc(domain, "Theme family", "Terminal");
+    function groupLabel(group) {
+        switch (group) {
+        case "desktop":
+            return i18ndc(domain, "Theme group", "Desktop");
+        case "editor":
+            return i18ndc(domain, "Theme group", "Editor palettes");
+        case "retro":
+            return i18ndc(domain, "Theme group", "Retro");
         default:
-            return i18ndc(domain, "Theme family", "Instrument");
+            return i18ndc(domain, "Theme group", "Hardware");
         }
     }
 
@@ -152,15 +154,15 @@ QQC2.Popup {
         }
     }
 
-    /*! The rows, in family order. A list that has not changed keeps its rows, so
+    /*! The rows, in group order. A list that has not changed keeps its rows, so
         a row under the pointer is never replaced by a refresh. The cursor stays on
         the same theme when the list changes under it; a popover that was empty
         scrolls to the applied row once the rows arrive. */
     function rebuild() {
-        const order = ["pixel", "instrument", "terminal"];
+        const order = ["desktop", "editor", "hardware", "retro"];
         const sorted = root.themes.slice().sort((a, b) =>
-            (order.indexOf(a.family) - order.indexOf(b.family)) || String(a.name).localeCompare(String(b.name)));
-        const key = sorted.map(t => [t.id, t.name, t.family, t.bg, t.fg, t.accent, t.secondaryAccent].join("\n")).join("\n\n");
+            (order.indexOf(a.group) - order.indexOf(b.group)) || String(a.name).localeCompare(String(b.name)));
+        const key = sorted.map(t => [t.id, t.name, t.group, t.bg, t.fg, t.accent, t.secondaryAccent].join("\n")).join("\n\n");
         if (key === root.choicesKey) {
             return;
         }
@@ -170,7 +172,7 @@ QQC2.Popup {
         const hadRows = choices.count > 0;
         choices.clear();
         for (const t of sorted) {
-            choices.append({ themeId: t.id, name: t.name, family: t.family,
+            choices.append({ themeId: t.id, name: t.name, group: t.group || "",
                              bg: t.bg, fg: t.fg, accent: t.accent, secondary: t.secondaryAccent });
         }
         let cursor = -1;
@@ -427,7 +429,7 @@ QQC2.Popup {
             keyNavigationEnabled: true
             highlightMoveDuration: 0
             boundsBehavior: Flickable.StopAtBounds
-            section.property: "family"
+            section.property: "group"
             section.criteria: ViewSection.FullString
             section.delegate: PlasmaComponents3.Label {
                 required property string section
@@ -436,7 +438,7 @@ QQC2.Popup {
                 topPadding: root.theme.spacing / 2
                 bottomPadding: 0
                 leftPadding: root.theme.spacing
-                text: root.familyLabel(section)
+                text: root.groupLabel(section)
                 textFormat: Text.PlainText
                 font.family: root.textFamily
                 font.pixelSize: root.captionPx
@@ -479,7 +481,7 @@ QQC2.Popup {
                 required property int index
                 required property string themeId
                 required property string name
-                required property string family
+                required property string group
                 required property string bg
                 required property string fg
                 required property string accent
@@ -499,8 +501,8 @@ QQC2.Popup {
                 hoverEnabled: true
                 focusPolicy: Qt.NoFocus
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: i18ndc(root.domain, "Theme name, then its family", "Pin %1, %2 theme",
-                                        name, root.familyLabel(family))
+                Accessible.name: i18ndc(root.domain, "Theme name, then its group", "Pin %1 (%2)",
+                                        name, root.groupLabel(group))
                 Accessible.checkable: true
                 Accessible.checked: active
 

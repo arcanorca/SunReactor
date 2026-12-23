@@ -3,6 +3,7 @@
 //! Event listeners only enqueue recovery hints. They never inspect hardware or
 //! call an apply backend. The runtime owns debounce, observation, and writes.
 
+use crate::runtime::presence::Session;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -12,6 +13,9 @@ const LISTENER_POLL_TIMEOUT: Duration = Duration::from_millis(250);
 const LISTENER_RETRY_DELAY: Duration = Duration::from_secs(5);
 #[cfg(target_os = "linux")]
 const LOGIND_RETRY_MAX_DELAY: Duration = Duration::from_mins(5);
+/// How often the seat state is read.
+#[cfg(target_os = "linux")]
+const SESSION_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayRecoveryReason {
@@ -28,9 +32,18 @@ pub struct DisplayRecoveryRequest {
 #[derive(Debug, Default)]
 struct PendingRequest {
     request: Mutex<Option<DisplayRecoveryRequest>>,
+    /// The latest logind state; default while logind cannot be reached.
+    session: Mutex<Session>,
 }
 
 impl PendingRequest {
+    #[cfg(target_os = "linux")]
+    fn update_session(&self, update: impl FnOnce(&mut Session)) {
+        if let Ok(mut session) = self.session.lock() {
+            update(&mut session);
+        }
+    }
+
     fn take(&self) -> Option<DisplayRecoveryRequest> {
         self.request
             .lock()
@@ -88,6 +101,14 @@ impl DisplayEventSources {
 
     pub fn drain(&self) -> Option<DisplayRecoveryRequest> {
         self.pending.take()
+    }
+
+    pub(crate) fn session(&self) -> Session {
+        self.pending
+            .session
+            .lock()
+            .map(|session| *session)
+            .unwrap_or_default()
     }
 }
 
@@ -286,6 +307,8 @@ fn logind_listener(pending: &PendingRequest, shutdown: &AtomicBool) {
                 retry_delay = LISTENER_RETRY_DELAY;
             }
             Err(error) => {
+                // A stale "asleep" must not stop brightness control.
+                pending.update_session(|session| *session = Session::default());
                 if unavailable_logged {
                     tracing::debug!(error = %error, "logind_event_listener_unavailable");
                 } else {
@@ -340,7 +363,14 @@ async fn logind_listener_async(
         .await
         .ok_or("logind signal subscription timed out")??;
     let mut sleeping = false;
+    let mut polled: Option<std::time::Instant> = None;
     while !shutdown.load(Ordering::Acquire) {
+        if polled.is_none_or(|at| at.elapsed() >= SESSION_POLL_INTERVAL) {
+            polled = Some(std::time::Instant::now());
+            if let Some(Ok(session)) = bounded_setup(read_session(&connection)).await {
+                pending.update_session(|current| *current = session);
+            }
+        }
         let message = future::or(async { signals.next().await }, async {
             async_io::Timer::after(LISTENER_POLL_TIMEOUT).await;
             None
@@ -348,6 +378,7 @@ async fn logind_listener_async(
         .await;
         let Some(message) = message else { continue };
         let (start,) = message.body().deserialize::<(bool,)>()?;
+        pending.update_session(|session| session.sleeping = start);
         if start {
             sleeping = true;
         } else if sleeping {
@@ -356,6 +387,50 @@ async fn logind_listener_async(
         }
     }
     Ok(())
+}
+
+/// Reads the seat state: the manager's sleep and lid flags, and the lock, idle
+/// and foreground flags of the user's display session. Nothing here needs
+/// privileges. Uncached: logind announces no change of `LidClosed`.
+#[cfg(target_os = "linux")]
+async fn read_session(connection: &zbus::Connection) -> zbus::Result<Session> {
+    let manager = logind_proxy(connection, "/org/freedesktop/login1", "Manager").await?;
+    let mut session = Session {
+        sleeping: manager.get_property("PreparingForSleep").await?,
+        // Absent on logind versions and machines without a lid switch.
+        lid_closed: manager.get_property("LidClosed").await.unwrap_or(false),
+        ..Session::default()
+    };
+    let user = logind_proxy(connection, "/org/freedesktop/login1/user/self", "User").await?;
+    let (_, path): (String, zbus::zvariant::OwnedObjectPath) = user.get_property("Display").await?;
+    // "/" means the user has no graphical or console session.
+    if path.as_str() == "/" {
+        return Ok(session);
+    }
+    let display = logind_proxy(connection, path.as_str(), "Session").await?;
+    let kind: String = display.get_property("Type").await?;
+    session.locked = display.get_property("LockedHint").await?;
+    session.inactive = !display.get_property::<bool>("Active").await?;
+    // A console's idle hint follows its tty's access time, which says nothing
+    // about a compositor started from it.
+    session.idle = matches!(kind.as_str(), "wayland" | "x11" | "mir")
+        && display.get_property("IdleHint").await?;
+    Ok(session)
+}
+
+#[cfg(target_os = "linux")]
+async fn logind_proxy<'a>(
+    connection: &zbus::Connection,
+    path: &'a str,
+    interface: &str,
+) -> zbus::Result<zbus::Proxy<'a>> {
+    zbus::proxy::Builder::new(connection)
+        .destination("org.freedesktop.login1")?
+        .path(path)?
+        .interface(format!("org.freedesktop.login1.{interface}"))?
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()
+        .await
 }
 
 #[cfg(target_os = "linux")]

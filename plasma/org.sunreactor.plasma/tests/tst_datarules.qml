@@ -417,6 +417,10 @@ Item {
             compare(Monitors.monitorNotice({ contested: false, writesDeferred: false }, "P", "Q"), "");
             compare(Monitors.monitorNotice({ contested: true, writesDeferred: true }, "P", "Q"), "P");
             compare(Monitors.monitorNotice({ contested: false, writesDeferred: true }, "P", "Q"), "Q");
+            compare(Monitors.monitorNotice({ pathNote: "N" }, "P", "Q"), "N");
+            compare(Monitors.monitorNotice({ contested: true, pathNote: "N" }, "P", "Q"), "P");
+            compare(Monitors.monitorTag({ pathNote: "N" }, "P", "Q"), "Not synced");
+            compare(Monitors.monitorTag({ pathNote: "N", hasOverride: true }, "P", "Q"), "");
             compare(Monitors.monitorTag({ contested: true, writesDeferred: false }, "Paused", "Queued"), "Paused");
             const denied = { enabled: true, problemCode: "i2c_permission_denied", problemText: "No.", problemFix: "x" };
             const off = { enabled: false, problemCode: "" };
@@ -430,6 +434,16 @@ Item {
             compare(Monitors.monitorTag(broken, "Paused", "Queued"), "No access");
             compare(Monitors.monitorNotice(broken, "Paused", "Queued"), "Why.");
             compare(Monitors.monitorTag({ contested: false, writesDeferred: true }, "Paused", "Queued"), "Queued");
+
+            // A sleeping display is waiting: not unavailable, not blocking.
+            const asleep = { enabled: true, problemCode: "display_off", problemText: "The display is off.",
+                             problemFix: "", topology: "temporarily_unavailable" };
+            compare(Monitors.monitorTag(asleep, "Paused", "Queued"), "Display off");
+            verify(!Monitors.unavailable(asleep));
+            verify(Monitors.controllable(asleep));
+            compare(Monitors.blockingProblem([asleep]), null);
+            compare(Monitors.monitorTag({ problemCode: "display_waking" }, "P", "Q"), "Waking");
+            compare(Monitors.monitorTag({ problemCode: "display_not_answering" }, "P", "Q"), "Waiting");
 
             verify(!Monitors.hasStatus(null));
             verify(!Monitors.hasStatus({ isConnected: false, statusStale: false }));

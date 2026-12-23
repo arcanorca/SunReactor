@@ -9,6 +9,7 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
     ("ayudark", include_str!("builtin/ayudark.toml")),
     ("ayumirage", include_str!("builtin/ayumirage.toml")),
     ("braun", include_str!("builtin/braun.toml")),
+    ("breeze", include_str!("builtin/breeze.toml")),
     ("casiodigital", include_str!("builtin/casiodigital.toml")),
     (
         "catppuccinmocha",

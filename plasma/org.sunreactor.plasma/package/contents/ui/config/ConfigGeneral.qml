@@ -40,6 +40,7 @@ KCM.SimpleKCM {
     property string cfg_weatherIconStyle: "auto"
     property var cfg_moduleOrder: []
     property var cfg_hiddenModules: []
+    property string cfg_colorMode: "auto"
     property bool cfg_xboxDarkMode: false
     property bool cfg_nothingLightMode: false
     property bool cfg_macosLightMode: false
@@ -64,6 +65,7 @@ KCM.SimpleKCM {
     property string cfg_weatherIconStyleDefault: "auto"
     property var cfg_moduleOrderDefault: []
     property var cfg_hiddenModulesDefault: ["telemetry"]
+    property string cfg_colorModeDefault: "auto"
     property bool cfg_xboxDarkModeDefault: false
     property bool cfg_nothingLightModeDefault: false
     property bool cfg_macosLightModeDefault: false
@@ -115,6 +117,8 @@ KCM.SimpleKCM {
             renderer: root.cfg_rendererOverride,
             weatherIconStyle: root.cfg_weatherIconStyle,
             uiScale: root.cfg_uiScale,
+            colorMode: root.cfg_colorMode,
+            sunUp: preview.sunriseEpochS > 0 ? preview.isDaylight : undefined,
         })
     }
 
@@ -131,9 +135,18 @@ KCM.SimpleKCM {
     readonly property string monitorKey: preview.monitors.map(m => m.logicalId).join("\n")
     readonly property var monitorIds: monitorKey.length > 0 ? monitorKey.split("\n") : []
 
-    /*! The themes, by name. */
-    readonly property var sortedThemes: preview.themeList.slice().sort(
-        (a, b) => String(a.name).localeCompare(String(b.name)))
+    /*! The themes, by group (the theme's own `group`), then name. */
+    readonly property var groupLabels: ({
+        desktop: i18ndc(root.domain, "Theme group", "Desktop"),
+        editor: i18ndc(root.domain, "Theme group", "Editor palettes"),
+        hardware: i18ndc(root.domain, "Theme group", "Hardware"),
+        retro: i18ndc(root.domain, "Theme group", "Retro"),
+    })
+    readonly property var sortedThemes: {
+        const order = Object.keys(groupLabels);
+        return preview.themeList.slice().sort((a, b) =>
+            (order.indexOf(a.group) - order.indexOf(b.group)) || String(a.name).localeCompare(String(b.name)));
+    }
 
     // --- popup sections: visibility and order ----------------------------------------
 
@@ -537,6 +550,13 @@ KCM.SimpleKCM {
                         Math.max(0, root.sortedThemes.findIndex(t => t.id === root.cfg_pinnedTheme)),
                         ListView.Contain)
                     QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                    section.property: "group"
+                    section.delegate: Kirigami.ListSectionHeader {
+                        required property string section
+
+                        width: ListView.view ? ListView.view.width : implicitWidth
+                        text: root.groupLabels[section] || ""
+                    }
 
                     delegate: QQC2.ItemDelegate {
                         id: themeRow
@@ -690,8 +710,39 @@ KCM.SimpleKCM {
                     { value: "pixel", label: i18ndc(root.domain, "Drawing style", "Pixel art") },
                     { value: "vector", label: i18ndc(root.domain, "Drawing style", "Instrument panel") },
                     { value: "terminal", label: i18ndc(root.domain, "Drawing style", "Terminal text") },
+                    { value: "native", label: i18ndc(root.domain, "Drawing style", "Normal desktop widget") },
                 ]
                 onValueSelected: value => root.cfg_rendererOverride = value
+            }
+
+            QQC2.Label {
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 18
+                text: i18nd(root.domain, "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font.")
+                wrapMode: Text.WordWrap
+                font: Kirigami.Theme.smallFont
+                opacity: 0.75
+            }
+
+            ValueComboBox {
+                Kirigami.FormData.label: i18nd(root.domain, "Light or dark:")
+                enabled: previewTheme.hasLightPalette
+                configValue: root.cfg_colorMode
+                model: [
+                    { value: "auto", label: i18ndc(root.domain, "Colour mode", "Follow the system colours") },
+                    { value: "light", label: i18ndc(root.domain, "Colour mode", "Always light") },
+                    { value: "dark", label: i18ndc(root.domain, "Colour mode", "Always dark") },
+                    { value: "sun", label: i18ndc(root.domain, "Colour mode", "Light by day, dark at night") },
+                ]
+                onValueSelected: value => root.cfg_colorMode = value
+            }
+
+            QQC2.Label {
+                visible: !previewTheme.hasLightPalette
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 18
+                text: i18nd(root.domain, "This theme has a single palette.")
+                wrapMode: Text.WordWrap
+                font: Kirigami.Theme.smallFont
+                opacity: 0.75
             }
 
             ValueComboBox {
