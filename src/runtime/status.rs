@@ -80,6 +80,7 @@ impl DaemonRuntime {
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
+                    control_path: control_path_of(&monitor.logical_id),
                     manual_deferred_until_epoch_s: crate::apply::deferred_manual_until(
                         &monitor.logical_id,
                         now_epoch_s,
@@ -312,5 +313,23 @@ impl DaemonRuntime {
             multiplier,
             details: snapshot.map(|weather| weather.details).unwrap_or_default(),
         })
+    }
+}
+
+/// The path driving a monitor, with why the better ones were passed over.
+fn control_path_of(logical_id: &str) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        let report = crate::backends::desktop::link()?.path_of(logical_id)?;
+        Some(if report.why.is_empty() {
+            report.path.to_owned()
+        } else {
+            format!("{} ({})", report.path, report.why)
+        })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = logical_id;
+        None
     }
 }

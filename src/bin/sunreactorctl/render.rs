@@ -253,8 +253,12 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
                 .writes
                 .as_ref()
                 .map_or_else(String::new, |writes| format!(" {}", format_writes(writes)));
+            let path = monitor
+                .control_path
+                .as_ref()
+                .map_or_else(String::new, |path| format!(" path={path}"));
             lines.push(format!(
-                "  - logical_id={} backend={} enabled={} topology={} override_percent={} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={}{hold}{contested}{manual_cap}{writes}",
+                "  - logical_id={} backend={} enabled={} topology={} override_percent={} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={}{hold}{contested}{manual_cap}{writes}{path}",
                 monitor.logical_id,
                 backend_name(monitor.backend),
                 monitor.enabled,
@@ -515,6 +519,7 @@ mod tests {
                 }),
                 contested: false,
                 contested_until_epoch_s: None,
+                control_path: None,
                 manual_deferred_until_epoch_s: None,
             }],
             solar_elevation: Some(15.0),
@@ -584,6 +589,7 @@ mod tests {
                 writes: None,
                 contested: true,
                 contested_until_epoch_s: Some(22_600),
+                control_path: None,
                 manual_deferred_until_epoch_s: Some(1_001),
             }],
             solar_elevation: None,

@@ -600,6 +600,10 @@ pub struct MonitorStatus {
     /// Omitted by older daemons.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manual_deferred_until_epoch_s: Option<u64>,
+    /// Brightness path in use and why, e.g. `ddcutil (KDE does not ...)`.
+    /// Omitted until the monitor was first used, and by older daemons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub control_path: Option<String>,
 }
 
 /// Per-monitor hardware write accounting (DDC writes wear the monitor).
@@ -793,6 +797,7 @@ mod tests {
                 }),
                 contested: false,
                 contested_until_epoch_s: None,
+                control_path: None,
                 manual_deferred_until_epoch_s: None,
             }],
             solar_elevation: Some(12.5),
