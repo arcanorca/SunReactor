@@ -59,6 +59,8 @@ pub enum BacklightAccessState {
 }
 
 pub fn run_diagnostics() -> DoctorReport {
+    #[cfg(target_os = "linux")]
+    crate::backends::desktop::connect();
     let runner = RealProcessRunner;
     let discovery = discovery::discover();
     run_diagnostics_with(
@@ -67,6 +69,32 @@ pub fn run_diagnostics() -> DoctorReport {
         Path::new("/dev"),
         Path::new("/sys/class/i2c-dev"),
     )
+}
+
+/// Which brightness path each enabled monitor would use from this session, and
+/// why the better ones are passed over. Nothing is written.
+fn path_checks<R: ProcessRunner>(
+    runner: &R,
+    monitors: &[crate::config::MonitorConfig],
+) -> Vec<CheckResult> {
+    monitors
+        .iter()
+        .filter(|monitor| monitor.enabled)
+        .map(|monitor| {
+            let (path, why) = crate::backends::route::explain(runner, monitor);
+            let id = &monitor.logical_id;
+            let message = if why.is_empty() {
+                format!("{id} is driven through {path}.")
+            } else {
+                format!("{id} is driven through {path}: {why}.")
+            };
+            if path == "unavailable" {
+                CheckResult::warn("SR-PATH-UNAVAILABLE", message)
+            } else {
+                CheckResult::pass("SR-PATH", message)
+            }
+        })
+        .collect()
 }
 
 fn run_diagnostics_with<R: ProcessRunner>(
@@ -117,6 +145,9 @@ fn run_diagnostics_with<R: ProcessRunner>(
         ),
         Err(error) => CheckResult::error("SR-CONFIG-ERR", error.to_string()),
     });
+    if let Ok(report) = &config {
+        checks.extend(path_checks(runner, &report.config.monitors));
+    }
     checks.extend(theme_checks(
         &crate::theme::registry(),
         config.as_ref().ok().map(|report| &report.config.tui.theme),
