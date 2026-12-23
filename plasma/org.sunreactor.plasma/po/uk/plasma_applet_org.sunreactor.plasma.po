@@ -1336,7 +1336,7 @@ msgstr "Утрим."
 #: package/contents/ui/modules/ModeControl.qml:64
 msgctxt "@action:button Mode: follow the sun again"
 msgid "Automatic"
-msgstr "Автоматично"
+msgstr "Авто"
 
 #: package/contents/ui/modules/ModeControl.qml:65
 msgid "Back to automatic brightness: resumes and drops every setting made by hand"
@@ -1354,7 +1354,7 @@ msgstr "Задати вручну: перетягніть повзунок ек�
 #: package/contents/ui/modules/ModeControl.qml:74
 msgctxt "@action:button Mode: stop adjusting for a while"
 msgid "Paused"
-msgstr "Призупинено"
+msgstr "Пауза"
 
 #: package/contents/ui/modules/ModeControl.qml:75
 msgid "Stop adjusting brightness for a while. The arrow offers other durations"

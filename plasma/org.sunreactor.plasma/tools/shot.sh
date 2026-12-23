@@ -197,9 +197,14 @@ if [[ -d "$SHELL_SRC" ]]; then
     cp "$HERE/harness/Desktop.qml" "$WORK/data/plasma/shells/org.kde.plasma.plasmoidviewershell/contents/views/Desktop.qml"
 fi
 mkdir -p "$WORK/data/plasma/plasmoids"
+APPLET="$PACKAGE"
 VIEW_LANG="en_US.UTF-8"
 if [[ -n "$UILANG" ]]; then
     [[ -d "$PACKAGE/contents/locale/$UILANG" ]] || { echo "no translations for $UILANG in $PACKAGE (build first)" >&2; exit 2; }
+    # Plasma names the package's translation domain after what it was asked to
+    # load, so only loading by id (as plasmashell does) finds the catalogs.
+    cp -r "$PACKAGE" "$WORK/data/plasma/plasmoids/org.sunreactor.plasma"
+    APPLET=org.sunreactor.plasma
     case "$UILANG" in
         *_*) territory="$UILANG" ;;
         ar) territory=ar_EG ;; ca) territory=ca_ES ;; cs) territory=cs_CZ ;; da) territory=da_DK ;;
@@ -264,7 +269,7 @@ shoot() {
     w=$(python3 -c "print(round($lw*$eff))")
     h=$(python3 -c "print(round($lh*$eff))")
     cat > "$WORK/inner.sh" <<EOF
-plasmoidviewer -a "$PACKAGE" $(view_args "$view") -x 0 -y 0 > "$OUT/$name.log" 2>&1 &
+plasmoidviewer -a "$APPLET" $(view_args "$view") -x 0 -y 0 > "$OUT/$name.log" 2>&1 &
 VP=\$!
 # Wait for the widget to have read status at least twice, then let it settle.
 for i in \$(seq 150); do

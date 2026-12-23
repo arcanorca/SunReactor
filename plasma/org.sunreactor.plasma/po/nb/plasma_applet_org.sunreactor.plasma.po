@@ -1333,7 +1333,7 @@ msgstr "Holdt"
 #: package/contents/ui/modules/ModeControl.qml:64
 msgctxt "@action:button Mode: follow the sun again"
 msgid "Automatic"
-msgstr "Automatisk"
+msgstr "Auto"
 
 #: package/contents/ui/modules/ModeControl.qml:65
 msgid "Back to automatic brightness: resumes and drops every setting made by hand"
@@ -1351,7 +1351,7 @@ msgstr "Still selv: dra i glidebryteren til en skjerm"
 #: package/contents/ui/modules/ModeControl.qml:74
 msgctxt "@action:button Mode: stop adjusting for a while"
 msgid "Paused"
-msgstr "Satt på pause"
+msgstr "Pause"
 
 #: package/contents/ui/modules/ModeControl.qml:75
 msgid "Stop adjusting brightness for a while. The arrow offers other durations"

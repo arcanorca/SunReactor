@@ -1333,7 +1333,7 @@ msgstr "Pidossa"
 #: package/contents/ui/modules/ModeControl.qml:64
 msgctxt "@action:button Mode: follow the sun again"
 msgid "Automatic"
-msgstr "Automaattinen"
+msgstr "Auto"
 
 #: package/contents/ui/modules/ModeControl.qml:65
 msgid "Back to automatic brightness: resumes and drops every setting made by hand"
@@ -1342,7 +1342,7 @@ msgstr "Takaisin automaattiseen: jatkaa ja hylkää kaikki käsin tehdyt asetuks
 #: package/contents/ui/modules/ModeControl.qml:69
 msgctxt "@action:button Mode: set brightness by hand"
 msgid "Manual"
-msgstr "Käsisäätö"
+msgstr "Käsin"
 
 #: package/contents/ui/modules/ModeControl.qml:70
 msgid "Set brightness by hand: drag a display's slider"
@@ -1351,7 +1351,7 @@ msgstr "Säädä käsin: vedä näytön liukusäädintä"
 #: package/contents/ui/modules/ModeControl.qml:74
 msgctxt "@action:button Mode: stop adjusting for a while"
 msgid "Paused"
-msgstr "Keskeytetty"
+msgstr "Tauko"
 
 #: package/contents/ui/modules/ModeControl.qml:75
 msgid "Stop adjusting brightness for a while. The arrow offers other durations"

@@ -1333,7 +1333,7 @@ msgstr "Vast"
 #: package/contents/ui/modules/ModeControl.qml:64
 msgctxt "@action:button Mode: follow the sun again"
 msgid "Automatic"
-msgstr "Automatisch"
+msgstr "Auto"
 
 #: package/contents/ui/modules/ModeControl.qml:65
 msgid "Back to automatic brightness: resumes and drops every setting made by hand"
@@ -1351,7 +1351,7 @@ msgstr "Zelf instellen: sleep de schuif van een scherm"
 #: package/contents/ui/modules/ModeControl.qml:74
 msgctxt "@action:button Mode: stop adjusting for a while"
 msgid "Paused"
-msgstr "Gepauzeerd"
+msgstr "Pauze"
 
 #: package/contents/ui/modules/ModeControl.qml:75
 msgid "Stop adjusting brightness for a while. The arrow offers other durations"

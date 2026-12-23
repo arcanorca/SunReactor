@@ -45,7 +45,8 @@ FocusScope {
     /*! The row's forms, richest first: cells inside the brackets, cells between
         the choices, cells before the arrow. The first one that fits the frame is
         used, so a narrow popup or a longer translation tightens the row instead
-        of running past the frame. */
+        of running past the frame; choices too long for even the tightest go onto
+        further rows. */
     readonly property var forms: [
         { pad: 1, gap: 2, arrow: 1 },
         { pad: 1, gap: 1, arrow: 0 },
@@ -61,19 +62,26 @@ FocusScope {
     /*! Each cell's marker column and the row's width in cells, for one form. */
     function arrange(form): var {
         const starts = [];
+        const rows = [];
+        let row = 0;
         let at = 2;
         let end = 2;
         for (let i = 0; i < control.choices.length; ++i) {
             const arrow = control.choices[i].id === "paused" ? form.arrow + 1 : 0;
             const width = 1 + term.len(labelIn(form, i)) + arrow;
+            if (form.wrap && at > 2 && at + width > frame.innerCols) {
+                ++row;
+                at = 2;
+            }
             starts.push(at);
-            end = at + width;
+            rows.push(row);
+            end = Math.max(end, at + width);
             at += width + form.gap;
         }
-        return { form: form, starts: starts, width: end };
+        return { form: form, starts: starts, rows: rows, lines: row + 1, width: end };
     }
 
-    /*! The first form that fits the frame's cells; the tightest when none does. */
+    /*! The first form that fits the frame's cells; wrapped when none does. */
     readonly property var arrangement: {
         for (const form of forms) {
             const found = arrange(form);
@@ -81,7 +89,7 @@ FocusScope {
                 return found;
             }
         }
-        return arrange(forms[forms.length - 1]);
+        return arrange(Object.assign({ wrap: true }, forms[0]));
     }
     readonly property var labels: control.choices.map((choice, i) => labelIn(arrangement.form, i))
     /*! Column of each cell's marker; the label follows one cell later. */
@@ -151,7 +159,7 @@ FocusScope {
             // The choices.
             Item {
                 width: parent.width
-                height: term.ch
+                height: term.ch * root.arrangement.lines
 
                 Repeater {
                     id: cells
@@ -173,7 +181,7 @@ FocusScope {
                         readonly property int caretCells: choiceId === "paused" ? root.arrangement.form.arrow + 1 : 0
 
                         x: term.cx(root.starts[index])
-                        y: 0
+                        y: term.ch * root.arrangement.rows[index]
                         width: term.cx(1 + term.len(root.labels[index]) + caretCells)
                         height: term.ch
 
