@@ -30,6 +30,7 @@ pub(super) const BUILTIN_THEMES: &[(&str, &str)] = &[
     ("handheld", include_str!("builtin/handheld.toml")),
     ("kanagawa", include_str!("builtin/kanagawa.toml")),
     ("macos", include_str!("builtin/macos.toml")),
+    ("material", include_str!("builtin/material.toml")),
     ("materialocean", include_str!("builtin/materialocean.toml")),
     ("monokai", include_str!("builtin/monokai.toml")),
     ("nds", include_str!("builtin/nds.toml")),

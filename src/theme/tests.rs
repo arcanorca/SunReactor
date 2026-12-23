@@ -720,12 +720,12 @@ fn builtins_load_cleanly_and_sorted() {
         "{:?}",
         registry.diagnostics()
     );
-    assert_eq!(registry.themes().len(), 44);
+    assert_eq!(registry.themes().len(), 45);
     let ids: Vec<&str> = registry.themes().iter().map(|t| t.id.as_str()).collect();
     let mut sorted = ids.clone();
     sorted.sort_unstable();
     assert_eq!(ids, sorted);
-    let added = ["adwaita", "breeze", "macos", "nds", "ps3", "wii", "winxp", "xbox360", "yaru"];
+    let added = ["adwaita", "breeze", "macos", "material", "nds", "ps3", "wii", "winxp", "xbox360", "yaru"];
     assert_eq!(
         ids.iter()
             .copied()
@@ -757,7 +757,7 @@ fn builtin_palettes_match_frozen_legacy_table() {
 
 #[test]
 fn builtin_families_follow_design_classification() {
-    const DESKTOP: [&str; 3] = ["adwaita", "breeze", "yaru"];
+    const DESKTOP: [&str; 4] = ["adwaita", "breeze", "material", "yaru"];
     let pixel = ["handheld", "commodore64", "amiga", "classicmacintosh"];
     let instrument = [
         "braun",
@@ -924,7 +924,7 @@ fn user_theme_shadows_builtin_and_aliases_follow_the_id() {
         "{:?}",
         registry.diagnostics()
     );
-    assert_eq!(registry.themes().len(), 44);
+    assert_eq!(registry.themes().len(), 45);
     let amiga = registry.get("amiga").unwrap();
     assert_eq!(amiga.name, "Mine");
     assert!(matches!(amiga.source, ThemeSource::User(_)));
@@ -961,7 +961,7 @@ accent = "#123456"
     assert_eq!(dusk.family, Family::Pixel);
     assert_eq!(dusk.widget.renderer, Renderer::Pixel);
     assert!(dusk.aliases.is_empty());
-    assert_eq!(registry.themes().len(), 45);
+    assert_eq!(registry.themes().len(), 46);
 }
 
 #[test]
@@ -1182,7 +1182,7 @@ fn fixture_user_theme_loads_from_directory() {
 fn load_dir_skips_bad_files_and_tolerates_missing_dir() {
     let missing = Registry::load_dir(std::path::Path::new("/nonexistent/sunreactor/themes"));
     assert!(missing.diagnostics().is_empty());
-    assert_eq!(missing.themes().len(), 44);
+    assert_eq!(missing.themes().len(), 45);
 
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("Bad-Name.toml"), MINIMAL).unwrap();
@@ -1193,7 +1193,7 @@ fn load_dir_skips_bad_files_and_tolerates_missing_dir() {
     std::fs::write(dir.path().join("huge.toml"), huge).unwrap();
 
     let registry = Registry::load_dir(dir.path());
-    assert_eq!(registry.themes().len(), 45);
+    assert_eq!(registry.themes().len(), 46);
     assert!(registry.get("mine").is_some());
     let stems: Vec<&str> = registry
         .diagnostics()
@@ -1268,7 +1268,7 @@ fn light_palettes_and_groups_come_from_theme_data() {
         .collect();
     assert_eq!(
         with_light,
-        ["adwaita", "braun", "breeze", "macos", "nothing", "xbox360", "yaru"]
+        ["adwaita", "braun", "breeze", "macos", "material", "nothing", "xbox360", "yaru"]
     );
     let luminance = |c: Rgb| u32::from(c.r) * 2 + u32::from(c.g) * 7 + u32::from(c.b);
     for theme in registry.themes() {

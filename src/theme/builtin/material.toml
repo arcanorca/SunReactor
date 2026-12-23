@@ -1,0 +1,36 @@
+id = "material"
+name = "Material 3"
+aliases = ["material3", "materialyou", "android"]
+family = "desktop"
+
+# Material 3's baseline scheme (docs/THEMES.md, "Native themes"). Material has
+# no success or warning roles: those two are tones picked to match.
+[palette]
+bg = "#141218"
+fg = "#e6e0e9"
+accent = "#d0bcff"
+secondary_accent = "#efb8c8"
+border_active = "#d0bcff"
+border_inactive = "#49454f"
+text_muted = "#cac4d0"
+success = "#9cd67d"
+warning = "#f2c04c"
+error = "#f2b8b5"
+
+[palette_light]
+bg = "#fef7ff"
+fg = "#1d1b20"
+accent = "#6750a4"
+secondary_accent = "#7d5260"
+border_active = "#6750a4"
+border_inactive = "#cac4d0"
+text_muted = "#49454f"
+success = "#386a20"
+warning = "#7c5800"
+error = "#b3261e"
+
+[widget]
+radius = 12
+
+[tui]
+glyph_style = "rounded"

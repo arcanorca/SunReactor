@@ -377,6 +377,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `breeze` | KDE's BreezeLight and BreezeDark colour schemes, Plasma 6 | LGPL |
 | `adwaita` | libadwaita 1.10.0, the stylesheet built into the library (GNOME 49+ look) | LGPL-2.1-or-later |
 | `yaru` | Ubuntu's Yaru 26.10.3, `gtk/src/default/gtk-4.0` and the compiled package | GPL-3.0, LGPL, CC-BY-SA |
+| `material` | Material Components for Android 1.14.0: baseline scheme, slider, button group, tab and card tokens | Apache-2.0 |
 
 ## 7. Built-in themes and flagship skins
 
@@ -398,6 +399,7 @@ The registry contains the built-in themes below, in list order:
 |---|---|---|---|---|---|
 | `adwaita` | Adwaita | Desktop | desktop | native | native skin, own style |
 | `breeze` | Breeze | Desktop | desktop | native | native skin |
+| `material` | Material 3 | Desktop | desktop | native | native skin, own style |
 | `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
