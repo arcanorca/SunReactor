@@ -10,6 +10,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 PO = pathlib.Path(__file__).resolve().parent.parent / "po"
 DOMAIN = "plasma_applet_org.sunreactor.plasma"
@@ -63,6 +64,17 @@ def markup(text):
 
 def edges(text):
     return (text[: len(text) - len(text.lstrip())], text[len(text.rstrip()):])
+
+
+def stale_template(template):
+    """What differs between the committed template and the texts in the QML."""
+    with tempfile.TemporaryDirectory() as folder:
+        fresh = pathlib.Path(folder) / "fresh.pot"
+        subprocess.run(["sh", str(PO.parent / "Messages.sh"), str(fresh)], check=True)
+        found = {(e.get("msgctxt"), e["msgid"], e.get("msgid_plural")) for e in parse(fresh) if e["msgid"]}
+    have = {(e.get("msgctxt"), e["msgid"], e.get("msgid_plural")) for e in template if e["msgid"]}
+    return ([f"not in the template (run Messages.sh): {key[1]!r}" for key in found - have]
+            + [f"in the template but no longer in the widget (run Messages.sh): {key[1]!r}" for key in have - found])
 
 
 def check(path, template):
@@ -146,6 +158,9 @@ def main():
         if "--report" in sys.argv:
             for ratio, source, text in ratios[:5]:
                 print(f"{path.parent.name}\t{ratio:.1f}x\t{source}\t{text}")
+    for line in stale_template(template):
+        print(line)
+        failed += 1
     for line in unbuilt_glyphs():
         print(line)
         failed += 1

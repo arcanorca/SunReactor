@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 02:12+0300\n"
+"POT-Creation-Date: 2026-12-24 02:19+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -87,13 +87,13 @@ msgstr "后台服务没有响应。用以下命令启动："
 
 #: package/contents/ui/components/CopyCommand.qml:73
 #: package/contents/ui/components/ProblemNote.qml:84
-#: package/contents/ui/skins/pixel/Displays.qml:208
+#: package/contents/ui/skins/pixel/Displays.qml:216
 msgid "Copy command"
 msgstr "复制命令"
 
 #: package/contents/ui/components/CopyCommand.qml:76
 #: package/contents/ui/components/ProblemNote.qml:83
-#: package/contents/ui/skins/pixel/Displays.qml:208
+#: package/contents/ui/skins/pixel/Displays.qml:216
 msgid "Copied"
 msgstr "已复制"
 
@@ -497,8 +497,8 @@ msgstr "霾"
 
 #: package/contents/ui/components/WeatherText.qml:115
 #: package/contents/ui/components/WeatherText.qml:135
-msgid "No API key is configured"
-msgstr "未配置 API 密钥"
+msgid "No API key: add one in sunreactorctl tui"
+msgstr "没有 API 密钥：请在 sunreactorctl tui 中添加"
 
 #: package/contents/ui/components/WeatherText.qml:117
 #: package/contents/ui/components/WeatherText.qml:137
@@ -507,18 +507,18 @@ msgstr "正在查询当前天气…"
 
 #: package/contents/ui/components/WeatherText.qml:119
 #: package/contents/ui/components/WeatherText.qml:141
-msgid "The weather provider rejected the API key"
-msgstr "天气服务拒绝了 API 密钥"
+msgid "API key rejected: check it in sunreactorctl tui"
+msgstr "API 密钥被拒绝：请在 sunreactorctl tui 中检查"
 
 #: package/contents/ui/components/WeatherText.qml:121
 #: package/contents/ui/components/WeatherText.qml:144
-msgid "The weather provider is rate limiting requests"
-msgstr "天气服务限制了请求频率"
+msgid "Request quota used up: retrying later"
+msgstr "请求配额已用完：稍后重试"
 
 #: package/contents/ui/components/WeatherText.qml:123
 #: package/contents/ui/components/WeatherText.qml:147
-msgid "The weather provider could not be reached"
-msgstr "无法连接天气服务"
+msgid "Offline: check your internet connection"
+msgstr "离线：请检查网络连接"
 
 #: package/contents/ui/components/WeatherText.qml:125
 #: package/contents/ui/components/WeatherText.qml:150
@@ -1556,71 +1556,76 @@ msgctxt "Short label for a display problem"
 msgid "Failed"
 msgstr "失败"
 
-#: package/contents/ui/modules/ModuleSettings.qml:99
+#: package/contents/ui/modules/ModuleSettings.qml:100
+msgctxt "Short label for a display problem"
+msgid "Config error"
+msgstr "配置错误"
+
+#: package/contents/ui/modules/ModuleSettings.qml:101
 msgctxt "Short label for a display problem"
 msgid "Display off"
 msgstr "显示器关闭"
 
-#: package/contents/ui/modules/ModuleSettings.qml:100
+#: package/contents/ui/modules/ModuleSettings.qml:102
 msgctxt "Short label for a display problem"
 msgid "Waiting"
 msgstr "等待中"
 
-#: package/contents/ui/modules/ModuleSettings.qml:101
+#: package/contents/ui/modules/ModuleSettings.qml:103
 msgctxt "Short label for a display problem"
 msgid "Waking"
 msgstr "唤醒中"
 
-#: package/contents/ui/modules/ModuleSettings.qml:102
+#: package/contents/ui/modules/ModuleSettings.qml:104
 msgctxt "Short label for a display problem"
 msgid "Error"
 msgstr "错误"
 
-#: package/contents/ui/modules/ModuleSettings.qml:111
+#: package/contents/ui/modules/ModuleSettings.qml:113
 msgid "ddcutil is not installed."
 msgstr "未安装 ddcutil。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:112
+#: package/contents/ui/modules/ModuleSettings.qml:114
 msgid "i2c-dev module not loaded."
 msgstr "未加载 i2c-dev 模块。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:113
+#: package/contents/ui/modules/ModuleSettings.qml:115
 msgid "Permission denied: /dev/i2c bus."
 msgstr "权限不足：/dev/i2c 总线。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:114
+#: package/contents/ui/modules/ModuleSettings.qml:116
 msgid "Display not found."
 msgstr "未找到显示器。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:116
+#: package/contents/ui/modules/ModuleSettings.qml:118
 msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
 msgstr "无 DDC/CI 响应。请在显示器菜单中启用 DDC/CI。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:118
+#: package/contents/ui/modules/ModuleSettings.qml:120
 msgid "Monitor timed out."
 msgstr "显示器响应超时。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:119
+#: package/contents/ui/modules/ModuleSettings.qml:121
 msgid "Permission denied: backlight."
 msgstr "权限不足：背光。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:120
+#: package/contents/ui/modules/ModuleSettings.qml:122
 msgid "Brightness write failed."
 msgstr "亮度设置失败。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:121
+#: package/contents/ui/modules/ModuleSettings.qml:123
 msgid "The display is off."
 msgstr "显示器已关闭。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:122
+#: package/contents/ui/modules/ModuleSettings.qml:124
 msgid "Waiting for the display."
 msgstr "正在等待显示器。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:123
+#: package/contents/ui/modules/ModuleSettings.qml:125
 msgid "The display is waking."
 msgstr "显示器正在唤醒。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:127
+#: package/contents/ui/modules/ModuleSettings.qml:129
 #, kde-format
 msgid "Last known brightness: %1%."
 msgstr "最后已知亮度：%1%。"
@@ -1643,7 +1648,7 @@ msgstr "%1（熄灭）"
 #: package/contents/ui/skins/casiodigital/Displays.qml:93
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
 #: package/contents/ui/skins/hackergreen/Displays.qml:296
-#: package/contents/ui/skins/pixel/Displays.qml:164
+#: package/contents/ui/skins/pixel/Displays.qml:172
 #: package/contents/ui/skins/terminal/Displays.qml:335
 msgctxt "@action:button"
 msgid "Automatic brightness for %1"
@@ -1653,7 +1658,7 @@ msgstr "%1 的自动亮度"
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
 #: package/contents/ui/skins/hackergreen/Displays.qml:278
 #: package/contents/ui/skins/nds/Displays.qml:184
-#: package/contents/ui/skins/pixel/Displays.qml:173
+#: package/contents/ui/skins/pixel/Displays.qml:181
 #: package/contents/ui/skins/terminal/Displays.qml:317
 #: package/contents/ui/skins/winxp/Displays.qml:83
 msgctxt "@action:button"
@@ -1675,7 +1680,7 @@ msgstr "最低"
 #: package/contents/ui/skins/native/DisplayItem.qml:366
 #: package/contents/ui/skins/nds/Displays.qml:273
 #: package/contents/ui/skins/nothing/Displays.qml:198
-#: package/contents/ui/skins/pixel/Displays.qml:283
+#: package/contents/ui/skins/pixel/Displays.qml:291
 #: package/contents/ui/skins/synthwave84/Displays.qml:291
 #: package/contents/ui/skins/wii/Displays.qml:373
 #: package/contents/ui/skins/xbox360/Displays.qml:348
@@ -1698,7 +1703,7 @@ msgstr "最高"
 #: package/contents/ui/skins/native/DisplayItem.qml:401
 #: package/contents/ui/skins/nds/Displays.qml:274
 #: package/contents/ui/skins/nothing/Displays.qml:231
-#: package/contents/ui/skins/pixel/Displays.qml:284
+#: package/contents/ui/skins/pixel/Displays.qml:292
 #: package/contents/ui/skins/synthwave84/Displays.qml:323
 #: package/contents/ui/skins/wii/Displays.qml:341
 #: package/contents/ui/skins/xbox360/Displays.qml:316
@@ -2344,7 +2349,7 @@ msgstr "到 %1"
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:117
 #: package/contents/ui/skins/macos/DisplayRow.qml:91
 #: package/contents/ui/skins/native/DisplayItem.qml:272
-#: package/contents/ui/skins/pixel/Displays.qml:163
+#: package/contents/ui/skins/pixel/Displays.qml:171
 #: package/contents/ui/skins/ps3/DisplayRow.qml:221
 #: package/contents/ui/skins/wii/Displays.qml:99
 #: package/contents/ui/skins/wii/Displays.qml:102
@@ -3065,22 +3070,22 @@ msgctxt "Accessible name of the drop-down next to Paused"
 msgid "Pause for"
 msgstr "暂停时长"
 
-#: package/contents/ui/skins/pixel/Displays.qml:82
+#: package/contents/ui/skins/pixel/Displays.qml:90
 msgctxt "Title of the displays panel"
 msgid "Displays"
 msgstr "显示器"
 
-#: package/contents/ui/skins/pixel/Displays.qml:172
+#: package/contents/ui/skins/pixel/Displays.qml:180
 msgctxt "Range limits, compact"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/pixel/Displays.qml:267
+#: package/contents/ui/skins/pixel/Displays.qml:275
 msgctxt "Night minimum boundary, compact"
 msgid "Night"
 msgstr "夜间"
 
-#: package/contents/ui/skins/pixel/Displays.qml:268
+#: package/contents/ui/skins/pixel/Displays.qml:276
 msgctxt "Day maximum boundary, compact"
 msgid "Day"
 msgstr "白天"
@@ -3555,6 +3560,18 @@ msgstr "切换到 Light Blades"
 #: package/contents/ui/skins/xbox360/Tabs.qml:152
 msgid "Switch to Carbon Dark Blades"
 msgstr "切换到 Carbon Dark Blades"
+
+#~ msgid "No API key is configured"
+#~ msgstr "未配置 API 密钥"
+
+#~ msgid "The weather provider rejected the API key"
+#~ msgstr "天气服务拒绝了 API 密钥"
+
+#~ msgid "The weather provider is rate limiting requests"
+#~ msgstr "天气服务限制了请求频率"
+
+#~ msgid "The weather provider could not be reached"
+#~ msgstr "无法连接天气服务"
 
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
