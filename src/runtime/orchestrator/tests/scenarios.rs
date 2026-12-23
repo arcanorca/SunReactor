@@ -33,6 +33,8 @@ enum Change {
     Locked(bool),
     IdleHint(bool),
     Active(bool),
+    /// The compositor powers the screens off or on.
+    Screens(bool),
 }
 
 struct Sim {
@@ -328,6 +330,7 @@ impl Sim {
             Change::Locked(on) => self.seat.locked = on,
             Change::IdleHint(on) => self.seat.idle = on,
             Change::Active(on) => self.seat.inactive = !on,
+            Change::Screens(on) => self.seat.screens_off = !on,
         }
         self.observe();
     }
@@ -575,6 +578,17 @@ fn unblank(sim: &Sim) {
     });
 }
 
+/// The desktop powers the screens off; KWin reports it.
+fn desktop_blank(sim: &mut Sim, silent: bool) {
+    blank(sim, silent);
+    sim.session(Change::Screens(false));
+}
+
+fn desktop_unblank(sim: &mut Sim) {
+    unblank(sim);
+    sim.session(Change::Screens(true));
+}
+
 // ---- the table -----------------------------------------------------------
 
 fn idle_dim_then_activity() -> Row {
@@ -615,11 +629,11 @@ fn idle_dim_off_wake_stale_restore() -> Row {
     sim.guard();
     dim(&sim);
     sim.run(60);
-    blank(&sim, true);
+    desktop_blank(&mut sim, true);
     sim.run(600);
     sim.unguard();
     sim.active();
-    unblank(&sim);
+    desktop_unblank(&mut sim);
     sim.on(DESK, |d| d.glitches = vec![(d.now_ms + 2_000, 15)]);
     sim.run(4);
     show(&sim, 45); // the desktop writes its own saved value
@@ -636,11 +650,11 @@ fn off_across_sunset(name: &'static str, silent: bool) -> Row {
     sim.idle();
     sim.run(270);
     sim.guard();
-    blank(&sim, silent);
+    desktop_blank(&mut sim, silent);
     sim.run(8 * 3600);
     sim.unguard();
     sim.active();
-    unblank(&sim);
+    desktop_unblank(&mut sim);
     sim.run(2);
     show(&sim, 50); // factory value after standby
     sim.mark(NIGHT);
@@ -1070,11 +1084,11 @@ fn hold_survives_dim_and_lock() -> Row {
     sim.idle();
     dim(&sim);
     sim.run(120);
-    blank(&sim, true);
+    desktop_blank(&mut sim, true);
     sim.run(600);
     sim.active();
     sim.session(Change::Locked(false));
-    unblank(&sim);
+    desktop_unblank(&mut sim);
     show(&sim, 35); // the desktop restores it
     sim.run(90);
     sim.finish(
@@ -1153,6 +1167,156 @@ fn display_wait_names_the_reason_and_keeps_the_last_value() {
     assert_eq!(wait(&sim, DESK), (None, Some(DAY)));
 }
 
+/// What happens to the desktop's dim during a long read at sunset.
+#[derive(Clone, Copy, PartialEq)]
+enum Dim {
+    None,
+    /// The desktop dims half way through and restores on the first input.
+    HalfWay,
+    /// The same, landing between the daemon's read and its write.
+    BeforeAWrite,
+}
+
+/// Forty minutes without input while the sun goes down.
+fn reading_at_sunset(name: &'static str, dim: Dim) -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    // Into the steep part of the evening.
+    while sim.target() > DAY - 8 {
+        sim.run(300);
+    }
+    sim.idle();
+    let start = sim.value(DESK);
+    let mut before_dim = None;
+    let mut behind = 0;
+    for minute in 0..40 {
+        if minute == 20 && dim != Dim::None {
+            let shown = sim.value(DESK);
+            before_dim = Some(shown);
+            let dimmed = (u16::from(shown) * 30 / 100) as u8;
+            if dim == Dim::HalfWay {
+                sim.guard();
+                sim.on(DESK, |d| d.set(dimmed));
+            } else {
+                sim.on(DESK, |d| d.dim_before_write = Some(dimmed));
+            }
+        }
+        sim.run(60);
+        if before_dim.is_none() || dim == Dim::BeforeAWrite {
+            let target = sim.target();
+            behind = behind.max(sim.value(DESK).abs_diff(target));
+        }
+    }
+    sim.unguard();
+    let fallen = start.saturating_sub(sim.target());
+    let writes_before_return = sim.writes_of(DESK);
+    sim.active();
+    sim.run(1);
+    if let Some(saved) = before_dim {
+        show(&sim, saved); // the desktop restores what it saved
+    }
+    sim.run(90);
+
+    let mut jump = 0;
+    sim.on(DESK, |d| {
+        for (_, percent, _, from) in &d.writes[writes_before_return..] {
+            // Undoing a dim goes up at once; only going down may not jump.
+            jump = jump.max(from.saturating_sub(*percent));
+        }
+    });
+    let (value, target) = (sim.value(DESK), sim.target());
+    let mut row = sim.finish(
+        name,
+        Want {
+            values: &[],
+            hold: None,
+            max_writes: None,
+        },
+    );
+    row.writes = writes_before_return.to_string();
+    if fallen < 8 {
+        row.problems.push(format!("the sun only fell {fallen}"));
+    }
+    if behind > 2 {
+        row.problems.push(format!("fell {behind} behind the curve"));
+    }
+    if value.abs_diff(target) > 2 {
+        row.problems.push(format!("{value}, target {target}"));
+    }
+    if jump > 9 {
+        row.problems.push(format!("jumped {jump} on return"));
+    }
+    row
+}
+
+fn reading() -> Row {
+    reading_at_sunset("40 min of reading at sunset, no input", Dim::None)
+}
+
+fn reading_with_a_dim() -> Row {
+    reading_at_sunset("the same, desktop dims half way", Dim::HalfWay)
+}
+
+fn reading_with_a_racing_dim() -> Row {
+    reading_at_sunset(
+        "the same, dim lands between read and write",
+        Dim::BeforeAWrite,
+    )
+}
+
+/// The monitor's own buttons, pressed while the computer sees no input.
+fn buttons_while_idle(name: &'static str, percent: u8, stays: bool, want: Want) -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.idle();
+    sim.run(300);
+    sim.on(DESK, |d| d.set(percent));
+    sim.run(60);
+    sim.active();
+    sim.run(1);
+    if !stays {
+        show(&sim, DAY); // it was the desktop's doing after all
+    }
+    sim.run(90);
+    sim.finish(name, want)
+}
+
+fn brighter_by_buttons_while_idle() -> Row {
+    buttons_while_idle(
+        "monitor buttons brighter while idle",
+        80,
+        true,
+        kept(&[(DESK, 80)], 80),
+    )
+}
+
+fn darker_by_buttons_while_idle() -> Row {
+    // A known limit: indistinguishable from a dim the desktop failed to undo.
+    buttons_while_idle(
+        "monitor buttons darker while idle (corrected, known limit)",
+        35,
+        true,
+        auto(DESK_DAY),
+    )
+}
+
+fn brighter_while_idle_then_undone() -> Row {
+    buttons_while_idle(
+        "brighter while idle, undone on the first input",
+        80,
+        false,
+        auto(DESK_DAY),
+    )
+}
+
+fn user_change_just_before_locking() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    show(&sim, 35);
+    sim.session(Change::Locked(true));
+    sim.run(120);
+    sim.session(Change::Locked(false));
+    sim.run(90);
+    sim.finish("user change just before locking", kept(&[(DESK, 35)], 35))
+}
+
 fn repeated_idle_cycles() -> Row {
     let mut sim = Sim::new(&[DESK]);
     for _ in 0..4 {
@@ -1206,6 +1370,13 @@ fn scenario_table() {
         hold_survives_dim_and_lock,
         lid_without_external,
         mute_after_start,
+        reading,
+        reading_with_a_dim,
+        reading_with_a_racing_dim,
+        brighter_by_buttons_while_idle,
+        darker_by_buttons_while_idle,
+        brighter_while_idle_then_undone,
+        user_change_just_before_locking,
     ];
     let mut table = String::from(
         "| scenario | final | on target after | writes | dimmed/dark writes | hold | result |\n\

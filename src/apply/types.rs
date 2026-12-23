@@ -15,14 +15,19 @@ pub struct ExternalHold {
 
 /// What the daemon knows about the seat: whether anybody is there and whether
 /// there is a lit display to talk to. All false when nothing reports it.
+#[allow(clippy::struct_excessive_bools)] // independent facts from separate sources
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Presence {
-    /// The user is idle or the screen is locked, so the desktop may have
-    /// dimmed or blanked the displays.
+    /// No input, or `taken`: a change on a monitor is not a person's.
     pub away: bool,
+    /// The screen is locked or the desktop calls the session idle: the
+    /// display is the desktop's and nothing is written unasked.
+    pub taken: bool,
     /// No display may be touched: the machine is going to sleep, or another
     /// session (login screen, other user) owns the seat.
     pub blanked: bool,
+    /// The compositor powered the screens off.
+    pub screens_off: bool,
     /// The laptop lid is closed: its built-in panel is off.
     pub lid_closed: bool,
 }
@@ -31,7 +36,7 @@ impl Presence {
     /// Whether `monitor` must be neither read nor written right now.
     #[must_use]
     pub fn display_off(self, monitor: &MonitorConfig) -> bool {
-        self.blanked || (self.lid_closed && is_built_in_panel(monitor))
+        self.blanked || self.screens_off || (self.lid_closed && is_built_in_panel(monitor))
     }
 }
 
@@ -46,6 +51,9 @@ fn is_built_in_panel(monitor: &MonitorConfig) -> bool {
 }
 
 pub const EXTERNAL_CHANGE_THRESHOLD_PCT: u8 = 2;
+/// A correction towards a darker value larger than this is a dim being undone
+/// and is written at once; a smaller or brightening one may fade.
+pub const DIM_DIFFERENCE_PCT: u8 = 5;
 /// A person who was away this long is back after the desktop may have dimmed
 /// or blanked: restores are corrected for a while.
 pub const AWAY_RESTORE_SECONDS: u64 = 30;

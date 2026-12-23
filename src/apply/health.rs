@@ -193,7 +193,7 @@ pub(crate) fn recently_silent(logical_id: &str, now_epoch_s: u64) -> bool {
 
 /// A monitor that used to answer and now does not: asleep, waking or switched
 /// away. One that never answered is not counted (it may be write-only).
-fn stopped_answering(logical_id: &str) -> bool {
+pub(crate) fn stopped_answering(logical_id: &str) -> bool {
     with_registry(|registry| {
         registry
             .get(logical_id)
@@ -224,8 +224,12 @@ pub(crate) fn interrupted(logical_id: &str) -> bool {
 
 /// The wait state the monitor's own reads and writes imply, and the last value
 /// it reported.
-pub(crate) fn monitor_wait(logical_id: &str) -> (Option<DisplayWait>, Option<u8>) {
-    let stopped = stopped_answering(logical_id);
+pub(crate) fn monitor_wait(
+    logical_id: &str,
+    now_epoch_s: u64,
+) -> (Option<DisplayWait>, Option<u8>) {
+    // Silent for longer than that is a fault, and status says so.
+    let stopped = recently_silent(logical_id, now_epoch_s);
     with_registry(|registry| {
         let health = registry.get(logical_id);
         let wait = if stopped {

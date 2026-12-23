@@ -326,6 +326,26 @@ impl DaemonRuntime {
         }
     }
 
+    fn shows_what_we_left<R: ProcessRunner>(
+        &self,
+        monitor: &crate::config::MonitorConfig,
+        runner: &R,
+    ) -> bool {
+        let settings = self.force_apply_settings();
+        let left = self
+            .state
+            .monitor(&monitor.logical_id)
+            .and_then(|state| state.last_applied_percent);
+        match crate::apply::dispatch::probe_monitor_percent(runner, monitor, &settings) {
+            Ok(Some(observation)) => {
+                left.is_some_and(|left| observation.percent.abs_diff(left) <= 1)
+            }
+            Ok(None) => true,
+            // A monitor that just stopped answering is not written blind.
+            Err(_) => !crate::apply::stopped_answering(&monitor.logical_id),
+        }
+    }
+
     /// Applies one fade step to one monitor, dropping its fade when the
     /// monitor is held, contested, gone, topology-unsafe, or failing.
     pub(super) fn apply_fade_step<R: ProcessRunner + Sync>(
@@ -365,6 +385,12 @@ impl DaemonRuntime {
         let Some(monitor) = self.config.monitors.get(monitor_index) else {
             return;
         };
+        // Without input, a step needs the monitor to still show the last one.
+        if self.presence().away && !step.budget_exempt && !self.shows_what_we_left(monitor, runner)
+        {
+            self.fade_engine.active_fades.remove(&monitor_id);
+            return;
+        }
         let monitor_state = self.state.monitor(&monitor_id);
         let last_applied_percent = monitor_state.and_then(|state| state.last_applied_percent);
         let facts = AdmissionFacts {
@@ -554,11 +580,12 @@ impl DaemonRuntime {
             return Ok(true);
         }
 
-        let session = self
+        let mut session = self
             .display_events
             .as_ref()
             .map(DisplayEventSources::session)
             .unwrap_or_default();
+        session.screens_off = DesktopIdleSync::screens_off();
         self.observe_presence(
             session,
             DesktopIdleSync::user_idle(),

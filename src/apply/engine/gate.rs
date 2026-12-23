@@ -33,6 +33,8 @@ pub(super) struct Ownership {
     pub(super) reset_grace: bool,
     /// Nobody is there: a change is the machine's, never the user's.
     pub(super) away: bool,
+    /// The desktop has the display (lock screen, idle session).
+    pub(super) taken: bool,
 }
 
 impl Ownership {
@@ -50,6 +52,7 @@ impl Ownership {
             power_transition: false,
             reset_grace: false,
             away: presence.away,
+            taken: presence.taken,
         }
     }
 
@@ -62,11 +65,12 @@ impl Ownership {
         }
     }
 
-    /// True while nothing may be written unasked: the user is away, so the
-    /// desktop may have dimmed or blanked the display, and nobody can tell from
-    /// the monitor. A power-cycled monitor is restored all the same.
-    pub(super) fn unattended(self) -> bool {
-        self.away && !self.power_transition
+    /// True when nothing may be written unasked: the desktop has the display,
+    /// or nobody is there and the monitor no longer shows what we left
+    /// (`as_left`), which is a dim. A power-cycled monitor is restored all the
+    /// same.
+    pub(super) fn unattended(self, as_left: bool) -> bool {
+        !self.power_transition && (self.taken || (self.away && !as_left))
     }
 
     /// True when a power transition, or a reset-looking value right after a
@@ -263,7 +267,14 @@ pub(super) fn external_hold_gate<R: ProcessRunner>(
         return ControlFlow::Continue(false);
     };
 
-    if hold.until_epoch_s > facts.now_epoch_s {
+    // Without input, an expired hold ends only if the monitor still shows the
+    // held value: fading over a dim would fight the desktop.
+    let dimmed = hold.until_epoch_s <= facts.now_epoch_s
+        && facts.ownership.away
+        && !read_monitor_percent(runner, monitor, settings).is_ok_and(|observation| {
+            matches_within_quantization(observation.percent, hold.observed_percent)
+        });
+    if dimmed || hold.until_epoch_s > facts.now_epoch_s {
         if let Some(engine) = sinks.fade_engine.as_deref_mut() {
             engine.active_fades.remove(&monitor.logical_id);
         }
@@ -315,12 +326,14 @@ pub(super) fn external_hold_gate<R: ProcessRunner>(
     ControlFlow::Continue(true)
 }
 
-/// Holds back writes to a display that may not be listening: it is
-/// disconnected, the user is away (the desktop owns a dimmed or blanked
-/// display), or a monitor that used to answer has just stopped answering.
+/// Holds back writes to a display that may not be listening or is not ours.
 ///
-/// Invariant: at most one read, and nothing is sent to a sleeping monitor. An
-/// explicit request skips everything but the connector check.
+/// Nothing is sent to a disconnected monitor, to one that has just stopped
+/// answering, or while the desktop has the display. Without input, a scheduled
+/// write needs a read just before it that shows what we last wrote: anything
+/// else is a dim. An explicit request skips everything but the connector.
+///
+/// Invariant: at most one read.
 pub(super) fn unattended_gate<R: ProcessRunner>(
     facts: &TargetFacts<'_>,
     runner: &R,
@@ -328,25 +341,48 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
     sinks: &mut ApplySinks<'_>,
 ) -> ControlFlow<ApplyRecord> {
     let monitor = facts.monitor;
+    let id = &monitor.logical_id;
     if settings.dry_run {
         return ControlFlow::Continue(());
     }
-    let unreadable = || read_monitor_percent(runner, monitor, settings).is_err();
+    let read = || read_monitor_percent(runner, monitor, settings);
+    let idle = facts.ownership.away;
+    let recently_silent = health::recently_silent(id, facts.now_epoch_s);
     // A configured connector may be stale (cable moved), so it alone is not
     // proof: the monitor must be silent too.
-    let detail = if health::connector_off(monitor) && unreadable() {
+    let detail = if health::connector_off(monitor) && read().is_err() {
         "waiting for the display: disconnected"
     } else if facts.forced {
         return ControlFlow::Continue(());
-    } else if facts.ownership.unattended() {
-        "paused while the user is away"
-    } else if health::recently_silent(&monitor.logical_id, facts.now_epoch_s) && unreadable() {
-        "waiting for the display: it does not answer"
-    } else {
+    } else if facts.ownership.taken && !facts.ownership.power_transition {
+        "paused: the screen is locked or the session idle"
+    } else if !(idle || recently_silent) {
         return ControlFlow::Continue(());
+    } else {
+        match read() {
+            Err(_) if recently_silent || (idle && health::stopped_answering(id)) => {
+                "waiting for the display: it does not answer"
+            }
+            Ok(observation) => {
+                let is = |value| matches_within_quantization(observation.percent, value);
+                let as_left = facts.monitor_state.last_applied_percent.is_some_and(is)
+                    || is(facts.requested_percent)
+                    || sinks.state.quantization_accepted(
+                        id,
+                        facts.requested_percent,
+                        observation.percent,
+                    );
+                if !(idle && facts.ownership.unattended(as_left)) {
+                    return ControlFlow::Continue(());
+                }
+                "dimmed while idle; left as it is"
+            }
+            // A monitor that never answered is written blind, as ever.
+            Err(_) => return ControlFlow::Continue(()),
+        }
     };
     if let Some(engine) = sinks.fade_engine.as_deref_mut() {
-        engine.active_fades.remove(&monitor.logical_id);
+        engine.active_fades.remove(id);
     }
     ControlFlow::Break(monitor_record(
         monitor,

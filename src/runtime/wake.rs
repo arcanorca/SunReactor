@@ -33,6 +33,8 @@ pub const FIRST_PROBE_DELAY: Duration = Duration::from_millis(500);
 pub enum WakeReason {
     WaylandIdleResume,
     SystemResume,
+    /// The compositor powered the outputs on again.
+    ScreensOn,
     /// The laptop lid was opened.
     LidOpened,
     /// This session got the seat back from the login screen or another user.

@@ -10,7 +10,9 @@ use crate::apply::decision::{
     admit_write, record_attempted_hardware_write, AdmissionFacts, SkipReason, WritePath,
 };
 use crate::apply::health;
-use crate::apply::types::{ExternalHold, Presence, EXTERNAL_CHANGE_THRESHOLD_PCT};
+use crate::apply::types::{
+    ExternalHold, Presence, DIM_DIFFERENCE_PCT, EXTERNAL_CHANGE_THRESHOLD_PCT,
+};
 use crate::backends::{BackendError, BackendObservation, BackendWrite};
 use crate::config::MonitorConfig;
 use crate::policy::{PerMonitorTarget, PolicyOutput};
@@ -29,6 +31,8 @@ pub(crate) struct ProbeInputs<'a> {
     pub external_change_hold: Duration,
     pub recovery_until_epoch_s: Option<u64>,
     pub presence: Presence,
+    /// Whether a brightening correction may fade instead of jumping.
+    pub smooth_transition: bool,
 }
 
 /// Mutable runtime collaborators updated by a wake probe run.
@@ -40,7 +44,7 @@ pub(crate) struct ProbeSinks<'a> {
 }
 
 /// What one wake probe found.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ProbeSummary {
     /// Monitors that answered a brightness read.
     pub(crate) answered: usize,
@@ -53,8 +57,10 @@ pub(crate) struct ProbeSummary {
     pub(crate) unreachable: usize,
     /// Monitors that answered again after having been unreachable.
     pub(crate) reconnected: usize,
-    /// Monitors the desktop changed while the user is away.
-    pub(crate) left_alone: usize,
+    /// Monitors changed while the user is away, with what they show.
+    pub(crate) left_alone: Vec<(String, u8)>,
+    /// Monitors that did not answer.
+    pub(crate) silent: Vec<String>,
 }
 
 #[cfg(test)]
@@ -76,6 +82,7 @@ pub(super) fn probe_and_correct_with(
             external_change_hold: Duration::ZERO,
             recovery_until_epoch_s: None,
             presence: Presence::default(),
+            smooth_transition: false,
         },
         ProbeSinks {
             state,
@@ -120,6 +127,7 @@ pub(crate) fn probe_and_correct_with_external_state(
         external_change_hold: inputs.external_change_hold,
         recovery_until_epoch_s: inputs.recovery_until_epoch_s,
         presence: inputs.presence,
+        smooth_transition: inputs.smooth_transition,
     };
     let mut sinks = ApplySinks {
         state: probe_sinks.state,
@@ -143,6 +151,7 @@ pub(crate) fn probe_and_correct_with_external_state(
             Ok(None) => continue,
             Err(error) => {
                 summary.unreachable += 1;
+                summary.silent.push(monitor.logical_id.clone());
                 // One failed read is noise. Only a powered-off connector or a
                 // run of failures over time arms "reconnected" detection.
                 if health::record_read_failure(monitor, inputs.now_epoch_s) {
@@ -199,7 +208,9 @@ pub(crate) fn probe_and_correct_with_external_state(
             Correction::None => {}
             Correction::Corrected => summary.corrected += 1,
             Correction::Failed => summary.failed += 1,
-            Correction::LeftAlone => summary.left_alone += 1,
+            Correction::LeftAlone(shows) => {
+                summary.left_alone.push((monitor.logical_id.clone(), shows));
+            }
         }
     }
     summary
@@ -252,14 +263,15 @@ struct ProbeEnv {
     external_change_hold: Duration,
     recovery_until_epoch_s: Option<u64>,
     presence: Presence,
+    smooth_transition: bool,
 }
 
 enum Correction {
     None,
     Corrected,
     Failed,
-    /// Changed while the user is away; neither held nor written.
-    LeftAlone,
+    /// Changed while the user is away (to this); neither held nor written.
+    LeftAlone(u8),
 }
 
 /// Decides what to do with one readback: respect or extend holds, start a
@@ -315,6 +327,7 @@ fn reconcile_observation(
 
 /// The decision ladder of [`reconcile_observation`], run with the hardware
 /// evidence already folded into `ownership`.
+#[allow(clippy::too_many_lines)] // one linear decision ladder
 fn judge_observation(
     monitor: &MonitorConfig,
     target: &PerMonitorTarget,
@@ -341,21 +354,20 @@ fn judge_observation(
         return Correction::None;
     };
 
-    if ownership.unattended() {
-        // Neither held nor written; remembered so the return is checked.
-        let changed = monitor_state.last_applied_percent.is_some_and(|last| {
-            !matches_within_quantization(observed, last)
-                && !sinks
-                    .state
-                    .quantization_accepted(&monitor.logical_id, requested, observed)
-        });
-        if changed {
+    let shows = |value| matches_within_quantization(observed, value);
+    let left_here = monitor_state.last_applied_percent.is_some_and(shows)
+        || sinks
+            .state
+            .quantization_accepted(&monitor.logical_id, requested, observed);
+    if ownership.unattended(left_here || shows(requested)) {
+        // Neither held nor written; remembered for the user's return.
+        if !left_here && monitor_state.last_applied_percent.is_some() {
             tracing::debug!(
                 logical_id = %monitor.logical_id,
                 observed_percent = observed,
                 "changed_while_user_away; left_as_is"
             );
-            return Correction::LeftAlone;
+            return Correction::LeftAlone(observed);
         }
         return Correction::None;
     }
@@ -425,6 +437,14 @@ fn judge_observation(
             "wake_probe_correction_deferred; write_budget"
         );
         return Correction::None;
+    }
+    let dimmed = requested.saturating_sub(observed) > DIM_DIFFERENCE_PCT;
+    if env.smooth_transition && !dimmed && !ownership.explains_reset(observed) {
+        if let Some(engine) = sinks.fade_engine.as_deref_mut() {
+            if engine.maybe_enqueue(&monitor.logical_id, observed, requested) {
+                return Correction::Corrected;
+            }
+        }
     }
     write_correction(monitor, target, requested, env, sinks, read, write)
 }

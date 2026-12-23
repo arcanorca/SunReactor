@@ -295,6 +295,7 @@ impl DaemonRuntime {
                 external_change_hold: settings.external_change_hold,
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
                 presence: self.presence(),
+                smooth_transition: self.fades_corrections(),
             },
             apply::ProbeSinks {
                 state: &mut self.state,

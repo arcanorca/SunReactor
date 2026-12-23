@@ -34,8 +34,11 @@ pub(crate) struct Display {
     /// Raw levels of a coarse laptop panel (`max_brightness`), if any.
     pub(crate) levels: Option<u16>,
     pub(crate) reads: u32,
-    /// `(time, percent, display was dark)` of every write attempt.
-    pub(crate) writes: Vec<(u64, u8, bool)>,
+    /// A desktop dim to this value that lands just before the next write: after
+    /// the daemon's read, ahead of its command.
+    pub(crate) dim_before_write: Option<u8>,
+    /// `(time, percent, display was dark, value shown before)` per write.
+    pub(crate) writes: Vec<(u64, u8, bool, u8)>,
 }
 
 impl Display {
@@ -53,6 +56,7 @@ impl Display {
             step: 1,
             levels: None,
             reads: 0,
+            dim_before_write: None,
             writes: Vec::new(),
         }
     }
@@ -143,7 +147,10 @@ pub(super) fn write(
 ) -> Option<Result<BackendWrite, BackendError>> {
     let handle = display(monitor)?;
     let mut display = handle.lock().unwrap_or_else(PoisonError::into_inner);
-    let entry = (display.now_ms, percent, display.dark);
+    if let Some(dim) = display.dim_before_write.take() {
+        display.set(dim);
+    }
+    let entry = (display.now_ms, percent, display.dark, display.value);
     display.writes.push(entry);
     if !display.plugged || display.silent {
         return Some(Err(no_answer("timed out")));

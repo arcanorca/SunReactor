@@ -1,6 +1,6 @@
 use crate::platform::{DisplayEventSources, DisplayRecoveryReason};
 use crate::runtime::fade::{self, FadeEngine};
-use crate::runtime::presence::Session;
+use crate::runtime::presence::{Absence, Session, Settling};
 use chrono::{DateTime, Utc};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -91,10 +91,12 @@ pub struct DaemonRuntime {
     pub(super) last_deferred_kick: Option<Instant>,
     /// What logind last said about the seat.
     pub(super) session: Session,
-    /// Set while the user is idle or the screen is locked.
-    pub(super) away_since: Option<Instant>,
-    /// The desktop changed a monitor during this absence.
-    pub(super) changed_while_away: bool,
+    /// Set while the user is idle or the desktop has the display.
+    pub(super) absence: Option<Absence>,
+    pub(super) settling: Option<Settling>,
+    /// Until then the user is just back from being idle: a brightening
+    /// correction fades instead of jumping.
+    pub(super) returned_until: Option<Instant>,
     pub(super) clock_watch: crate::runtime::clock::ClockWatch,
     /// True while a clamp has already been logged for the current episode.
     pub(super) clock_warned: bool,
@@ -392,6 +394,7 @@ impl DaemonRuntime {
             reason,
             WakeReason::WaylandIdleResume
                 | WakeReason::SystemResume
+                | WakeReason::ScreensOn
                 | WakeReason::LidOpened
                 | WakeReason::SessionActivated
                 | WakeReason::DrmHotplug
@@ -461,6 +464,7 @@ impl DaemonRuntime {
                 external_change_hold: settings.external_change_hold,
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
                 presence: self.presence(),
+                smooth_transition: self.fades_corrections(),
             },
             apply::ProbeSinks {
                 state: &mut self.state,
@@ -483,7 +487,7 @@ impl DaemonRuntime {
             failed = summary.failed,
             "probe_completed"
         );
-        self.changed_while_away |= summary.left_alone > 0;
+        self.note_while_away(&summary.left_alone, &summary.silent);
         // A probe can open or release a hold without correcting anything.
         let _ = self.persist_state_if_changed();
         ProbeOutcome {
@@ -850,8 +854,9 @@ impl DaemonRuntime {
             instance_lock,
             last_deferred_kick: None,
             session: Session::default(),
-            away_since: None,
-            changed_while_away: false,
+            absence: None,
+            settling: None,
+            returned_until: None,
             clock_watch: crate::runtime::clock::ClockWatch::new(
                 Utc::now().timestamp_millis(),
                 crate::runtime::clock::boottime_ms(),

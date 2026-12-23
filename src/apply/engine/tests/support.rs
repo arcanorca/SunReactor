@@ -214,6 +214,7 @@ pub(super) fn probe_panel(
             external_change_hold: Duration::from_mins(30),
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
+            smooth_transition: false,
         },
         ProbeSinks {
             state,
@@ -256,6 +257,7 @@ pub(super) fn probe_at(
             external_change_hold: hold,
             recovery_until_epoch_s: recovery_until,
             presence: crate::apply::types::Presence::default(),
+            smooth_transition: false,
         },
         ProbeSinks {
             state,

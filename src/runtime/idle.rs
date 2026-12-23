@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 #[cfg(all(target_os = "linux", feature = "wayland"))]
 use wayland_client::globals::registry_queue_init;
 #[cfg(all(target_os = "linux", feature = "wayland"))]
-use wayland_client::protocol::{wl_registry, wl_seat::WlSeat};
+use wayland_client::protocol::{wl_output::WlOutput, wl_registry, wl_seat::WlSeat};
 #[cfg(all(target_os = "linux", feature = "wayland"))]
 use wayland_client::{Connection, Dispatch, Proxy, QueueHandle};
 #[cfg(all(target_os = "linux", feature = "wayland"))]
@@ -26,12 +26,21 @@ use wayland_protocols::ext::idle_notify::v1::client::{
     ext_idle_notification_v1::{Event as IdleNotificationEvent, ExtIdleNotificationV1},
     ext_idle_notifier_v1::ExtIdleNotifierV1,
 };
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+use wayland_protocols_plasma::dpms::client::{
+    org_kde_kwin_dpms::{Event as DpmsEvent, OrgKdeKwinDpms},
+    org_kde_kwin_dpms_manager::OrgKdeKwinDpmsManager,
+};
 
 /// Set by the Wayland idle watcher while the user is idle. The watcher runs
 /// inside the daemon, so it reports directly instead of spawning
 /// `sunreactorctl`.
 #[cfg(target_os = "linux")]
 static USER_IDLE: AtomicBool = AtomicBool::new(false);
+
+/// Set while the compositor has powered off every output (KDE's DPMS report).
+#[cfg(target_os = "linux")]
+static SCREENS_OFF: AtomicBool = AtomicBool::new(false);
 
 // --- From desktop_idle.rs ---
 const STARTUP_WAKE_SYNC_DELAY: Duration = Duration::from_secs(8);
@@ -43,8 +52,9 @@ const XPRINTIDLE_POLL_INTERVAL: Duration = Duration::from_secs(30);
 
 #[cfg(target_os = "linux")]
 const XPRINTIDLE_COMMAND_TIMEOUT: Duration = Duration::from_secs(5);
-/// Without input for this long, the user counts as away. Desktops dim after a
-/// minute at the earliest.
+/// Without input for this long, the user counts as idle: a monitor that no
+/// longer shows what was written to it is then the desktop's doing. Desktops
+/// dim after a minute at the earliest.
 #[cfg(all(target_os = "linux", feature = "wayland"))]
 const WAYLAND_AWAY_TIMEOUT_MS: u32 = 30_000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,6 +203,16 @@ impl DesktopIdleSync {
 
     pub(super) fn next_deadline(&self) -> Option<Instant> {
         self.delayed_sync_at
+    }
+
+    /// Whether the compositor has powered off every output.
+    pub(super) fn screens_off() -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            SCREENS_OFF.load(Ordering::Acquire)
+        }
+        #[cfg(not(target_os = "linux"))]
+        false
     }
 
     /// Whether the compositor currently reports the user idle.
@@ -402,6 +422,37 @@ pub(super) fn spawn(_socket_path: PathBuf, timeout_minutes: u64) -> Option<IdleW
 #[cfg(all(target_os = "linux", feature = "wayland"))]
 struct WaylandIdleState {
     shutdown: Arc<AtomicBool>,
+    dpms: Option<OrgKdeKwinDpmsManager>,
+    /// Outputs by registry name, with whether each is powered off.
+    outputs: std::collections::BTreeMap<u32, bool>,
+}
+
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+impl WaylandIdleState {
+    /// Follows the power state of one output, where the compositor reports it.
+    fn watch_output(
+        &mut self,
+        registry: &wl_registry::WlRegistry,
+        name: u32,
+        version: u32,
+        qh: &QueueHandle<Self>,
+    ) {
+        if let Some(manager) = &self.dpms {
+            let output = registry.bind::<WlOutput, _, _>(name, version.min(4), qh, ());
+            manager.get(&output, qh, name);
+            self.outputs.insert(name, false);
+        }
+    }
+
+    /// One dark output of several is not "the screens are off".
+    fn publish_screens(&self) {
+        SCREENS_OFF.store(all_off(self.outputs.values()), Ordering::Release);
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+fn all_off<'a>(mut outputs: impl ExactSizeIterator<Item = &'a bool>) -> bool {
+    outputs.len() > 0 && outputs.all(|off| *off)
 }
 
 /// Which of the watcher's two idle timers an event belongs to.
@@ -418,13 +469,75 @@ impl Dispatch<wl_registry::WlRegistry, wayland_client::globals::GlobalListConten
     for WaylandIdleState
 {
     fn event(
-        _: &mut Self,
-        _: &wl_registry::WlRegistry,
-        _: wl_registry::Event,
+        state: &mut Self,
+        registry: &wl_registry::WlRegistry,
+        event: wl_registry::Event,
         _: &wayland_client::globals::GlobalListContents,
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+    ) {
+        match event {
+            wl_registry::Event::Global {
+                name,
+                interface,
+                version,
+            } if interface == WlOutput::interface().name => {
+                state.watch_output(registry, name, version, qh);
+            }
+            wl_registry::Event::GlobalRemove { name } => {
+                state.outputs.remove(&name);
+            }
+            _ => return,
+        }
+        state.publish_screens();
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+#[allow(clippy::ignored_unit_patterns)] // `_: &()` is dictated by the wayland-client Dispatch signature
+impl Dispatch<WlOutput, ()> for WaylandIdleState {
+    fn event(
+        _: &mut Self,
+        _: &WlOutput,
+        _: <WlOutput as Proxy>::Event,
+        _: &(),
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+#[allow(clippy::ignored_unit_patterns)] // `_: &()` is dictated by the wayland-client Dispatch signature
+impl Dispatch<OrgKdeKwinDpmsManager, ()> for WaylandIdleState {
+    fn event(
+        _: &mut Self,
+        _: &OrgKdeKwinDpmsManager,
+        _: <OrgKdeKwinDpmsManager as Proxy>::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+    }
+}
+
+#[cfg(all(target_os = "linux", feature = "wayland"))]
+impl Dispatch<OrgKdeKwinDpms, u32> for WaylandIdleState {
+    fn event(
+        state: &mut Self,
+        _: &OrgKdeKwinDpms,
+        event: DpmsEvent,
+        output: &u32,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let DpmsEvent::Mode { mode } = event {
+            // 0 is "on"; standby, suspend and off are all dark.
+            if let Some(off) = state.outputs.get_mut(output) {
+                *off = mode != 0;
+                state.publish_screens();
+            }
+        }
     }
 }
 
@@ -501,8 +614,9 @@ fn spawn_wayland_idle(timeout_minutes: u64) -> Option<IdleWatcher> {
         .name(String::from("wayland-idle-notify"))
         .spawn(move || {
             watch_wayland_idle(dim_timeout_ms, thread_shutdown);
-            // A dead watcher must not leave the user marked as away.
+            // A dead watcher must not leave the user idle or the screens off.
             USER_IDLE.store(false, Ordering::Release);
+            SCREENS_OFF.store(false, Ordering::Release);
         })
         .ok()?;
     tracing::info!(strategy = "wayland_ext_idle_notify", "idle_watcher_started");
@@ -525,22 +639,40 @@ fn watch_wayland_idle(dim_timeout_ms: Option<u32>, shutdown: Arc<AtomicBool>) {
         return;
     };
     let qh = queue.handle();
-    let Ok(seat) = globals.bind::<WlSeat, _, _>(&qh, 1..=9, ()) else {
-        tracing::info!(reason = "seat unavailable", "wayland_idle_unavailable");
-        return;
-    };
-    let Ok(notifier) = globals.bind::<ExtIdleNotifierV1, _, _>(&qh, 1..=2, ()) else {
+    let idle = globals
+        .bind::<WlSeat, _, _>(&qh, 1..=9, ())
+        .ok()
+        .zip(globals.bind::<ExtIdleNotifierV1, _, _>(&qh, 1..=2, ()).ok());
+    if idle.is_none() {
         tracing::info!(
-            reason = "ext-idle-notify unavailable",
+            reason = "ext-idle-notify or seat unavailable",
             "wayland_idle_unavailable"
         );
-        return;
+    }
+    let timers = idle.map(|(seat, notifier)| {
+        let away =
+            notifier.get_idle_notification(WAYLAND_AWAY_TIMEOUT_MS, &seat, &qh, IdleTimer::Away);
+        let dim = dim_timeout_ms.map(|timeout_ms| {
+            notifier.get_idle_notification(timeout_ms, &seat, &qh, IdleTimer::Dim)
+        });
+        (away, dim)
+    });
+    let mut state = WaylandIdleState {
+        shutdown,
+        dpms: globals
+            .bind::<OrgKdeKwinDpmsManager, _, _>(&qh, 1..=1, ())
+            .ok(),
+        outputs: std::collections::BTreeMap::new(),
     };
-    let _away =
-        notifier.get_idle_notification(WAYLAND_AWAY_TIMEOUT_MS, &seat, &qh, IdleTimer::Away);
-    let _dim = dim_timeout_ms
-        .map(|timeout_ms| notifier.get_idle_notification(timeout_ms, &seat, &qh, IdleTimer::Dim));
-    let mut state = WaylandIdleState { shutdown };
+    if timers.is_none() && state.dpms.is_none() {
+        return;
+    }
+    let outputs = globals.contents().clone_list();
+    for global in outputs {
+        if global.interface == WlOutput::interface().name {
+            state.watch_output(globals.registry(), global.name, global.version, &qh);
+        }
+    }
     while !state.shutdown.load(Ordering::Relaxed) {
         if !dispatch_wayland_once(&mut queue, &mut state) {
             break;
@@ -576,7 +708,7 @@ fn dispatch_wayland_once(
 ) -> bool {
     let _ = queue.dispatch_pending(state);
     // Requests are buffered: without this the compositor never hears of the
-    // idle timers, and no event ever arrives.
+    // idle timers or the screen watches, and no event ever arrives.
     if queue.flush().is_err() {
         return false;
     }
@@ -1025,6 +1157,14 @@ mod tests {
         assert!(!DesktopIdleSync::user_idle());
         assert_eq!(report_idle(IdleTimer::Dim, true), Some("idle-dim"));
         assert_eq!(report_idle(IdleTimer::Dim, false), Some("idle-wake"));
+    }
+
+    #[cfg(feature = "wayland")]
+    #[test]
+    fn screens_count_as_off_only_when_every_output_is() {
+        assert!(!all_off([].iter()));
+        assert!(!all_off([true, false].iter()));
+        assert!(all_off([true, true].iter()));
     }
 
     #[test]
