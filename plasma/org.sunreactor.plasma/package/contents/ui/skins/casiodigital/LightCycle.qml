@@ -31,37 +31,29 @@ Item {
     readonly property CasioStyle style: CasioStyle {
         theme: root.theme
     }
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property bool available: day.available
 
-    /*! Index into `curves`. */
-    property int selected: 0
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current ? current.samples : []
-    readonly property real t0: samples.length > 0 ? samples[0].t : 0
-    readonly property real t1: samples.length > 0 ? samples[samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
-    readonly property real targetNow: current ? DayCurve.valueAt(samples, now, "pct") : -1
-    readonly property real appliedNow: DayCurve.appliedFor(root.client.monitors, current ? current.monitorId : "")
-    readonly property var clock: Casio.clockParts(Format.timeText(now))
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property var clock: Casio.clockParts(Format.timeText(day.now))
 
     readonly property int slots: 30
     /*! Target brightness at the middle of each slot, -1 where the day has no sample. */
     readonly property var levels: {
         const out = [];
-        const span = Math.max(1, t1 - t0);
+        const span = Math.max(1, day.t1 - day.t0);
         for (let i = 0; i < slots; ++i) {
-            const v = DayCurve.valueAt(samples, t0 + (i + 0.5) * span / slots, "pct");
+            const v = DayCurve.valueAt(day.samples, day.t0 + (i + 0.5) * span / slots, "pct");
             out.push(v < 0 ? -1 : v);
         }
         return out;
     }
     /*! The slot of now, or -1 outside the day. */
-    readonly property int nowSlot: now >= t0 && now <= t1 && t1 > t0
-        ? Math.min(slots - 1, Math.floor((now - t0) / (t1 - t0) * slots)) : -1
+    readonly property int nowSlot: day.now >= day.t0 && day.now <= day.t1 && day.t1 > day.t0
+        ? Math.min(slots - 1, Math.floor((day.now - day.t0) / (day.t1 - day.t0) * slots)) : -1
 
     implicitWidth: bezel.implicitWidth
     implicitHeight: bezel.implicitHeight
@@ -77,7 +69,7 @@ Item {
 
         titleItems: Repeater {
             // One flag per display, on the title row, when there is more than one.
-            model: root.curves.length > 1 ? root.curves : []
+            model: day.curves.length > 1 ? day.curves : []
 
             delegate: Item {
                 id: chip
@@ -119,7 +111,7 @@ Item {
 
                         style: root.style
                         size: root.style.digitHero
-                        text: Casio.numberText(Math.round(root.targetNow), 3)
+                        text: Casio.numberText(Math.round(day.targetNow), 3)
                         Accessible.name: i18nd(root.settings.domain, "Brightness the curve targets now")
                     }
                     Text {
@@ -165,8 +157,8 @@ Item {
                 }
                 Text {
                     Layout.alignment: Qt.AlignRight
-                    text: root.appliedNow >= 0
-                        ? i18nd(root.settings.domain, "Applied %1%", Math.round(root.appliedNow))
+                    text: day.appliedNow >= 0
+                        ? i18nd(root.settings.domain, "Applied %1%", Math.round(day.appliedNow))
                         : i18nd(root.settings.domain, "Applied: unknown")
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
@@ -247,8 +239,8 @@ Item {
 
                     required property int modelData
 
-                    readonly property real fraction: root.t1 > root.t0
-                        ? Math.min(1, modelData * 3600 / (root.t1 - root.t0)) : 0
+                    readonly property real fraction: day.t1 > day.t0
+                        ? Math.min(1, modelData * 3600 / (day.t1 - day.t0)) : 0
 
                     x: Math.max(0, Math.min(parent.width - width, fraction * parent.width
                         - (modelData === 0 ? 0 : (modelData === 24 ? width : width / 2))))

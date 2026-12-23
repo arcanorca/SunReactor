@@ -1,11 +1,13 @@
 use super::super::probe::ProbeSummary;
 use super::super::*;
-use crate::apply::types::ApplySettings;
-use crate::backends::{BackendError, BackendKind};
+use crate::apply::types::{ApplySettings, ApplySummary, ExternalHold, Presence};
+use crate::backends::{BackendError, BackendKind, ProcessRunner as ProcessRunnerApi};
 use crate::config::{MonitorConfig, MonitorSelector};
 use crate::policy::{PerMonitorTarget, PolicyOutput};
 #[cfg(target_os = "linux")]
 use crate::process::{CommandError, CommandOutput, ProcessRunner};
+use crate::runtime::fade::FadeEngine;
+use crate::runtime::topology::CapabilitySnapshot;
 use crate::state::RuntimeState;
 use std::collections::{BTreeMap, BTreeSet};
 #[cfg(target_os = "linux")]
@@ -13,6 +15,103 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 #[cfg(target_os = "linux")]
 use std::sync::Arc;
 use std::time::Duration;
+
+/// Everything an apply run can be given, for tests that want only part of it.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn apply_policy_with_runner_monitors_external<R: ProcessRunnerApi + Sync>(
+    monitors: &[MonitorConfig],
+    default_settings: ApplySettings,
+    policy: &PolicyOutput,
+    state: &mut RuntimeState,
+    fade_engine: Option<&mut FadeEngine>,
+    runner: &R,
+    now_epoch_s: u64,
+    settings_override: Option<ApplySettings>,
+    external_holds: &mut BTreeMap<String, ExternalHold>,
+    recovery_until_epoch_s: Option<u64>,
+) -> ApplySummary {
+    apply(
+        &ApplyInputs {
+            monitors,
+            policy,
+            runner,
+            now_epoch_s,
+            default_settings,
+            settings_override,
+            reconcile_actions: &[],
+            recovery_until_epoch_s,
+            presence: Presence::default(),
+        },
+        ApplySinks {
+            state,
+            fade_engine,
+            external_holds: Some(external_holds),
+        },
+    )
+}
+
+/// The same without topology gating or external holds.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn apply_policy_with_runner_monitors<R: ProcessRunnerApi + Sync>(
+    monitors: &[MonitorConfig],
+    default_settings: ApplySettings,
+    policy: &PolicyOutput,
+    state: &mut RuntimeState,
+    fade_engine: Option<&mut FadeEngine>,
+    runner: &R,
+    now_epoch_s: u64,
+    settings_override: Option<ApplySettings>,
+) -> ApplySummary {
+    apply(
+        &ApplyInputs {
+            monitors,
+            policy,
+            runner,
+            now_epoch_s,
+            default_settings,
+            settings_override,
+            reconcile_actions: &[],
+            recovery_until_epoch_s: None,
+            presence: Presence::default(),
+        },
+        ApplySinks {
+            state,
+            fade_engine,
+            external_holds: None,
+        },
+    )
+}
+
+/// Only the monitors `capabilities` allows, without external holds.
+pub(super) fn apply_policy_with_runner_reconciled<R: ProcessRunnerApi + Sync>(
+    monitors: &[MonitorConfig],
+    settings: ApplySettings,
+    policy: &PolicyOutput,
+    state: &mut RuntimeState,
+    runner: &R,
+    now_epoch_s: u64,
+    capabilities: &CapabilitySnapshot,
+) -> ApplySummary {
+    let actions = crate::runtime::topology::reconcile(monitors, capabilities);
+    apply(
+        &ApplyInputs {
+            monitors,
+            policy,
+            runner,
+            now_epoch_s,
+            default_settings: settings,
+            settings_override: None,
+            reconcile_actions: &actions,
+            recovery_until_epoch_s: None,
+            presence: Presence::default(),
+        },
+        ApplySinks {
+            state,
+            fade_engine: None,
+            external_holds: None,
+        },
+    )
+}
 
 #[cfg(target_os = "linux")]
 pub(super) const GETVCP_PANEL: [&str; 6] =

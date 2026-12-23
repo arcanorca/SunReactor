@@ -1,5 +1,6 @@
 mod budget;
 mod contested;
+mod fade_step;
 mod hold;
 mod integrity;
 mod manual_cap;

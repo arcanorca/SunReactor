@@ -6,7 +6,6 @@ use super::gate::{
     Ownership,
 };
 use super::ApplySinks;
-use crate::apply::health;
 use crate::apply::types::{
     ExternalHold, QUANTIZATION_LEARN_MAX_DELTA_PCT, QUANTIZATION_LEARN_WINDOW_SECONDS,
 };
@@ -66,8 +65,8 @@ impl Readback<'_> {
                 .quantization_accepted(&self.monitor.logical_id, self.requested, value)
     }
 
-    fn note_contest(&self, value: u8) -> bool {
-        health::note_contest_event(
+    fn note_contest(&self, sinks: &mut ApplySinks<'_>, value: u8) -> bool {
+        sinks.state.health.note_contest_event(
             &self.monitor.logical_id,
             self.now_epoch_s,
             self.monitor_state.last_applied_percent,
@@ -90,7 +89,7 @@ impl Readback<'_> {
             let second = reread();
             match judge_confirmation(observed, second, |value| self.blames_user(sinks, value)) {
                 Confirmation::Confirmed(confirmed) => {
-                    self.note_contest(confirmed);
+                    self.note_contest(sinks, confirmed);
                     let hold = new_hold(self.now_epoch_s, self.hold_duration, confirmed);
                     if let Some(holds) = sinks.external_holds.as_deref_mut() {
                         holds.insert(logical_id.clone(), hold);
@@ -123,6 +122,15 @@ impl Readback<'_> {
             }
         }
         if self.matches(sinks, observed) {
+            // The target, put there by someone else (a desktop's restore): the
+            // baseline follows, or a moved target makes it look like a change.
+            let stale = self
+                .monitor_state
+                .last_applied_percent
+                .is_some_and(|last| !matches_within_quantization(observed, last));
+            if stale && !self.dry_run && matches_within_quantization(observed, self.requested) {
+                sinks.state.note_unchosen(logical_id, observed);
+            }
             return Deviation::Matches(observed);
         }
         if self.dry_run {
@@ -148,10 +156,11 @@ impl Readback<'_> {
         if !self.forced
             && !self.ownership.explains_reset(observed)
             && !self.ownership.in_recovery
-            && self.note_contest(observed)
+            && self.note_contest(sinks, observed)
         {
             return Deviation::Contested;
         }
+        sinks.state.note_unchosen(logical_id, observed);
         Deviation::Drift(observed)
     }
 }

@@ -24,7 +24,7 @@ import "PanelData.js" as PanelData
 Item {
     id: root
 
-    required property PanelView view
+    required property var view
 
     readonly property Theme theme: view.theme
     readonly property var curve: view.curve

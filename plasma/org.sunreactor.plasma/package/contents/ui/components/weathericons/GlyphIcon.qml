@@ -32,7 +32,7 @@ Item {
         night: root.night
         glyphStyle: root.theme.glyphStyle
         // The DMG's ramp, whatever the surface: one of its four shades per role.
-        palette: Sprites.isMonoRamp(root.theme)
+        inks: Sprites.isMonoRamp(root.theme)
             ? ({ ramp: root.theme.shades.map(c => root.theme.hexOf(c)) })
             : root.theme.glyphColours(root.surface, root.ink)
         size: Math.round(root.size)

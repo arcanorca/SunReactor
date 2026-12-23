@@ -18,9 +18,7 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/DayCurve.js" as DayCurve
 import "Casio.js" as Casio
-import "../../modules/Monitors.js" as Monitors
 
 Item {
     id: root
@@ -33,10 +31,18 @@ Item {
         theme: root.theme
     }
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
+    readonly property bool available: list.available
 
     implicitWidth: bezel.implicitWidth
     implicitHeight: bezel.implicitHeight
@@ -45,22 +51,10 @@ Item {
     component ChannelRow: ColumnLayout {
         id: channel
 
-        property string name: ""
-        property int percent: -1
-        property int minPct: -1
-        property int maxPct: -1
-        property int targetPct: -1
-        property bool controllable: true
+        required property DisplayRowModel entry
         property bool hasOverride: false
-        property bool hasLimits: false
-        property bool limitsOpen: false
         property string stateText: ""
-        property string notice: ""
 
-        signal requested(int percent)
-        signal limitsRequested(int minPct, int maxPct)
-        signal limitsToggled()
-        signal clearRequested()
 
         Layout.fillWidth: true
         spacing: root.style.gap
@@ -71,7 +65,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.name
+                text: channel.entry.name
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap * 1.15)
                 color: root.style.ink
@@ -95,19 +89,19 @@ Item {
                     anchors.fill: parent
                     enabled: channel.hasOverride && root.client.isConnected
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: channel.clearRequested()
+                    onClicked: channel.entry.clear()
                 }
                 HoverHandler {
                     id: stateFlagHover
                 }
-                QQC2.ToolTip.visible: stateFlagHover.hovered && channel.notice.length > 0
-                QQC2.ToolTip.text: channel.notice
+                QQC2.ToolTip.visible: stateFlagHover.hovered && channel.entry.notice.length > 0
+                QQC2.ToolTip.text: channel.entry.notice
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
             // Range toggle flag: opens the night-min / day-max bars below.
             Item {
-                visible: channel.hasLimits && channel.minPct >= 0 && channel.maxPct >= 0
+                visible: channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
                 implicitWidth: rangeFlag.implicitWidth
                 implicitHeight: rangeFlag.implicitHeight
 
@@ -115,9 +109,9 @@ Item {
                     id: rangeFlag
 
                     style: root.style
-                    text: channel.minPct + "-" + channel.maxPct
-                    lit: channel.limitsOpen
-                    interactive: root.client.isConnected && channel.hasLimits
+                    text: channel.entry.minPct + "-" + channel.entry.maxPct
+                    lit: channel.entry.limitsOpen
+                    interactive: root.client.isConnected && channel.entry.hasLimits
                     hovered: rangeHover.containsMouse
                 }
                 MouseArea {
@@ -126,15 +120,15 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: channel.limitsToggled()
+                    onClicked: channel.entry.toggleLimits()
                 }
             }
 
             CasioDigits {
                 style: root.style
                 size: root.style.digitMedium
-                text: Casio.numberText(channel.percent, 3)
-                Accessible.name: channel.name + ": " + (channel.percent >= 0 ? channel.percent + "%" : "")
+                text: Casio.numberText(channel.entry.percent, 3)
+                Accessible.name: channel.entry.name + ": " + (channel.entry.percent >= 0 ? channel.entry.percent + "%" : "")
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
@@ -148,18 +142,18 @@ Item {
         CasioBar {
             Layout.fillWidth: true
             style: root.style
-            value: channel.percent
-            minPct: channel.minPct
-            maxPct: channel.maxPct
-            targetPct: channel.targetPct
-            interactive: channel.controllable
-            accessibleName: channel.name
-            onCommitted: value => channel.requested(value)
+            value: channel.entry.percent
+            minPct: channel.entry.minPct
+            maxPct: channel.entry.maxPct
+            targetPct: Math.round(channel.entry.target)
+            interactive: channel.entry.controllable
+            accessibleName: channel.entry.name
+            onCommitted: value => channel.entry.request(value)
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            visible: channel.hasLimits && channel.limitsOpen && channel.minPct >= 0 && channel.maxPct >= 0
+            visible: channel.entry.hasLimits && channel.entry.limitsOpen && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
             spacing: root.style.gap
 
             RowLayout {
@@ -180,10 +174,10 @@ Item {
                     style: root.style
                     from: 0
                     to: Math.max(0, maxBar.shown)
-                    value: channel.minPct
-                    interactive: root.client.isConnected && channel.hasLimits
+                    value: channel.entry.minPct
+                    interactive: root.client.isConnected && channel.entry.hasLimits
                     accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                    onCommitted: v => channel.limitsRequested(Math.min(v, channel.maxPct), channel.maxPct)
+                    onCommitted: v => channel.entry.setLimits(Math.min(v, channel.entry.maxPct), channel.entry.maxPct)
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
@@ -213,10 +207,10 @@ Item {
                     style: root.style
                     from: Math.min(100, minBar.shown)
                     to: 100
-                    value: channel.maxPct
-                    interactive: root.client.isConnected && channel.hasLimits
+                    value: channel.entry.maxPct
+                    interactive: root.client.isConnected && channel.entry.hasLimits
                     accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                    onCommitted: v => channel.limitsRequested(channel.minPct, Math.max(v, channel.minPct))
+                    onCommitted: v => channel.entry.setLimits(channel.entry.minPct, Math.max(v, channel.entry.minPct))
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
@@ -237,72 +231,49 @@ Item {
         anchors.right: parent.right
         style: root.style
         title: i18nd(root.domain, "Displays")
-        trailing: root.monitors.length > 1
-            ? i18ndc(root.domain, "Number of display channels", "%1 CH", root.monitors.length) : ""
+        trailing: list.count > 1
+            ? i18ndc(root.domain, "Number of display channels", "%1 CH", list.count) : ""
 
         ChannelRow {
+            entry: all
             visible: root.showAllDisplays
-            name: root.settings.allDisplaysLabel
-            percent: root.client.globalPercent
-            controllable: root.client.isConnected
-            hasOverride: root.client.isOverrideActive
-            stateText: root.client.isOverrideActive
+            hasOverride: all.manual
+            stateText: all.manual
                 ? i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN") : ""
-            onRequested: value => root.client.setGlobalOverride(value, root.settings.overrideMinutes)
-            onClearRequested: root.client.clearAllOverrides()
         }
 
         Repeater {
-            model: root.monitors
+            model: list.count
 
             delegate: ChannelRow {
                 id: display
 
-                required property var modelData
+                required property int index
+                entry: DisplayRowModel {
+                    displays: list
+                    index: display.index
+                }
 
-                readonly property bool unavailable: Monitors.unavailable(modelData)
-                readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
-                readonly property string tagNotice: Monitors.monitorTag(
-                    modelData, root.settings.pausedTag, root.settings.queuedTag)
-
-                name: modelData.logicalId
-                percent: modelData.percent !== undefined ? modelData.percent : -1
-                minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-                maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-                targetPct: Math.round(DayCurve.targetAt(root.client.dayCurve, modelData.logicalId, root.client.nowEpochS))
-                controllable: root.client.isConnected && modelData.enabled === true && !unavailable
-                hasLimits: Monitors.hasValidLimits(modelData)
-                limitsOpen: Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-                hasOverride: modelData.hasOverride === true || hasHold
-                notice: Monitors.monitorNotice(
-                    modelData, root.settings.contestedNotice, root.settings.deferredNotice)
+                hasOverride: entry.manual || entry.held
                 stateText: {
-                    if (modelData.enabled === false) {
+                    if (entry.off) {
                         return i18ndc(root.domain, "Tag: this display is excluded from automation", "OFF");
                     }
-                    if (unavailable) {
+                    if (entry.unavailable) {
                         return i18ndc(root.domain, "Tag: this display is not answering", "NO LINK");
                     }
-                    if (tagNotice.length > 0) {
-                        return tagNotice;
+                    if (entry.tag.length > 0) {
+                        return entry.tag;
                     }
-                    if (modelData.hasOverride === true) {
+                    if (entry.manual) {
                         return i18ndc(root.domain, "Tag: this brightness was set by hand", "MAN");
                     }
-                    if (hasHold) {
+                    if (entry.held) {
                         return i18ndc(root.domain, "External brightness hold badge, compact", "EXT %1",
-                                      Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)));
+                                      entry.holdAge);
                     }
                     return "";
                 }
-
-                onRequested: value => root.client.setMonitorOverride(modelData.logicalId, value,
-                                                                     root.settings.overrideMinutes)
-                onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, modelData.logicalId)
-                onLimitsRequested: (lo, hi) => root.client.setMonitorLimits(modelData.logicalId, lo, hi)
-                onClearRequested: hasHold
-                    ? root.client.clearExternalHold(modelData.logicalId)
-                    : root.client.clearMonitorOverride(modelData.logicalId)
             }
         }
     }

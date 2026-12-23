@@ -329,6 +329,11 @@ impl Link {
         Some(kde::Pass::open(self, runner)?.inspect(monitor))
     }
 
+    /// When a change announced without its value is ready to be read.
+    pub(crate) fn settles_at(&self) -> Option<Instant> {
+        lock(&self.announced).gnome.map(|at| at + GNOME_SETTLE)
+    }
+
     /// Changes the user made in the desktop since the last call, as
     /// `(logical_id, percent)`.
     pub(crate) fn take_user_changes(
@@ -443,5 +448,6 @@ fn follow(connection: &zbus::Connection, link: &Weak<Link>) {
     while let Some(Ok(message)) = zbus::block_on(signals.next()) {
         let Some(link) = link.upgrade() else { return };
         link.note_signal(&message);
+        crate::runtime::waker::wake_loop();
     }
 }

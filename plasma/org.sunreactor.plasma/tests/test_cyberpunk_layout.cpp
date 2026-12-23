@@ -19,6 +19,8 @@
 #include <QSignalSpy>
 #include <QTest>
 
+#include "i18nstub.h"
+
 class MockDaemon : public QObject
 {
     Q_OBJECT
@@ -205,46 +207,17 @@ private:
     int m_m1Percent = 55;
 };
 
-class I18nStub : public QObject
+// The open limits live on a Displays module itself (native, pixel) or on its
+// DisplaysModel.
+static QVariantMap expandedLimits(const QObject *displays)
 {
-    Q_OBJECT
-public:
-    using QObject::QObject;
-    Q_INVOKABLE QString i18nd(const QString &, const QString &text,
-                              const QVariant &a1 = {}, const QVariant &a2 = {},
-                              const QVariant &a3 = {}) const
-    {
-        return formatArgs(text, a1, a2, a3);
+    QVariant open = displays->property("expandedLimits");
+    const auto children = displays->findChildren<QObject *>();
+    for (int i = 0; i < children.size() && !open.isValid(); ++i) {
+        open = children.at(i)->property("expandedLimits");
     }
-    Q_INVOKABLE QString i18ndc(const QString &, const QString &, const QString &text,
-                               const QVariant &a1 = {}, const QVariant &a2 = {},
-                               const QVariant &a3 = {}) const
-    {
-        return formatArgs(text, a1, a2, a3);
-    }
-    Q_INVOKABLE QString i18ndp(const QString &, const QString &singular, const QString &plural,
-                               int n, const QVariant &a1 = {}, const QVariant &a2 = {}) const
-    {
-        return formatArgs(n == 1 ? singular : plural, n, a1, a2);
-    }
-
-private:
-    static QString formatArgs(const QString &text, const QVariant &a1,
-                              const QVariant &a2, const QVariant &a3)
-    {
-        QString out = text;
-        if (a1.isValid()) {
-            out.replace(QStringLiteral("%1"), a1.toString());
-        }
-        if (a2.isValid()) {
-            out.replace(QStringLiteral("%2"), a2.toString());
-        }
-        if (a3.isValid()) {
-            out.replace(QStringLiteral("%3"), a3.toString());
-        }
-        return out;
-    }
-};
+    return open.toMap();
+}
 
 class TestCyberpunkLayout : public QObject
 {
@@ -1450,7 +1423,7 @@ void TestCyberpunkLayout::rangeDrawerPersistsAcrossMonitorsChanged()
         pump(10);
 
         QTRY_VERIFY2_WITH_TIMEOUT(
-            displays->property("expandedLimits").toMap().value(QStringLiteral("DP-3")).toBool(),
+            expandedLimits(displays).value(QStringLiteral("DP-3")).toBool(),
             qPrintable(QStringLiteral("Clicking range toggle did not open DP-3 drawer on %1").arg(QLatin1String(skin.id))),
             1500);
 
@@ -1461,7 +1434,7 @@ void TestCyberpunkLayout::rangeDrawerPersistsAcrossMonitorsChanged()
         QVERIFY2(monitorsSpy.wait(3000), qPrintable(QStringLiteral("monitorsChanged not emitted on %1").arg(QLatin1String(skin.id))));
         pump(15);
 
-        QVERIFY2(displays->property("expandedLimits").toMap().value(QStringLiteral("DP-3")).toBool(),
+        QVERIFY2(expandedLimits(displays).value(QStringLiteral("DP-3")).toBool(),
                  qPrintable(QStringLiteral("DP-3 expandedLimits dropped across monitorsChanged on %1").arg(QLatin1String(skin.id))));
 
         bool delegateStillOpen = false;
@@ -1470,7 +1443,9 @@ void TestCyberpunkLayout::rangeDrawerPersistsAcrossMonitorsChanged()
             if (!it->isVisible()) {
                 continue;
             }
-            if ((it->property("limitsOpen").isValid() && it->property("limitsOpen").toBool())
+            const QObject *entry = it->property("entry").value<QObject *>();
+            if ((entry && entry->property("limitsOpen").toBool())
+                || (it->property("limitsOpen").isValid() && it->property("limitsOpen").toBool())
                 || (it->property("expanded").isValid() && it->property("expanded").toBool())) {
                 delegateStillOpen = true;
                 break;

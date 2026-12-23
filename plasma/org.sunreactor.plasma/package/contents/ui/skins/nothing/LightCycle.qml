@@ -39,40 +39,25 @@ Rectangle {
         theme: root.theme
     }
 
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property bool available: day.available
 
-    /*! Index into `curves`, or -1 for "All". */
-    property int selected: 0
-    readonly property bool showAll: selected < 0 && curves.length > 1
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
+    CurveModel {
+        id: day
+        client: root.client
+        scrubTime: hover.containsMouse ? hover.time : -1
+    }
+    property alias selected: day.selected
     /*! The curves drawn: one, or every display for ALL. */
-    readonly property var plotted: available ? (showAll ? curves : [current]) : []
-
-    readonly property real t0: current && current.samples.length > 0 ? current.samples[0].t : 0
-    readonly property real t1: current && current.samples.length > 0
-        ? current.samples[current.samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
-    readonly property bool nowInDay: available && now >= t0 && now <= t1
+    readonly property var plotted: available ? (day.showAll ? day.curves : [day.current]) : []
 
     /*! Dot rows of the day plot. */
     readonly property int plotRows: 12
     readonly property int ringDiameter: 19
 
-    readonly property bool scrubbing: hover.containsMouse && available && !showAll
-    readonly property real readTime: scrubbing ? hover.time : now
-    readonly property real readTarget: current ? DayCurve.valueAt(current.samples, readTime, "pct") : -1
-    readonly property real readClear: current ? DayCurve.valueAt(current.samples, readTime, "pctNoWeather") : -1
-    readonly property real readCost: readTarget >= 0 && readClear >= 0 ? readClear - readTarget : 0
-    readonly property int appliedNow: current ? DayCurve.appliedFor(root.client.monitors, current.monitorId) : -1
-
-    readonly property string caption: showAll
+    readonly property string caption: day.showAll
         ? i18ndc(root.domain, "Caption over the plot when every display is plotted", "Today")
-        : (scrubbing
-            ? i18ndc(root.domain, "Caption: the time under the pointer", "Target · %1", Format.timeText(readTime))
+        : (day.scrubbing
+            ? i18ndc(root.domain, "Caption: the time under the pointer", "Target · %1", Format.timeText(day.readTime))
             : i18ndc(root.domain, "Caption: what the curve targets right now", "Target"))
 
     /*! Clock ticks every six local hours: { f: 0..1 along the day, label }. */
@@ -81,11 +66,11 @@ Rectangle {
         if (!available) {
             return out;
         }
-        const span = Math.max(1, t1 - t0);
-        for (let t = Math.ceil(t0 / 3600) * 3600; t <= t1; t += 3600) {
+        const span = Math.max(1, day.t1 - day.t0);
+        for (let t = Math.ceil(day.t0 / 3600) * 3600; t <= day.t1; t += 3600) {
             const hour = new Date(t * 1000).getHours();
             if (hour % 6 === 0) {
-                out.push({ f: (t - t0) / span, label: String(hour).padStart(2, "0") });
+                out.push({ f: (t - day.t0) / span, label: String(hour).padStart(2, "0") });
             }
         }
         return out;
@@ -100,9 +85,9 @@ Rectangle {
 
     Accessible.role: Accessible.Chart
     Accessible.name: i18nd(root.domain, "Today's brightness curve")
-    Accessible.description: current && readTarget >= 0
+    Accessible.description: day.current && day.readTarget >= 0
         ? i18ndc(root.domain, "Display name, then the brightness the curve targets now",
-                 "%1: %2% now", current.monitorId, Math.round(readTarget))
+                 "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
     TextMetrics {
@@ -163,22 +148,22 @@ Rectangle {
             }
 
             Repeater {
-                model: root.curves.length > 1 ? root.curves.length + 1 : 0
+                model: day.curves.length > 1 ? day.curves.length + 1 : 0
 
                 delegate: Pill {
                     id: channel
 
                     required property int index
 
-                    readonly property bool isAll: index === root.curves.length
+                    readonly property bool isAll: index === day.curves.length
                     readonly property int value: isAll ? -1 : index
 
                     style: root.style
                     radio: true
                     active: root.selected === value
                     text: isAll ? i18ndc(root.domain, "Display selector: every display", "ALL")
-                                : DayCurve.shortName(root.curves[index].monitorId)
-                    accessibleName: isAll ? text : root.curves[index].monitorId
+                                : DayCurve.shortName(day.curves[index].monitorId)
+                    accessibleName: isAll ? text : day.curves[index].monitorId
                     onClicked: root.selected = value
                 }
             }
@@ -196,34 +181,34 @@ Rectangle {
 
                 Layout.alignment: Qt.AlignVCenter
                 style: root.style
-                known: root.readTarget >= 0 && !root.showAll
-                value: known ? root.readTarget / 100 : 0
-                digits: known ? String(Math.round(root.readTarget)) : "--"
+                known: day.readTarget >= 0 && !day.showAll
+                value: known ? day.readTarget / 100 : 0
+                digits: known ? String(Math.round(day.readTarget)) : "--"
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
-                visible: !root.showAll
+                visible: !day.showAll
                 spacing: root.style.gap * 0.9
 
                 Reading {
-                    caption: root.scrubbing
+                    caption: day.scrubbing
                         ? i18ndc(root.domain, "Readout: target with a clear sky, under the pointer", "CLEAR SKY")
                         : i18ndc(root.domain, "Readout: brightness the daemon last applied", "APPLIED")
-                    value: root.scrubbing
-                        ? (root.readClear >= 0 ? String(Math.round(root.readClear)) : "—")
-                        : (root.appliedNow >= 0 ? String(root.appliedNow) : "—")
+                    value: day.scrubbing
+                        ? (day.readClear >= 0 ? String(Math.round(day.readClear)) : "—")
+                        : (day.appliedNow >= 0 ? String(day.appliedNow) : "—")
                 }
 
                 Reading {
                     caption: i18ndc(root.domain, "Readout: brightness the weather takes away", "WEATHER")
-                    value: Math.round(root.readCost) >= 1 ? "−" + Math.round(root.readCost) : "0"
+                    value: Math.round(day.readCost) >= 1 ? "−" + Math.round(day.readCost) : "0"
                 }
 
                 Reading {
                     caption: i18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "RANGE")
-                    value: root.current ? root.current.minPct + "–" + root.current.maxPct : "—"
+                    value: day.current ? day.current.minPct + "–" + day.current.maxPct : "—"
                 }
             }
         }
@@ -240,15 +225,15 @@ Rectangle {
                 anchors.fill: parent
                 style: root.style
                 curves: root.plotted
-                t0: root.t0
-                t1: root.t1
-                nowT: root.nowInDay ? root.now : -1
+                t0: day.t0
+                t1: day.t1
+                nowT: day.nowInDay ? day.now : -1
                 rows: root.plotRows
             }
 
             // Scrub cursor: one hairline under the pointer, only while hovering.
             Rectangle {
-                visible: root.scrubbing
+                visible: day.scrubbing
                 x: root.style.snap(hover.mouseX)
                 y: 0
                 width: root.style.hairline
@@ -259,8 +244,8 @@ Rectangle {
             MouseArea {
                 id: hover
 
-                readonly property real time: root.t0 + Math.max(0, Math.min(1, mouseX / Math.max(1, width)))
-                    * (root.t1 - root.t0)
+                readonly property real time: day.t0 + Math.max(0, Math.min(1, mouseX / Math.max(1, width)))
+                    * (day.t1 - day.t0)
 
                 anchors.fill: parent
                 hoverEnabled: true

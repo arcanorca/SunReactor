@@ -14,8 +14,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/DayCurve.js" as DayCurve
-import "../../modules/Monitors.js" as Monitors
 
 ColumnLayout {
     id: root
@@ -28,10 +26,18 @@ ColumnLayout {
     readonly property InstrumentStyle style: InstrumentStyle {
         theme: root.theme
     }
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
-    readonly property bool available: Monitors.hasDisplayData(client)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
+    readonly property bool available: list.available
 
     spacing: style.rowGap
 
@@ -39,8 +45,8 @@ ColumnLayout {
         Layout.fillWidth: true
         style: root.style
         text: i18ndc(root.domain, "Instrument legend over the brightness faders", "Displays")
-        trailing: root.monitors.length > 1
-            ? i18ndc(root.domain, "Number of display channels", "%1 ch", root.monitors.length) : ""
+        trailing: list.count > 1
+            ? i18ndc(root.domain, "Number of display channels", "%1 ch", list.count) : ""
     }
 
     DisplayWindow {
@@ -49,17 +55,13 @@ ColumnLayout {
         spacing: root.style.snap(root.style.rowGap * 0.75)
 
         ChannelStrip {
+            entry: all
             visible: root.showAllDisplays
             style: root.style
             channel: i18ndc(root.domain, "Channel label of the master fader for every display", "All")
-            name: root.settings.allDisplaysLabel
-            percent: root.client.globalPercent
-            applied: -1
-            controllable: root.client.isConnected
             // The way back from a global override is the Automation module's.
             hasOverride: false
             stateText: ""
-            onRequested: percent => root.client.setGlobalOverride(percent, root.settings.overrideMinutes)
         }
 
         Rectangle {
@@ -70,59 +72,39 @@ ColumnLayout {
         }
 
         Repeater {
-            model: root.monitors
+            model: list.count
 
             delegate: ChannelStrip {
                 id: strip
 
-                required property var modelData
                 required property int index
-
-                readonly property bool unavailable: Monitors.unavailable(modelData)
-                readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
-                readonly property string notice: Monitors.monitorNotice(
-                    modelData, root.settings.contestedNotice, root.settings.deferredNotice)
+                entry: DisplayRowModel {
+                    displays: list
+                    index: strip.index
+                }
 
                 style: root.style
                 channel: String(index + 1).padStart(2, "0")
-                name: modelData.logicalId
-                percent: modelData.percent
-                applied: modelData.appliedPercent
-                target: DayCurve.targetAt(root.client.dayCurve, modelData.logicalId, root.client.nowEpochS)
-                minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-                maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-                hasLimits: Monitors.hasValidLimits(modelData)
-                limitsExpanded: Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-                hasOverride: modelData.hasOverride === true || hasHold
-                overrideUntil: modelData.hasOverride === true ? root.client.overrideUntilEpochS : 0
-                controllable: root.client.isConnected && modelData.enabled && !unavailable
-                noticeText: notice
+                hasOverride: entry.manual || entry.held
+                overrideUntil: entry.manual ? root.client.overrideUntilEpochS : 0
                 stateText: {
-                    if (!modelData.enabled) {
+                    if (entry.off) {
                         return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
                     }
-                    if (unavailable) {
+                    if (entry.unavailable) {
                         return i18ndc(root.domain, "Tag: this display is not answering", "No link");
                     }
-                    if (modelData.hasOverride) {
+                    if (entry.manual) {
                         return i18ndc(root.domain, "Tag: this brightness was set by hand", "Man");
                     }
-                    if (hasHold) {
+                    if (entry.held) {
                         return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                      Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)));
+                                      entry.holdAge);
                     }
                     return "";
                 }
-                stateTone: !modelData.enabled ? root.style.inkMuted
-                    : (unavailable ? root.style.danger : root.style.warning)
-
-                onRequested: percent => root.client.setMonitorOverride(modelData.logicalId, percent,
-                                                                       root.settings.overrideMinutes)
-                onLimitsToggled: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, modelData.logicalId)
-                onLimitsRequested: (minVal, maxVal) => root.client.setMonitorLimits(modelData.logicalId, minVal, maxVal)
-                onClearOverrideRequested: () => hasHold
-                    ? root.client.clearExternalHold(modelData.logicalId)
-                    : root.client.clearMonitorOverride(modelData.logicalId)
+                stateTone: entry.off ? root.style.inkMuted
+                    : (entry.unavailable ? root.style.danger : root.style.warning)
             }
         }
     }

@@ -143,7 +143,7 @@ ColumnLayout {
                         size: root.style.snap(root.style.unit * 1.0)
                         condition: column.modelData.condition
                         glyphStyle: "line"
-                        palette: root.style.glyphPalette
+                        inks: root.style.glyphPalette
                     }
                 }
                 // The hour.

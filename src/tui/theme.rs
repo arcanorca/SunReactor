@@ -56,17 +56,21 @@ impl ThemeId {
 impl From<crate::theme::Palette> for Palette {
     fn from(palette: crate::theme::Palette) -> Self {
         let rgb = |colour: crate::theme::Rgb| Color::Rgb(colour.r, colour.g, colour.b);
+        // Text is nudged until it reads on the background. The same pairs are
+        // used reversed (badges, capsules), so those read too.
+        let bg = rgb(palette.bg);
+        let text = |colour| readable(rgb(colour), bg);
         Self {
-            bg: rgb(palette.bg),
-            fg: rgb(palette.fg),
-            accent: rgb(palette.accent),
-            secondary_accent: rgb(palette.secondary_accent),
+            bg,
+            fg: text(palette.fg),
+            accent: text(palette.accent),
+            secondary_accent: text(palette.secondary_accent),
             border_active: rgb(palette.border_active),
             border_inactive: rgb(palette.border_inactive),
-            text_muted: rgb(palette.text_muted),
-            success: rgb(palette.success),
-            warning: rgb(palette.warning),
-            error: rgb(palette.error),
+            text_muted: text(palette.text_muted),
+            success: text(palette.success),
+            warning: text(palette.warning),
+            error: text(palette.error),
         }
     }
 }
@@ -86,18 +90,6 @@ pub struct Palette {
 }
 
 impl Palette {
-    #[must_use]
-    pub fn to_hex(color: Color) -> String {
-        match color {
-            Color::Rgb(r, g, b) => format!("#{r:02x}{g:02x}{b:02x}"),
-            Color::Black => String::from("#000000"),
-            Color::White => String::from("#ffffff"),
-            Color::DarkGray => String::from("#555555"),
-            Color::Gray => String::from("#aaaaaa"),
-            _ => String::from("#ffb000"),
-        }
-    }
-
     #[must_use]
     pub fn styles(&self) -> SemanticStyles {
         SemanticStyles::from_palette(self)
@@ -126,8 +118,6 @@ pub struct SemanticStyles {
     pub text_muted: Style,
     /// Primary view or section headers.
     pub text_heading: Style,
-    /// Subsection or category headers.
-    pub text_section: Style,
 
     // Structural / Borders
     /// Standard inactive boundary or container edge.
@@ -136,20 +126,14 @@ pub struct SemanticStyles {
     pub border_focused: Style,
 
     // Interaction states
-    /// Default unselected list/field item.
-    pub item_normal: Style,
     /// Item under navigation focus.
     pub item_focused: Style,
-    /// Item selected or active in a list.
-    pub item_selected: Style,
     /// Item simultaneously focused and selected.
     pub item_focused_selected: Style,
     /// Field currently in active text edit mode.
     pub item_editing: Style,
     /// Value modified but unsaved.
     pub item_modified: Style,
-    /// Disabled or non-interactive item.
-    pub item_disabled: Style,
 
     // Operational Status & Alerts
     /// Normal, healthy, or confirmed operation.
@@ -174,20 +158,10 @@ pub struct SemanticStyles {
     pub key_hint_desc: Style,
 
     // Badges
-    /// Status badge for an active/live daemon connection.
-    pub badge_live: Style,
-    /// Status badge for an offline/unreachable daemon.
-    pub badge_offline: Style,
-    /// Status badge for cautionary daemon states (suspended, idle).
-    pub badge_warning: Style,
 
     // Command Bar Modes
-    /// Mode indicator for normal navigation.
-    pub mode_nav: Style,
     /// Mode indicator for text/field editing.
     pub mode_edit: Style,
-    /// Mode indicator for milestone adjustment.
-    pub mode_adjust: Style,
 
     // Instrument & Master/Detail Roles
     /// Selection/focus indicator marker (e.g. ▌).
@@ -210,37 +184,59 @@ pub struct SemanticStyles {
     pub value_capsule_editing: Style,
 }
 
-/// Helper to compute perceived perceptual luminance of a color (0.0 to 255.0).
-#[must_use]
-pub fn color_luminance(c: Color) -> f64 {
-    match c {
-        Color::Rgb(r, g, b) => 0.299 * f64::from(r) + 0.587 * f64::from(g) + 0.114 * f64::from(b),
-        Color::Black => 0.0,
-        Color::White => 255.0,
-        _ => 128.0,
-    }
+/// WCAG minimum for body text.
+const TEXT_CONTRAST: f64 = 4.5;
+
+/// WCAG 2 contrast ratio, 1 to 21.
+pub(crate) fn contrast_ratio(a: Color, b: Color) -> f64 {
+    let luminance = |color| {
+        let Color::Rgb(r, g, b) = color else {
+            return 0.0;
+        };
+        let linear = |channel: u8| {
+            let value = f64::from(channel) / 255.0;
+            if value <= 0.040_45 {
+                value / 12.92
+            } else {
+                ((value + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    };
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
-/// Computes a contrast-safe text foreground color derived directly from the theme's palette,
-/// ensuring readability on accent capsules while preserving theme-coherent color identity.
+/// `color`, moved toward black or white only as far as it takes to read on
+/// `bg`. One of the two always reaches the ratio.
+fn readable(color: Color, bg: Color) -> Color {
+    let (black, white) = (Color::Rgb(0, 0, 0), Color::Rgb(255, 255, 255));
+    let target = if contrast_ratio(white, bg) > contrast_ratio(black, bg) {
+        white
+    } else {
+        black
+    };
+    (0..=20)
+        .map(|step| mix(color, target, f64::from(step) / 20.0))
+        .find(|mixed| contrast_ratio(*mixed, bg) >= TEXT_CONTRAST)
+        .unwrap_or(target)
+}
+
+/// Text colour for a filled capsule: the theme's own background or
+/// foreground, else black or white.
 #[must_use]
 pub fn contrast_fg_for_palette(bg: Color, palette: &Palette) -> Color {
-    let bg_lum = color_luminance(bg);
-    let lum_background = color_luminance(palette.bg);
-    let lum_foreground = color_luminance(palette.fg);
-
-    let bg_diff = (bg_lum - lum_background).abs();
-    let fg_diff = (bg_lum - lum_foreground).abs();
-
-    if bg_diff >= fg_diff && bg_diff > 40.0 {
-        palette.bg
-    } else if fg_diff > 40.0 {
-        palette.fg
-    } else if bg_lum > 128.0 {
-        Color::Black
-    } else {
-        Color::White
-    }
+    let (black, white) = (Color::Rgb(0, 0, 0), Color::Rgb(255, 255, 255));
+    [palette.bg, palette.fg]
+        .into_iter()
+        .find(|fg| contrast_ratio(*fg, bg) >= TEXT_CONTRAST)
+        .unwrap_or_else(|| {
+            if contrast_ratio(white, bg) > contrast_ratio(black, bg) {
+                white
+            } else {
+                black
+            }
+        })
 }
 
 impl SemanticStyles {
@@ -259,14 +255,9 @@ impl SemanticStyles {
             text_heading: Style::default()
                 .fg(palette.accent)
                 .add_modifier(Modifier::BOLD),
-            text_section: Style::default()
-                .fg(palette.secondary_accent)
-                .add_modifier(Modifier::BOLD),
             border_normal: Style::default().fg(palette.border_inactive),
             border_focused: Style::default().fg(palette.border_active),
-            item_normal: Style::default().fg(palette.fg),
             item_focused: Style::default().fg(palette.accent),
-            item_selected: Style::default().bg(palette.accent).fg(palette.bg),
             item_focused_selected: Style::default()
                 .bg(palette.accent)
                 .fg(palette.bg)
@@ -276,9 +267,6 @@ impl SemanticStyles {
                 .fg(palette.bg)
                 .add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
             item_modified: Style::default().fg(palette.warning),
-            item_disabled: Style::default()
-                .fg(palette.text_muted)
-                .add_modifier(Modifier::DIM),
             status_success: Style::default().fg(palette.success),
             status_warning: Style::default().fg(palette.warning),
             status_error: Style::default().fg(palette.error),
@@ -294,28 +282,9 @@ impl SemanticStyles {
             tab_inactive: Style::default().fg(palette.text_muted),
             key_hint: Style::default().fg(palette.fg).add_modifier(Modifier::BOLD),
             key_hint_desc: Style::default().fg(palette.text_muted),
-            badge_live: Style::default()
-                .fg(palette.bg)
-                .bg(palette.success)
-                .add_modifier(Modifier::BOLD),
-            badge_offline: Style::default()
-                .fg(palette.bg)
-                .bg(palette.error)
-                .add_modifier(Modifier::BOLD),
-            badge_warning: Style::default()
-                .fg(palette.bg)
-                .bg(palette.warning)
-                .add_modifier(Modifier::BOLD),
-            mode_nav: Style::default()
-                .fg(palette.secondary_accent)
-                .add_modifier(Modifier::BOLD),
             mode_edit: Style::default()
                 .fg(palette.bg)
                 .bg(palette.warning)
-                .add_modifier(Modifier::BOLD),
-            mode_adjust: Style::default()
-                .fg(palette.bg)
-                .bg(palette.secondary_accent)
                 .add_modifier(Modifier::BOLD),
             focus_marker: Style::default()
                 .fg(palette.accent)
@@ -337,21 +306,6 @@ impl SemanticStyles {
                 .add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
         }
     }
-
-    /// Derives the style for typed daemon lifecycle state.
-    #[must_use]
-    pub fn daemon_lifecycle_status(&self, lifecycle: crate::tui::model::DaemonLifecycle) -> Style {
-        match lifecycle {
-            crate::tui::model::DaemonLifecycle::Active => self.status_success,
-            crate::tui::model::DaemonLifecycle::IdleDimmed => {
-                self.status_warning.add_modifier(Modifier::BOLD)
-            }
-            crate::tui::model::DaemonLifecycle::Suspended => {
-                self.status_warning.add_modifier(Modifier::BOLD)
-            }
-            crate::tui::model::DaemonLifecycle::Unreachable => self.status_error,
-        }
-    }
 }
 
 impl From<&Palette> for SemanticStyles {
@@ -368,6 +322,53 @@ impl From<Palette> for SemanticStyles {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_theme_keeps_information_text_readable() {
+        let themes = crate::config::ThemeId::all();
+        assert!(themes.len() >= 52, "{}", themes.len());
+        let mut failures = Vec::new();
+        for theme in themes {
+            let styles = theme.styles();
+            let bg = styles.palette.bg;
+            // Borders, gauge tracks and disabled rows are decoration, not text.
+            let pairs = [
+                ("text", styles.text_primary),
+                ("muted", styles.text_muted),
+                ("heading", styles.text_heading),
+                ("success", styles.status_success),
+                ("warning", styles.status_warning),
+                ("error", styles.status_error),
+                ("selected", styles.item_focused_selected),
+                ("capsule", styles.value_capsule_focused),
+                ("editing", styles.value_capsule_editing),
+                ("edit mode", styles.mode_edit),
+            ];
+            for (name, style) in pairs {
+                let ratio = super::contrast_ratio(
+                    style.fg.expect("text has a colour"),
+                    style.bg.unwrap_or(bg),
+                );
+                if ratio < 4.5 {
+                    failures.push(format!("{}: {name} {ratio:.2}", theme.as_str()));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn contrast_ratio_spans_one_to_twenty_one() {
+        let (black, white) = (Color::Rgb(0, 0, 0), Color::Rgb(255, 255, 255));
+        assert!((super::contrast_ratio(black, white) - 21.0).abs() < 0.01);
+        assert!((super::contrast_ratio(white, white) - 1.0).abs() < 1e-9);
+        // A readable colour is left exactly as the theme chose it.
+        assert_eq!(super::readable(white, black), white);
+        assert_eq!(super::readable(black, white), black);
+        let grey = super::readable(Color::Rgb(90, 90, 90), black);
+        assert!(super::contrast_ratio(grey, black) >= 4.5);
+        assert_ne!(grey, white, "only as far as needed");
+    }
+
     use super::*;
 
     #[test]
@@ -397,12 +398,6 @@ mod tests {
                 .add_modifier(Modifier::BOLD)
         );
         assert_eq!(
-            styles.text_section,
-            Style::default()
-                .fg(palette.secondary_accent)
-                .add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
             styles.border_normal,
             Style::default().fg(palette.border_inactive)
         );
@@ -410,12 +405,7 @@ mod tests {
             styles.border_focused,
             Style::default().fg(palette.border_active)
         );
-        assert_eq!(styles.item_normal, Style::default().fg(palette.fg));
         assert_eq!(styles.item_focused, Style::default().fg(palette.accent));
-        assert_eq!(
-            styles.item_selected,
-            Style::default().bg(palette.accent).fg(palette.bg)
-        );
         assert_eq!(
             styles.item_focused_selected,
             Style::default()
@@ -431,12 +421,6 @@ mod tests {
                 .add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
         );
         assert_eq!(styles.item_modified, Style::default().fg(palette.warning));
-        assert_eq!(
-            styles.item_disabled,
-            Style::default()
-                .fg(palette.text_muted)
-                .add_modifier(Modifier::DIM)
-        );
         assert_eq!(styles.status_success, Style::default().fg(palette.success));
         assert_eq!(styles.status_warning, Style::default().fg(palette.warning));
         assert_eq!(styles.status_error, Style::default().fg(palette.error));
@@ -462,44 +446,10 @@ mod tests {
             Style::default().fg(palette.text_muted)
         );
         assert_eq!(
-            styles.badge_live,
-            Style::default()
-                .fg(palette.bg)
-                .bg(palette.success)
-                .add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
-            styles.badge_offline,
-            Style::default()
-                .fg(palette.bg)
-                .bg(palette.error)
-                .add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
-            styles.badge_warning,
-            Style::default()
-                .fg(palette.bg)
-                .bg(palette.warning)
-                .add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
-            styles.mode_nav,
-            Style::default()
-                .fg(palette.secondary_accent)
-                .add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
             styles.mode_edit,
             Style::default()
                 .fg(palette.bg)
                 .bg(palette.warning)
-                .add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
-            styles.mode_adjust,
-            Style::default()
-                .fg(palette.bg)
-                .bg(palette.secondary_accent)
                 .add_modifier(Modifier::BOLD)
         );
         assert_eq!(
@@ -530,12 +480,7 @@ mod tests {
     fn test_interaction_states_are_distinguishable() {
         let styles = ThemeId::new("amber").styles();
 
-        assert_ne!(styles.item_normal, styles.item_focused);
-        assert_ne!(styles.item_focused, styles.item_selected);
-        assert_ne!(styles.item_selected, styles.item_focused_selected);
         assert_ne!(styles.item_focused_selected, styles.item_editing);
-        assert_ne!(styles.item_editing, styles.item_disabled);
-        assert_ne!(styles.item_normal, styles.item_disabled);
         assert_ne!(styles.status_success, styles.status_warning);
         assert_ne!(styles.status_warning, styles.status_error);
         assert_ne!(styles.border_normal, styles.border_focused);
@@ -562,30 +507,6 @@ mod tests {
             let styles = theme.styles();
             assert_ne!(styles.palette.bg, styles.palette.fg);
         }
-    }
-
-    #[test]
-    fn test_daemon_status_derivation() {
-        use crate::tui::model::DaemonLifecycle;
-
-        let styles = ThemeId::new("amber").styles();
-
-        assert_eq!(
-            styles.daemon_lifecycle_status(DaemonLifecycle::Active),
-            styles.status_success
-        );
-        assert_eq!(
-            styles.daemon_lifecycle_status(DaemonLifecycle::IdleDimmed),
-            styles.status_warning.add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
-            styles.daemon_lifecycle_status(DaemonLifecycle::Suspended),
-            styles.status_warning.add_modifier(Modifier::BOLD)
-        );
-        assert_eq!(
-            styles.daemon_lifecycle_status(DaemonLifecycle::Unreachable),
-            styles.status_error
-        );
     }
 
     #[test]

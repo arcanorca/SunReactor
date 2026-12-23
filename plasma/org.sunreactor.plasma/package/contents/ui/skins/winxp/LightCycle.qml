@@ -30,20 +30,15 @@ WinWindow {
     width: parent ? parent.width : 0
 
     readonly property string domain: settings.domain
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0 && curves[0].samples.length > 1
+    readonly property bool available: day.available
     title: i18ndc(domain, "Window title of the light cycle chart", "Light cycle")
 
-    property int selected: 0
-    readonly property bool showAll: selected < 0 && curves.length > 1
-    readonly property var current: available ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property real t0: available ? curves[0].samples[0].t : 0
-    readonly property real t1: available ? curves[0].samples[curves[0].samples.length - 1].t : 1
-    readonly property real gridStart: Math.ceil(t0 / 7200) * 7200
-    readonly property real now: client.nowEpochS
-    readonly property real targetNow: current ? DayCurve.valueAt(current.samples, now, "pct") : -1
-    readonly property var sun: curve && curve.sun ? curve.sun : ({})
+    CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
+    readonly property real gridStart: Math.ceil(day.t0 / 7200) * 7200
     readonly property var curveColors: [ui.accent, ui.green, ui.orange, ui.danger]
 
     // The caption row: the display picker (when there are several), then the target now.
@@ -52,19 +47,19 @@ WinWindow {
         spacing: root.ui.gap
 
         Repeater {
-            model: root.curves.length > 1 ? root.curves.length + 1 : 0
+            model: day.curves.length > 1 ? day.curves.length + 1 : 0
 
             delegate: WinButton {
                 id: pick
 
                 required property int index
 
-                readonly property bool isAll: index === root.curves.length
+                readonly property bool isAll: index === day.curves.length
                 readonly property int slot: isAll ? -1 : index
 
                 style: root.ui
                 text: isAll ? i18ndc(root.domain, "Light cycle selector: every display", "All")
-                    : DayCurve.shortName(root.curves[index].monitorId)
+                    : DayCurve.shortName(day.curves[index].monitorId)
                 current: root.selected === slot
                 onClicked: root.selected = slot
             }
@@ -73,10 +68,10 @@ WinWindow {
             Layout.fillWidth: true
         }
         Text {
-            visible: root.targetNow >= 0
-            text: root.targetNow >= 0
+            visible: day.targetNow >= 0
+            text: day.targetNow >= 0
                 ? i18ndc(root.domain, "Light cycle caption: the brightness the curve targets now",
-                         "Target now %1%", Math.round(root.targetNow))
+                         "Target now %1%", Math.round(day.targetNow))
                 : ""
             textFormat: Text.PlainText
             font: root.ui.smallBoldFont
@@ -110,7 +105,7 @@ WinWindow {
             clip: true
 
             function xAt(t) {
-                return (t - root.t0) / Math.max(1, root.t1 - root.t0) * width;
+                return (t - day.t0) / Math.max(1, day.t1 - day.t0) * width;
             }
             function yAt(pct) {
                 return (1 - Math.max(0, Math.min(100, pct)) / 100) * height;
@@ -118,7 +113,7 @@ WinWindow {
 
             // Graph paper: a line every two hours, and at 25, 50 and 75 percent.
             Repeater {
-                model: root.available ? Math.max(0, Math.floor((root.t1 - root.gridStart) / 7200) + 1) : 0
+                model: root.available ? Math.max(0, Math.floor((day.t1 - root.gridStart) / 7200) + 1) : 0
 
                 delegate: Rectangle {
                     required property int index
@@ -146,7 +141,7 @@ WinWindow {
 
             // Sunrise, solar noon and sunset.
             Repeater {
-                model: root.available ? [root.sun.sunrise, root.sun.solarNoon, root.sun.sunset].filter(t => t > 0) : []
+                model: root.available ? [day.sun.sunrise, day.sun.solarNoon, day.sun.sunset].filter(t => t > 0) : []
 
                 delegate: Rectangle {
                     required property real modelData
@@ -161,7 +156,7 @@ WinWindow {
 
             // The curves: one for the picked display, or one per display under All.
             Repeater {
-                model: !root.available ? [] : (root.showAll ? root.curves : (root.current ? [root.current] : []))
+                model: !root.available ? [] : (day.showAll ? day.curves : (day.current ? [day.current] : []))
 
                 delegate: Shape {
                     id: trace
@@ -187,8 +182,8 @@ WinWindow {
 
             // Now: a red needle, and the dot where the picked curve is now.
             Rectangle {
-                visible: root.available && root.now >= root.t0 && root.now <= root.t1
-                x: root.ui.snap(area.xAt(root.now))
+                visible: root.available && day.now >= day.t0 && day.now <= day.t1
+                x: root.ui.snap(area.xAt(day.now))
                 y: 0
                 width: root.ui.line
                 height: area.height
@@ -197,9 +192,9 @@ WinWindow {
             Rectangle {
                 readonly property real dot: root.ui.snap(root.ui.sizeBody * 0.5)
 
-                visible: root.targetNow >= 0 && root.now >= root.t0 && root.now <= root.t1
-                x: area.xAt(root.now) - dot / 2
-                y: area.yAt(root.targetNow) - dot / 2
+                visible: day.targetNow >= 0 && day.now >= day.t0 && day.now <= day.t1
+                x: area.xAt(day.now) - dot / 2
+                y: area.yAt(day.targetNow) - dot / 2
                 width: dot
                 height: dot
                 radius: dot / 2

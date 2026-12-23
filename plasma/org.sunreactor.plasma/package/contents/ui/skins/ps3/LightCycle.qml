@@ -42,32 +42,22 @@ ColumnLayout {
         theme: root.theme
     }
 
-    readonly property var curves: client.dayCurve && client.dayCurve.monitors ? client.dayCurve.monitors : []
-    /*! Index into `curves` of the plotted display. */
-    property int selected: 0
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current && current.samples ? current.samples : []
-    readonly property real t0: samples.length > 0 ? samples[0].t : 0
-    readonly property real t1: samples.length > 0 ? samples[samples.length - 1].t : 1
-    readonly property real span: Math.max(1, t1 - t0)
-    readonly property bool available: (client.isConnected || client.statusStale) && samples.length > 1
-
-    readonly property real now: client.nowEpochS
-    readonly property bool nowInDay: now >= t0 && now <= t1
-    readonly property real nowPct: DayCurve.valueAt(samples, now, "pct")
-    readonly property int appliedNow: DayCurve.appliedFor(root.client.monitors, current ? current.monitorId : "")
+    CurveModel {
+        id: day
+        client: root.client
+        scrubTime: hover.containsMouse ? hover.time : -1
+    }
+    property alias selected: day.selected
+    readonly property real span: Math.max(1, day.t1 - day.t0)
+    readonly property bool available: day.available
 
     // What the readout shows: the time under the pointer while scrubbing, else now.
-    readonly property bool scrubbing: hover.containsMouse
-    readonly property real readTime: scrubbing ? hover.time : now
-    readonly property real readTarget: DayCurve.valueAt(samples, readTime, "pct")
 
     Accessible.role: Accessible.Chart
     Accessible.name: i18nd(domain, "Today's brightness curve")
-    Accessible.description: current && nowPct >= 0
+    Accessible.description: day.current && day.targetNow >= 0
         ? i18ndc(domain, "Display name, then the brightness the curve targets now",
-                 "%1: %2% now", current.monitorId, Math.round(nowPct))
+                 "%1: %2% now", day.current.monitorId, Math.round(day.targetNow))
         : ""
 
     spacing: style.gap
@@ -84,9 +74,9 @@ ColumnLayout {
             spacing: 0
 
             Text {
-                text: root.scrubbing
+                text: day.scrubbing
                     ? i18ndc(root.domain, "Readout caption, then the time under the pointer", "Cursor · %1",
-                             Format.timeText(root.readTime))
+                             Format.timeText(day.readTime))
                     : i18ndc(root.domain, "Readout caption: what the curve targets right now", "Target · now")
                 textFormat: Text.PlainText
                 font: root.style.legendFont
@@ -99,7 +89,7 @@ ColumnLayout {
                 Text {
                     id: hero
 
-                    text: root.readTarget >= 0 ? String(Math.round(root.readTarget)) : "--"
+                    text: day.readTarget >= 0 ? String(Math.round(day.readTarget)) : "--"
                     textFormat: Text.PlainText
                     font: root.style.heroFont
                     color: root.style.ink
@@ -136,7 +126,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignRight
-                text: root.appliedNow >= 0 ? root.appliedNow + "%" : "—"
+                text: day.appliedNow >= 0 ? day.appliedNow + "%" : "—"
                 textFormat: Text.PlainText
                 font: root.style.valueFont
                 color: root.style.ink
@@ -147,11 +137,11 @@ ColumnLayout {
             // The displays: a short name each, the plotted one bright.
             RowLayout {
                 Layout.alignment: Qt.AlignRight
-                visible: root.curves.length > 1
+                visible: day.curves.length > 1
                 spacing: root.style.gap2
 
                 Repeater {
-                    model: root.curves.length
+                    model: day.curves.length
 
                     delegate: XmbLabel {
                         id: channel
@@ -159,13 +149,13 @@ ColumnLayout {
                         required property int index
 
                         style: root.style
-                        text: DayCurve.shortName(root.curves[index].monitorId)
+                        text: DayCurve.shortName(day.curves[index].monitorId)
                         selected: root.selected === index
                         textFont: root.style.legendFont
-                        Accessible.name: root.curves[index].monitorId
+                        Accessible.name: day.curves[index].monitorId
                         onActivated: root.selected = index
                         onMoved: delta => {
-                            const count = root.curves.length;
+                            const count = day.curves.length;
                             const next = channel.index + delta;
                             if (next >= 0 && next < count) {
                                 root.selected = next;
@@ -195,9 +185,9 @@ ColumnLayout {
 
             /*! The smooth curve and its area, in plot coordinates. */
             readonly property string curveD: Plot.smoothPath(
-                Plot.points(root.samples, root.t0, root.span, width, height))
+                Plot.points(day.samples, day.t0, root.span, width, height))
             readonly property string areaD: Plot.areaPath(
-                Plot.points(root.samples, root.t0, root.span, width, height), height)
+                Plot.points(day.samples, day.t0, root.span, width, height), height)
 
             // The area under the curve: a soft fade from white to nothing.
             Shape {
@@ -251,7 +241,7 @@ ColumnLayout {
             }
 
             Repeater {
-                model: Plot.hourTicks(root.t0, root.span, plot.width)
+                model: Plot.hourTicks(day.t0, root.span, plot.width)
 
                 delegate: Text {
                     required property var modelData
@@ -273,9 +263,9 @@ ColumnLayout {
 
                 readonly property real d: root.style.snap(root.style.unit * 1.15)
 
-                visible: root.nowInDay && root.nowPct >= 0
-                x: root.style.snap((root.now - root.t0) / root.span * plot.width) - d / 2
-                y: root.style.snap(plot.height * (1 - Math.max(0, Math.min(100, root.nowPct)) / 100)) - d / 2
+                visible: day.nowInDay && day.targetNow >= 0
+                x: root.style.snap((day.now - day.t0) / root.span * plot.width) - d / 2
+                y: root.style.snap(plot.height * (1 - Math.max(0, Math.min(100, day.targetNow)) / 100)) - d / 2
                 width: d
                 height: d
                 source: Qt.resolvedUrl("assets/ps3_slider_orb.png")
@@ -285,7 +275,7 @@ ColumnLayout {
 
             // Hover scrub: a hairline and a dot where the pointer is on the curve.
             Rectangle {
-                visible: root.scrubbing && root.readTarget >= 0
+                visible: day.scrubbing && day.readTarget >= 0
                 x: root.style.snap(hover.mouseX)
                 y: 0
                 width: root.style.line
@@ -293,9 +283,9 @@ ColumnLayout {
                 color: root.style.alpha(root.style.ink, 0.35)
             }
             Rectangle {
-                visible: root.scrubbing && root.readTarget >= 0
+                visible: day.scrubbing && day.readTarget >= 0
                 x: root.style.snap(hover.mouseX) - width / 2
-                y: root.style.snap(plot.height * (1 - Math.max(0, Math.min(100, root.readTarget)) / 100)) - height / 2
+                y: root.style.snap(plot.height * (1 - Math.max(0, Math.min(100, day.readTarget)) / 100)) - height / 2
                 width: root.style.snap(root.style.unit * 0.3)
                 height: width
                 radius: width / 2
@@ -305,14 +295,14 @@ ColumnLayout {
             MouseArea {
                 id: hover
 
-                property real time: root.now
+                property real time: day.now
 
                 anchors.fill: parent
                 acceptedButtons: Qt.NoButton
                 hoverEnabled: true
                 function scrubTo() {
                     const f = Math.max(0, Math.min(1, mouseX / Math.max(1, plot.width)));
-                    time = root.t0 + f * root.span;
+                    time = day.t0 + f * root.span;
                 }
 
                 onPositionChanged: scrubTo()

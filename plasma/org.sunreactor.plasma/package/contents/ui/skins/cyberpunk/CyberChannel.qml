@@ -1,8 +1,8 @@
 /*
  * One display's row in the Displays panel, cyberpunk. Line one: the channel, the
- * name (it elides first), the state tag and the value in brackets. Line two: the
- * slanted-cell bar, with the automatic target and range in tiny type at its right
- * end. The target is left out when the curve asks for what is already applied.
+ * root.entry.name (it elides first), the state tag and the value in brackets. Line two: the
+ * slanted-cell bar, with the automatic root.entry.target and range in tiny type at its right
+ * end. The root.entry.target is left out when the curve asks for what is already root.entry.applied.
  * The master row (all displays, no channel) is the bar alone. A ruled row sits
  * under a hairline: the rows share one panel.
  *
@@ -15,39 +15,27 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import "../../modules"
 import org.kde.kirigami as Kirigami
 
 ColumnLayout {
     id: root
 
+    required property DisplayRowModel entry
     required property CyberStyle style
     property string domain: ""
     property string channel: ""
-    property string name: ""
-    property int percent: -1
-    property int applied: -1
-    property real target: -1
-    property int minPct: -1
-    property int maxPct: -1
-    property bool hasLimits: false
     property bool hasOverride: false
-    property bool controllable: true
     property string stateText: ""
     property color stateTone: style.red
-    property string notice: ""
     property bool canClear: false
     /*! A hairline above the row: the row follows another one in the panel. */
     property bool ruled: false
-    property bool limitsOpen: false
 
     readonly property bool master: channel.length === 0
-    readonly property bool showTarget: !master && target >= 0 && Math.round(target) !== applied
-    readonly property bool showRange: !master && hasLimits && minPct >= 0 && maxPct >= 0
+    readonly property bool showTarget: !master && root.entry.target >= 0 && Math.round(root.entry.target) !== root.entry.applied
+    readonly property bool showRange: !master && root.entry.hasLimits && root.entry.minPct >= 0 && root.entry.maxPct >= 0
 
-    signal requested(int percent)
-    signal limitsRequested(int minPct, int maxPct)
-    signal limitsToggled()
-    signal clearRequested()
 
     spacing: style.gap * 0.5
 
@@ -75,7 +63,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.preferredWidth: 0
-            text: root.name
+            text: root.entry.name
             textFormat: Text.PlainText
             font: root.style.headFont
             color: root.style.ink
@@ -92,20 +80,20 @@ ColumnLayout {
                 id: stateHover
             }
 
-            QQC2.ToolTip.visible: stateHover.hovered && root.notice.length > 0
-            QQC2.ToolTip.text: root.notice
+            QQC2.ToolTip.visible: stateHover.hovered && root.entry.notice.length > 0
+            QQC2.ToolTip.text: root.entry.notice
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             MouseArea {
                 anchors.fill: parent
                 enabled: root.canClear
                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: root.clearRequested()
+                onClicked: root.entry.clear()
             }
         }
         Bracket {
             style: root.style
-            value: root.percent >= 0 ? root.percent + "%" : "--"
+            value: root.entry.percent >= 0 ? root.entry.percent + "%" : "--"
             font: root.style.figFont
             color: root.style.ink
             bracketColor: root.style.muted
@@ -119,14 +107,14 @@ ColumnLayout {
         CellBar {
             Layout.fillWidth: true
             style: root.style
-            value: root.percent
-            target: root.target
-            minMark: root.hasLimits ? root.minPct : -1
-            maxMark: root.hasLimits ? root.maxPct : -1
-            interactive: root.controllable
+            value: root.entry.percent
+            target: root.entry.target
+            minMark: root.entry.hasLimits ? root.entry.minPct : -1
+            maxMark: root.entry.hasLimits ? root.entry.maxPct : -1
+            interactive: root.entry.controllable
             litColor: root.hasOverride ? root.style.red : root.style.yellow
-            accessibleName: root.name
-            onCommitted: v => root.requested(v)
+            accessibleName: root.entry.name
+            onCommitted: v => root.entry.request(v)
         }
 
         // The tiny readouts at the bar's right end; each drops out when it adds nothing.
@@ -148,7 +136,7 @@ ColumnLayout {
                 visible: root.showTarget
                 Layout.alignment: Qt.AlignVCenter
                 style: root.style
-                value: String(Math.round(root.target))
+                value: String(Math.round(root.entry.target))
                 font: root.style.tinyFont
                 color: root.style.cyan
                 bracketColor: root.style.muted
@@ -160,7 +148,7 @@ ColumnLayout {
                     ? i18ndc(root.domain, "Label before the automatic minimum and maximum", "RANGE") : "RANGE"
                 textFormat: Text.PlainText
                 font: root.style.tinyFont
-                color: root.limitsOpen ? root.style.cyan : root.style.muted
+                color: root.entry.limitsOpen ? root.style.cyan : root.style.muted
             }
             Item {
                 visible: root.showRange
@@ -172,23 +160,23 @@ ColumnLayout {
                     id: rangeBracket
 
                     style: root.style
-                    value: root.minPct + "–" + root.maxPct
+                    value: root.entry.minPct + "–" + root.entry.maxPct
                     font: root.style.tinyFont
-                    color: root.limitsOpen ? root.style.cyan : root.style.ink
-                    bracketColor: root.limitsOpen ? root.style.cyan : root.style.muted
+                    color: root.entry.limitsOpen ? root.style.cyan : root.style.ink
+                    bracketColor: root.entry.limitsOpen ? root.style.cyan : root.style.muted
                 }
 
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.limitsToggled()
+                    onClicked: root.entry.toggleLimits()
                 }
             }
         }
     }
 
     ColumnLayout {
-        visible: root.showRange && root.limitsOpen
+        visible: root.showRange && root.entry.limitsOpen
         Layout.fillWidth: true
         spacing: root.style.gap * 0.5
 
@@ -211,12 +199,12 @@ ColumnLayout {
                 style: root.style
                 from: 0
                 to: Math.max(0, maxBar.shown)
-                value: root.minPct
-                interactive: root.controllable && root.showRange
+                value: root.entry.minPct
+                interactive: root.entry.controllable && root.showRange
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
                     ? i18ndc(root.domain, "Night minimum boundary", "Night minimum") : "Night minimum"
-                onCommitted: v => root.limitsRequested(Math.min(v, root.maxPct), root.maxPct)
+                onCommitted: v => root.entry.setLimits(Math.min(v, root.entry.maxPct), root.entry.maxPct)
             }
             Bracket {
                 style: root.style
@@ -246,12 +234,12 @@ ColumnLayout {
                 style: root.style
                 from: Math.min(100, minBar.shown)
                 to: 100
-                value: root.maxPct
-                interactive: root.controllable && root.showRange
+                value: root.entry.maxPct
+                interactive: root.entry.controllable && root.showRange
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
                     ? i18ndc(root.domain, "Day maximum boundary", "Day maximum") : "Day maximum"
-                onCommitted: v => root.limitsRequested(root.minPct, Math.max(v, root.minPct))
+                onCommitted: v => root.entry.setLimits(root.entry.minPct, Math.max(v, root.entry.minPct))
             }
             Bracket {
                 style: root.style

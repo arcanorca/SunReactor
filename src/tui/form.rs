@@ -34,84 +34,34 @@ pub(crate) struct FormState {
 
 impl FormState {
     pub(crate) fn new(config: &Config) -> Self {
-        let city_search_input = Input::default().with_value(config.location.city.clone());
-        let city_search_results = Vec::new();
-        let city_search_selected_index = 0;
-        let lat_input = Input::default().with_value(config.location.latitude.to_string());
-        let lon_input = Input::default().with_value(config.location.longitude.to_string());
-        let timezone_input = Input::default().with_value(config.location.timezone.clone());
-        let (api_key_value, api_key_source) =
-            resolved_weather_api_key_value(config, |env_name| std::env::var(env_name).ok());
-        let api_key_input = Input::default().with_value(api_key_value.clone());
-        let cloud_dimming_input =
-            Input::default().with_value(config.weather.cloud_dimming_percent().to_string());
-
-        let desktop_idle_timeout_minutes_input =
-            Input::default().with_value(if config.daemon.desktop_idle_sync {
-                config.daemon.desktop_idle_timeout_minutes.to_string()
-            } else {
-                "0".to_string()
-            });
-        let manual_hold_minutes_input =
-            Input::default().with_value(config.daemon.external_change_hold_minutes.to_string());
-        let suspend_minutes_input = Input::default();
-        let fps_input = Input::default().with_value(config.tui.fps.to_string());
-        let monitor_inputs = config
-            .monitors
-            .iter()
-            .map(|monitor| {
-                (
-                    Input::default().with_value(monitor.min_pct.to_string()),
-                    Input::default().with_value(monitor.max_pct.to_string()),
-                )
-            })
-            .collect::<Vec<_>>();
-        let monitor_curve_inputs = config
-            .monitors
-            .iter()
-            .map(|monitor| Input::default().with_value(format!("{:.2}", monitor.transition_gamma)))
-            .collect::<Vec<_>>();
-
-        Self {
-            city_search_input,
-            city_search_results,
-            city_search_selected_index,
-            lat_input,
-            lon_input,
-            timezone_input,
-            api_key_input,
-            cloud_dimming_input,
-
-            desktop_idle_timeout_minutes_input,
-            manual_hold_minutes_input,
-            suspend_minutes_input,
-            fps_input,
-            monitor_inputs,
-            monitor_curve_inputs,
-            api_key_source,
-            api_key_original_value: api_key_value,
-        }
-    }
-
-    pub(crate) fn automation_field_count(&self) -> usize {
-        1 + self.monitor_inputs.len() * 2
+        let mut form = Self {
+            city_search_input: Input::default(),
+            city_search_results: Vec::new(),
+            city_search_selected_index: 0,
+            lat_input: Input::default(),
+            lon_input: Input::default(),
+            timezone_input: Input::default(),
+            api_key_input: Input::default(),
+            cloud_dimming_input: Input::default(),
+            desktop_idle_timeout_minutes_input: Input::default(),
+            manual_hold_minutes_input: Input::default(),
+            suspend_minutes_input: Input::default(),
+            fps_input: Input::default(),
+            monitor_inputs: Vec::new(),
+            monitor_curve_inputs: Vec::new(),
+            api_key_source: WeatherApiKeySource::Missing,
+            api_key_original_value: String::new(),
+        };
+        form.refresh_from_config(config);
+        form
     }
 
     pub(crate) fn active_input_kind(
-        &self,
         active_tab: Tab,
         active_setting: usize,
     ) -> Option<ActiveInputKind> {
         match active_tab {
-            Tab::Monitors => None,
-            Tab::Limits => {
-                let n = self.monitor_inputs.len() * 2;
-                if active_setting == n {
-                    Some(ActiveInputKind::Integer)
-                } else {
-                    Some(ActiveInputKind::Decimal)
-                }
-            }
+            Tab::Monitors | Tab::Limits => None,
             Tab::Location => Some(match active_setting {
                 0 => ActiveInputKind::Text,
                 1 | 2 => ActiveInputKind::Decimal,
@@ -143,8 +93,7 @@ impl FormState {
         active_setting: usize,
     ) -> Option<&Input> {
         match active_tab {
-            Tab::Monitors => None,
-            Tab::Limits => self.automation_input_ref(active_setting),
+            Tab::Monitors | Tab::Limits => None,
             Tab::Location => match active_setting {
                 0 => Some(&self.city_search_input),
                 1 => Some(&self.lat_input),
@@ -171,8 +120,7 @@ impl FormState {
         active_setting: usize,
     ) -> Option<&mut Input> {
         match active_tab {
-            Tab::Monitors => None,
-            Tab::Limits => self.automation_input_mut(active_setting),
+            Tab::Monitors | Tab::Limits => None,
             Tab::Location => match active_setting {
                 0 => Some(&mut self.city_search_input),
                 1 => Some(&mut self.lat_input),
@@ -369,40 +317,6 @@ impl FormState {
     pub(crate) fn suspend_duration_minutes(&self) -> Result<Option<u64>, String> {
         parse_suspend_duration_minutes(self.suspend_minutes_input.value())
     }
-
-    fn automation_input_ref(&self, index: usize) -> Option<&Input> {
-        let monitor_field_count = self.monitor_inputs.len() * 2;
-        match index.cmp(&monitor_field_count) {
-            std::cmp::Ordering::Less => {
-                let monitor_index = index / 2;
-                let is_max = index % 2 == 1;
-                self.monitor_inputs
-                    .get(monitor_index)
-                    .map(|pair| if is_max { &pair.1 } else { &pair.0 })
-            }
-            std::cmp::Ordering::Equal => Some(&self.desktop_idle_timeout_minutes_input),
-            std::cmp::Ordering::Greater => None,
-        }
-    }
-
-    fn automation_input_mut(&mut self, index: usize) -> Option<&mut Input> {
-        let monitor_field_count = self.monitor_inputs.len() * 2;
-        match index.cmp(&monitor_field_count) {
-            std::cmp::Ordering::Less => {
-                let monitor_index = index / 2;
-                let is_max = index % 2 == 1;
-                self.monitor_inputs.get_mut(monitor_index).map(|pair| {
-                    if is_max {
-                        &mut pair.1
-                    } else {
-                        &mut pair.0
-                    }
-                })
-            }
-            std::cmp::Ordering::Equal => Some(&mut self.desktop_idle_timeout_minutes_input),
-            std::cmp::Ordering::Greater => None,
-        }
-    }
 }
 
 fn parse_suspend_duration_minutes(raw: &str) -> Result<Option<u64>, String> {
@@ -583,7 +497,7 @@ mod tests {
     fn timezone_is_an_editable_input() {
         let form = super::FormState::new(&Config::default());
         assert!(matches!(
-            form.active_input_kind(super::Tab::Location, 3),
+            super::FormState::active_input_kind(super::Tab::Location, 3),
             Some(super::ActiveInputKind::Text)
         ));
         assert!(form.active_input_ref(super::Tab::Location, 3).is_some());

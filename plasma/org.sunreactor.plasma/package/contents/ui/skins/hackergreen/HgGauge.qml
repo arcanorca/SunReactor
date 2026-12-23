@@ -35,6 +35,14 @@ Item {
     signal moved(int value)
     signal released(int value)
 
+    /*! What a screen reader calls the slider. */
+    property string accessibleName: ""
+    Accessible.role: Accessible.Slider
+    Accessible.name: accessibleName
+    Accessible.description: value >= 0 ? value + "%" : ""
+    Accessible.onIncreaseAction: if (interactive) released(Math.min(100, value + 1))
+    Accessible.onDecreaseAction: if (interactive) released(Math.max(0, value - 1))
+
     implicitWidth: tm.cx(cells)
     implicitHeight: tm.ch
 

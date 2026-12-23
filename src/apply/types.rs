@@ -15,7 +15,6 @@ pub struct ExternalHold {
 
 /// What the daemon knows about the seat: whether anybody is there and whether
 /// there is a lit display to talk to. All false when nothing reports it.
-#[allow(clippy::struct_excessive_bools)] // independent facts from separate sources
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Presence {
     /// No input, or `taken`: a change on a monitor is not a person's.
@@ -234,3 +233,36 @@ pub const CONTESTED_BACKOFF_SECONDS: u64 = 6 * 3600;
 pub const MANUAL_MIN_GAP_SECONDS: u64 = 1;
 pub const MANUAL_MAX_WRITES_PER_WINDOW: usize = 60;
 pub const MANUAL_WINDOW_SECONDS: u64 = 600;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_summary_counts_each_failure_by_its_kind() {
+        let mut summary = ApplySummary::default();
+        for (kind, attempts) in [(FailureKind::Persistent, 1), (FailureKind::Transient, 0)] {
+            summary.push(ApplyRecord {
+                logical_id: String::from("desk"),
+                backend: Some(BackendKind::Ddc),
+                requested_percent: 50,
+                applied_percent: 50,
+                attempts,
+                failure_kind: Some(kind),
+                consecutive_failures: None,
+                backoff_until_epoch_s: None,
+                status: ApplyStatus::Failed,
+                detail: String::new(),
+            });
+        }
+        assert_eq!(
+            (
+                summary.failed,
+                summary.attempted,
+                summary.persistent_failures,
+                summary.transient_failures
+            ),
+            (2, 1, 1, 1)
+        );
+    }
+}

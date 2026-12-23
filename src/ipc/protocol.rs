@@ -289,6 +289,8 @@ pub enum ErrorCode {
     InvalidRequest,
     UnsupportedVersion,
     InternalError,
+    /// The daemon is held up by a hardware call; the request was not taken.
+    Busy,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

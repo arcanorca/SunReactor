@@ -1,7 +1,4 @@
-use crate::tui::actions::{
-    adjust_selected_monitor_milestone, select_next_monitor_milestone,
-    select_previous_monitor_milestone,
-};
+use crate::tui::actions::adjust_selected_monitor_milestone;
 use crate::tui::{ActiveInputKind, Model, Tab};
 
 use super::normal::{mark_milestone_adjustment, save_toggled_settings};
@@ -100,11 +97,11 @@ pub(super) fn move_vertical(app: &mut Model, delta: i8) {
                 app.automation_focus = AutomationRegionFocus::Selector;
             }
             (AutomationRegionFocus::Curve, _) => app.tabs_focused = true,
-            (AutomationRegionFocus::Milestones, 1) => select_next_monitor_milestone(app),
+            (AutomationRegionFocus::Milestones, 1) => app.move_selection_down(),
             (AutomationRegionFocus::Milestones, _) if app.selected_monitor_milestone == 0 => {
                 app.automation_focus = AutomationRegionFocus::Curve;
             }
-            (AutomationRegionFocus::Milestones, _) => select_previous_monitor_milestone(app),
+            (AutomationRegionFocus::Milestones, _) => app.move_selection_up(),
         },
         _ if delta > 0 => app.move_selection_down(),
         _ if app.active_setting == 0 => app.tabs_focused = true,

@@ -32,9 +32,8 @@ Item {
     readonly property bool known: value >= 0
     readonly property bool live: known && enabled
     /*! What is drawn: the user's own value while they are at it, else the daemon's. */
-    property bool editing: false
-    property int localValue: 0
-    readonly property int shown: editing ? localValue : Math.max(0, value)
+    readonly property bool editing: held.editing
+    readonly property int shown: Math.max(0, held.shown)
 
     readonly property real trackH: style.snap(style.unit * 0.72)
     readonly property real ratio: Math.max(0, Math.min(1, (shown - from) / Math.max(1, to - from)))
@@ -53,63 +52,24 @@ Item {
     readonly property int minimumValue: from
     readonly property int maximumValue: to
 
-    function setLocal(v, fromKey) {
-        if (!live) {
-            return;
-        }
-        const clamped = Math.max(from, Math.min(to, Math.round(v)));
-        if (!editing) {
-            editing = true;
-            localValue = Math.max(0, value);
-        }
-        if (clamped === localValue) {
-            return;
-        }
-        localValue = clamped;
-        if (fromKey) {
-            throttle.nudge(clamped);
-        } else {
-            throttle.schedule(clamped);
-        }
-    }
-
     function step(delta) {
-        if (!live) {
-            return;
+        if (live) {
+            held.step(delta);
         }
-        setLocal((editing ? localValue : value) + delta, true);
-        settle.restart();
-    }
-
-    function finish() {
-        throttle.release(localValue);
-        settle.restart();
     }
 
     function valueAtX(x) {
         return Math.round(Math.max(0, Math.min(root.width, x)) / Math.max(1, root.width) * 100);
     }
 
-    // The daemon may answer late: hold the user's value for a while after the last change.
-    CommitThrottle {
-        id: throttle
+    SliderValue {
+        id: held
 
-        reportedValue: root.value
+        value: root.value
+        from: root.from
+        to: root.to
+        pressed: pointer.pressed
         onCommitted: val => root.requested(val)
-    }
-
-    Timer {
-        id: settle
-
-        interval: 1500
-        onTriggered: {
-            if (!pointer.pressed) {
-                if (throttle.pending) {
-                    throttle.release(root.localValue);
-                }
-                root.editing = false;
-            }
-        }
     }
 
     Keys.onPressed: event => {
@@ -224,14 +184,14 @@ Item {
         preventStealing: true
         onPressed: mouse => {
             root.forceActiveFocus(Qt.MouseFocusReason);
-            root.setLocal(root.valueAtX(mouse.x), false);
+            held.drag(root.valueAtX(mouse.x));
         }
         onPositionChanged: mouse => {
             if (pressed) {
-                root.setLocal(root.valueAtX(mouse.x), false);
+                held.drag(root.valueAtX(mouse.x));
             }
         }
-        onReleased: root.finish()
-        onCanceled: root.finish()
+        onReleased: held.finish()
+        onCanceled: held.finish()
     }
 }

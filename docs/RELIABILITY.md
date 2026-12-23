@@ -90,6 +90,12 @@ The control socket stays local-only and intentionally small.
   than the quantum and can include its own frame-read, handler, and frame-write deadlines
 - IPC cannot monopolize the main loop between connections, but no hard real-time tick/fade latency
   guarantee is made for an individual request or an unbounded arrival stream
+- a hardware command runs on the main loop. When one holds the loop for 5 seconds, a second thread
+  takes over the socket: `status` is answered from the last snapshot (at most a second older than
+  the stall) and `ping` answers. `idle-dim` and `idle-wake` are sent once by the idle watchers, so
+  the last one is acknowledged, kept and handled as soon as the loop is back, before the socket.
+  Every other request gets the `busy` error and is not queued (tested with a `setvcp` that never
+  returns)
 
 ### Logging
 
@@ -129,6 +135,13 @@ nothing for minutes, so missing input is never a reason to stop following the su
   it counts like a locked screen, not like mere absence of input.
 - A monitor that was power cycled meanwhile has lost its value and is restored. Explicit requests,
   including SunReactor's own idle dim (which goes down to each monitor's `min_pct`), still write.
+- The resync the daemon runs by itself, after start and after a time jump, is not an explicit
+  request: behind a lock screen or without input it is an ordinary scheduled write. `resume` from
+  the user still forces.
+
+The idle dim ends on the watcher's `idle-wake`. If the watcher is dropped or dies (the dim turned
+off in the configuration, a compositor restart), the daemon ends the dim itself. A value held by
+the user is not dimmed.
 
 A dim that lands between the read and the write is overwritten once; DDC has no atomic
 compare-and-set. No hold results, and the value is right when the user returns.
@@ -136,9 +149,25 @@ compare-and-set. No hold results, and the value is right when the user returns.
 **Coming back.** After following the sun there is nothing to jump to. A correction that brightens or
 dims only slightly fades when `smooth_transition` is on; undoing a dim or a reset is written at once.
 
-**Monitor buttons while idle.** Nothing dims upwards, so a value made brighter while idle (other
-than a factory 50 or 100), on a monitor that stayed reachable and with no lock or blank meanwhile,
-is taken as a candidate. It is held on the user's return and, if still there 10 seconds later, kept.
+**Monitor buttons while idle.** Every monitor that can be read is read once when input returns.
+A value only a person can have set is held, and kept if it still stands (or has moved further the
+same way) 10 seconds later:
+
+- brighter than left, on any monitor: nothing dims upwards;
+- darker than left, on an external DDC monitor: KDE dims those in software only and GNOME has no
+  DDC (sources in `DESKTOPS.md`, checked 2026-12-23). An idle script that dims one with `ddcutil`
+  restores within the 10 seconds, and the hold is dropped.
+
+Going back to what the monitor showed when the user left is a restore, not a choice: a desktop that
+dimmed before SunReactor did saves that value and puts it back over SunReactor's dim. A value
+nobody chose becomes the baseline, so a correction that has to wait (write budget) is not taken for
+the user's change later.
+
+Never after a lock, blank or sleep, never for the built-in panel after its lid was closed (other
+monitors of a docked laptop count), never for a monitor that stopped answering meanwhile, and never
+for 0, 50 or 100. Nothing is held either after an absence the daemon started into (it began within a
+minute of start): a script may still put back a value it saved before the restart, so the return
+opens a recovery window instead.
 
 **3. Silence is not a choice.** A monitor that stops answering is not written for up to 15 minutes
 (after that it is treated as a monitor that only takes writes). A disconnected connector that does
@@ -156,7 +185,8 @@ It is not a hold when:
 - the monitor later shows exactly its previous value again: that releases the hold, because a dim
   was undone rather than a choice made.
 
-While held, ticks and fade steps skip the monitor. A later change moves the hold to the new value.
+While held, ticks and fade steps skip the monitor. A later change moves the hold to the new value,
+except while a recovery window is open: then the hold stays as it is.
 When it expires, SunReactor fades from the current value to the automatic target. `set`,
 `override`, `clear-override`, `clear-external-hold`, `resume` and a configuration reload end holds;
 `run-once` (the "Update Now" buttons) does not. Holds survive a daemon restart; status clients get an
@@ -177,7 +207,7 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 | Evidence | Source |
 |---|---|
-| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind), polled every second |
+| Sleep, lid | logind `PreparingForSleep`, `LidClosed` (also elogind): `PrepareForSleep` and `PropertiesChanged` signals, read once a minute anyway; `LidClosed` every 5 seconds on a machine with a lid |
 | Lock, idle, seat | logind session `LockedHint`, `IdleHint` (graphical sessions), `Active` |
 | No input | Wayland `ext-idle-notify-v1`, 30 seconds, honouring idle inhibitors |
 | Screens off | KDE `org_kde_kwin_dpms`, all outputs off |
@@ -185,6 +215,12 @@ All of it is optional. With none of it, the user counts as present and the displ
 
 No privileges are needed. GNOME has no `ext-idle-notify`: a dim there is first seen as a change by
 the user, and rule 4's restore release undoes that hold when GNOME restores the value.
+
+The daemon loop sleeps until a client, one of these sources, a shutdown signal, a jump of the
+wall clock (set, or moved on over a suspend: a `CLOCK_REALTIME` timerfd with
+`TFD_TIMER_CANCEL_ON_SET`, so a resume is seen without logind) or its next deadline (tick, probe,
+hold, parked fade) wakes it. On a desktop at rest that is about 80 thread
+wake-ups a minute, probes included; a lid adds about 170 for the `LidClosed` reads.
 
 ### Probe Schedule
 
@@ -210,11 +246,13 @@ is still reported as such.
 
 ### Known Limits
 
-- A monitor made **darker** with its own buttons while there is no input looks exactly like a dim
-  the desktop failed to undo, and is corrected on the next input.
+- A laptop panel darkened while there is no input is taken for the desktop's dim and restored.
+- An idle script that dims a DDC monitor and takes more than 10 seconds after input returns to
+  restore it leaves a hold at the dimmed value until the restore is seen (a restore of exactly the
+  previous value releases it).
 - Screen power is only reported by KDE. Elsewhere, a blanked monitor that keeps answering DDC can
   receive the sun's steps while nobody is there.
-- A change made within about 30 seconds of a wake is corrected.
+- A change made within about 30 seconds of a wake or a daemon start is corrected.
 - A monitor that stores brightness per input looks like a user change when the input is switched.
 - A lid sensor stuck on "closed" stops control of the built-in panel.
 
@@ -222,6 +260,13 @@ is still reported as such.
 
 `runtime/orchestrator/tests/scenarios.rs` runs these against virtual monitors with firmware quirks,
 a virtual clock and the real decision code (`cargo test --lib scenario_table -- --nocapture`).
+`scenarios/random.rs` runs the same simulator with events in random order from fixed seeds and
+checks five rules: after calm the monitor shows the target or a value a person chose, no hold
+without a person, no write to a dark or disconnected display, at most 90 writes per monitor per
+hour (a fade counts as one), and nothing stays dimmed after a wake. The events include a hardware
+call that hangs while the user leaves or returns, and SunReactor's own idle dim. A failure is shrunk
+to the shortest event list; `SUNREACTOR_SIM_SEEDS=3000 cargo test --lib random_runs` runs longer
+(`1000..2000` splits it over processes).
 "Before" is the behaviour ahead of these rules.
 
 | Scenario | Before | Now |
@@ -256,6 +301,7 @@ a virtual clock and the real decision code (`cargo test --lib scenario_table -- 
 | Panel with 7 raw levels across sunset | 256 writes | 37 writes |
 | Panel with 15 raw levels across sunset | 121 writes | 34 writes |
 | SunReactor's own idle dim, then wake | dimmed to 0% | dims to `min_pct` |
+| Desktop dims before SunReactor's dim and restores first | held at the restored value | ok |
 | User change, then "Update Now" | overwritten | held |
 | User change, then lock, dim, blank, unlock | not measured | held |
 | Lid close and open, laptop alone | not measured | ok |
@@ -264,9 +310,28 @@ a virtual clock and the real decision code (`cargo test --lib scenario_table -- 
 | The same, desktop dims half way | not measured | left dimmed, no jump on return |
 | The same, dim lands between read and write | not measured | one write over the dim, no hold |
 | Monitor buttons brighter while idle | not measured | held |
-| Monitor buttons darker while idle | not measured | corrected (known limit) |
+| Monitor buttons darker while idle | not measured | held |
+| Idle script dims by `ddcutil` and restores | not measured | follows the target |
+| Button press just before input returns | not measured | held |
+| Two presses, the second after return | not measured | held |
+| Panel darker while idle | not measured | restored |
+| Docked, lid closed, external monitor's buttons | not measured | held |
+| Held value changed again while idle | not measured | new value held |
+| Held value dimmed by a script and restored | not measured | old hold kept |
+| Button press, return, lock at once | not measured | held |
 | Brighter while idle, undone on the first input | not measured | follows the target |
 | User change just before locking | not measured | held |
+| Resume to a lock screen | wrote to the lock screen | written after unlock |
+| Resume with the screens still off | not measured | written when they are on |
+| Daemon start behind a lock screen | wrote to the lock screen | written after unlock |
+| Write-only monitor, resume to a lock screen | wrote to the lock screen | written after unlock |
+| Own dim while a value is held | not measured | held value stays |
+| Own dim across sunset | not measured | follows the target on wake |
+| Lock during own dim | not measured | ok |
+| Daemon restart during own dim | not measured | back to the target |
+| Suspend during own dim | not measured | ok |
+| Own dim turned off in the config while dimmed | stayed dimmed | back to the target |
+| Monitor buttons during own dim | not measured | held |
 
 DRM events are filtered to display connector events; unrelated uevents are ignored. Logind and DRM
 listener failure is non-fatal, and periodic capability observation and integrity reconciliation

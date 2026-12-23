@@ -20,7 +20,6 @@ import org.sunreactor.plasma
 import "../../components"
 import "../../engine"
 import "../../modules" as Mod
-import "../../modules/DayCurve.js" as DayCurve
 import "../../modules/Monitors.js" as Monitors
 
 ColumnLayout {
@@ -34,12 +33,20 @@ ColumnLayout {
     readonly property SynthStyle style: SynthStyle {
         theme: root.theme
     }
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool showAllDisplays: monitors.length > 1
+    Mod.DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    Mod.DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
+    readonly property bool showAllDisplays: list.showAll
     /*! The automation card closes this column when the theme lists the automation module. */
     readonly property bool hostsModes: root.theme.modules.indexOf("automation") >= 0
-    readonly property bool available: Monitors.hasStatus(client) && (monitors.length > 0 || hostsModes)
-    property var expandedLimits: ({})
+    readonly property bool available: Monitors.hasStatus(client) && (list.count > 0 || hostsModes)
 
     spacing: style.rowGap
 
@@ -123,22 +130,15 @@ ColumnLayout {
         style: root.style
         neon: root.style.cyan
 
-        CommitThrottle {
-            id: masterThrottle
-
-            reportedValue: root.client.globalPercent
-            onCommitted: val => {
-                root.client.setGlobalOverride(val, root.settings.overrideMinutes);
-                if (!masterSlider.pressed) {
-                    masterSlider.value = Qt.binding(() => root.client.globalPercent >= 0 ? root.client.globalPercent : 0);
-                }
-            }
+        RowCommit {
+            target: masterSlider
+            entry: all
         }
 
         ChannelHead {
             channel: i18ndc(root.domain, "Channel label of the master fader for every display", "All")
-            name: root.settings.allDisplaysLabel
-            percent: root.client.globalPercent
+            name: all.name
+            percent: all.percent
         }
         NeonSlider {
             id: masterSlider
@@ -146,113 +146,65 @@ ColumnLayout {
             Layout.fillWidth: true
             style: root.style
             neon: root.style.cyan
-            known: root.client.globalPercent >= 0
+            known: all.percent >= 0
             enabled: known && root.client.isConnected
-            value: root.client.globalPercent >= 0 ? root.client.globalPercent : 0
-            Accessible.name: root.settings.allDisplaysLabel
-            onMoved: pressed ? masterThrottle.schedule(Math.round(value)) : masterThrottle.nudge(Math.round(value))
-            onPressedChanged: {
-                if (pressed) {
-                    return;
-                }
-                masterThrottle.release(Math.round(value));
-                value = Qt.binding(() => root.client.globalPercent >= 0 ? root.client.globalPercent : 0);
-            }
+            value: all.percent >= 0 ? all.percent : 0
+            Accessible.name: all.name
         }
     }
 
     // --- one card per display -------------------------------------------------------
     Repeater {
-        model: root.monitors
+        model: list.count
         delegate: NeonCard {
             id: card
 
-            required property var modelData
             required property int index
-
-            readonly property bool unavailable: Monitors.unavailable(modelData)
-            readonly property bool controllable: root.client.isConnected && modelData.enabled === true && !unavailable
-            readonly property bool hasValue: modelData.percent !== undefined && modelData.percent >= 0
-            readonly property real target: DayCurve.targetAt(root.client.dayCurve, modelData.logicalId, root.client.nowEpochS)
-            readonly property int minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-            readonly property int maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-            readonly property bool hasLimits: Monitors.hasValidLimits(modelData)
-            readonly property bool hasHold: modelData.hasOverride !== true && Monitors.hasExternalHold(modelData)
-            readonly property string fullNotice: Monitors.monitorNotice(
-                modelData, root.settings.contestedNotice, root.settings.deferredNotice)
-            readonly property string tagNotice: Monitors.monitorTag(
-                modelData, root.settings.pausedTag, root.settings.queuedTag)
-            readonly property string stateText: {
-                if (!modelData.enabled) {
-                    return i18ndc(root.domain, "Tag: this display is excluded from automation", "Off");
-                }
-                if (unavailable) {
-                    return i18ndc(root.domain, "Tag: this display is not answering", "No link");
-                }
-                if (tagNotice.length > 0) {
-                    return tagNotice;
-                }
-                if (modelData.hasOverride === true) {
-                    return i18ndc(root.domain, "Tag: this brightness was set by hand", "Manual");
-                }
-                if (hasHold) {
-                    return i18ndc(root.domain, "External brightness hold badge", "Ext · %1",
-                                  Monitors.externalHoldAge(Monitors.externalHoldSeconds(modelData)));
-                }
-                return "";
+            readonly property Mod.DisplayRowModel entry: Mod.DisplayRowModel {
+                displays: list
+                index: card.index
             }
-            readonly property color stateTone: !modelData.enabled ? root.style.muted
-                : (unavailable ? root.style.red : root.style.yellow)
-            readonly property bool limitsOpen: Monitors.isExpanded(root.expandedLimits, card.modelData.logicalId)
 
-            CommitThrottle {
-                id: cardThrottle
+            readonly property bool controllable: card.entry.controllable
+            readonly property bool hasValue: card.entry.percent !== undefined && card.entry.percent >= 0
+            readonly property real target: card.entry.target
+            readonly property int minPct: card.entry.minPct
+            readonly property int maxPct: card.entry.maxPct
+            readonly property bool hasLimits: card.entry.hasLimits
+            readonly property string stateText: card.entry.stateText
+            readonly property color stateTone: card.entry.off ? root.style.muted
+                : (card.entry.unavailable ? root.style.red : root.style.yellow)
+            readonly property bool limitsOpen: card.entry.limitsOpen
 
-                reportedValue: card.hasValue ? card.modelData.percent : -1
-                onCommitted: val => {
-                    root.client.setMonitorOverride(card.modelData.logicalId, val, root.settings.overrideMinutes);
-                    if (!slider.pressed) {
-                        slider.value = Qt.binding(() => card.hasValue ? card.modelData.percent : 0);
-                    }
-                }
+            RowCommit {
+                target: slider
+                entry: card.entry
             }
-            CommitThrottle {
-                id: minThrottle
-
-                reportedValue: card.minPct
-                onCommitted: val => {
-                    root.client.setMonitorLimits(card.modelData.logicalId, val, Math.round(maxSlider.value));
-                    if (!minSlider.pressed) {
-                        minSlider.value = Qt.binding(() => card.minPct >= 0 ? card.minPct : 0);
-                    }
-                }
+            RowCommit {
+                target: minSlider
+                entry: card.entry
+                field: "minPct"
             }
-            CommitThrottle {
-                id: maxThrottle
-
-                reportedValue: card.maxPct
-                onCommitted: val => {
-                    root.client.setMonitorLimits(card.modelData.logicalId, Math.round(minSlider.value), val);
-                    if (!maxSlider.pressed) {
-                        maxSlider.value = Qt.binding(() => card.maxPct >= 0 ? card.maxPct : 100);
-                    }
-                }
+            RowCommit {
+                target: maxSlider
+                entry: card.entry
+                field: "maxPct"
             }
 
             Layout.fillWidth: true
             style: root.style
-            neon: unavailable ? root.style.red : root.style.pink
+            neon: card.entry.unavailable ? root.style.red : root.style.pink
 
             ChannelHead {
                 channel: String(card.index + 1).padStart(2, "0")
-                name: card.modelData.logicalId
-                percent: card.hasValue ? card.modelData.percent : -1
+                name: card.entry.logicalId
+                percent: card.hasValue ? card.entry.percent : -1
                 stateText: card.stateText
                 stateTone: card.stateTone
-                notice: card.fullNotice
+                notice: card.entry.notice
                 rangeText: card.hasLimits ? i18ndc(root.domain, "Range limits", "%1–%2%", card.minPct, card.maxPct) : ""
                 rangeOpen: card.limitsOpen
-                onRangeClicked: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, card.modelData.logicalId)
+                onRangeClicked: card.entry.toggleLimits()
             }
 
             RowLayout {
@@ -270,31 +222,19 @@ ColumnLayout {
                     limitMax: card.hasLimits ? card.maxPct : -1
                     known: card.hasValue
                     enabled: card.controllable && card.hasValue
-                    value: card.hasValue ? card.modelData.percent : 0
-                    Accessible.name: card.modelData.logicalId
+                    value: card.hasValue ? card.entry.percent : 0
+                    Accessible.name: card.entry.logicalId
                     Accessible.description: card.hasValue
-                        ? i18ndc(root.domain, "Brightness percentage", "%1%", card.modelData.percent)
+                        ? i18ndc(root.domain, "Brightness percentage", "%1%", card.entry.percent)
                         : i18ndc(root.domain, "No value is known yet", "—")
-                    onMoved: pressed ? cardThrottle.schedule(Math.round(value)) : cardThrottle.nudge(Math.round(value))
-                    // While dragging, status updates are ignored: the daemon reports
-                    // what it has written, which lags the thumb.
-                    onPressedChanged: {
-                        if (pressed) {
-                            return;
-                        }
-                        cardThrottle.release(Math.round(value));
-                        value = Qt.binding(() => card.hasValue ? card.modelData.percent : 0);
-                    }
                 }
                 Pill {
-                    visible: card.modelData.hasOverride === true || card.hasHold
+                    visible: card.entry.manual || card.entry.held
                     Layout.alignment: Qt.AlignVCenter
                     style: root.style
                     text: i18ndc(root.domain, "Button: drop the brightness set by hand", "Auto")
                     tone: root.style.pink
-                    onClicked: card.hasHold
-                        ? root.client.clearExternalHold(card.modelData.logicalId)
-                        : root.client.clearMonitorOverride(card.modelData.logicalId)
+                    onClicked: card.entry.clear()
                 }
             }
 
@@ -326,13 +266,6 @@ ColumnLayout {
                         to: Math.min(100, Math.round(maxSlider.value))
                         value: card.minPct >= 0 ? card.minPct : 0
                         Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                        onMoved: pressed ? minThrottle.schedule(Math.round(value)) : minThrottle.nudge(Math.round(value))
-                        onPressedChanged: {
-                            if (!pressed) {
-                                minThrottle.release(Math.round(value));
-                                value = Qt.binding(() => card.minPct >= 0 ? card.minPct : 0);
-                            }
-                        }
                     }
                     Text {
                         Layout.preferredWidth: root.style.unit * 1.6
@@ -365,13 +298,6 @@ ColumnLayout {
                         to: 100
                         value: card.maxPct >= 0 ? card.maxPct : 100
                         Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                        onMoved: pressed ? maxThrottle.schedule(Math.round(value)) : maxThrottle.nudge(Math.round(value))
-                        onPressedChanged: {
-                            if (!pressed) {
-                                maxThrottle.release(Math.round(value));
-                                value = Qt.binding(() => card.maxPct >= 0 ? card.maxPct : 100);
-                            }
-                        }
                     }
                     Text {
                         Layout.preferredWidth: root.style.unit * 1.6

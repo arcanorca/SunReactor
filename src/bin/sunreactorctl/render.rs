@@ -369,6 +369,10 @@ pub(crate) fn render_offline_status(socket: &ipc::ControlSocket) -> String {
 
     [
         String::from("daemon_alive: false"),
+        format!(
+            "fix: {}",
+            sunreactor::diagnosis::System::detect().start_daemon_command()
+        ),
         format!("socket_path: {}", socket.display_target()),
         format!("config_path: {config_path}"),
         format!("tick_seconds: {tick_seconds}"),

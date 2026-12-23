@@ -119,19 +119,24 @@ impl DaemonRuntime {
             let settings = self.config.apply;
             let presence = self.presence();
             if let Some(capabilities) = self.last_capabilities.as_ref() {
-                apply::apply_policy_with_runner_reconciled_external(
-                    monitors,
-                    settings,
-                    &computed.policy,
-                    &mut self.state,
-                    runner,
-                    computed.inputs.now_epoch_s,
-                    capabilities,
-                    Some(&mut self.fade_engine),
-                    settings_override,
-                    Some(&mut self.external_holds),
-                    self.recovery_until_epoch_s,
-                    presence,
+                let actions = crate::runtime::topology::reconcile(monitors, capabilities);
+                apply::apply(
+                    &apply::ApplyInputs {
+                        monitors,
+                        policy: &computed.policy,
+                        runner,
+                        now_epoch_s: computed.inputs.now_epoch_s,
+                        default_settings: settings,
+                        settings_override,
+                        reconcile_actions: &actions,
+                        recovery_until_epoch_s: self.recovery_until_epoch_s,
+                        presence,
+                    },
+                    apply::ApplySinks {
+                        state: &mut self.state,
+                        fade_engine: Some(&mut self.fade_engine),
+                        external_holds: Some(&mut self.external_holds),
+                    },
                 )
             } else {
                 skipped_apply_summary(

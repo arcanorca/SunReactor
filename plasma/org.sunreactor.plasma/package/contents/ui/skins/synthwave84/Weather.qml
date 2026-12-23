@@ -103,7 +103,7 @@ ColumnLayout {
                     condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
                     night: root.client.hasWeatherReading && root.client.weatherIsNight
                     glyphStyle: "line"
-                    palette: root.style.glyphPalette
+                    inks: root.style.glyphPalette
                 }
             }
             RowLayout {

@@ -62,13 +62,38 @@ Item {
         activeFocusOnTab: true
     }
 
+    // What DisplaysControl needs of the models: the rows' values and requests.
+    component Row: QtObject {
+        property bool controllable: true
+        property bool hasLimits: false
+        property bool limitsOpen: false
+        property int percent: -1
+        property int minPct: -1
+        property int maxPct: -1
+        property string logicalId
+        function nudge(v) { percent = Math.max(0, Math.min(100, v)); }
+        function nudgeLimits(lo, hi) { minPct = lo; maxPct = hi; }
+        function toggleLimits() {
+            limitsOpen = !limitsOpen;
+            fakeDisplays.expandedLimits = Monitors.toggleExpanded(fakeDisplays.expandedLimits, logicalId);
+        }
+        function clear() {}
+    }
+    Row { id: allRow }
+    Row { id: firstRow; hasLimits: true }
+    Row { id: secondRow; hasLimits: true }
+    QtObject {
+        id: fakeDisplays
+        property var monitors: stage.monitors
+        property var expandedLimits: ({})
+    }
+
     DisplaysControl {
         id: control
 
-        client: client
-        settings: settings
+        displays: fakeDisplays
+        rowFor: mon => mon < 0 ? allRow : [firstRow, secondRow][mon]
         scope: scope
-        monitors: stage.monitors
         showAll: true
         jumpKeys: true
     }
@@ -134,22 +159,6 @@ Item {
             verify(!Monitors.controllable({ enabled: true, unreachable: true, topology: "present" }));
             verify(!Monitors.controllable({ enabled: true, topology: "temporarily_unavailable" }));
         }
-
-        function test_rowsWithMaster() {
-            const single = [{ logicalId: "eDP-1", percent: 50, enabled: true }];
-            const singleRows = Monitors.rowsWithMaster(single, 50, false, "All displays");
-            compare(singleRows.length, 1);
-            compare(singleRows[0].logicalId, "eDP-1");
-
-            const multiRows = Monitors.rowsWithMaster(stage.monitors, 45, true, "All displays");
-            compare(multiRows.length, 3);
-            verify(multiRows[0].master === true);
-            compare(multiRows[0].logicalId, "All displays");
-            compare(multiRows[0].percent, 45);
-            verify(multiRows[0].hasOverride === true);
-            compare(multiRows[1].logicalId, "mi-monitor");
-            compare(multiRows[2].logicalId, "len-p24h-20");
-        }
     }
 
     TestCase {
@@ -158,9 +167,16 @@ Item {
 
         function init() {
             control.cursorIndex = 0;
-            control.expanded = ({});
-            control.pendingPct = ({});
-            control.pendingLimits = ({});
+            fakeDisplays.expandedLimits = ({});
+            const rows = [allRow, firstRow, secondRow];
+            for (let i = 0; i < rows.length; ++i) {
+                const m = i > 0 ? stage.monitors[i - 1] : null;
+                rows[i].logicalId = m ? m.logicalId : "";
+                rows[i].limitsOpen = false;
+                rows[i].percent = m ? m.percent : 45;
+                rows[i].minPct = m ? m.minPct : -1;
+                rows[i].maxPct = m ? m.maxPct : -1;
+            }
         }
 
         function key(code, modifiers) {
@@ -172,11 +188,11 @@ Item {
         function test_targets_follow_the_open_ranges() {
             compare(control.targets.length, 3, "All displays and two displays");
             compare(control.targets[0].mon, -1);
-            control.toggleRange(stage.monitors[0]);
+            control.toggleRange(0);
             compare(control.targets.length, 5, "an open range adds its two boundary fields");
             compare(control.targets[2].field, "min");
             compare(control.targets[3].field, "max");
-            control.toggleRange(stage.monitors[0]);
+            control.toggleRange(0);
             compare(control.targets.length, 3);
         }
 
@@ -201,61 +217,49 @@ Item {
         function test_arrows_step_and_shift_steps_ten() {
             control.select(0, "value");
             control.step({ modifiers: 0 }, 1);
-            compare(control.pendingPct["mi-monitor"], 41);
+            compare(firstRow.percent, 41);
             control.step({ modifiers: Qt.ShiftModifier }, -1);
-            compare(control.pendingPct["mi-monitor"], 31);
+            compare(firstRow.percent, 31);
             verify(key(Qt.Key_PageUp));
-            compare(control.pendingPct["mi-monitor"], 41);
+            compare(firstRow.percent, 41);
             verify(key(Qt.Key_PageDown));
-            compare(control.pendingPct["mi-monitor"], 31);
-            control.flush();
+            compare(firstRow.percent, 31);
         }
 
         function test_home_and_end_use_the_range_when_enabled() {
             control.select(0, "value");
             verify(key(Qt.Key_End));
-            compare(control.pendingPct["mi-monitor"], 50, "the top of the display's range");
+            compare(firstRow.percent, 50, "the top of the display's range");
             verify(key(Qt.Key_Home));
-            compare(control.pendingPct["mi-monitor"], 1, "the bottom of the display's range");
+            compare(firstRow.percent, 1, "the bottom of the display's range");
             control.jumpKeys = false;
             verify(!key(Qt.Key_Home), "not handled without jumpKeys");
             control.jumpKeys = true;
-            control.flush();
         }
 
         function test_range_fields_move_the_limits() {
-            control.toggleRange(stage.monitors[0]);
+            control.toggleRange(0);
             control.select(0, "min");
             control.step({ modifiers: 0 }, 1);
-            compare(control.pendingLimits["mi-monitor"][0], 2);
+            compare(firstRow.minPct, 2);
             control.select(0, "max");
             control.step({ modifiers: 0 }, -1);
-            compare(control.pendingLimits["mi-monitor"][1], 49);
-            control.flush();
+            compare(firstRow.maxPct, 49);
         }
 
         function test_enter_opens_and_escape_closes_the_range() {
             control.select(1, "value");
             verify(key(Qt.Key_Return));
-            verify(control.expanded["len-p24h-20"] === true);
+            verify(secondRow.limitsOpen);
             control.select(1, "min");
             verify(key(Qt.Key_Escape));
-            verify(control.expanded["len-p24h-20"] === false);
+            verify(!secondRow.limitsOpen);
             verify(control.isCursor(1, "value"), "the cursor returns to the value");
             verify(!key(Qt.Key_Escape), "Escape with nothing open is left to the popup");
         }
 
         function test_unknown_keys_are_not_accepted() {
             verify(!key(Qt.Key_X));
-        }
-
-        function test_pending_value_shows_until_reported() {
-            compare(control.shownPct("mi-monitor", 40), 40);
-            control.setPct("mi-monitor", 77);
-            compare(control.shownPct("mi-monitor", 40), 77);
-            control.setPct("mi-monitor", 400);
-            compare(control.shownPct("mi-monitor", 40), 100, "clamped");
-            control.flush();
         }
     }
 

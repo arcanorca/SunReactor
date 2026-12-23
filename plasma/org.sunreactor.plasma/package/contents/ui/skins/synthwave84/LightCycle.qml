@@ -42,28 +42,21 @@ ColumnLayout {
         theme: root.theme
     }
 
-    readonly property var curve: client.dayCurve
-    readonly property var curves: curve && curve.monitors ? curve.monitors : []
-    readonly property bool available: (client.isConnected || client.statusStale) && curves.length > 0
-        && curves[0].samples.length > 1
+    readonly property bool available: day.available
 
-    /*! Index into `curves` of the display on the chart. */
-    property int selected: 0
-    readonly property var current: curves.length > 0
-        ? curves[Math.max(0, Math.min(selected, curves.length - 1))] : null
-    readonly property var samples: current ? current.samples : []
-    readonly property real t0: available ? samples[0].t : 0
-    readonly property real t1: available ? samples[samples.length - 1].t : 1
-    readonly property real now: client.nowEpochS
+    Mod.CurveModel {
+        id: day
+        client: root.client
+    }
+    property alias selected: day.selected
 
-    readonly property real targetNow: available ? DayCurve.valueAt(samples, now, "pct") : -1
-    readonly property real costNow: targetNow >= 0
-        ? DayCurve.valueAt(samples, now, "pctNoWeather") - targetNow : 0
+    readonly property real costNow: day.targetNow >= 0
+        ? DayCurve.valueAt(day.samples, day.now, "pctNoWeather") - day.targetNow : 0
 
-    readonly property var milestones: current && current.milestones ? current.milestones : []
+    readonly property var milestones: day.current && day.current.milestones ? day.current.milestones : []
     readonly property var nextMilestone: {
         for (const milestone of milestones) {
-            if (milestone.t > now) {
+            if (milestone.t > day.now) {
                 return milestone;
             }
         }
@@ -87,9 +80,9 @@ ColumnLayout {
 
     Accessible.role: Accessible.Chart
     Accessible.name: i18nd(domain, "Today's brightness curve")
-    Accessible.description: current && targetNow >= 0
+    Accessible.description: day.current && day.targetNow >= 0
         ? i18ndc(domain, "Display name, then the brightness the curve targets now",
-                 "%1: %2% now", current.monitorId, Math.round(targetNow))
+                 "%1: %2% now", day.current.monitorId, Math.round(day.targetNow))
         : ""
 
     // --- the sun, the grid and the curve: geometry and paths ------------------------
@@ -263,7 +256,7 @@ ColumnLayout {
         readonly property real lowY: horizonY - sunR * 0.35
 
         function xAt(t) {
-            return (t - root.t0) / Math.max(1, root.t1 - root.t0) * width;
+            return (t - day.t0) / Math.max(1, day.t1 - day.t0) * width;
         }
         function yAt(pct) {
             const f = Math.max(0, Math.min(100, pct)) / 100;
@@ -302,7 +295,7 @@ ColumnLayout {
             Shape {
                 id: sunShape
 
-                readonly property real centreY: root.targetNow >= 0 ? plot.yAt(root.targetNow) : plot.horizonY
+                readonly property real centreY: day.targetNow >= 0 ? plot.yAt(day.targetNow) : plot.horizonY
 
                 x: plot.width / 2 - plot.sunR
                 y: centreY - plot.sunR
@@ -310,7 +303,7 @@ ColumnLayout {
                 // The sun sets behind the horizon by design: the sky clips the lower
                 // part, so the box stops at the horizon rather than leaving the sky.
                 height: Math.max(1, Math.min(2 * plot.sunR, plot.horizonY - y))
-                visible: root.targetNow >= 0
+                visible: day.targetNow >= 0
                 preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
@@ -347,14 +340,14 @@ ColumnLayout {
                     fillColor: "transparent"
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
-                    PathPolyline { path: root.samples.length > 1 ? plot.polyline(root.samples, "pct") : [] }
+                    PathPolyline { path: day.samples.length > 1 ? plot.polyline(day.samples, "pct") : [] }
                 }
             }
 
             // Now: a vertical line and a dot on the curve.
             Rectangle {
-                visible: root.available && root.now >= root.t0 && root.now <= root.t1
-                x: Math.round(plot.xAt(root.now) - root.style.hairline / 2)
+                visible: root.available && day.now >= day.t0 && day.now <= day.t1
+                x: Math.round(plot.xAt(day.now) - root.style.hairline / 2)
                 y: 0
                 width: root.style.line2
                 height: sky.height
@@ -363,12 +356,12 @@ ColumnLayout {
             Rectangle {
                 id: nowDot
 
-                visible: root.targetNow >= 0 && root.now >= root.t0 && root.now <= root.t1
+                visible: day.targetNow >= 0 && day.now >= day.t0 && day.now <= day.t1
                 width: root.style.snap(root.style.unit * 0.42)
                 height: width
                 radius: width / 2
-                x: plot.xAt(root.now) - width / 2
-                y: plot.yAt(root.targetNow) - height / 2
+                x: plot.xAt(day.now) - width / 2
+                y: plot.yAt(day.targetNow) - height / 2
                 color: root.style.pink
                 border.width: root.style.line2
                 border.color: root.style.ink
@@ -435,9 +428,9 @@ ColumnLayout {
             id: scrub
 
             readonly property bool active: containsMouse && root.available
-            readonly property real time: root.t0 + Math.max(0, Math.min(1, mouseX / Math.max(1, width)))
-                * (root.t1 - root.t0)
-            readonly property real pct: DayCurve.valueAt(root.samples, time, "pct")
+            readonly property real time: day.t0 + Math.max(0, Math.min(1, mouseX / Math.max(1, width)))
+                * (day.t1 - day.t0)
+            readonly property real pct: DayCurve.valueAt(day.samples, time, "pct")
 
             anchors.fill: parent
             hoverEnabled: true
@@ -475,8 +468,8 @@ ColumnLayout {
                     }
                 }
                 HeroNumber {
-                    text: root.targetNow >= 0
-                        ? (scrub.active ? Math.round(scrub.pct) : Math.round(root.targetNow)) + "%"
+                    text: day.targetNow >= 0
+                        ? (scrub.active ? Math.round(scrub.pct) : Math.round(day.targetNow)) + "%"
                         : "—"
                 }
             }
@@ -506,11 +499,11 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Layout.maximumWidth: rightColumn.maxWidth
                         layoutDirection: Qt.RightToLeft
-                        visible: root.curves.length > 1
+                        visible: day.curves.length > 1
                         spacing: root.style.gap * 0.5
 
                         Repeater {
-                            model: root.curves
+                            model: day.curves
 
                             delegate: Pill {
                                 id: chip
@@ -574,7 +567,7 @@ ColumnLayout {
             delegate: Text {
                 required property int modelData
 
-                x: Math.max(0, Math.min(parent.width - width, plot.xAt(root.t0 + modelData * 3600) - width / 2))
+                x: Math.max(0, Math.min(parent.width - width, plot.xAt(day.t0 + modelData * 3600) - width / 2))
                 text: String(modelData).padStart(2, "0")
                 textFormat: Text.PlainText
                 font: root.style.dataSmallFont

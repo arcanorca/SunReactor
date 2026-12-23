@@ -136,7 +136,7 @@ Item {
                                 condition: slot.modelData.condition
                                 night: slot.modelData.isNight === true
                                 glyphStyle: "line"
-                                palette: root.style.glyphPalette
+                                inks: root.style.glyphPalette
                             }
                         }
 

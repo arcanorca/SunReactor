@@ -35,8 +35,8 @@ min_write_delta_pct = 1
 
 # Add zero or more monitor entries below. Keep logical_id values unique.
 # If you add none, the daemon adds the displays it can control by itself
-# (min 15, max 50). Once the list has had entries it is yours: removing or
-# disabling a monitor is never undone.
+# (min 15, max 50; max 80 for a built-in panel). Once the list has had entries
+# it is yours: removing or disabling a monitor is never undone.
 # DDC example:
 # [[monitors]]
 # logical_id = "desk"
@@ -61,7 +61,7 @@ min_write_delta_pct = 1
 # backend = "backlight"
 # enabled = true
 # min_pct = 15
-# max_pct = 50
+# max_pct = 80
 # gain = 1.0
 # sysfs_path = "/sys/class/backlight/intel_backlight"
 # [[monitors.milestone_adjustments]]

@@ -28,11 +28,17 @@ Item {
     required property ModuleSettings settings
 
     readonly property string domain: settings.domain
-    readonly property var monitors: Monitors.hasStatus(client) ? client.monitors : []
-    readonly property bool available: Monitors.hasDisplayData(client)
-    readonly property var rows: Monitors.rowsWithMaster(
-        monitors, client.globalPercent, client.isOverrideActive, settings.allDisplaysLabel)
-    property var expandedLimits: ({})
+    DisplaysModel {
+        id: list
+        client: root.client
+        settings: root.settings
+    }
+    readonly property bool available: list.available
+    DisplayRowModel {
+        id: all
+        displays: list
+        index: -1
+    }
 
     PixelStyle {
         id: pstyle
@@ -40,7 +46,7 @@ Item {
     }
 
     /*! The guide above the pages already shows the fix when every display is blocked. */
-    readonly property bool guideShowsFix: Monitors.blockingProblem(monitors) !== null
+    readonly property bool guideShowsFix: Monitors.blockingProblem(list.monitors) !== null
 
     /*! The clipboard, for the fix command. */
     TextEdit {
@@ -84,39 +90,32 @@ Item {
                 Repeater {
                     // By count, not by the array: every status brings a new one, and a row
                     // rebuilt under the pointer loses the drag and the keyboard focus.
-                    model: root.rows.length
+                    model: list.count + (list.showAll ? 1 : 0)
 
                     delegate: Column {
                         id: row
 
                         required property int index
-                        readonly property var modelData: root.rows[index] || ({ logicalId: "" })
-
-                        readonly property bool master: modelData.master === true
-                        readonly property bool unavailable: Monitors.unavailable(modelData)
-                        readonly property bool controllable: root.client.isConnected && modelData.enabled !== false && !unavailable
-                        readonly property int percent: modelData.percent !== undefined ? modelData.percent : -1
-                        readonly property int minPct: modelData.minPct !== undefined ? modelData.minPct : -1
-                        readonly property int maxPct: modelData.maxPct !== undefined ? modelData.maxPct : -1
-                        readonly property bool hasLimits: !master && Monitors.hasValidLimits(modelData)
-                        readonly property bool expanded: !master && Monitors.isExpanded(root.expandedLimits, modelData.logicalId)
-                        readonly property string notice: master ? "" : Monitors.monitorNotice(
-                            modelData, root.settings.contestedNotice, root.settings.deferredNotice)
+                        readonly property DisplayRowModel entry: DisplayRowModel {
+                            displays: list
+                            index: row.index - (list.showAll ? 1 : 0)
+                        }
+                        readonly property bool hidden: entry.unavailable && reason.length > 0
+                        readonly property bool expanded: entry.hasLimits && entry.limitsOpen
                         /*! Why the daemon cannot drive it, in the daemon's words, and the command that fixes it. */
-                        readonly property string reason: master || modelData.enabled === false ? "" : (modelData.problemText || "")
-                        readonly property string fix: reason.length > 0 ? (modelData.problemFix || "") : ""
+                        readonly property string reason: !entry.monitor || entry.off ? "" : (entry.monitor.problemText || "")
+                        readonly property string fix: reason.length > 0 ? (entry.monitor.problemFix || "") : ""
                         readonly property string hint: {
-                            if (modelData.enabled === false) {
+                            if (entry.off) {
                                 return i18ndc(root.domain, "This display is excluded from automation", "Off");
                             }
                             if (reason.length > 0) {
                                 return "";
                             }
-                            if (unavailable) {
+                            if (entry.unavailable) {
                                 return i18ndc(root.domain, "This display is not answering, compact", "N/A");
                             }
-                            return master ? "" : Monitors.monitorTag(
-                                modelData, root.settings.pausedTag, root.settings.queuedTag);
+                            return entry.tag;
                         }
 
                         width: column.width
@@ -139,7 +138,7 @@ Item {
                                 theme: root.theme
                                 style: pstyle
                                 y: head.wrapped ? 0 : Math.floor((head.height - height) / 2)
-                                text: row.modelData.logicalId
+                                text: row.entry.name
                                 maximumArtWidth: head.wrapped || actions.width === 0 ? row.width : row.width - actions.width - 8
                                 maximumLines: 2
                             }
@@ -162,29 +161,28 @@ Item {
                                     HoverHandler {
                                         id: hintHover
                                     }
-                                    QQC2.ToolTip.visible: hintHover.hovered && row.notice.length > 0
-                                    QQC2.ToolTip.text: row.notice
+                                    QQC2.ToolTip.visible: hintHover.hovered && row.entry.notice.length > 0
+                                    QQC2.ToolTip.text: row.entry.notice
                                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                                 }
                                 PixelButton {
-                                    visible: row.modelData.hasOverride === true
+                                    visible: row.entry.manual
                                     enabled: root.client.isConnected
                                     theme: root.theme
                                     style: pstyle
                                     text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                                     accessibleName: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", name.text)
-                                    onClicked: row.master ? root.client.clearAllOverrides()
-                                                          : root.client.clearMonitorOverride(row.modelData.logicalId)
+                                    onClicked: row.entry.clear()
                                 }
                                 PixelButton {
-                                    visible: row.hasLimits && !(row.unavailable && row.reason.length > 0)
+                                    visible: row.entry.hasLimits && !row.hidden
                                     theme: root.theme
                                     style: pstyle
                                     checked: row.expanded
-                                    text: i18ndc(root.domain, "Range limits, compact", "%1–%2", row.minPct, row.maxPct)
+                                    text: i18ndc(root.domain, "Range limits, compact", "%1–%2", row.entry.minPct, row.entry.maxPct)
                                     accessibleName: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", name.text,
-                                                           row.minPct, row.maxPct)
-                                    onClicked: root.expandedLimits = Monitors.toggleExpanded(root.expandedLimits, row.modelData.logicalId)
+                                                           row.entry.minPct, row.entry.maxPct)
+                                    onClicked: row.entry.toggleLimits()
                                 }
                             }
                         }
@@ -233,7 +231,7 @@ Item {
 
                         // A display that cannot be driven has no slider to offer: the reason stands alone.
                         Item {
-                            visible: !(row.unavailable && row.reason.length > 0)
+                            visible: !row.hidden
                             width: row.width
                             height: slider.height
 
@@ -242,14 +240,12 @@ Item {
                                 theme: root.theme
                                 style: pstyle
                                 width: row.width - root.valueWidth - 8
-                                value: row.percent
-                                enabled: row.controllable
-                                minMark: row.master ? -1 : row.minPct
-                                maxMark: row.master ? -1 : row.maxPct
-                                accessibleName: row.modelData.logicalId
-                                onCommitted: v => row.master
-                                    ? root.client.setGlobalOverride(v, root.settings.overrideMinutes)
-                                    : root.client.setMonitorOverride(row.modelData.logicalId, v, root.settings.overrideMinutes)
+                                value: row.entry.percent
+                                enabled: row.entry.controllable
+                                minMark: row.entry.minPct
+                                maxMark: row.entry.maxPct
+                                accessibleName: row.entry.name
+                                onCommitted: v => row.entry.request(v)
                             }
                             PixelLabel {
                                 theme: root.theme
@@ -263,7 +259,7 @@ Item {
 
                         // Night minimum and day maximum, folded away until asked for.
                         Repeater {
-                            model: row.expanded && row.hasLimits ? 2 : 0
+                            model: row.expanded ? 2 : 0
 
                             delegate: Item {
                                 id: limit
@@ -289,16 +285,14 @@ Item {
                                     x: 48
                                     y: parent.height - height
                                     width: row.width - 48 - root.valueWidth - 8
-                                    from: limit.index === 0 ? 0 : row.minPct
-                                    to: limit.index === 0 ? row.maxPct : 100
-                                    value: limit.index === 0 ? row.minPct : row.maxPct
+                                    from: limit.index === 0 ? 0 : row.entry.minPct
+                                    to: limit.index === 0 ? row.entry.maxPct : 100
+                                    value: limit.index === 0 ? row.entry.minPct : row.entry.maxPct
                                     enabled: root.client.isConnected
                                     accessibleName: limit.index === 0
                                         ? i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                                         : i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                                    onCommitted: v => limit.index === 0
-                                        ? root.client.setMonitorLimits(row.modelData.logicalId, Math.min(v, row.maxPct), row.maxPct)
-                                        : root.client.setMonitorLimits(row.modelData.logicalId, row.minPct, Math.max(v, row.minPct))
+                                    onCommitted: v => limit.index === 0 ? row.entry.setMin(v) : row.entry.setMax(v)
                                 }
                                 PixelLabel {
                                     theme: root.theme
