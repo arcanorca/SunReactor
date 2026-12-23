@@ -269,7 +269,7 @@ impl DaemonRuntime {
         now_epoch_s: u64,
     ) -> ipc::ResponseEnvelope {
         let computed = match self
-            .collect_tick_inputs(now_utc, false)
+            .collect_tick_inputs(now_utc)
             .and_then(|inputs| self.compute_tick_policy(inputs))
         {
             Ok(computed) => computed,

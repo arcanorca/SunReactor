@@ -10,6 +10,12 @@ fn ipc_status_reports_config_and_last_applied_values() {
     let mut runtime =
         DaemonRuntime::bootstrap_with_paths(test_weather_config_report(), state_path, socket_path)
             .expect("runtime should bootstrap");
+    // A silent worker: this test is about what the runtime itself remembers.
+    runtime.weather_engine = crate::weather::WeatherEngine::new(
+        crate::config::WeatherConfig::default(),
+        runtime.config.location.clone(),
+        None,
+    );
     runtime.state.suspend_until_epoch_s = Some(1_800_000_100);
     runtime
         .state
@@ -494,4 +500,31 @@ fn ipc_day_curve_is_bounded_monotone_and_cached() {
             ..
         }
     ));
+}
+
+#[test]
+fn ipc_status_reports_why_the_first_weather_fetch_failed() {
+    let temp = TempDir::new();
+    let state_path = temp.path().join("state/runtime-state.json");
+    let socket_path = temp.path().join("run/control.sock");
+    let mut report = test_weather_config_report();
+    // No key at all: the worker fails without touching the network.
+    report.config.weather.api_key_env = Some(String::from("SUNREACTOR_TEST_UNSET_KEY"));
+    let runtime = DaemonRuntime::bootstrap_with_paths(report, state_path, socket_path)
+        .expect("runtime should bootstrap");
+
+    // No tick runs: the status request alone must carry the reason.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let weather = loop {
+        let weather = runtime
+            .status_response(1_800_000_000)
+            .weather
+            .expect("weather payload should be present");
+        if weather.last_error.is_some() || std::time::Instant::now() > deadline {
+            break weather;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    assert!(weather.last_error.is_some(), "{weather:?}");
+    assert!(weather.consecutive_failures > 0, "{weather:?}");
 }
