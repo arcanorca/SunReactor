@@ -56,13 +56,15 @@ NativeCard {
     }
 
     Repeater {
-        model: root.monitors
+        // By count, not by the array: every status brings a new one, and a row
+        // rebuilt under the pointer loses the drag and the keyboard focus.
+        model: root.monitors.length
 
         delegate: DisplayItem {
             id: display
 
-            required property var modelData
             required property int index
+            readonly property var modelData: root.monitors[index] || ({ logicalId: "" })
             divided: root.style.drawn && root.style.rowSeparators && index > 0
 
             readonly property bool unavailable: Monitors.unavailable(modelData)

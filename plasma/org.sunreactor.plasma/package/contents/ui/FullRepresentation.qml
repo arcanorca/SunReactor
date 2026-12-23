@@ -33,6 +33,7 @@ import "Format.js" as Format
 import "modules"
 import "modules/Modules.js" as Modules
 import "skins/native"
+import "skins/pixel" as PixelSkin
 
 PlasmaExtras.Representation {
     id: root
@@ -695,6 +696,10 @@ PlasmaExtras.Representation {
         NativeScrollBarParts {
             control: panel.PlasmaComponents3.ScrollBar.vertical as T.ScrollBar
             style: root.theme.nativeStyle
+        }
+        PixelSkin.PixelScrollBarParts {
+            control: panel.PlasmaComponents3.ScrollBar.vertical as T.ScrollBar
+            theme: root.theme
         }
 
         // The content column, inset by the same margin on both sides; a scrolling
