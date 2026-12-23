@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
 use crate::apply::ApplySettings;
-use crate::config::{ConfigReport, ConfigSource, MonitorConfig, TemperatureUnit, WeatherConfig};
+use crate::config::{
+    ConfigReport, ConfigSource, LogLevel, MonitorConfig, TemperatureUnit, WeatherConfig,
+};
 use crate::runtime::orchestrator::RuntimeError;
 use crate::solar::Location;
 
@@ -35,6 +37,7 @@ pub(super) struct RuntimeDaemonConfig {
     pub smooth_transition: bool,
     pub desktop_idle_sync: bool,
     pub desktop_idle_timeout_minutes: u64,
+    pub log_level: LogLevel,
     pub apply_reassert_minutes: u64,
     pub external_change_hold_minutes: u32,
     pub probe_seconds: u64,
@@ -93,6 +96,7 @@ impl RuntimeConfig {
                 smooth_transition: report.config.daemon.smooth_transition,
                 desktop_idle_sync: report.config.daemon.desktop_idle_sync,
                 desktop_idle_timeout_minutes: report.config.daemon.desktop_idle_timeout_minutes,
+                log_level: report.config.daemon.log_level,
                 apply_reassert_minutes: report.config.daemon.apply_reassert_minutes,
                 external_change_hold_minutes: report.config.daemon.external_change_hold_minutes,
                 probe_seconds: report.config.daemon.probe_seconds,

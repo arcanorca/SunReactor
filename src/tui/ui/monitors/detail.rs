@@ -90,6 +90,7 @@ fn problem_tag(code: ProblemCode) -> &'static str {
         ProblemCode::DdcTimeout => "Timeout",
         ProblemCode::BacklightNotWritable => "Read-only",
         ProblemCode::WriteFailed => "Write failed",
+        ProblemCode::ConfigInvalid => "Config error",
         ProblemCode::DisplayOff => "Display off",
         ProblemCode::DisplayNotAnswering => "Waiting",
         ProblemCode::DisplayWaking => "Waking",

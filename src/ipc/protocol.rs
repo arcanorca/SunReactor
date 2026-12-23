@@ -669,6 +669,8 @@ pub enum ProblemCode {
     DdcTimeout,
     BacklightNotWritable,
     WriteFailed,
+    /// The config file is wrong where it concerns this display, or altogether.
+    ConfigInvalid,
     /// Waiting, not failing: the display is off (lid, sleep, screen power).
     DisplayOff,
     /// Waiting: it stopped answering a short while ago.

@@ -1,5 +1,3 @@
-use crate::policy::{validate_solar_curve, PolicyError};
-
 pub fn compute_smoothstep_daylight_factor(
     current_elevation: f64,
     plateau_elevation: f64,
@@ -10,7 +8,7 @@ pub fn compute_smoothstep_daylight_factor(
     apply_gamma(linear, transition_gamma)
 }
 
-pub fn compute_linear_smoothstep(
+fn compute_linear_smoothstep(
     current_elevation: f64,
     plateau_elevation: f64,
     night_elevation: f64,
@@ -28,40 +26,6 @@ pub fn compute_linear_smoothstep(
 
 pub fn apply_gamma(factor: f64, transition_gamma: f64) -> f64 {
     factor.powf(transition_gamma)
-}
-pub fn project_to_hardware(
-    perceptual_factor: f64,
-    min_pct: u8,
-    max_pct: u8,
-    gain: f64, // The per-monitor gain modifier
-) -> u8 {
-    let clamped_min = min_pct.min(100);
-    let clamped_max = max_pct.max(clamped_min).min(100);
-
-    // Apply gain before projecting to range, clamping the intermediate factor again
-    let gained_factor = (perceptual_factor * gain).clamp(0.0, 1.0);
-
-    let range = f64::from(clamped_max - clamped_min);
-    let target = f64::from(clamped_min) + (gained_factor * range);
-    target.round() as u8
-}
-pub fn daylight_factor_from_elevation(
-    elevation_deg: f64,
-    twilight_elevation_start_deg: f64,
-    day_elevation_full_deg: f64,
-    transition_gamma: f64,
-) -> Result<f64, PolicyError> {
-    validate_solar_curve(twilight_elevation_start_deg, day_elevation_full_deg)?;
-
-    // The caller supplies the effective plateau (adaptive or configured).
-    let plateau = day_elevation_full_deg.max(twilight_elevation_start_deg + 0.1);
-
-    Ok(compute_smoothstep_daylight_factor(
-        elevation_deg,
-        plateau,
-        twilight_elevation_start_deg,
-        transition_gamma,
-    ))
 }
 pub(crate) fn round_and_clamp_percent(value: f64, min_pct: u8, max_pct: u8) -> u8 {
     value
@@ -82,8 +46,8 @@ mod tests {
         let gamma = 1.0;
         let current_elevation = 40.0;
 
-        let factor = daylight_factor_from_elevation(current_elevation, twilight, plateau, gamma)
-            .expect("valid params");
+        let factor =
+            compute_smoothstep_daylight_factor(current_elevation, plateau, twilight, gamma);
         assert!(
             (factor - 1.0).abs() < f64::EPSILON,
             "Factor should be exactly 1.0 when elevation is above plateau. Got: {factor}"
@@ -97,8 +61,8 @@ mod tests {
         let gamma = 1.0;
         let current_elevation = 4.5; // Exactly halfway between 15.0 and -6.0
 
-        let factor = daylight_factor_from_elevation(current_elevation, twilight, plateau, gamma)
-            .expect("valid params");
+        let factor =
+            compute_smoothstep_daylight_factor(current_elevation, plateau, twilight, gamma);
         assert!(
             (factor - 0.5).abs() < f64::EPSILON,
             "Factor should be exactly 0.5 at the mathematical midpoint. Got: {factor}"
@@ -115,9 +79,12 @@ mod tests {
 
         let effective_plateau = config_plateau.min(zenith).max(twilight + 0.1);
 
-        let factor =
-            daylight_factor_from_elevation(current_elevation, twilight, effective_plateau, gamma)
-                .expect("valid params");
+        let factor = compute_smoothstep_daylight_factor(
+            current_elevation,
+            effective_plateau,
+            twilight,
+            gamma,
+        );
         assert!(
             (factor - 1.0).abs() < f64::EPSILON,
             "Factor should be exactly 1.0 when sun reaches its winter peak of 10.0. Got: {factor}"

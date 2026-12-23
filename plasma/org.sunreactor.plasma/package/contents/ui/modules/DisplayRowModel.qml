@@ -37,8 +37,8 @@ QtObject {
     readonly property bool hasLimits: monitor !== null && Monitors.hasValidLimits(monitor)
     readonly property bool limitsOpen: monitor !== null && Monitors.isExpanded(displays.expandedLimits, logicalId)
 
-    readonly property bool off: monitor !== null && monitor.enabled !== true
-    readonly property bool unavailable: monitor !== null && !off && monitor.drivable !== true
+    readonly property bool off: monitor !== null && monitor.state === "off"
+    readonly property bool unavailable: monitor !== null && monitor.state === "unavailable"
     readonly property bool controllable: displays.client.isConnected && (master || (monitor !== null && monitor.drivable === true))
 
     /*! Set by hand. */

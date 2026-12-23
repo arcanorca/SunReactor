@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod continuity;
 pub mod math;
 pub mod milestones;
 pub mod modifiers;
@@ -9,7 +11,7 @@ pub(crate) use milestones::*;
 pub(crate) use modifiers::*;
 
 use crate::config::SolarPolicyConfig;
-use crate::policy::schedule::{curve_factor, day_schedule, factor_at, LocalTime};
+use crate::policy::schedule::Calendar;
 use crate::solar::{self, Location, SolarError};
 use chrono::{DateTime, Utc};
 
@@ -32,6 +34,7 @@ pub struct PolicyContext<'a> {
 pub struct PerMonitorTarget {
     pub logical_id: String,
     pub percent: u8,
+    /// The curve before weather.
     pub solar_daylight_factor: f64,
     pub effective_daylight_factor: f64,
 }
@@ -80,94 +83,49 @@ pub enum PolicyError {
 /// Computes per-monitor target brightness percentages from time, location, and
 /// pure policy inputs.
 pub fn compute_policy(input: &PolicyContext) -> Result<PolicyOutput, PolicyError> {
-    validate_policy_input(input)?;
-
-    let now_local = solar::local_datetime_at_utc(input.now_utc, input.location)?;
-    let sample = solar::sample_at_utc(
+    evaluate(
+        &Calendar::new(input.location, input.config),
+        input,
         input.now_utc,
-        input.location,
-        input.config.twilight_elevation_start,
-        input.config.day_elevation_full,
-    )?;
-    let today = day_schedule(now_local.date_naive(), input.location, input.config)?;
-
-    evaluate(
-        input,
-        now_local,
-        f64::from(sample.elevation_deg),
-        today.plateau_deg,
     )
 }
 
-/// Computes per-monitor target brightness percentages from an explicit solar
-/// elevation, with the configured `day_elevation_full` as the daytime plateau.
-///
-/// This keeps the policy engine reusable in tests or higher-level code that
-/// already has a trusted solar sample and only needs the brightness mapping.
-pub fn compute_policy_for_elevation(
+/// [`compute_policy`] at `now_utc`, sharing `calendar` between instants.
+/// Nothing per monitor can fail here: one monitor never stops the others.
+pub(crate) fn evaluate(
+    calendar: &Calendar,
     input: &PolicyContext,
-    solar_elevation_deg: f64,
+    now_utc: DateTime<Utc>,
 ) -> Result<PolicyOutput, PolicyError> {
     validate_policy_input(input)?;
 
-    let now_local = solar::local_datetime_at_utc(input.now_utc, input.location)?;
-    evaluate(
-        input,
-        now_local,
-        solar_elevation_deg,
-        input.config.day_elevation_full,
-    )
-}
-
-/// Nothing per monitor can fail here: one monitor never stops the others.
-fn evaluate(
-    input: &PolicyContext,
-    now_local: LocalTime,
-    solar_elevation_deg: f64,
-    plateau_deg: f64,
-) -> Result<PolicyOutput, PolicyError> {
-    let (location, config) = (input.location, input.config);
-    let factor_for = |gamma| {
-        daylight_factor_from_elevation(
-            solar_elevation_deg,
-            config.twilight_elevation_start,
-            plateau_deg,
-            gamma,
-        )
-    };
-    // Weather modifiers only apply while the linear factor says there is daylight.
-    let weather_multiplier =
-        weather_multiplier_for_solar_phase(input.weather_multiplier, factor_for(1.0)?)?;
+    let now_local = solar::local_datetime_at_utc(now_utc, input.location)?;
+    let sample = solar::sample_at_utc(now_utc, input.location)?;
+    let weather_multiplier = weather_multiplier(input.weather_multiplier)?;
 
     let mut targets = Vec::with_capacity(input.monitors.len());
     for monitor in input.monitors {
-        let gamma = monitor.transition_gamma;
-        let at = unadjusted_instant(monitor, location, config, now_local);
-        let daylight_factor = if at == now_local {
-            curve_factor(
-                at,
-                location,
-                config,
-                solar_elevation_deg,
-                plateau_deg,
-                gamma,
-            )
-        } else {
-            factor_at(at, location, config, gamma)
-        };
+        let at = unadjusted_instant(calendar, monitor, now_local);
+        let daylight_factor = calendar.factor(at, monitor.transition_gamma);
+        // Night is zero with or without clouds, so no phase test is needed.
         let effective_factor = (daylight_factor * weather_multiplier).clamp(0.0, 1.0);
 
         targets.push(PerMonitorTarget {
             logical_id: monitor.logical_id.clone(),
             percent: compute_monitor_target_percent(monitor, effective_factor),
-            solar_daylight_factor: factor_for(gamma)?,
+            solar_daylight_factor: daylight_factor,
             effective_daylight_factor: effective_factor,
         });
     }
 
     Ok(PolicyOutput {
-        solar_elevation_deg,
-        weather_multiplier,
+        solar_elevation_deg: f64::from(sample.elevation_deg),
+        // Reported only while there is light for the clouds to dim.
+        weather_multiplier: if calendar.factor(now_local, 1.0) > 0.0 {
+            weather_multiplier
+        } else {
+            1.0
+        },
         targets,
     })
 }
@@ -177,27 +135,28 @@ mod tests {
     use chrono::{Duration, NaiveDate, TimeZone, Utc};
 
     use super::{
-        compute_monitor_milestones, compute_policy, compute_policy_for_elevation,
-        daylight_factor_from_elevation, AutomationMilestone, PolicyContext, PolicyError,
-        PolicyOutput,
+        compute_monitor_milestones, compute_monitor_target_percent, compute_policy,
+        compute_smoothstep_daylight_factor, AutomationMilestone, PerMonitorTarget, PolicyContext,
+        PolicyError,
     };
     use crate::config::{MonitorConfig, MonitorMilestoneAdjustment, SolarPolicyConfig};
+    use crate::policy::schedule::LocalTime;
     use crate::solar::{self, Location};
 
     #[test]
     fn night_maps_to_monitor_minimum() {
         let output = evaluate_at_elevation(-12.0, vec![monitor("internal", 18, 90, 1.0)]);
-        assert_eq!(output.targets[0].percent, 18);
-        assert!(output.targets[0].solar_daylight_factor.abs() < f64::EPSILON);
-        assert!(output.targets[0].effective_daylight_factor.abs() < f64::EPSILON);
+        assert_eq!(output[0].percent, 18);
+        assert!(output[0].solar_daylight_factor.abs() < f64::EPSILON);
+        assert!(output[0].effective_daylight_factor.abs() < f64::EPSILON);
     }
 
     #[test]
     fn high_sun_maps_to_monitor_maximum() {
         let output = evaluate_at_elevation(45.0, vec![monitor("internal", 18, 90, 1.0)]);
-        assert_eq!(output.targets[0].percent, 90);
-        assert!((output.targets[0].solar_daylight_factor - 1.0).abs() < f64::EPSILON);
-        assert!((output.targets[0].effective_daylight_factor - 1.0).abs() < f64::EPSILON);
+        assert_eq!(output[0].percent, 90);
+        assert!((output[0].solar_daylight_factor - 1.0).abs() < f64::EPSILON);
+        assert!((output[0].effective_daylight_factor - 1.0).abs() < f64::EPSILON);
     }
 
     #[test]
@@ -206,8 +165,7 @@ mod tests {
         let mut previous = f64::NEG_INFINITY;
 
         for elevation in elevations {
-            let factor = daylight_factor_from_elevation(elevation, -6.0, 3.0, 1.4)
-                .expect("curve should be valid");
+            let factor = compute_smoothstep_daylight_factor(elevation, 3.0, -6.0, 1.4);
             assert!(
                 factor >= previous,
                 "factor regressed at elevation {elevation}"
@@ -226,11 +184,11 @@ mod tests {
             ],
         );
 
-        assert_eq!(output.targets[0].logical_id, "desk");
-        assert_eq!(output.targets[1].logical_id, "internal");
-        assert_ne!(output.targets[0].percent, output.targets[1].percent);
-        assert_eq!(output.targets[0].percent, 59);
-        assert_eq!(output.targets[1].percent, 69);
+        assert_eq!(output[0].logical_id, "desk");
+        assert_eq!(output[1].logical_id, "internal");
+        assert_ne!(output[0].percent, output[1].percent);
+        assert_eq!(output[0].percent, 59);
+        assert_eq!(output[1].percent, 69);
     }
 
     #[test]
@@ -240,9 +198,9 @@ mod tests {
             vec![monitor("base", 20, 80, 1.0), monitor("gain", 20, 80, 1.5)],
         );
 
-        assert!(output.targets[1].percent > output.targets[0].percent);
-        assert_eq!(output.targets[0].percent, 59);
-        assert_eq!(output.targets[1].percent, 80);
+        assert!(output[1].percent > output[0].percent);
+        assert_eq!(output[0].percent, 59);
+        assert_eq!(output[1].percent, 80);
     }
 
     #[test]
@@ -252,43 +210,34 @@ mod tests {
             vec![monitor("base", 20, 80, 1.0), monitor("dimmed", 20, 80, 0.5)],
         );
 
-        assert_eq!(output.targets[0].percent, 80);
-        assert_eq!(output.targets[1].percent, 40);
+        assert_eq!(output[0].percent, 80);
+        assert_eq!(output[1].percent, 40);
 
         let night = evaluate_at_elevation(-12.0, vec![monitor("dimmed", 20, 80, 0.5)]);
-        assert_eq!(night.targets[0].percent, 20);
+        assert_eq!(night[0].percent, 20);
     }
 
     #[test]
     fn gain_and_weather_are_clamped_to_safe_monitor_range() {
-        let output = evaluate_at_elevation_with_weather(
-            3.0,
-            Some(1.0),
-            vec![
-                monitor("high-gain", 20, 80, 4.0),
-                monitor("weather", 20, 80, 1.0),
-            ],
-        );
-
+        let mut input = base_input(vec![
+            monitor("high-gain", 20, 80, 4.0),
+            monitor("weather", 20, 80, 1.0),
+        ]);
+        input.now_utc = sun_events(&input).noon.with_timezone(&Utc);
+        let output = compute_policy(&input.as_context()).expect("policy should evaluate");
         assert_eq!(output.targets[0].percent, 80);
         assert_eq!(output.targets[1].percent, 80);
 
-        let dimmed = evaluate_at_elevation_with_weather(
-            3.0,
-            Some(0.5),
-            vec![monitor("weather", 20, 80, 1.0)],
-        );
-        assert_eq!(dimmed.targets[0].percent, 50);
-        assert!((dimmed.targets[0].effective_daylight_factor - 0.5).abs() < f64::EPSILON);
+        input.weather_multiplier = Some(0.5);
+        let dimmed = compute_policy(&input.as_context()).expect("policy should evaluate");
+        assert_eq!(dimmed.targets[1].percent, 50);
+        assert!((dimmed.targets[1].effective_daylight_factor - 0.5).abs() < f64::EPSILON);
     }
 
     #[test]
     fn invalid_monitor_range_returns_structured_error() {
-        let err = compute_policy_for_elevation(
-            &base_input(vec![monitor("broken", 80, 20, 1.0)]).as_context(),
-            0.0,
-        )
-        .expect_err("invalid range should be rejected");
+        let err = compute_policy(&base_input(vec![monitor("broken", 80, 20, 1.0)]).as_context())
+            .expect_err("invalid range should be rejected");
 
         assert_eq!(
             err,
@@ -301,11 +250,50 @@ mod tests {
     }
 
     #[test]
+    fn each_monitor_bound_accepts_its_last_value_and_refuses_the_next() {
+        let accepts = |change: &dyn Fn(&mut MonitorConfig)| {
+            let mut one = monitor("internal", 20, 80, 1.0);
+            change(&mut one);
+            compute_policy(&base_input(vec![one]).as_context()).is_ok()
+        };
+        assert!(accepts(&|m| (m.min_pct, m.max_pct) = (0, 100)));
+        assert!(accepts(&|m| (m.min_pct, m.max_pct) = (50, 50)));
+        assert!(!accepts(&|m| m.max_pct = 101));
+        assert!(!accepts(&|m| (m.min_pct, m.max_pct) = (101, 101)));
+        assert!(!accepts(&|m| (m.min_pct, m.max_pct) = (51, 50)));
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert!(!accepts(&|m| m.gain = bad), "gain {bad}");
+            assert!(!accepts(&|m| m.transition_gamma = bad), "gamma {bad}");
+        }
+    }
+
+    #[test]
+    fn a_solar_curve_without_an_order_is_refused() {
+        for (twilight, full) in [
+            (3.0, 3.0),
+            (4.0, 3.0),
+            (f64::NAN, 3.0),
+            (-6.0, f64::INFINITY),
+        ] {
+            let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
+            input.config.twilight_elevation_start = twilight;
+            input.config.day_elevation_full = full;
+            assert!(
+                matches!(
+                    compute_policy(&input.as_context()),
+                    Err(PolicyError::InvalidSolarCurve { .. })
+                ),
+                "{twilight} {full}"
+            );
+        }
+    }
+
+    #[test]
     fn invalid_weather_modifier_returns_structured_error() {
         let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
         input.weather_multiplier = Some(1.2);
 
-        let err = compute_policy_for_elevation(&input.as_context(), 0.0)
+        let err = compute_policy(&input.as_context())
             .expect_err("out-of-range weather modifier should be rejected");
 
         assert_eq!(
@@ -346,25 +334,28 @@ mod tests {
         assert_eq!(output.targets[0].percent, 20);
     }
 
+    /// Clouds dim whatever the curve gives, so civil dusk inside the evening
+    /// ramp is no step, and night is the minimum either way.
     #[test]
-    fn weather_is_ignored_after_total_dark_even_during_evening_ramp() {
+    fn weather_dims_the_whole_evening_ramp_and_nothing_at_night() {
         let mut input = base_input(vec![monitor("internal", 20, 80, 1.0)]);
-        let (_, dusk) = sunset_and_dusk(&input);
-        input.now_utc = (dusk + Duration::minutes(10)).with_timezone(&chrono::Utc);
+        let (sunset, dusk) = sunset_and_dusk(&input);
+        for (at, lit) in [
+            (dusk + Duration::minutes(10), true),
+            (sunset + Duration::hours(3), false),
+        ] {
+            input.now_utc = at.with_timezone(&chrono::Utc);
+            input.weather_multiplier = None;
+            let clear = compute_policy(&input.as_context()).expect("policy should evaluate");
+            input.weather_multiplier = Some(0.5);
+            let cloudy = compute_policy(&input.as_context()).expect("policy should evaluate");
 
-        let baseline = compute_policy(&input.as_context()).expect("policy should evaluate");
-
-        input.weather_multiplier = Some(0.5);
-        let clouded = compute_policy(&input.as_context()).expect("policy should evaluate");
-
-        assert!(
-            (baseline.targets[0].effective_daylight_factor
-                - clouded.targets[0].effective_daylight_factor)
-                .abs()
-                < f64::EPSILON
-        );
-        assert_eq!(baseline.targets[0].percent, clouded.targets[0].percent);
-        assert!((clouded.weather_multiplier - 1.0).abs() < f64::EPSILON);
+            let expected = clear.targets[0].effective_daylight_factor * 0.5;
+            assert!((cloudy.targets[0].effective_daylight_factor - expected).abs() < 1e-12);
+            assert_eq!(clear.targets[0].effective_daylight_factor > 0.0, lit);
+            let reported = if lit { 0.5 } else { 1.0 };
+            assert!((cloudy.weather_multiplier - reported).abs() < f64::EPSILON);
+        }
     }
 
     #[test]
@@ -381,13 +372,13 @@ mod tests {
         let location =
             Location::from_timezone_name(40.8, 29.2, "Europe/Istanbul").expect("valid location");
         let date = NaiveDate::from_ymd_opt(2026, 3, 5).expect("valid test date");
-        let noon_local = solar::local_datetime(
+        let noon_local = solar::resolve_local_datetime(
             date.and_hms_opt(12, 0, 0).expect("valid noon local time"),
             &location,
         )
         .expect("local noon should resolve")
         .with_timezone(&Utc);
-        let afternoon_local = solar::local_datetime(
+        let afternoon_local = solar::resolve_local_datetime(
             date.and_hms_opt(15, 0, 0)
                 .expect("valid afternoon local time"),
             &location,
@@ -474,48 +465,41 @@ mod tests {
         assert!(delayed_output.targets[0].percent < baseline_output.targets[0].percent);
     }
 
-    fn sunset_and_dusk(input: &TestPolicyInput) -> (super::LocalTime, super::LocalTime) {
-        let events = solar::safe_get_sun_events(input.now_utc.date_naive(), &input.location)
-            .expect("day resolves");
+    fn sun_events(input: &TestPolicyInput) -> solar::SafeSunEvents {
+        solar::safe_get_sun_events(input.now_utc.date_naive(), &input.location)
+            .expect("day resolves")
+    }
+
+    fn sunset_and_dusk(input: &TestPolicyInput) -> (LocalTime, LocalTime) {
+        let events = sun_events(input);
         (events.sunset.unwrap(), events.dusk.unwrap())
     }
 
-    // Test helper: callers pass `vec![...]` literals inline for readability.
+    /// The range mapping of `compute_policy` for a sun at `elevation_deg`,
+    /// with full daylight at 3 degrees.
+    // Callers pass `vec![...]` literals inline for readability.
     #[allow(clippy::needless_pass_by_value)]
-    fn evaluate_at_elevation(elevation_deg: f64, monitors: Vec<MonitorConfig>) -> PolicyOutput {
-        let (location, config) = base_config();
-        let input = PolicyContext {
-            now_utc: chrono::Utc
-                .with_ymd_and_hms(2024, 3, 20, 12, 0, 0)
-                .single()
-                .expect("UTC datetime should be valid"),
-            location: &location,
-            config: &config,
-            monitors: &monitors,
-            weather_multiplier: None,
-        };
-        compute_policy_for_elevation(&input, elevation_deg).expect("policy should evaluate")
-    }
-
-    // Test helper: callers pass `vec![...]` literals inline for readability.
-    #[allow(clippy::needless_pass_by_value)]
-    fn evaluate_at_elevation_with_weather(
+    fn evaluate_at_elevation(
         elevation_deg: f64,
-        weather_multiplier: Option<f64>,
         monitors: Vec<MonitorConfig>,
-    ) -> PolicyOutput {
-        let (location, config) = base_config();
-        let input = PolicyContext {
-            now_utc: chrono::Utc
-                .with_ymd_and_hms(2024, 3, 20, 12, 0, 0)
-                .single()
-                .expect("UTC datetime should be valid"),
-            location: &location,
-            config: &config,
-            monitors: &monitors,
-            weather_multiplier,
-        };
-        compute_policy_for_elevation(&input, elevation_deg).expect("policy should evaluate")
+    ) -> Vec<PerMonitorTarget> {
+        monitors
+            .iter()
+            .map(|monitor| {
+                let factor = compute_smoothstep_daylight_factor(
+                    elevation_deg,
+                    3.0,
+                    -6.0,
+                    monitor.transition_gamma,
+                );
+                PerMonitorTarget {
+                    logical_id: monitor.logical_id.clone(),
+                    percent: compute_monitor_target_percent(monitor, factor),
+                    solar_daylight_factor: factor,
+                    effective_daylight_factor: factor,
+                }
+            })
+            .collect()
     }
 
     fn base_config() -> (Location, SolarPolicyConfig) {

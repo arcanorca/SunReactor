@@ -56,7 +56,11 @@ impl MonitorStatus {
         let later = |until: Option<u64>| until.is_some_and(|until| until > now_epoch_s);
         let code = self.problem.as_ref().map(|problem| problem.code);
         let topology = self.topology.as_deref();
-        if !self.enabled {
+        // A display left alone for a config error is disabled, but the user
+        // has to see the error rather than "off".
+        if code == Some(ProblemCode::ConfigInvalid) {
+            DisplayState::Failing
+        } else if !self.enabled {
             DisplayState::Off
         } else if code.is_some_and(ProblemCode::is_waiting) {
             DisplayState::Waiting

@@ -77,9 +77,14 @@ where
         }
     };
 
+    // No delay is ever longer than this, so a deadline further off means the
+    // clock stepped back.
+    let longest_delay = refresh_interval(config)
+        .as_secs()
+        .max(WEATHER_FAILURE_RETRY_MAX_SECONDS);
     let refresh_due = force_refresh
         || next_refresh_at_epoch_s
-            .is_none_or(|refresh_at_epoch_s| now_epoch_s >= refresh_at_epoch_s);
+            .is_none_or(|at| now_epoch_s >= at || at - now_epoch_s > longest_delay);
 
     if refresh_due {
         match provider.fetch_snapshot(&request) {
@@ -536,6 +541,61 @@ mod tests {
         assert_eq!(provider.calls(), 1);
         assert_eq!(resolution.next_refresh_at_epoch_s, Some(1_800_000_060));
         assert!(resolution.refresh_attempted);
+    }
+
+    #[test]
+    fn a_config_that_cannot_ask_keeps_its_deadline() {
+        let mut config = weather_config(true);
+        config.provider = None;
+        let provider = FakeProvider::failure(WeatherError::MissingProvider);
+        let deadline = |previous| {
+            resolve_modifier_with_provider(
+                &config,
+                &location(),
+                None,
+                1_000,
+                previous,
+                false,
+                0,
+                &provider,
+                &FakeEnvironment::default(),
+            )
+            .next_refresh_at_epoch_s
+        };
+        assert_eq!(deadline(None), Some(1_300));
+        assert_eq!(deadline(Some(1_100)), Some(1_100));
+        assert_eq!(provider.calls(), 0);
+    }
+
+    /// A deadline left behind by a clock that stepped back must not postpone
+    /// the next fetch by as long as the step.
+    #[test]
+    fn a_clock_stepped_back_refreshes_instead_of_waiting_out_the_step() {
+        let provider = FakeProvider::failure(WeatherError::Transport {
+            provider: "openweather",
+            message: String::from("offline"),
+        });
+        let environment =
+            FakeEnvironment::with([(String::from("OPENWEATHER_API_KEY"), String::from("key"))]);
+        let config = weather_config(true);
+        let longest = refresh_interval(&config).as_secs().max(300);
+        let resolve = |deadline| {
+            resolve_modifier_with_provider(
+                &config,
+                &location(),
+                None,
+                1_800_000_000,
+                Some(deadline),
+                false,
+                0,
+                &provider,
+                &environment,
+            )
+            .refresh_attempted
+        };
+        assert!(!resolve(1_800_000_000 + longest));
+        assert!(resolve(1_800_000_000 + longest + 1));
+        assert!(resolve(1_800_000_000 + 86_400));
     }
 
     #[test]

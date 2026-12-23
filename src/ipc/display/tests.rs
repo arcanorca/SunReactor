@@ -155,6 +155,17 @@ fn state_precedence() {
 }
 
 #[test]
+fn a_display_left_alone_for_a_config_error_shows_the_error_not_off() {
+    let left_alone = with(|m| {
+        m.enabled = false;
+        m.problem = Some(problem(ProblemCode::ConfigInvalid));
+        m.topology = Some(String::from("temporarily_unavailable"));
+    });
+    assert_eq!(state(&left_alone), DisplayState::Failing);
+    assert!(!left_alone.is_drivable(NOW));
+}
+
+#[test]
 fn a_sleeping_display_is_waiting_not_unavailable() {
     for code in [
         ProblemCode::DisplayOff,

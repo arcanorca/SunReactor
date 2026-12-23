@@ -213,9 +213,9 @@ impl std::fmt::Debug for WeatherRequest {
     }
 }
 
-/// Masks the value of every `appid=` / `api_key=` query parameter (and a bare
-/// `appid` JSON field) in `text`, so no error string can carry the key even
-/// when an upstream error embeds the full request URL.
+/// Masks the value of every `appid=` / `api_key=` / `apikey=` query parameter
+/// in `text`, so no error string can carry the key even when an upstream error
+/// embeds the full request URL.
 #[must_use]
 pub fn redact_api_key(text: &str) -> String {
     const NAMES: [&str; 3] = ["appid=", "api_key=", "apikey="];
@@ -238,10 +238,9 @@ pub fn redact_api_key(text: &str) -> String {
         let value_start = at + name_len;
         out.push_str(&text[cursor..value_start]);
         out.push_str("<redacted>");
-        let value_len = text[value_start..]
+        cursor = text[value_start..]
             .find(['&', ' ', '"', '\'', ')', ']', '>', '\n', '\r'])
-            .unwrap_or(text.len() - value_start);
-        cursor = value_start + value_len;
+            .map_or(text.len(), |length| value_start + length);
     }
     out
 }
@@ -253,9 +252,12 @@ pub enum WeatherError {
     MissingProvider,
     #[error("unsupported weather provider `{provider}`")]
     UnsupportedProvider { provider: String },
-    #[error("{provider} returned HTTP {status}")]
+    #[error("{provider} returned HTTP {status}: {}", http_advice(*.status))]
     HttpStatus { provider: &'static str, status: u16 },
-    #[error("{provider} request failed: {}", redact_api_key(.message))]
+    #[error(
+        "{provider} request failed: {}; check the internet connection, it is retried automatically",
+        redact_api_key(.message)
+    )]
     Transport {
         provider: &'static str,
         message: String,
@@ -270,6 +272,16 @@ pub enum WeatherError {
         provider: &'static str,
         message: String,
     },
+}
+
+/// What the user can do about an HTTP status.
+const fn http_advice(status: u16) -> &'static str {
+    match status {
+        401 | 403 => "the API key was rejected; check weather.api_key (a new key can take a few hours to start working)",
+        429 => "the request quota is used up; wait, or raise weather.refresh_minutes",
+        408 | 500..=599 => "the service is having trouble; it is retried automatically",
+        _ => "check for a SunReactor update",
+    }
 }
 
 fn format_missing_api_key(env_var: &Option<String>) -> String {
@@ -290,5 +302,118 @@ impl WeatherError {
             | Self::Parse { .. }
             | Self::InvalidResponse { .. } => false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_http_status_says_what_it_means_and_whether_to_retry() {
+        use WeatherState::{ProviderError, RateLimited, Unauthorized};
+        for (status, state, transient, advice) in [
+            (401, Unauthorized, false, "check weather.api_key"),
+            (403, Unauthorized, false, "check weather.api_key"),
+            (404, ProviderError, false, "SunReactor update"),
+            (408, ProviderError, true, "retried automatically"),
+            (429, RateLimited, true, "quota"),
+            (499, ProviderError, false, "SunReactor update"),
+            (500, ProviderError, true, "retried automatically"),
+            (599, ProviderError, true, "retried automatically"),
+        ] {
+            let error = WeatherError::HttpStatus {
+                provider: "openweather",
+                status,
+            };
+            assert_eq!(WeatherState::from_error(&error), state, "{status}");
+            assert_eq!(error.is_transient(), transient, "{status}");
+            assert!(error.to_string().contains(advice), "{status}: {error}");
+        }
+    }
+
+    #[test]
+    fn errors_without_a_status_have_their_own_state() {
+        let text = String::from("x");
+        let provider = "openweather";
+        for (error, state) in [
+            (
+                WeatherError::MissingApiKey { env_var: None },
+                WeatherState::NoApiKey,
+            ),
+            (WeatherError::MissingProvider, WeatherState::ProviderError),
+            (
+                WeatherError::Transport {
+                    provider,
+                    message: text.clone(),
+                },
+                WeatherState::NetworkError,
+            ),
+            (
+                WeatherError::Parse {
+                    provider,
+                    message: text,
+                },
+                WeatherState::ParseError,
+            ),
+        ] {
+            assert_eq!(WeatherState::from_error(&error), state, "{error}");
+        }
+    }
+
+    #[test]
+    fn a_missing_key_names_where_to_put_it() {
+        let named = WeatherError::MissingApiKey {
+            env_var: Some(String::from("MY_KEY")),
+        };
+        assert!(named.to_string().contains("set MY_KEY"), "{named}");
+        let unnamed = WeatherError::MissingApiKey { env_var: None };
+        assert!(unnamed.to_string().contains("weather.api_key"), "{unnamed}");
+    }
+
+    #[test]
+    fn keys_are_masked_wherever_they_sit() {
+        for (input, expected) in [
+            ("a?appid=s3cret&b=1", "a?appid=<redacted>&b=1"),
+            ("appid=s3cret", "appid=<redacted>"),
+            ("API_KEY=s3cret)", "API_KEY=<redacted>)"),
+            (
+                "apikey=one two appid=three\n",
+                "apikey=<redacted> two appid=<redacted>\n",
+            ),
+            ("nothing here", "nothing here"),
+        ] {
+            assert_eq!(redact_api_key(input), expected);
+        }
+        let request = WeatherRequest {
+            latitude: 1.0,
+            longitude: 2.0,
+            api_key: String::from("s3cret"),
+            fetched_at_epoch_s: 3,
+            timeout: Duration::from_secs(4),
+        };
+        let shown = format!("{request:?}");
+        assert!(
+            shown.contains("latitude") && !shown.contains("s3cret"),
+            "{shown}"
+        );
+    }
+
+    #[test]
+    fn the_process_environment_reads_set_variables_only() {
+        assert_eq!(ProcessEnvironment.get("PATH"), std::env::var("PATH").ok());
+        assert_eq!(ProcessEnvironment.get("SUNREACTOR_TEST_UNSET_KEY"), None);
+    }
+
+    #[test]
+    fn a_new_service_status_says_what_it_is_doing() {
+        assert_eq!(
+            WeatherServiceStatus::loading(None).state,
+            WeatherState::Loading
+        );
+        assert_eq!(
+            WeatherServiceStatus::disabled(None).state,
+            WeatherState::Disabled
+        );
     }
 }

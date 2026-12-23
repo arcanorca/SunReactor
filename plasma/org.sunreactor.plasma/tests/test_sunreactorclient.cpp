@@ -593,7 +593,7 @@ void TestSunReactorClient::testDaemonVerdictAndOlderDaemonFallback()
     QCOMPARE(monitor(1).value(QStringLiteral("state")).toString(), QStringLiteral("deferred"));
     QCOMPARE(monitor(1).value(QStringLiteral("drivable")).toBool(), true);
     QCOMPARE(monitor(1).value(QStringLiteral("targetPercent")).toInt(), -1);
-    QCOMPARE(monitor(2).value(QStringLiteral("state")).toString(), QString());
+    QCOMPARE(monitor(2).value(QStringLiteral("state")).toString(), QStringLiteral("unavailable"));
     QCOMPARE(monitor(2).value(QStringLiteral("drivable")).toBool(), false);
     QCOMPARE(client.blockingProblem().value(QStringLiteral("code")).toString(),
              QStringLiteral("i2c_dev_missing"));

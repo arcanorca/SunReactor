@@ -96,6 +96,8 @@ QtObject {
         case "ddc_timeout": return i18ndc(domain, "Short label for a display problem", "Timeout");
         case "backlight_not_writable": return i18ndc(domain, "Short label for a display problem", "Read-only");
         case "write_failed": return i18ndc(domain, "Short label for a display problem", "Failed");
+        case "config_invalid":
+            return i18ndc(domain, "Short label for a display problem", "Config error");
         case "display_off": return i18ndc(domain, "Short label for a display problem", "Display off");
         case "display_not_answering": return i18ndc(domain, "Short label for a display problem", "Waiting");
         case "display_waking": return i18ndc(domain, "Short label for a display problem", "Waking");

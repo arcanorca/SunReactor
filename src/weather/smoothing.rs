@@ -211,4 +211,19 @@ mod tests {
         assert_eq!(at(WEATHER_EXPIRY_DECAY.as_secs()), None);
         assert_eq!(at(WEATHER_EXPIRY_DECAY.as_secs() + 3_600), None);
     }
+
+    #[test]
+    fn cloud_cover_scales_between_clear_and_the_minimum() {
+        for (cover, expected) in [(0, 1.0), (25, 0.9), (50, 0.8), (100, 0.6), (200, 0.6)] {
+            let actual = cloud_cover_to_multiplier(cover, 0.6);
+            assert!((actual - expected).abs() < 1e-9, "{cover}: {actual}");
+        }
+    }
+
+    #[test]
+    fn a_new_reading_moves_the_smoothed_cover_halfway() {
+        assert_eq!(smooth_cloud_cover(None, 40), 40);
+        assert_eq!(smooth_cloud_cover(Some(40), 81), 61);
+        assert_eq!(smooth_cloud_cover(Some(100), 0), 50);
+    }
 }

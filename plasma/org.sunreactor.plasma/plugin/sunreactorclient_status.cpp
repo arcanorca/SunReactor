@@ -423,16 +423,18 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
 
         // The daemon's verdict. An older one sends none: then its own fields
         // say as much as they did before.
+        const bool gone = unreachable
+            || map.value(QStringLiteral("topology")).toString() == QLatin1String("temporarily_unavailable");
         QString state = displayString(monitor.value(QStringLiteral("state")));
         if (state.isEmpty()) {
-            state = map.value(QStringLiteral("contested")).toBool() ? QStringLiteral("contested")
+            state = !enabled ? QStringLiteral("off")
+                : gone ? QStringLiteral("unavailable")
+                : map.value(QStringLiteral("contested")).toBool() ? QStringLiteral("contested")
                 : map.value(QStringLiteral("writesDeferred")).toBool() ? QStringLiteral("deferred")
                                                                       : QString();
         }
         map[QStringLiteral("state")] = state;
-        map[QStringLiteral("drivable")] = monitor.value(QStringLiteral("drivable"))
-            .toBool(enabled && !unreachable
-                    && map.value(QStringLiteral("topology")).toString() != QLatin1String("temporarily_unavailable"));
+        map[QStringLiteral("drivable")] = monitor.value(QStringLiteral("drivable")).toBool(enabled && !gone);
         map[QStringLiteral("targetPercent")] = optionalPercent(monitor, "target_percent");
 
         const QJsonValue externalHoldValue = monitor.value(QStringLiteral("external_hold"));

@@ -28,6 +28,7 @@ here is a sentence.
 
 `state`, in order of precedence: `off`, `waiting`, `unavailable`, `failing`,
 `contested`, `deferred`, `duplicate`, `ambiguous`, `retargeted`, `manual`,
-`held`, `following`. The rules are in `src/ipc/display.rs`;
+`held`, `following`. A display left alone because of a config error is
+`failing`, though it is disabled. The rules are in `src/ipc/display.rs`;
 `MonitorStatus::display_state` applies them to the answer of a daemon that
 sends no `state`.

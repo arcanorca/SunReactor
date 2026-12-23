@@ -225,6 +225,135 @@ fn rejects_removed_legacy_global_min_max_fields() {
     assert!(error.to_string().contains("solar_policy.day_max_pct"));
 }
 
+/// Every bound of a daemon, monitor and weather value: the last value that is
+/// accepted and the first one that is not.
+#[test]
+fn each_bound_accepts_its_last_value_and_refuses_the_next() {
+    let monitor = |line: &str| {
+        format!(
+            "[[monitors]]\nlogical_id = \"m\"\nsysfs_path = \"/sys/class/backlight/x\"\n{line}\n"
+        )
+    };
+    let daemon = |line: &str| format!("[daemon]\n{line}\n");
+    let weather = |line: &str| format!("[weather]\n{line}\n");
+    let cases = [
+        (daemon("tick_seconds = 5"), true),
+        (daemon("tick_seconds = 4"), false),
+        (daemon("external_change_hold_minutes = 1440"), true),
+        (daemon("external_change_hold_minutes = 1441"), false),
+        (monitor("transition_gamma = 4.0"), true),
+        (monitor("transition_gamma = 4.01"), false),
+        (monitor("transition_gamma = 0.0"), false),
+        (monitor("transition_gamma = -1.0"), false),
+        (monitor("transition_gamma = inf"), false),
+        (monitor("transition_gamma = nan"), false),
+        (monitor("min_pct = 40\nmax_pct = 40"), true),
+        (monitor("min_pct = 41\nmax_pct = 40"), false),
+        (monitor("gain = 4.0"), true),
+        (monitor("gain = 4.01"), false),
+        (monitor("gain = 0.0"), false),
+        (monitor("gain = -1.0"), false),
+        (monitor("gain = nan"), false),
+        (monitor("ddc_address = 127"), true),
+        (monitor("ddc_address = 128"), false),
+        (weather("refresh_minutes = 10"), true),
+        (weather("refresh_minutes = 9"), false),
+        (weather("min_multiplier = 1.0"), true),
+        (weather("min_multiplier = 1.01"), false),
+    ];
+    let driven = |backend: &str, path: &str| {
+        let selector = if backend == "ddc" {
+            "ddc_bus = 1"
+        } else {
+            "sysfs_path = \"/sys/class/backlight/x\""
+        };
+        format!(
+            "[[monitors]]\nlogical_id = \"m\"\nbackend = \"{backend}\"\n{selector}\ncontrol_path = \"{path}\"\n"
+        )
+    };
+    let paths = [
+        (driven("ddc", "ddcutil"), true),
+        (driven("backlight", "ddcutil"), false),
+        (driven("backlight", "logind"), true),
+        (driven("backlight", "sysfs"), true),
+        (driven("backlight", "brightnessctl"), true),
+        (driven("ddc", "logind"), false),
+    ];
+    for (raw, accepted) in cases.into_iter().chain(paths) {
+        let result = parse_str(&raw, Path::new("config.toml"));
+        assert_eq!(result.is_ok(), accepted, "{raw}: {result:?}");
+    }
+}
+
+#[test]
+fn a_monitor_left_alone_at_start_is_the_one_that_is_wrong() {
+    let monitor = |id: &str, extra: &str| {
+        format!("[[monitors]]\nlogical_id = \"{id}\"\nbackend = \"ddc\"\n{extra}\n")
+    };
+    let load = |raw: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, raw).unwrap();
+        super::load_for_daemon(&path)
+    };
+    let left_alone = |raw: &str| match load(raw).1 {
+        Some(super::LoadProblem::Monitors(left)) => left.into_keys().collect::<Vec<_>>(),
+        other => panic!("{raw}: {other:?}"),
+    };
+
+    let one_bad = monitor("a", "ddc_bus = 1") + &monitor("b", "ddc_bus = 2\ngain = 9.0");
+    assert_eq!(left_alone(&one_bad), ["b"]);
+    let report = load(&one_bad).0;
+    assert!(report.config.monitors[0].enabled && !report.config.monitors[1].enabled);
+    assert_eq!(
+        report.config.monitors[1].backend,
+        crate::backends::BackendKind::Ddc
+    );
+
+    // Two selectors that may mean the same display: neither is driven.
+    let overlap = monitor("a", "ddc_bus = 1") + &monitor("b", "ddc_bus = 1");
+    assert_eq!(left_alone(&overlap), ["a", "b"]);
+
+    // Nothing can be singled out: drive nothing.
+    for raw in [
+        monitor("a", "ddc_bus = 1") + &monitor("a", "ddc_bus = 2"),
+        monitor("", "ddc_bus = 1"),
+        "[daemon]\ntick_seconds = 1\n".to_owned() + &monitor("a", "gain = 9.0\nddc_bus = 1"),
+    ] {
+        let (report, problem) = load(&raw);
+        assert!(
+            matches!(problem, Some(super::LoadProblem::File(_))),
+            "{raw}"
+        );
+        assert!(report.config.monitors.is_empty());
+    }
+}
+
+#[test]
+fn rejects_elevations_that_are_not_numbers() {
+    for line in [
+        "twilight_elevation_start = nan",
+        "day_elevation_full = nan",
+        "twilight_elevation_start = -inf",
+        "day_elevation_full = inf",
+    ] {
+        let raw = format!("[solar_policy]\n{line}\n");
+        let error = parse_str(&raw, Path::new("config.toml")).expect_err(line);
+        assert!(error.to_string().contains("finite"), "{line}: {error}");
+    }
+}
+
+#[test]
+fn an_endless_tick_is_clamped_on_load_and_refused_on_save() {
+    let raw = "[daemon]\ntick_seconds = 9223372036854775807\n";
+    let config = parse_str(raw, Path::new("config.toml")).expect("loads");
+    assert_eq!(config.daemon.tick_seconds, 3600);
+
+    let mut edited = config;
+    edited.daemon.tick_seconds = 3601;
+    assert!(edited.validate().is_err());
+}
+
 #[test]
 fn rejects_tick_rate_that_busy_polls() {
     let raw = VALID_CONFIG.replace("tick_seconds = 60", "tick_seconds = 1");

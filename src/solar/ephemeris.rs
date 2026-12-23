@@ -26,55 +26,23 @@ const SYNODIC_MONTH_DAYS: f64 = 29.530_588_7;
 /// Using the exact computed value so cycle_pos lands at 0.0 for this instant.
 const REFERENCE_NEW_MOON_JD: f64 = 2_451_550.259_722;
 
-/// Calculates the current lunar phase from a UTC timestamp using the
-/// synodic month cycle. Pure function — no I/O, no external calls.
-///
-/// Algorithm:
-///   1. Convert `now_utc` to Julian Day Number (JDN).
-///   2. Subtract the reference New Moon JDN to get elapsed days.
-///   3. Modulo by the synodic month to get position within current cycle (0..29.53).
-///   4. Bucket into one of 8 equal-ish phases.
-///
-/// Phase boundaries (days into synodic cycle):
-///   0.00 –  1.85  → New Moon        (first/last ~3% of cycle)
-///   1.85 –  7.38  → Waxing Crescent
-///   7.38 –  9.22  → First Quarter
-///   9.22 – 14.77  → Waxing Gibbous
-///  14.77 – 16.61  → Full Moon
-///  16.61 – 22.15  → Waning Gibbous
-///  22.15 – 24.00  → Last Quarter
-///  24.00 – 29.53  → Waning Crescent
+/// The lunar phase at a UTC instant, from the mean synodic month. The eight
+/// phases are equally long (about 3.7 days) and each is centred on its moment:
+/// New Moon on the start of the cycle, First Quarter a quarter in, and so on.
+#[must_use]
 pub fn calculate_lunar_phase(now_utc: DateTime<Utc>) -> LunarPhase {
-    let jd = julian_day(now_utc);
-    let elapsed = jd - REFERENCE_NEW_MOON_JD;
-
-    // Normalise to [0, SYNODIC_MONTH_DAYS)
-    let cycle_pos = elapsed.rem_euclid(SYNODIC_MONTH_DAYS);
-
-    // Phase boundaries in days. Each named phase spans roughly 1/8 of the
-    // synodic month, with New Moon and Full Moon slightly narrower to represent
-    // the precise moment of exact phase (±3.16% = ~1.85 days each).
-    let half = SYNODIC_MONTH_DAYS / 2.0; // ~14.765
-    let eighth = SYNODIC_MONTH_DAYS / 8.0; // ~3.691
-
-    let new_moon_half_width = 1.845; // ±1.845 d around 0 and 29.53
-    let full_moon_half_width = 1.845;
-
-    match cycle_pos {
-        // NewMoon occupies both the opening and closing slivers of the cycle
-        // so that timestamps exactly at the reference epoch (cycle_pos ≈ 0)
-        // and timestamps just before the next new moon both resolve correctly.
-        p if p < new_moon_half_width => LunarPhase::NewMoon, // 0.000 – 1.845
-        p if p < (eighth * 2.0) => LunarPhase::WaxingCrescent, // 1.845 – 7.383
-        p if p < (eighth * 2.0) + full_moon_half_width => LunarPhase::FirstQuarter, // 7.383 – 9.228
-        p if p < half - full_moon_half_width => LunarPhase::WaxingGibbous, // 9.228 – 12.920
-        p if p < half + full_moon_half_width => LunarPhase::FullMoon, // 12.920 – 16.610
-        p if p < (eighth * 6.0) - full_moon_half_width => LunarPhase::WaningGibbous, // 16.610 – 20.303
-        p if p < (eighth * 6.0) + full_moon_half_width => LunarPhase::LastQuarter, // 20.303 – 23.993
-        // Tail of cycle: WaningCrescent until the next NewMoon window
-        p if p < SYNODIC_MONTH_DAYS - new_moon_half_width => LunarPhase::WaningCrescent, // 23.993 – 27.686
-        _ => LunarPhase::NewMoon, // 27.686 – 29.531
-    }
+    const PHASES: [LunarPhase; 8] = [
+        LunarPhase::NewMoon,
+        LunarPhase::WaxingCrescent,
+        LunarPhase::FirstQuarter,
+        LunarPhase::WaxingGibbous,
+        LunarPhase::FullMoon,
+        LunarPhase::WaningGibbous,
+        LunarPhase::LastQuarter,
+        LunarPhase::WaningCrescent,
+    ];
+    // The last half of a crescent rounds up to 8, the next new moon.
+    PHASES[(lunar_age_fraction(now_utc) * 8.0).round() as usize % 8]
 }
 
 /// Position in the synodic month as a fraction: 0 = new moon, 0.25 = first
@@ -93,14 +61,10 @@ pub(crate) fn solar_elevation_utc(
 ) -> f64 {
     let (declination_rad, equation_of_time_minutes) = solar_position_terms(datetime);
 
-    let true_solar_time_minutes = normalize_minutes(
-        utc_minutes_of_day(datetime) + equation_of_time_minutes + 4.0 * longitude_deg,
-    );
-    let hour_angle_deg = if true_solar_time_minutes / 4.0 < 0.0 {
-        true_solar_time_minutes / 4.0 + 180.0
-    } else {
-        true_solar_time_minutes / 4.0 - 180.0
-    };
+    let true_solar_time_minutes =
+        (utc_minutes_of_day(datetime) + equation_of_time_minutes + 4.0 * longitude_deg)
+            .rem_euclid(1_440.0);
+    let hour_angle_deg = true_solar_time_minutes / 4.0 - 180.0;
 
     let latitude_rad = latitude_deg.to_radians();
     let zenith_rad = (latitude_rad.sin() * declination_rad.sin()
@@ -108,7 +72,7 @@ pub(crate) fn solar_elevation_utc(
     .clamp(-1.0, 1.0)
     .acos();
 
-    90.0 - radians_to_degrees(zenith_rad)
+    90.0 - zenith_rad.to_degrees()
 }
 
 /// Returns the geographic point where the sun is at the zenith, as
@@ -122,14 +86,11 @@ pub(crate) fn subsolar_point_utc(datetime: DateTime<Utc>) -> (f64, f64) {
     // Hour angle is zero where true solar time is 12:00.
     let longitude_deg = (720.0 - utc_minutes_of_day(datetime) - equation_of_time_minutes) / 4.0;
     let longitude_deg = (longitude_deg + 180.0).rem_euclid(360.0) - 180.0;
-    (radians_to_degrees(declination_rad), longitude_deg)
+    (declination_rad.to_degrees(), longitude_deg)
 }
 
 fn utc_minutes_of_day(datetime: DateTime<Utc>) -> f64 {
-    f64::from(datetime.hour()) * 60.0
-        + f64::from(datetime.minute())
-        + f64::from(datetime.second()) / 60.0
-        + f64::from(datetime.nanosecond()) / 60_000_000_000.0
+    f64::from(datetime.num_seconds_from_midnight()) / 60.0
 }
 
 /// Solar declination (radians) and equation of time (minutes).
@@ -137,9 +98,9 @@ fn solar_position_terms(datetime: DateTime<Utc>) -> (f64, f64) {
     let julian_day = julian_day(datetime);
     let julian_century = (julian_day - 2_451_545.0) / 36_525.0;
 
-    let geom_mean_longitude_deg = normalize_degrees(
-        280.46646 + julian_century * (36_000.769_83 + julian_century * 0.000_303_2),
-    );
+    let geom_mean_longitude_deg = (280.46646
+        + julian_century * (36_000.769_83 + julian_century * 0.000_303_2))
+        .rem_euclid(360.0);
     let geom_mean_anomaly_deg =
         357.52911 + julian_century * (35_999.050_29 - 0.000_153_7 * julian_century);
     let eccentricity =
@@ -172,51 +133,52 @@ fn solar_position_terms(datetime: DateTime<Utc>) -> (f64, f64) {
 
     let var_y = (obliquity_correction_deg.to_radians() / 2.0).tan().powi(2);
     let equation_of_time_minutes = 4.0
-        * radians_to_degrees(
-            var_y * (2.0 * geom_mean_longitude_deg).to_radians().sin()
-                - 2.0 * eccentricity * geom_mean_anomaly_deg.to_radians().sin()
-                + 4.0
-                    * eccentricity
-                    * var_y
-                    * geom_mean_anomaly_deg.to_radians().sin()
-                    * (2.0 * geom_mean_longitude_deg).to_radians().cos()
-                - 0.5 * var_y.powi(2) * (4.0 * geom_mean_longitude_deg).to_radians().sin()
-                - 1.25 * eccentricity.powi(2) * (2.0 * geom_mean_anomaly_deg).to_radians().sin(),
-        );
+        * (var_y * (2.0 * geom_mean_longitude_deg).to_radians().sin()
+            - 2.0 * eccentricity * geom_mean_anomaly_deg.to_radians().sin()
+            + 4.0
+                * eccentricity
+                * var_y
+                * geom_mean_anomaly_deg.to_radians().sin()
+                * (2.0 * geom_mean_longitude_deg).to_radians().cos()
+            - 0.5 * var_y.powi(2) * (4.0 * geom_mean_longitude_deg).to_radians().sin()
+            - 1.25 * eccentricity.powi(2) * (2.0 * geom_mean_anomaly_deg).to_radians().sin())
+        .to_degrees();
 
     (declination_rad, equation_of_time_minutes)
 }
 
-pub(crate) fn julian_day(datetime: DateTime<Utc>) -> f64 {
-    2_440_587.5
-        + (datetime.timestamp() as f64) / 86_400.0
-        + f64::from(datetime.timestamp_subsec_nanos()) / 86_400_000_000_000.0
-}
-
-pub(crate) fn normalize_degrees(value: f64) -> f64 {
-    let mut normalized = value % 360.0;
-    if normalized < 0.0 {
-        normalized += 360.0;
-    }
-    normalized
-}
-
-pub(crate) fn normalize_minutes(value: f64) -> f64 {
-    let mut normalized = value % 1_440.0;
-    if normalized < 0.0 {
-        normalized += 1_440.0;
-    }
-    normalized
-}
-
-pub(crate) fn radians_to_degrees(value: f64) -> f64 {
-    value.to_degrees()
+fn julian_day(datetime: DateTime<Utc>) -> f64 {
+    2_440_587.5 + (datetime.timestamp() as f64) / 86_400.0
 }
 
 #[cfg(test)]
 mod lunar_tests {
-    use super::{calculate_lunar_phase, LunarPhase};
+    use super::{calculate_lunar_phase, lunar_age_fraction, LunarPhase};
     use chrono::{TimeZone, Utc};
+
+    /// Principal phases as published by the US Naval Observatory (UTC).
+    #[test]
+    fn published_principal_phases_are_named() {
+        for ((year, month, day, hour, minute), phase) in [
+            ((2024, 1, 11, 11, 57), LunarPhase::NewMoon),
+            ((2024, 1, 18, 3, 53), LunarPhase::FirstQuarter),
+            ((2024, 1, 25, 17, 54), LunarPhase::FullMoon),
+            ((2024, 2, 2, 23, 18), LunarPhase::LastQuarter),
+        ] {
+            let at = Utc
+                .with_ymd_and_hms(year, month, day, hour, minute, 0)
+                .unwrap();
+            assert_eq!(calculate_lunar_phase(at), phase, "{at}");
+        }
+    }
+
+    #[test]
+    fn the_age_of_the_moon_counts_from_a_new_moon() {
+        let new = Utc.with_ymd_and_hms(2000, 1, 6, 18, 14, 0).unwrap();
+        assert!(lunar_age_fraction(new) < 1e-6);
+        let half_month = chrono::Duration::seconds(1_275_721);
+        assert!((lunar_age_fraction(new + half_month) - 0.5).abs() < 1e-6);
+    }
 
     /// 2000-01-06 18:14 UTC — the reference New Moon itself.
     /// cycle_pos ≈ 0.0 d → NewMoon.
@@ -305,6 +267,34 @@ mod lunar_tests {
 mod subsolar_tests {
     use super::{solar_elevation_utc, subsolar_point_utc};
     use chrono::{TimeZone, Utc};
+
+    /// Geometric elevations from astral 3.2, an independent implementation of
+    /// the NOAA solar calculator. Dates far from 2000 give the century terms
+    /// weight.
+    #[test]
+    fn elevation_matches_an_independent_noaa_implementation() {
+        for ((year, month, day, hour, minute, second), latitude, longitude, expected) in [
+            ((1901, 2, 11, 3, 14, 15), 41.0, 29.0, -21.345_733),
+            ((1950, 11, 2, 22, 40, 0), -33.9, 151.2, 45.475_539),
+            ((1999, 8, 11, 11, 3, 0), 51.5, -0.1, 51.716_201),
+            ((2000, 1, 1, 12, 0, 0), 0.0, 0.0, 66.953_507),
+            ((2026, 3, 20, 0, 5, 30), 64.1, -21.9, -24.050_483),
+            ((2026, 6, 21, 17, 45, 45), 37.8, -122.4, 55.798_312),
+            ((2026, 9, 7, 6, 30, 1), 35.7, 139.7, 29.551_022),
+            ((2026, 12, 23, 23, 59, 59), -54.8, -68.3, 7.341_621),
+            ((2060, 4, 30, 14, 20, 0), 78.2, 15.6, 22.260_468),
+            ((2099, 10, 5, 9, 9, 9), -1.3, 36.8, 85.294_333),
+        ] {
+            let at = Utc
+                .with_ymd_and_hms(year, month, day, hour, minute, second)
+                .unwrap();
+            let actual = solar_elevation_utc(at, latitude, longitude);
+            assert!(
+                (actual - expected).abs() < 2e-6,
+                "{at}: {actual:.9} != {expected}"
+            );
+        }
+    }
 
     #[test]
     fn subsolar_point_agrees_with_the_elevation_model() {

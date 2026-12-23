@@ -1,14 +1,64 @@
-//! What the daemon writes to its log: ticks, failed writes and bad
-//! connections.
+//! What the daemon writes to its log (ticks, failed writes, bad connections)
+//! and how much of it.
 
 use std::time::{Duration, Instant};
 
 use tracing::{error, info};
+use tracing_subscriber::filter::LevelFilter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::{fmt, reload, Registry};
 
 use crate::apply::{ApplyRecord, ApplyStatus};
 use crate::backends::FailureKind;
+use crate::config::LogLevel;
 use crate::ipc;
-use crate::runtime::orchestrator::{RuntimeError, TickReport};
+use crate::runtime::orchestrator::{DaemonRuntime, RuntimeError, TickReport};
+
+/// Changes how much the daemon logs while it runs.
+pub type LogLevelHandle = reload::Handle<LevelFilter, Registry>;
+
+/// The daemon's log: compact lines on `writer`, at `info` until the config has
+/// been read.
+///
+/// Install it with `set_global_default`, not `init`: `init` would also pass on
+/// the `log` records of dependencies, and the HTTP client logs request URLs,
+/// which carry the weather API key.
+pub fn daemon_subscriber<W>(writer: W) -> (impl tracing::Subscriber + Send + Sync, LogLevelHandle)
+where
+    W: for<'writer> fmt::MakeWriter<'writer> + Send + Sync + 'static,
+{
+    let (level, handle) = reload::Layer::new(LevelFilter::INFO);
+    let lines = fmt::layer()
+        .compact()
+        .with_ansi(false)
+        .with_target(false)
+        .with_writer(writer);
+    (Registry::default().with(level).with(lines), handle)
+}
+
+impl DaemonRuntime {
+    /// From now on the log follows `[daemon] log_level`, across reloads.
+    pub fn follow_log_level(&mut self, handle: LogLevelHandle) {
+        self.log_level_handle = Some(handle);
+        self.apply_log_level();
+    }
+
+    pub(super) fn apply_log_level(&self) {
+        let Some(handle) = &self.log_level_handle else {
+            return;
+        };
+        let level = match self.config.daemon.log_level {
+            LogLevel::Error => LevelFilter::ERROR,
+            LogLevel::Warn => LevelFilter::WARN,
+            LogLevel::Info => LevelFilter::INFO,
+            LogLevel::Debug => LevelFilter::DEBUG,
+            LogLevel::Trace => LevelFilter::TRACE,
+        };
+        if let Err(error) = handle.reload(level) {
+            tracing::warn!(error = %error, "log_level_unchanged");
+        }
+    }
+}
 
 /// How the drain loop reacts to an error from `accept()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
