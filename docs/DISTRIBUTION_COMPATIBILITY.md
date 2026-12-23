@@ -19,7 +19,8 @@ Target Environment:
   Display Recovery:     Linux DRM / KMS uevents via AF_NETLINK (unprivileged)
   Session Power:        systemd-logind via D-Bus (`org.freedesktop.login1`)
   External Monitors:    DDC/CI via ddcutil (1.2.2 legacy profile; 2.2.x exercised most)
-  Internal Backlights:  sysfs (`/sys/class/backlight`) or brightnessctl (>= 0.5.1)
+  Internal Backlights:  logind `SetBrightness` (systemd >= 243 or elogind), else sysfs;
+                        brightnessctl (>= 0.5.1) is optional, the last fallback
 ```
 
 ## 2. Evidence

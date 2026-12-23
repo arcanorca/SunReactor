@@ -159,6 +159,8 @@ impl DaemonRuntime {
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
+                    control_path: control_path_of(monitor),
+                    control_path_note: control_path_note(monitor),
                     manual_deferred_until_epoch_s: crate::apply::deferred_manual_until(
                         &monitor.logical_id,
                         now_epoch_s,
@@ -394,5 +396,56 @@ impl DaemonRuntime {
             multiplier,
             details: snapshot.map(|weather| weather.details).unwrap_or_default(),
         })
+    }
+}
+
+/// The path the last write took, with what qualifies it: a better path passed
+/// over, a pin, or a desktop slider that does something else.
+fn control_path_of(monitor: &crate::config::MonitorConfig) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::backends::desktop::Mirror;
+        let link = crate::backends::desktop::link()?;
+        let report = link.path_of(&monitor.logical_id)?;
+        let mut why = Vec::new();
+        if !report.why.is_empty() {
+            why.push(report.why);
+        }
+        if monitor.control_path.is_some() {
+            why.push(String::from("pinned by control_path"));
+        } else if matches!(
+            link.mirror_of(&monitor.logical_id),
+            Some(Mirror::PictureOnly(_))
+        ) {
+            why.push(String::from("KDE's slider only dims the picture"));
+        }
+        Some(if why.is_empty() {
+            report.path.to_owned()
+        } else {
+            format!("{} ({})", report.path, why.join("; "))
+        })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = monitor;
+        None
+    }
+}
+
+/// Only what the user would want to be told unasked: KDE's slider drives this
+/// display too, but cannot be kept in step with it.
+fn control_path_note(monitor: &crate::config::MonitorConfig) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::backends::desktop::Mirror;
+        match crate::backends::desktop::link()?.mirror_of(&monitor.logical_id)? {
+            Mirror::Ambiguous(why) => Some(format!("KDE slider not synced: {why}.")),
+            Mirror::InStep | Mirror::PictureOnly(_) | Mirror::Failed(_) => None,
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = monitor;
+        None
     }
 }

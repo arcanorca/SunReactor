@@ -39,17 +39,13 @@ pub(crate) fn apply_monitor_target<R: ProcessRunner>(
     }
 
     #[cfg(not(target_os = "windows"))]
-    match monitor.backend {
-        BackendKind::Backlight => backends::backlight::apply_with_runner(
-            runner,
-            monitor,
-            applied_percent,
-            settings.backlight_timeout,
-        ),
-        BackendKind::Ddc => {
-            backends::ddc::apply_with_runner(runner, monitor, applied_percent, settings.ddc_timeout)
-        }
-    }
+    backends::route::apply(
+        runner,
+        monitor,
+        applied_percent,
+        settings.ddc_timeout,
+        settings.backlight_timeout,
+    )
 }
 
 pub(crate) fn read_monitor_percent<R: ProcessRunner>(
