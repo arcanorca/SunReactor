@@ -20,9 +20,22 @@
 //! sends each action once; if it cannot deliver it, it calls
 //! [`Panel::disconnected`].
 
-use std::time::{Duration, Instant};
+mod canvas;
+mod cards;
+mod handheld;
+mod model;
+mod pixel;
+mod popup;
+mod scene;
+mod session;
+mod text;
+mod words;
+
+use std::time::Duration;
 
 pub use sunreactor::ipc::{ErrorCode, Request, Response};
+
+pub use popup::Panel;
 
 /// Names one [`Action::Send`].
 pub type RequestId = u64;
@@ -156,82 +169,4 @@ pub struct Frame<'a> {
     pub changed: Option<Rect>,
     /// Call [`Panel::render`] again after this long even if nothing happens.
     pub next_frame: Option<Duration>,
-}
-
-/// One open panel.
-#[derive(Debug)]
-pub struct Panel {
-    settings: Settings,
-    pixels: Vec<u8>,
-    width: u32,
-    height: u32,
-    actions: Vec<Action>,
-    dirty: bool,
-}
-
-impl Panel {
-    #[must_use]
-    pub fn new(settings: Settings) -> Self {
-        Self {
-            settings,
-            pixels: Vec::new(),
-            width: 0,
-            height: 0,
-            actions: Vec::new(),
-            dirty: true,
-        }
-    }
-
-    pub fn set_settings(&mut self, settings: Settings) {
-        self.dirty |= settings != self.settings;
-        self.settings = settings;
-    }
-
-    /// An answer of the daemon: to an [`Action::Send`] with its id, or to the
-    /// host's own `status` with `None`.
-    pub fn receive(&mut self, _reply_to: Option<RequestId>, _response: Response, _now: Instant) {}
-
-    /// The daemon cannot be reached: the panel shows the offline card.
-    pub fn disconnected(&mut self, _now: Instant) {}
-
-    pub fn input(&mut self, input: Input, _now: Instant) {
-        if let Input::Key {
-            key: Key::Escape, ..
-        } = input
-        {
-            self.actions.push(Action::Close);
-        }
-    }
-
-    /// The actions that have come up since the last call.
-    pub fn take_actions(&mut self) -> Vec<Action> {
-        std::mem::take(&mut self.actions)
-    }
-
-    pub fn render(&mut self, _now: Instant) -> Frame<'_> {
-        let changed = std::mem::take(&mut self.dirty).then(|| {
-            let scaled = |logical: f32| (logical * self.settings.scale).round().max(1.0) as u32;
-            self.width = scaled(396.0);
-            self.height = scaled(560.0).min(self.settings.max_height);
-            let ground: [u8; 4] = if self.settings.dark {
-                [0x20, 0x20, 0x20, 0xff]
-            } else {
-                [0xf3, 0xf3, 0xf3, 0xff]
-            };
-            self.pixels = ground.repeat(self.width as usize * self.height as usize);
-            Rect {
-                x: 0,
-                y: 0,
-                width: self.width,
-                height: self.height,
-            }
-        });
-        Frame {
-            pixels: &self.pixels,
-            width: self.width,
-            height: self.height,
-            changed,
-            next_frame: None,
-        }
-    }
 }
