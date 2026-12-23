@@ -34,6 +34,7 @@ pub(crate) fn dummy_status(monitor_count: usize) -> StatusResponse {
             contested: false,
             contested_until_epoch_s: None,
             control_path: None,
+            control_path_note: None,
             manual_deferred_until_epoch_s: None,
         })
         .collect();

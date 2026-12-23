@@ -1,13 +1,16 @@
-//! The daemon's link to whoever else owns brightness: the desktop on the
-//! session bus and logind on the system bus. `docs/DESKTOPS.md` says why each
-//! path is (or is not) used.
+//! The daemon's link to whoever else cares about brightness: logind on the
+//! system bus, which can write a panel, and the desktop on the session bus,
+//! which is told what was written and says what the user changed.
+//! `docs/DESKTOPS.md` says why.
 //!
 //! Nothing here is required: no session bus, no desktop service or no logind
-//! is a normal state, answered with a reason and retried on the next use.
+//! is a normal state, and is tried again at the next use.
 
 mod kde;
 mod logind;
 
+#[cfg(test)]
+pub(crate) mod testkit;
 #[cfg(test)]
 mod tests;
 
@@ -21,8 +24,9 @@ use futures_lite::StreamExt;
 use serde::de::DeserializeOwned;
 use zbus::zvariant::{DynamicType, Type};
 
-use super::route::DesktopPath;
-use crate::config::{ControlPath, MonitorConfig};
+use super::{BackendKind, ProcessRunner};
+use crate::config::MonitorConfig;
+pub(crate) use kde::Mirror;
 
 /// Deadline for connecting to a bus and for every method call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(2);
@@ -143,11 +147,35 @@ impl Bus {
     }
 }
 
-/// Which path drives a monitor, and why the better ones were passed over.
+/// Why a path cannot serve a monitor now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Unavailable {
+    pub(crate) why: String,
+    /// Writes that may have reached the hardware.
+    pub(crate) attempts: u8,
+}
+
+impl Unavailable {
+    fn new(why: impl Into<String>) -> Self {
+        Self {
+            why: why.into(),
+            attempts: 0,
+        }
+    }
+}
+
+/// Which path wrote a monitor, and why a better one was passed over.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PathReport {
     pub(crate) path: &'static str,
     pub(crate) why: String,
+}
+
+/// The hardware write the desktop was last told about, as
+/// `(percent, epoch_s)`, and how that went.
+struct Told {
+    write: (u8, u64),
+    mirror: Option<Mirror>,
 }
 
 /// A brightness change announced by a desktop.
@@ -166,8 +194,12 @@ pub(crate) struct Link {
     /// `$XDG_RUNTIME_DIR` and `$WAYLAND_DISPLAY` of this process.
     runtime_dir: Option<PathBuf>,
     wayland_display: Option<String>,
-    kde: kde::State,
+    /// Writes older than this belong to an earlier process and are not told:
+    /// the monitor may have moved since.
+    since_epoch_s: u64,
+    kde_paused_until: Mutex<Option<Instant>>,
     reports: Mutex<BTreeMap<String, PathReport>>,
+    told: Mutex<BTreeMap<String, Told>>,
     announced: Mutex<Announced>,
 }
 
@@ -209,8 +241,10 @@ impl Link {
             backlight_root,
             runtime_dir: value("XDG_RUNTIME_DIR").map(PathBuf::from),
             wayland_display: value("WAYLAND_DISPLAY"),
-            kde: kde::State::default(),
+            since_epoch_s: crate::state::current_epoch_s(),
+            kde_paused_until: Mutex::default(),
             reports: Mutex::default(),
+            told: Mutex::default(),
             announced: Mutex::default(),
         }
     }
@@ -234,22 +268,74 @@ impl Link {
         lock(&self.reports).get(logical_id).cloned()
     }
 
-    /// The desktop paths worth trying for `monitor`, best first.
-    pub(crate) fn paths(&self, monitor: &MonitorConfig) -> Vec<Box<dyn DesktopPath + '_>> {
-        let mut paths: Vec<Box<dyn DesktopPath + '_>> = Vec::new();
-        let wants = |path| monitor.control_path.is_none_or(|pinned| pinned == path);
-        if wants(ControlPath::Desktop) {
-            paths.push(Box::new(kde::Kde(self)));
+    pub(crate) fn mirror_of(&self, logical_id: &str) -> Option<Mirror> {
+        lock(&self.told).get(logical_id)?.mirror.clone()
+    }
+
+    /// Tells the desktop about hardware writes it has not heard of.
+    /// `last_write` gives a monitor's latest `(percent, epoch_s)`, or `None`
+    /// to leave it alone. A pinned monitor is never mirrored.
+    pub(crate) fn sync(
+        &self,
+        runner: &dyn ProcessRunner,
+        monitors: &[MonitorConfig],
+        last_write: impl Fn(&str) -> Option<(u8, u64)>,
+    ) {
+        let due: Vec<_> = {
+            let told = lock(&self.told);
+            monitors
+                .iter()
+                .filter(|monitor| monitor.enabled && monitor.control_path.is_none())
+                .filter_map(|monitor| {
+                    let write = last_write(&monitor.logical_id)?;
+                    let news = write.1 >= self.since_epoch_s
+                        && told.get(&monitor.logical_id).map(|told| told.write) != Some(write);
+                    news.then_some((monitor, write))
+                })
+                .collect()
+        };
+        if due.is_empty() {
+            return;
         }
-        if monitor.backend == super::BackendKind::Backlight && wants(ControlPath::Logind) {
-            paths.push(Box::new(logind::Logind(self)));
+        let pass = kde::Pass::open(self, runner);
+        for (monitor, write) in due {
+            let mirror = pass.as_ref().map(|pass| pass.tell(monitor, write.0));
+            let before = lock(&self.told)
+                .insert(
+                    monitor.logical_id.clone(),
+                    Told {
+                        write,
+                        mirror: mirror.clone(),
+                    },
+                )
+                .and_then(|told| told.mirror);
+            if mirror != before {
+                tracing::info!(
+                    logical_id = %monitor.logical_id,
+                    kde = ?mirror,
+                    "desktop_brightness_state"
+                );
+            }
         }
-        paths
+    }
+
+    /// Where the desktop stands with `monitor`, without writing anything.
+    pub(crate) fn inspect(
+        &self,
+        runner: &dyn ProcessRunner,
+        monitor: &MonitorConfig,
+    ) -> Option<Mirror> {
+        monitor.control_path.is_none().then_some(())?;
+        Some(kde::Pass::open(self, runner)?.inspect(monitor))
     }
 
     /// Changes the user made in the desktop since the last call, as
     /// `(logical_id, percent)`.
-    pub(crate) fn take_user_changes(&self, monitors: &[MonitorConfig]) -> Vec<(String, u8)> {
+    pub(crate) fn take_user_changes(
+        &self,
+        runner: &dyn ProcessRunner,
+        monitors: &[MonitorConfig],
+    ) -> Vec<(String, u8)> {
         let (kde, gnome) = {
             let mut announced = lock(&self.announced);
             let gnome = announced
@@ -261,21 +347,24 @@ impl Link {
         if kde.is_empty() && !gnome {
             return Vec::new();
         }
-        let driven_by = |monitor: &MonitorConfig, paths: &[&str]| {
-            self.path_of(&monitor.logical_id)
-                .is_some_and(|report| paths.contains(&report.path))
-        };
+        let pass = (!kde.is_empty())
+            .then(|| kde::Pass::open(self, runner))
+            .flatten();
         let mut changes = Vec::new();
         for monitor in monitors.iter().filter(|monitor| monitor.enabled) {
-            if !kde.is_empty() && driven_by(monitor, &[kde::NAME]) {
-                if let Some(percent) = kde::announced_percent(self, monitor, &kde) {
+            // KDE's slider is this monitor's brightness only where it is in step.
+            if self.mirror_of(&monitor.logical_id) == Some(Mirror::InStep) {
+                if let Some(percent) = pass
+                    .as_ref()
+                    .and_then(|pass| pass.announced_percent(monitor, &kde))
+                {
                     changes.push((monitor.logical_id.clone(), percent));
                 }
             }
             // GNOME announces no value: read the panel it wrote.
             if gnome
-                && monitor.backend == super::BackendKind::Backlight
-                && driven_by(monitor, &[logind::NAME, "sysfs", "brightnessctl"])
+                && monitor.backend == BackendKind::Backlight
+                && self.path_of(&monitor.logical_id).is_some()
             {
                 if let Ok(observed) =
                     super::backlight::read_with_roots(monitor, &self.drm_root, &self.backlight_root)

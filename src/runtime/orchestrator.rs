@@ -160,6 +160,44 @@ impl DaemonRuntime {
         let _ = self.persist_state_if_changed();
     }
 
+    /// Takes over what the user changed with the desktop's own controls, then
+    /// tells the desktop what was written to the hardware since.
+    #[cfg(target_os = "linux")]
+    pub fn follow_desktop(&mut self) {
+        if let Some(link) = crate::backends::desktop::link() {
+            self.follow_desktop_with(link, &crate::process::RealProcessRunner);
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn follow_desktop_with<R: crate::process::ProcessRunner>(
+        &mut self,
+        link: &crate::backends::desktop::Link,
+        runner: &R,
+    ) {
+        let changes = link.take_user_changes(runner, &self.config.monitors);
+        self.adopt_desktop_changes(changes);
+        // A fade is told once, when it is over.
+        if self.fade_engine.is_fading() {
+            return;
+        }
+        let now = state::current_epoch_s();
+        link.sync(runner, &self.config.monitors, |logical_id| {
+            if self
+                .external_holds
+                .get(logical_id)
+                .is_some_and(|hold| hold.until_epoch_s > now)
+            {
+                return None;
+            }
+            let monitor = self.state.monitor(logical_id)?;
+            Some((
+                monitor.last_applied_percent?,
+                monitor.last_applied_at_epoch_s?,
+            ))
+        });
+    }
+
     /// A brightness the user chose with the desktop's own controls is held at
     /// once, instead of waiting for a probe to notice it.
     #[cfg(any(target_os = "linux", test))]

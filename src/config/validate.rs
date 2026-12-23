@@ -253,7 +253,7 @@ fn validate_monitor(
         Some(ControlPath::Logind | ControlPath::Sysfs | ControlPath::Brightnessctl) => {
             monitor.backend == BackendKind::Ddc
         }
-        Some(ControlPath::Desktop) | None => false,
+        None => false,
     };
     if unfit {
         errors.push(ValidationError::new(

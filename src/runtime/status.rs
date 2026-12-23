@@ -131,6 +131,7 @@ impl DaemonRuntime {
                         now_epoch_s,
                     ),
                     control_path: control_path_of(&monitor.logical_id),
+                    control_path_note: control_path_note(monitor),
                     manual_deferred_until_epoch_s: crate::apply::deferred_manual_until(
                         &monitor.logical_id,
                         now_epoch_s,
@@ -381,7 +382,7 @@ impl DaemonRuntime {
     }
 }
 
-/// The path driving a monitor, with why the better ones were passed over.
+/// The path the last write took, with why a better one was passed over.
 fn control_path_of(logical_id: &str) -> Option<String> {
     #[cfg(target_os = "linux")]
     {
@@ -395,6 +396,30 @@ fn control_path_of(logical_id: &str) -> Option<String> {
     #[cfg(not(target_os = "linux"))]
     {
         let _ = logical_id;
+        None
+    }
+}
+
+/// What the user would want to know about that path: it was pinned, or the
+/// desktop's own slider does something else than SunReactor.
+fn control_path_note(monitor: &crate::config::MonitorConfig) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::backends::desktop::Mirror;
+        if monitor.control_path.is_some() {
+            return Some(String::from("The path is pinned by control_path."));
+        }
+        match crate::backends::desktop::link()?.mirror_of(&monitor.logical_id)? {
+            Mirror::PictureOnly(_) => Some(String::from(
+                "KDE's brightness slider only dims the picture on this display.",
+            )),
+            Mirror::Ambiguous(why) => Some(format!("KDE is not kept in step: {why}.")),
+            Mirror::InStep | Mirror::Failed(_) => None,
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = monitor;
         None
     }
 }

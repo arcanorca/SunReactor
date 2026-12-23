@@ -1,9 +1,7 @@
 use super::types::ApplySettings;
 #[cfg(not(target_os = "windows"))]
 use crate::backends;
-#[cfg(target_os = "windows")]
-use crate::backends::BackendKind;
-use crate::backends::{BackendError, BackendWrite, ProcessRunner};
+use crate::backends::{BackendError, BackendKind, BackendWrite, ProcessRunner};
 use crate::config::MonitorConfig;
 use crate::policy::PerMonitorTarget;
 
@@ -67,12 +65,12 @@ pub(crate) fn read_monitor_percent<R: ProcessRunner>(
     }
 
     #[cfg(not(target_os = "windows"))]
-    backends::route::read(
-        runner,
-        monitor,
-        settings.ddc_timeout,
-        settings.backlight_timeout,
-    )
+    match monitor.backend {
+        BackendKind::Backlight => {
+            backends::backlight::read_with_runner(runner, monitor, settings.backlight_timeout)
+        }
+        BackendKind::Ddc => backends::ddc::read_with_runner(runner, monitor, settings.ddc_timeout),
+    }
 }
 
 /// A quick brightness read for wake probes: DDC monitors only over their
@@ -93,10 +91,13 @@ pub(crate) fn probe_monitor_percent<R: ProcessRunner>(
     }
 
     #[cfg(not(target_os = "windows"))]
-    backends::route::probe(
-        runner,
-        monitor,
-        settings.ddc_timeout,
-        settings.backlight_timeout,
-    )
+    match monitor.backend {
+        BackendKind::Backlight => {
+            backends::backlight::read_with_runner(runner, monitor, settings.backlight_timeout)
+                .map(Some)
+        }
+        BackendKind::Ddc => {
+            backends::ddc::read_verified_bus_with_runner(runner, monitor, settings.ddc_timeout)
+        }
+    }
 }

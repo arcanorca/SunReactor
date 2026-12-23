@@ -186,7 +186,6 @@ pub struct MonitorConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ControlPath {
-    Desktop,
     Logind,
     Sysfs,
     Brightnessctl,

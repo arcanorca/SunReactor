@@ -692,13 +692,30 @@ fn build_setvcp_args(selection: &DdcSelectorPlan, raw: u16) -> Vec<String> {
 }
 
 /// Where the kernel lists display connectors.
+#[cfg(not(test))]
 fn drm_root() -> &'static Path {
-    if cfg!(test) {
-        // Unit tests must never observe the host's displays.
-        Path::new("/nonexistent/sunreactor-test-drm")
-    } else {
-        Path::new("/sys/class/drm")
-    }
+    Path::new("/sys/class/drm")
+}
+
+#[cfg(test)]
+thread_local! {
+    static TEST_DRM_ROOT: std::cell::Cell<Option<&'static Path>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Unit tests must never observe the host's displays: they see nothing, or the
+/// fake tree their thread pointed this at.
+#[cfg(test)]
+fn drm_root() -> &'static Path {
+    TEST_DRM_ROOT
+        .get()
+        .unwrap_or(Path::new("/nonexistent/sunreactor-test-drm"))
+}
+
+/// Points this test thread's DDC backend at `root`, or back at nothing.
+#[cfg(test)]
+pub(crate) fn use_drm_root_for_test(root: Option<&Path>) {
+    TEST_DRM_ROOT.set(root.map(|root| &*Box::leak(root.to_path_buf().into_boxed_path())));
 }
 
 /// Addresses a monitor by its I2C bus once the connector's current EDID proves
