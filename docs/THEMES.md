@@ -393,6 +393,7 @@ Only colours and measures are taken; no stylesheet, artwork or screenshot.
 | `sweet` | EliverLara's Sweet, commit c405a6a (2026-08-13), `gtk-4.0/gtk.css` and `gtk-dark.css` | GPL-3.0 |
 | `arc` | jnsh's Arc 20221218 (Debian `arc-theme` build), `Arc` and `Arc-Dark` gtk-4.0 | GPL-3.0 |
 | `cosmic` | libcosmic, commit ea55b48 (2026-12-23): COSMIC Dark and Light palettes, their derivation rules, slider, tab, segmented control and list styles | MPL-2.0 |
+| `fluent` | WinUI 3 (microsoft-ui-xaml commit b9cfd10, 2026-12-23): Windows 11 common theme resources, Slider and CornerRadius; system accent `#005fb8` / `#60cdff` | MIT |
 
 ## 7. Built-in themes and flagship skins
 
@@ -419,6 +420,7 @@ The registry contains the built-in themes below, in list order:
 | `yaru` | Yaru | Desktop | desktop | native | native skin, own style |
 | `arc` | Arc | Desktop | desktop | native | native skin, own style |
 | `cosmic` | COSMIC | Desktop | desktop | native | native skin, own style |
+| `fluent` | Fluent | Desktop | desktop | native | native skin, own style |
 | `macos` | macOS | Desktop | instrument | vector | flagship skin |
 | `ayudark` | Ayu Dark | Editor palettes | terminal | terminal | family default |
 | `ayumirage` | Ayu Mirage | Editor palettes | terminal | terminal | family default |
