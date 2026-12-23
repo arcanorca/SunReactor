@@ -284,8 +284,8 @@ fn run_theme_command(command: ThemeCommand) -> anyhow::Result<String> {
         ThemeCommand::List { json } => {
             if json {
                 let themes: Vec<ipc::ThemeSummary> = registry
-                    .themes()
-                    .iter()
+                    .grouped()
+                    .into_iter()
                     .map(|theme| ipc::ThemeSummary::from_theme(theme))
                     .collect();
                 return Ok(serde_json::to_string_pretty(&themes)?);

@@ -1,0 +1,33 @@
+id = "breeze"
+name = "Breeze"
+aliases = ["plasma", "kde"]
+family = "desktop"
+
+# KDE's BreezeDark and BreezeLight colour schemes. In the widget's "auto" colour
+# mode the live Plasma colours are used instead, so a customised desktop wins.
+[palette]
+bg = "#202326"
+fg = "#fcfcfc"
+accent = "#3daee9"
+secondary_accent = "#9b59b6"
+border_active = "#3daee9"
+border_inactive = "#4d5155"
+text_muted = "#a1a9b1"
+success = "#27ae60"
+warning = "#f67400"
+error = "#da4453"
+
+[palette_light]
+bg = "#eff0f1"
+fg = "#232629"
+accent = "#3daee9"
+secondary_accent = "#9b59b6"
+border_active = "#3daee9"
+border_inactive = "#c1c3c5"
+text_muted = "#707d8a"
+success = "#27ae60"
+warning = "#f67400"
+error = "#da4453"
+
+[tui]
+glyph_style = "rounded"

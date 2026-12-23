@@ -2,6 +2,7 @@ id = "unixworkstation"
 name = "UNIX Workstation"
 aliases = ["unix", "workstation", "motif", "irix"]
 family = "instrument"
+group = "retro"
 
 [palette]
 bg = "#181d26"

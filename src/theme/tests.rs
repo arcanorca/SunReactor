@@ -720,12 +720,12 @@ fn builtins_load_cleanly_and_sorted() {
         "{:?}",
         registry.diagnostics()
     );
-    assert_eq!(registry.themes().len(), 41);
+    assert_eq!(registry.themes().len(), 42);
     let ids: Vec<&str> = registry.themes().iter().map(|t| t.id.as_str()).collect();
     let mut sorted = ids.clone();
     sorted.sort_unstable();
     assert_eq!(ids, sorted);
-    let added = ["ps3", "winxp", "macos", "wii", "nds", "xbox360"];
+    let added = ["breeze", "ps3", "winxp", "macos", "wii", "nds", "xbox360"];
     assert_eq!(
         ids.iter()
             .copied()
@@ -781,7 +781,9 @@ fn builtin_families_follow_design_classification() {
     ];
     let registry = Registry::builtin();
     for theme in registry.themes() {
-        let expected = if pixel.contains(&theme.id.as_str()) {
+        let expected = if theme.id == "breeze" {
+            Family::Desktop
+        } else if pixel.contains(&theme.id.as_str()) {
             Family::Pixel
         } else if instrument.contains(&theme.id.as_str()) {
             Family::Instrument
@@ -921,7 +923,7 @@ fn user_theme_shadows_builtin_and_aliases_follow_the_id() {
         "{:?}",
         registry.diagnostics()
     );
-    assert_eq!(registry.themes().len(), 41);
+    assert_eq!(registry.themes().len(), 42);
     let amiga = registry.get("amiga").unwrap();
     assert_eq!(amiga.name, "Mine");
     assert!(matches!(amiga.source, ThemeSource::User(_)));
@@ -958,7 +960,7 @@ accent = "#123456"
     assert_eq!(dusk.family, Family::Pixel);
     assert_eq!(dusk.widget.renderer, Renderer::Pixel);
     assert!(dusk.aliases.is_empty());
-    assert_eq!(registry.themes().len(), 42);
+    assert_eq!(registry.themes().len(), 43);
 }
 
 #[test]
@@ -1046,7 +1048,9 @@ fn invalid_files_report_every_structured_error() {
         field: String::from("palette.fg"),
         value: String::from("white"),
     }));
-    assert!(errors.contains(&ThemeError::MissingPaletteKey { key: "error" }));
+    assert!(errors.contains(&ThemeError::MissingPaletteKey {
+        key: "palette.error".to_owned()
+    }));
     assert!(errors
         .iter()
         .any(|e| matches!(e, ThemeError::InvalidValue { field, .. } if field == "widget.radius")));
@@ -1177,7 +1181,7 @@ fn fixture_user_theme_loads_from_directory() {
 fn load_dir_skips_bad_files_and_tolerates_missing_dir() {
     let missing = Registry::load_dir(std::path::Path::new("/nonexistent/sunreactor/themes"));
     assert!(missing.diagnostics().is_empty());
-    assert_eq!(missing.themes().len(), 41);
+    assert_eq!(missing.themes().len(), 42);
 
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("Bad-Name.toml"), MINIMAL).unwrap();
@@ -1188,7 +1192,7 @@ fn load_dir_skips_bad_files_and_tolerates_missing_dir() {
     std::fs::write(dir.path().join("huge.toml"), huge).unwrap();
 
     let registry = Registry::load_dir(dir.path());
-    assert_eq!(registry.themes().len(), 42);
+    assert_eq!(registry.themes().len(), 43);
     assert!(registry.get("mine").is_some());
     let stems: Vec<&str> = registry
         .diagnostics()
@@ -1250,4 +1254,44 @@ fn levenshtein_basics() {
     assert_eq!(lev("nrod", "nord"), 2);
     assert_eq!(lev("", "abc"), 3);
     assert_eq!(lev("dracla", "dracula"), 1);
+}
+
+#[test]
+fn light_palettes_and_groups_come_from_theme_data() {
+    let registry = Registry::builtin();
+    let with_light: Vec<&str> = registry
+        .themes()
+        .iter()
+        .filter(|theme| theme.palette_light.is_some())
+        .map(|theme| theme.id.as_str())
+        .collect();
+    assert_eq!(
+        with_light,
+        ["braun", "breeze", "macos", "nothing", "xbox360"]
+    );
+    let luminance = |c: Rgb| u32::from(c.r) * 2 + u32::from(c.g) * 7 + u32::from(c.b);
+    for theme in registry.themes() {
+        let Some(light) = &theme.palette_light else {
+            continue;
+        };
+        assert!(
+            luminance(light.bg) > luminance(light.fg),
+            "{}: palette_light must be the light one",
+            theme.id
+        );
+        assert!(
+            luminance(theme.palette.bg) < luminance(theme.palette.fg),
+            "{}: palette must be the dark one",
+            theme.id
+        );
+    }
+
+    let grouped: Vec<Group> = registry.grouped().iter().map(|t| t.group).collect();
+    let mut ordered = grouped.clone();
+    ordered.sort_by_key(|group| *group as u8);
+    assert_eq!(grouped, ordered);
+    assert_eq!(registry.grouped()[0].group, Group::Desktop);
+    assert_eq!(registry.get("nord").unwrap().group, Group::Editor);
+    assert_eq!(registry.get("amber").unwrap().group, Group::Retro);
+    assert_eq!(registry.get("braun").unwrap().group, Group::Hardware);
 }

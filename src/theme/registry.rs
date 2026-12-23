@@ -206,6 +206,14 @@ impl Registry {
         &self.themes
     }
 
+    /// All themes as pickers list them: by group (`Group::ALL` order), then name.
+    #[must_use]
+    pub fn grouped(&self) -> Vec<&Arc<Theme>> {
+        let mut themes: Vec<&Arc<Theme>> = self.themes.iter().collect();
+        themes.sort_by_cached_key(|theme| (theme.group as u8, theme.name.to_lowercase()));
+        themes
+    }
+
     /// Invalid/unreadable theme files seen while loading.
     #[must_use]
     pub fn diagnostics(&self) -> &[ThemeFileError] {

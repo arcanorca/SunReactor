@@ -132,8 +132,8 @@ impl DaemonRuntime {
         let registry = crate::theme::registry();
         ipc::ResponseEnvelope::themes(
             registry
-                .themes()
-                .iter()
+                .grouped()
+                .into_iter()
                 .map(|theme| ipc::ThemeSummary::from_theme(theme))
                 .collect(),
         )

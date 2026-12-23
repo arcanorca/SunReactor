@@ -2,6 +2,7 @@ id = "synthwave84"
 name = "Synthwave '84"
 aliases = []
 family = "instrument"
+group = "retro"
 
 [palette]
 bg = "#262335"
