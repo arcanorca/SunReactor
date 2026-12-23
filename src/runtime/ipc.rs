@@ -211,7 +211,7 @@ impl DaemonRuntime {
             // An explicit forced run re-observes the topology first.
             self.capability_refresh.request();
         }
-        self.clear_external_holds(None);
+        // A refresh is not a decision about brightness: holds stay.
         self.mark_pending_apply(force, false);
         (
             ipc::ResponseEnvelope::run_once(queued_run_once_response(), "daemon tick queued"),
@@ -294,6 +294,8 @@ impl DaemonRuntime {
                 dry_run: settings.dry_run,
                 external_change_hold: settings.external_change_hold,
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
+                presence: self.presence(),
+                smooth_transition: self.fades_corrections(),
             },
             apply::ProbeSinks {
                 state: &mut self.state,

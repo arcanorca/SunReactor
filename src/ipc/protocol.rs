@@ -623,9 +623,38 @@ pub enum ProblemCode {
     DdcTimeout,
     BacklightNotWritable,
     WriteFailed,
+    /// Waiting, not failing: the display is off (lid, sleep, screen power).
+    DisplayOff,
+    /// Waiting: it stopped answering a short while ago.
+    DisplayNotAnswering,
+    /// Waiting: it answers but has not taken the value yet.
+    DisplayWaking,
     /// A code sent by a newer daemon.
     #[serde(other)]
     Unknown,
+}
+
+impl ProblemCode {
+    /// The display will be back by itself: nothing to fix, not a failure.
+    #[must_use]
+    pub fn is_waiting(self) -> bool {
+        matches!(
+            self,
+            Self::DisplayOff | Self::DisplayNotAnswering | Self::DisplayWaking
+        )
+    }
+
+    /// Only the user can clear this one, so waiting must not hide it.
+    #[must_use]
+    pub fn is_access(self) -> bool {
+        matches!(
+            self,
+            Self::DdcutilMissing
+                | Self::I2cDevMissing
+                | Self::I2cPermissionDenied
+                | Self::BacklightNotWritable
+        )
+    }
 }
 
 /// A reason a display cannot be driven, with an optional command that fixes it.

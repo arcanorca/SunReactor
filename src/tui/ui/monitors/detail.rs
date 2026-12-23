@@ -43,11 +43,12 @@ pub(crate) fn monitor_state(
         return (kit::HOLLOW, String::from("Disabled"), styles.text_muted);
     }
     if let Some(problem) = &monitor.problem {
-        return (
-            kit::WARN,
-            String::from(problem_tag(problem.code)),
-            styles.status_warning,
-        );
+        let tag = String::from(problem_tag(problem.code));
+        return if problem.code.is_waiting() {
+            (kit::HOLLOW, tag, styles.text_muted)
+        } else {
+            (kit::WARN, tag, styles.status_warning)
+        };
     }
     if let Some(until) = monitor
         .backoff_until_epoch_s
@@ -126,6 +127,9 @@ fn problem_tag(code: ProblemCode) -> &'static str {
         ProblemCode::DdcTimeout => "Timeout",
         ProblemCode::BacklightNotWritable => "Read-only",
         ProblemCode::WriteFailed => "Write failed",
+        ProblemCode::DisplayOff => "Display off",
+        ProblemCode::DisplayNotAnswering => "Waiting",
+        ProblemCode::DisplayWaking => "Waking",
         ProblemCode::Unknown => "Unavailable",
     }
 }
@@ -212,7 +216,12 @@ pub(crate) fn render_monitor_detail(
     // ── Brightness ────────────────────────────────────────────────────────
     let mut brightness = vec![kit::heading("Brightness", width, styles)];
     if let Some(problem) = &monitor.problem {
-        brightness.extend(wrapped(&problem.message, width, styles.status_warning));
+        let style = if problem.code.is_waiting() {
+            styles.text_muted
+        } else {
+            styles.status_warning
+        };
+        brightness.extend(wrapped(&problem.message, width, style));
         if let Some(fix) = &problem.fix {
             brightness.extend(wrapped(&format!("Fix: {fix}"), width, styles.text_primary));
         }

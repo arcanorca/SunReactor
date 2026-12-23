@@ -1,8 +1,10 @@
 //! Why a display cannot be driven: one classification and one set of fix
 //! commands shared by discovery, the daemon's status, doctor and the TUI.
 
+use std::fmt::Write as _;
 use std::fs;
 
+use crate::apply::DisplayWait;
 use crate::backends::{BackendError, BackendKind};
 use crate::ipc::{DisplayProblem, ProblemCode};
 
@@ -78,7 +80,12 @@ impl Distro {
             ProblemCode::BacklightNotWritable | ProblemCode::WriteFailed => {
                 Some(String::from("sunreactorctl doctor"))
             }
-            ProblemCode::DdcNotResponding | ProblemCode::DdcTimeout | ProblemCode::Unknown => None,
+            ProblemCode::DdcNotResponding
+            | ProblemCode::DdcTimeout
+            | ProblemCode::DisplayOff
+            | ProblemCode::DisplayNotAnswering
+            | ProblemCode::DisplayWaking
+            | ProblemCode::Unknown => None,
         }
     }
 }
@@ -99,10 +106,27 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
             ProblemCode::DdcTimeout => "Monitor timed out.",
             ProblemCode::BacklightNotWritable => "Permission denied: backlight.",
             ProblemCode::WriteFailed => "Brightness write failed.",
+            ProblemCode::DisplayOff => "The display is off.",
+            ProblemCode::DisplayNotAnswering => "Waiting for the display.",
+            ProblemCode::DisplayWaking => "The display is waking.",
             ProblemCode::Unknown => "This display cannot be driven.",
         }),
         fix: Distro::detect().fix_command(code),
     }
+}
+
+/// A waiting reason, with the last brightness the display reported.
+#[must_use]
+pub fn waiting(wait: DisplayWait, last_known_percent: Option<u8>) -> DisplayProblem {
+    let mut problem = problem(match wait {
+        DisplayWait::DisplayOff => ProblemCode::DisplayOff,
+        DisplayWait::NotAnswering => ProblemCode::DisplayNotAnswering,
+        DisplayWait::Waking => ProblemCode::DisplayWaking,
+    });
+    if let Some(percent) = last_known_percent {
+        let _ = write!(problem.message, " Last known brightness: {percent}%.");
+    }
+    problem
 }
 
 /// Reads the access failures `ddcutil` reports, including on exit status 0.

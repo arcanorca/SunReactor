@@ -14,6 +14,11 @@ pub(crate) fn apply_monitor_target<R: ProcessRunner>(
 ) -> Result<BackendWrite, BackendError> {
     debug_assert_eq!(monitor.logical_id, target.logical_id);
 
+    #[cfg(test)]
+    if let Some(result) = super::bench::write(monitor, applied_percent) {
+        return result;
+    }
+
     #[cfg(target_os = "windows")]
     {
         let _ = (runner, target, settings);
@@ -52,6 +57,11 @@ pub(crate) fn read_monitor_percent<R: ProcessRunner>(
     monitor: &MonitorConfig,
     settings: &ApplySettings,
 ) -> Result<crate::backends::BackendObservation, BackendError> {
+    #[cfg(test)]
+    if let Some(result) = super::bench::read(monitor) {
+        return result;
+    }
+
     #[cfg(target_os = "windows")]
     {
         let _ = (runner, settings);
@@ -88,6 +98,11 @@ pub(crate) fn probe_monitor_percent<R: ProcessRunner>(
     monitor: &MonitorConfig,
     settings: &ApplySettings,
 ) -> Result<Option<crate::backends::BackendObservation>, BackendError> {
+    #[cfg(test)]
+    if let Some(result) = super::bench::read(monitor) {
+        return result.map(Some);
+    }
+
     #[cfg(target_os = "windows")]
     {
         let _ = (runner, monitor, settings);

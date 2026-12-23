@@ -8,6 +8,8 @@ use crate::config::{
 };
 use crate::ipc::{Request, Response};
 use crate::process::{CommandError, CommandOutput, ProcessRunner};
+use crate::runtime::idle::DesktopIdleSync;
+use crate::runtime::r#loop::LoopCadence;
 #[cfg(target_os = "linux")]
 use crate::state::FailureBackoffState;
 use crate::state::{ManualOverrideState, RuntimeState, WeatherSnapshotMetadata};
@@ -27,6 +29,7 @@ mod lifecycle;
 mod persistence;
 mod reload;
 mod run_once;
+mod scenarios;
 
 struct RecordingRunner {
     calls: std::sync::Mutex<Vec<String>>,
