@@ -718,6 +718,38 @@ mod tests {
     }
 
     #[test]
+    fn the_module_is_blamed_only_for_a_bus_that_is_not_there() {
+        for half in [
+            "i2c_dev is loaded\n",
+            "/dev/i2c-3 does not exist. Error = ENOENT(2)\n",
+        ] {
+            assert_eq!(classify_ddcutil_output(half, false), None, "{half}");
+        }
+    }
+
+    #[test]
+    fn a_missing_ddcutil_brings_its_udev_rule_into_effect() {
+        let fix = |system: System| {
+            system
+                .fix_command(ProblemCode::DdcutilMissing)
+                .expect("fix")
+        };
+        assert!(fix(PLAIN).contains("udevadm"), "{}", fix(PLAIN));
+        for system in [
+            System {
+                ddcutil_rules: true,
+                ..PLAIN
+            },
+            System {
+                container: true,
+                ..PLAIN
+            },
+        ] {
+            assert!(!fix(system).contains("udevadm"), "{}", fix(system));
+        }
+    }
+
+    #[test]
     fn hostile_output_is_classified_without_panicking() {
         crate::fuzz::hostile_texts(
             &[DENIED, NO_NODES, "ID=cachyos\nID_LIKE=\"arch\"\n"],

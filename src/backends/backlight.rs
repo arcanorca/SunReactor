@@ -1374,4 +1374,12 @@ mod tests {
             assert_eq!(super::classify_io_error(&Error::from(kind)), label);
         }
     }
+
+    #[test]
+    fn a_blank_device_name_is_no_path() {
+        assert_eq!(
+            super::canonical_configured_sysfs_path("/sys/class/backlight/ /"),
+            None
+        );
+    }
 }

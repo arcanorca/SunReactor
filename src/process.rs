@@ -856,6 +856,8 @@ mod tests {
         let pipe = child.stdout.take().expect("piped");
         let stop = Arc::new(AtomicBool::new(false));
         let handle = super::spawn_reader(pipe, Arc::default(), Arc::clone(&stop));
+        // Long enough for the reader to be waiting on the pipe.
+        std::thread::sleep(Duration::from_millis(100));
         stop.store(true, std::sync::atomic::Ordering::Release);
         let deadline = Instant::now() + PATIENCE;
         while !handle.is_finished() {
@@ -898,5 +900,12 @@ mod tests {
         assert_eq!(read([interrupted(), Ok(3)]).expect("goes on").len(), 3);
         let broken = read([Err(io::Error::other("broken")), Ok(3)]);
         assert_eq!(broken.expect_err("reported").to_string(), "broken");
+    }
+
+    #[test]
+    fn a_child_outside_a_group_of_its_own_has_nothing_to_kill() {
+        let mut child = Command::new("true").spawn().expect("spawn");
+        super::terminate_process_group(&child).expect("no such group is not a failure");
+        let _ = child.wait();
     }
 }

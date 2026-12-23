@@ -870,4 +870,35 @@ mod tests {
         assert!(!noted(BackendStatusKind::Ok, devices));
         assert!(!noted(BackendStatusKind::Missing, &[]));
     }
+
+    #[test]
+    fn a_ddcci_panel_is_an_alias_only_of_a_usable_monitor_on_its_connector() {
+        let mut monitor = crate::ddcutil::parser::parse_ddc_detect(
+            "Display 1\n   DRM connector:    card1-DP-1\n",
+        )
+        .into_iter()
+        .map(crate::discovery::model::RawDdcMonitor::into_discovery)
+        .next()
+        .expect("monitor");
+        let mut device = BacklightDeviceDiscovery {
+            stable_id: String::new(),
+            device_name: String::from("ddcci4"),
+            class: String::from("backlight"),
+            max_brightness: Some(100),
+            backlight_type: None,
+            probe_source: String::from("sysfs"),
+            sysfs_path: String::new(),
+            ddcci_connector: monitor.connector.clone(),
+            backend_viable: true,
+            note: None,
+        };
+        let alias = |device: &BacklightDeviceDiscovery, monitor: &DdcMonitorDiscovery| {
+            crate::discovery::is_ddcci_alias_of_viable_ddc(device, std::slice::from_ref(monitor))
+        };
+        assert!(!alias(&device, &monitor), "not usable over DDC");
+        monitor.backend_viable = true;
+        assert!(alias(&device, &monitor));
+        device.ddcci_connector = Some(String::from("card1-DP-2"));
+        assert!(!alias(&device, &monitor), "another connector");
+    }
 }
