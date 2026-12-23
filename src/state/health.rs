@@ -230,7 +230,9 @@ impl Health {
         now_epoch_s: u64,
     ) -> HardwareEvidence {
         let health = self.entry(logical_id);
-        if connector_off || health.last_seen_powered_off != connector_off {
+        // Coming back on needs no mark of its own: going off left one that
+        // is not consumed while the connector stays off.
+        if connector_off {
             health.power_transition_pending = true;
         }
         health.last_seen_powered_off = connector_off;
@@ -652,5 +654,66 @@ mod tests {
         assert_eq!(health.next_deferred_manual_at(free + 9), Some(free + 9));
         health.record_manual_write("desk", free);
         assert_eq!(health.next_deferred_manual_at(free), None);
+    }
+
+    #[test]
+    fn a_monitor_that_answers_has_not_stopped() {
+        let mut health = Health::default();
+        health.record_read_success("desk", 40);
+        assert!(!health.stopped_answering("desk"));
+        let _ = health.record_read_failure("desk", false, BASE);
+        assert!(health.stopped_answering("desk"));
+    }
+
+    #[test]
+    fn a_removed_monitor_takes_its_evidence_with_it() {
+        let mut health = Health::default();
+        health.record_read_success("gone", 40);
+        health.record_read_success("kept", 40);
+        health.retain(|id| id == "kept");
+        assert!(health.get("gone").is_none());
+        assert!(health.get("kept").is_some());
+    }
+
+    /// One deviation after each write; `at` is when it is seen.
+    fn deviate(health: &mut Health, at: u64) -> bool {
+        health.note_contest_event("desk", at, Some(50), Some(at - 10), 80)
+    }
+
+    #[test]
+    fn three_reverts_count_only_inside_the_window() {
+        let mut health = Health::default();
+        assert!(!deviate(&mut health, BASE));
+        assert!(!deviate(&mut health, BASE + 100));
+        assert!(!deviate(&mut health, BASE + CONTEST_WINDOW_SECONDS));
+        assert!(deviate(&mut health, BASE + CONTEST_WINDOW_SECONDS + 1));
+    }
+
+    #[test]
+    fn a_contested_monitor_is_paused_for_six_hours_and_can_be_contested_again() {
+        let mut health = Health::default();
+        let _ = [BASE, BASE + 100, BASE + 200].map(|at| deviate(&mut health, at));
+        let until = BASE + 200 + 6 * 3600;
+        assert_eq!(health.contested_until("desk", BASE + 200), Some(until));
+
+        // Reverts during the pause do not extend it.
+        let during = [BASE + 300, BASE + 400, BASE + 500].map(|at| deviate(&mut health, at));
+        assert_eq!(during, [false; 3]);
+        assert_eq!(health.contested_until("desk", BASE + 500), Some(until));
+
+        // The third revert lands exactly as the pause ends.
+        let after = [until - 200, until - 100, until].map(|at| deviate(&mut health, at));
+        assert_eq!(after, [false, false, true]);
+    }
+
+    #[test]
+    fn a_forced_write_leaves_the_window_exactly_when_it_ends() {
+        let mut health = Health::default();
+        health.record_manual_write("desk", BASE);
+        health.record_manual_write("desk", BASE + MANUAL_WINDOW_SECONDS);
+        assert_eq!(
+            health.get("desk").expect("entry").manual_writes,
+            vec![BASE + MANUAL_WINDOW_SECONDS]
+        );
     }
 }

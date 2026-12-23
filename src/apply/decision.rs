@@ -368,4 +368,62 @@ mod tests {
             0
         );
     }
+
+    #[test]
+    fn a_hold_blocks_until_its_end_and_not_at_it() {
+        let state = RuntimeState::default();
+        let mut facts = base_facts();
+        for (until, held) in [(999, false), (1_000, false), (1_001, true)] {
+            facts.active_hold_until_epoch_s = Some(until);
+            assert_eq!(
+                matches!(
+                    admit_write(WritePath::Forced, &facts, &state, 1_000),
+                    Err(SkipReason::Hold { .. })
+                ),
+                held,
+                "hold until {until}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_tick_waits_out_only_this_backends_running_backoff() {
+        let state = RuntimeState::default();
+        for (backend, until, waits) in [
+            (BackendKind::Ddc, 1_001, true),
+            (BackendKind::Ddc, 1_000, false),
+            (BackendKind::Backlight, 1_001, false),
+        ] {
+            let backoff = FailureBackoffState {
+                backend,
+                failure_kind: FailureKind::Transient,
+                consecutive_failures: 1,
+                suppress_until_epoch_s: Some(until),
+            };
+            let mut facts = base_facts();
+            facts.last_applied_at_epoch_s = None;
+            facts.backoff = Some(&backoff);
+            assert_eq!(
+                matches!(
+                    admit_write(WritePath::Tick, &facts, &state, 1_000),
+                    Err(SkipReason::Backoff { .. })
+                ),
+                waits,
+                "{backend:?} until {until}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_probe_may_correct_again_once_the_interval_is_over() {
+        let state = RuntimeState::default();
+        let mut facts = base_facts();
+        facts.last_applied_at_epoch_s = Some(1_000);
+        let at = |now| admit_write(WritePath::Probe, &facts, &state, now);
+        assert_eq!(
+            at(999 + MIN_CORRECTION_INTERVAL_SECONDS),
+            Err(SkipReason::CorrectionInterval)
+        );
+        assert_eq!(at(1_000 + MIN_CORRECTION_INTERVAL_SECONDS), Ok(()));
+    }
 }
