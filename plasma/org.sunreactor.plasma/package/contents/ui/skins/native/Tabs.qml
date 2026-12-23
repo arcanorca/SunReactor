@@ -11,6 +11,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import org.kde.plasma.components as PlasmaComponents3
+import org.kde.kirigami as Kirigami
 
 import "../../engine"
 import "../../modules/Modules.js" as Modules
@@ -59,6 +60,21 @@ PlasmaComponents3.TabBar {
 
             Accessible.name: modelData.text
             Accessible.description: modelData.hint || ""
+
+            // Plasma's label takes the system's text colour, which is unreadable
+            // on a palette that differs from the system's.
+            Binding {
+                target: tab.Kirigami.Theme
+                property: "inherit"
+                value: false
+                when: root.style.drawn
+            }
+            Binding {
+                target: tab.Kirigami.Theme
+                property: "textColor"
+                value: root.theme.fg
+                when: root.style.drawn
+            }
         }
     }
 }

@@ -29,7 +29,7 @@ Item {
 
     // --- metrics (logical px) ------------------------------------------------
     property real radius: Math.round(theme.radius * theme.scaleFactor)
-    property real buttonHeight: Math.round(30 * theme.scaleFactor)
+    property real buttonHeight: Math.round(26 * theme.scaleFactor)
     property real horizontalPadding: Math.round(8 * theme.scaleFactor)
     property real verticalPadding: Math.round(4 * theme.scaleFactor)
     property real grooveHeight: Math.round(6 * theme.scaleFactor)
