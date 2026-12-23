@@ -364,6 +364,9 @@ Item {
             compare(Modules.source("displays", "braun", "vector"), "skins/instrument/Displays.qml");
             verify(overridden.nativeStyle !== null);
             verify(overridden.nativeStyle.drawn, "a palette theme draws its own parts");
+            compare(overridden.screenScale, 1, "Plasma's own units unless a scale is chosen");
+            overridden.overrides = { renderer: "native", uiScale: 150 };
+            compare(overridden.screenScale, 1.5);
             overridden.overrides = {};
         }
 

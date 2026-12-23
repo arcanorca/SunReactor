@@ -28,7 +28,8 @@ Item {
         && (!theme.usesSystemColours || theme.hasAccentOverride)
 
     // --- metrics (logical px) ------------------------------------------------
-    property real radius: Math.round(theme.radius * theme.scaleFactor)
+    // Palettes drawn for a terminal or a panel have square corners: Breeze's then.
+    property real radius: Math.round((theme.radius > 0 ? theme.radius : 5) * theme.scaleFactor)
     property real buttonHeight: Math.round(26 * theme.scaleFactor)
     property real horizontalPadding: Math.round(8 * theme.scaleFactor)
     property real verticalPadding: Math.round(4 * theme.scaleFactor)

@@ -215,8 +215,10 @@ Item {
         return isNaN(wanted) ? 0 : wanted;
     }
 
-    /*! The scale the current screen asks for, live. */
-    readonly property real screenScale: ScaleHelper.resolveScale(uiScale, Screen)
+    /*! The scale the current screen asks for, live. The native renderer is a
+        normal desktop widget: unless told otherwise it keeps Plasma's own units,
+        which already follow the user's fonts and screen scaling. */
+    readonly property real screenScale: isNative && uiScale === 0 ? 1 : ScaleHelper.resolveScale(uiScale, Screen)
 
     /*! Resolved effective scale factor (e.g. 1.0, 1.15, 1.25, 1.5). It follows
         screenScale only once that has held still for a moment. A popup on the
@@ -252,10 +254,22 @@ Item {
     /*! Scaled grid unit, anchored to Kirigami.Units.gridUnit. */
     readonly property real gridUnit: Math.round(Kirigami.Units.gridUnit * scaleFactor)
 
-    /*! Scaled font pixel sizes, anchored to gridUnit so they scale reliably with UI scale. */
-    readonly property int fontSizeBody: Math.max(11, Math.round(gridUnit * 0.72))
-    readonly property int fontSizeSmall: Math.max(9, Math.round(gridUnit * 0.58))
-    readonly property int fontSizeHeader: Math.max(13, Math.round(gridUnit * 0.88))
+    /*! Scaled font pixel sizes, anchored to gridUnit so they scale reliably with UI
+        scale. The native renderer uses the system's own sizes, so its text matches
+        the labels Plasma's controls draw. */
+    readonly property int fontSizeBody: isNative ? systemPixelSize(Kirigami.Theme.defaultFont)
+        : Math.max(11, Math.round(gridUnit * 0.72))
+    readonly property int fontSizeSmall: isNative ? systemPixelSize(Kirigami.Theme.smallFont)
+        : Math.max(9, Math.round(gridUnit * 0.58))
+    readonly property int fontSizeHeader: isNative ? Math.round(fontSizeBody * 1.2)
+        : Math.max(13, Math.round(gridUnit * 0.88))
+
+    /*! A system font's size in logical px, times the chosen UI scale. */
+    function systemPixelSize(font): int {
+        const px = font.pixelSize > 0 ? font.pixelSize
+            : font.pointSize * Screen.logicalPixelDensity * 25.4 / 72;
+        return Math.max(9, Math.round(px * scaleFactor));
+    }
 
     // --- weather icons ---------------------------------------------------------------
 

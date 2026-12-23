@@ -89,8 +89,9 @@ PlasmaExtras.Representation {
         id: popupHover
     }
 
-    /*! The preferred width of the popup: 19 scaled grid units. */
-    readonly property real popupWidth: root.theme.gridUnit * 19
+    /*! The preferred width of the popup: 19 scaled grid units, or for a normal
+        desktop widget the 22 of Plasma's own, unscaled applets. */
+    readonly property real popupWidth: root.theme.gridUnit * (root.theme.isNative ? 22 : 19)
     Layout.minimumWidth: root.theme.gridUnit * 16
     Layout.preferredWidth: root.popupWidth
     Layout.maximumWidth: root.theme.gridUnit * 40
@@ -722,9 +723,10 @@ PlasmaExtras.Representation {
 
         Layout.fillWidth: true
         // No module widens the page: a slot is at most its column's width, and
-        // whatever a module paints past its slot is clipped.
+        // whatever a module paints past its slot is clipped. Not under the native
+        // renderer, where Plasma draws shadows and focus rings around controls.
         Layout.maximumWidth: parent ? parent.width : 0
-        clip: true
+        clip: !root.theme.isNative
         // Every module exposes `available` (modules/Modules.js); the
         // loaded type is only known at run time.
         visible: status === Loader.Ready && item !== null && item.available === true // qmllint disable missing-property
