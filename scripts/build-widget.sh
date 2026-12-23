@@ -30,7 +30,7 @@ trap 'rm -rf "$work"' EXIT
 plasma="$source_dir/plasma/org.sunreactor.plasma"
 cmake -S "$plasma" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_QMLDIR=qml >&2
-cmake --build "$work/build" -j"$(nproc)" --target sunreactorplugin sunreactorpluginplugin >&2
+cmake --build "$work/build" -j"${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc)}" --target sunreactorplugin sunreactorpluginplugin >&2
 DESTDIR="$work/stage" cmake --install "$work/build" >&2
 
 package="$work/package-root"
