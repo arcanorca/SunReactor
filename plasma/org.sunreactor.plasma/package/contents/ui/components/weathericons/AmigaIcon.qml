@@ -1,5 +1,5 @@
 /*
- * The four machines' panel sky (Amiga, and C64Icon.qml): the 16 px sprite of the
+ * The four machines' panel sky (Amiga and Commodore 64): the 16 px sprite of the
  * pixel atlas in the machine's colours, at a whole number of device pixels per
  * art pixel.
  */
