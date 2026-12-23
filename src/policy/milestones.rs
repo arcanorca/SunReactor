@@ -288,24 +288,24 @@ pub(crate) fn unadjusted_instant(
             None => anchors.push((day.sun.noon, day.sun.noon)),
         }
     }
+    // One day's moved night floor may pass the next day's moved rise start.
+    // The unmoved times are in order already.
     for index in 1..anchors.len() {
         anchors[index].0 = anchors[index].0.max(anchors[index - 1].0);
-        anchors[index].1 = anchors[index].1.max(anchors[index - 1].1);
     }
 
-    for pair in anchors.windows(2) {
-        let [(moved_from, base_from), (moved_to, base_to)] = [pair[0], pair[1]];
-        let span = (moved_to - moved_from).num_seconds();
-        if at < moved_from || at > moved_to || span <= 0 {
-            continue;
-        }
-        let shift_from = (moved_from - base_from).num_seconds() as f64;
-        let shift_to = (moved_to - base_to).num_seconds() as f64;
-        let share = (at - moved_from).num_seconds() as f64 / span as f64;
-        let shift = shift_from + (shift_to - shift_from) * share;
-        return at - Duration::seconds(shift.round() as i64);
-    }
-    at
+    // The first anchor at or after `at`, and the one before it.
+    let end = anchors.partition_point(|(moved, _)| *moved < at);
+    let Some(&[(moved_from, base_from), (moved_to, base_to)]) =
+        anchors.get(end.wrapping_sub(1)..=end)
+    else {
+        return at;
+    };
+    let shift_from = (moved_from - base_from).num_seconds() as f64;
+    let shift_to = (moved_to - base_to).num_seconds() as f64;
+    let share = (at - moved_from).as_seconds_f64() / (moved_to - moved_from).as_seconds_f64();
+    let shift = shift_from + (shift_to - shift_from) * share;
+    at - Duration::seconds(shift.round() as i64)
 }
 
 fn milestone_factor(milestone: AutomationMilestone, peak_factor: f64) -> f64 {
@@ -447,5 +447,119 @@ mod tests {
             gap > Duration::zero() && gap <= Duration::minutes(2),
             "{gap}"
         );
+    }
+
+    fn place(latitude: f64, longitude: f64, zone: &str) -> Location {
+        Location::from_timezone_name(latitude, longitude, zone).unwrap()
+    }
+
+    /// The halving search finds exactly what sampling every minute finds.
+    #[test]
+    fn milestones_are_the_first_minute_the_curve_reaches_them() {
+        let config = SolarPolicyConfig::default();
+        for location in [
+            istanbul(),
+            place(64.1, -21.9, "Atlantic/Reykjavik"),
+            place(-33.4, -70.6, "America/Santiago"),
+        ] {
+            let calendar = Calendar::new(&location, &config);
+            for week in 0..52 {
+                let date = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap() + Duration::weeks(week);
+                let day = calendar.day(date).unwrap();
+                let Some(base) = scan_base_milestones(&calendar, &day) else {
+                    continue;
+                };
+                let factor = |at| calendar.factor(at, 1.0);
+                let next = calendar.day(date.succ_opt().unwrap()).unwrap().takeover();
+                let noon = day.sun.noon;
+                let first = |from, to, reached: &dyn Fn(f64) -> bool| {
+                    let mut at: LocalTime = next_whole_minute(from);
+                    while at < to && !reached(factor(at)) {
+                        at += Duration::minutes(1);
+                    }
+                    at.min(to)
+                };
+                let peak = factor(noon);
+                let floor = first(noon, next, &|value| value <= factor(next) + 1e-9);
+                let rising = |share| first(base[0], noon, &|value| value >= peak * share);
+                let falling = |share| first(noon, floor, &|value| value <= peak * share);
+                let expected = [
+                    next_whole_minute(day.takeover()),
+                    rising(0.25),
+                    rising(0.50),
+                    rising(0.75),
+                    noon,
+                    falling(0.75),
+                    falling(0.50),
+                    falling(0.25),
+                    floor,
+                ];
+                assert_eq!(base, expected, "{} {date}", location.timezone_name);
+            }
+        }
+    }
+
+    #[test]
+    fn the_next_whole_minute_is_never_earlier() {
+        let whole = solar::local_datetime_at_utc(
+            date().and_hms_opt(4, 7, 0).unwrap().and_utc(),
+            &istanbul(),
+        )
+        .unwrap();
+        assert_eq!(next_whole_minute(whole), whole);
+        for late in [
+            Duration::nanoseconds(1),
+            Duration::seconds(30),
+            Duration::milliseconds(59_999),
+        ] {
+            assert_eq!(
+                next_whole_minute(whole + late),
+                whole + Duration::minutes(1)
+            );
+        }
+    }
+
+    /// Where the night never gets dark the ends carry what the curve reads
+    /// there, not zero.
+    #[test]
+    fn the_ends_of_a_white_night_are_not_dark() {
+        let location = place(64.1, -21.9, "Atlantic/Reykjavik");
+        let config = SolarPolicyConfig::default();
+        let noon = Calendar::new(&location, &config)
+            .day(NaiveDate::from_ymd_opt(2026, 6, 10).unwrap())
+            .unwrap()
+            .sun
+            .noon;
+        let schedule = compute_monitor_milestones(&PolicyContext {
+            now_utc: noon.with_timezone(&Utc),
+            location: &location,
+            config: &config,
+            monitors: &[monitor(&[])],
+            weather_multiplier: None,
+        })
+        .unwrap()
+        .remove(0)
+        .milestones;
+        assert!(schedule[0].target_percent > 0, "{:?}", schedule[0]);
+        assert!(schedule[8].target_percent > 0, "{:?}", schedule[8]);
+    }
+
+    /// Offsets that push one night floor past the next rise start never make
+    /// the curve's time run backwards.
+    #[test]
+    fn retimed_instants_never_run_backwards() {
+        use AutomationMilestone::{NightFloor, RiseStart};
+        let location = istanbul();
+        let config = SolarPolicyConfig::default();
+        let calendar = Calendar::new(&location, &config);
+        let moved = monitor(&[(RiseStart, -720), (NightFloor, 720)]);
+        let start = calendar.day(date()).unwrap().sun.noon - Duration::days(1);
+        let mut previous = unadjusted_instant(&calendar, &moved, start);
+        for minute in 1..=3 * 24 * 60 {
+            let at = start + Duration::minutes(minute);
+            let now = unadjusted_instant(&calendar, &moved, at);
+            assert!(now >= previous, "{at}: {now} < {previous}");
+            previous = now;
+        }
     }
 }

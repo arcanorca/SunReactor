@@ -41,8 +41,8 @@ impl Config {
     }
 
     /// The monitors, by index, that cannot be used as written, with the reason.
-    /// `None` when something outside them is wrong too, or an id is missing or
-    /// used twice, so that no monitor can be singled out.
+    /// `None` when something outside them is wrong too. A missing or repeated id
+    /// is left for [`Config::validate`] to refuse.
     pub(super) fn invalid_monitors(&self) -> Option<BTreeMap<usize, String>> {
         let mut outside = Vec::new();
         validate_daemon(&self.daemon, &mut outside);
@@ -53,14 +53,9 @@ impl Config {
             return None;
         }
 
-        let mut ids = HashSet::new();
         let mut enabled_ddc = Vec::new();
         let mut invalid = BTreeMap::new();
         for (index, monitor) in self.monitors.iter().enumerate() {
-            let id = monitor.logical_id.trim();
-            if id.is_empty() || !ids.insert(id) {
-                return None;
-            }
             let mut errors = Vec::new();
             let mut ddc = Vec::new();
             validate_monitor(index, monitor, &mut HashSet::new(), &mut ddc, &mut errors);

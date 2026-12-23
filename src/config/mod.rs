@@ -11,7 +11,7 @@ pub use discovered::{apply_discovered_transaction, DiscoveredApplyError, Discove
 pub use edit::save_changes_to_path;
 pub use error::{ConfigError, ConfigReport, ConfigSource, ValidationError};
 pub use io::{
-    load, parse_text, render, save_raw, save_raw_to_path, save_to_path, write_default, LoadProblem,
+    load, parse_text, render, save_raw_to_path, save_to_path, write_default, LoadProblem,
 };
 pub use model::{
     Config, ControlPath, DaemonConfig, LocationConfig, LogLevel, MonitorConfig,

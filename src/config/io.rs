@@ -84,11 +84,6 @@ pub fn save_to_path(config: &Config, path: &Path) -> Result<PathBuf, ConfigError
     write_rendered_to_path(path, &rendered)
 }
 
-pub fn save_raw(raw: &str) -> Result<PathBuf, ConfigError> {
-    let path = paths::config_file()?;
-    save_raw_to_path(raw, &path)
-}
-
 pub fn save_raw_to_path(raw: &str, path: &Path) -> Result<PathBuf, ConfigError> {
     parse_str(raw, path)?;
     write_rendered_to_path(path, raw)

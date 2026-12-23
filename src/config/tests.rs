@@ -261,7 +261,25 @@ fn each_bound_accepts_its_last_value_and_refuses_the_next() {
         (weather("min_multiplier = 1.0"), true),
         (weather("min_multiplier = 1.01"), false),
     ];
-    for (raw, accepted) in cases {
+    let driven = |backend: &str, path: &str| {
+        let selector = if backend == "ddc" {
+            "ddc_bus = 1"
+        } else {
+            "sysfs_path = \"/sys/class/backlight/x\""
+        };
+        format!(
+            "[[monitors]]\nlogical_id = \"m\"\nbackend = \"{backend}\"\n{selector}\ncontrol_path = \"{path}\"\n"
+        )
+    };
+    let paths = [
+        (driven("ddc", "ddcutil"), true),
+        (driven("backlight", "ddcutil"), false),
+        (driven("backlight", "logind"), true),
+        (driven("backlight", "sysfs"), true),
+        (driven("backlight", "brightnessctl"), true),
+        (driven("ddc", "logind"), false),
+    ];
+    for (raw, accepted) in cases.into_iter().chain(paths) {
         let result = parse_str(&raw, Path::new("config.toml"));
         assert_eq!(result.is_ok(), accepted, "{raw}: {result:?}");
     }
@@ -287,6 +305,10 @@ fn a_monitor_left_alone_at_start_is_the_one_that_is_wrong() {
     assert_eq!(left_alone(&one_bad), ["b"]);
     let report = load(&one_bad).0;
     assert!(report.config.monitors[0].enabled && !report.config.monitors[1].enabled);
+    assert_eq!(
+        report.config.monitors[1].backend,
+        crate::backends::BackendKind::Ddc
+    );
 
     // Two selectors that may mean the same display: neither is driven.
     let overlap = monitor("a", "ddc_bus = 1") + &monitor("b", "ddc_bus = 1");
