@@ -327,7 +327,7 @@ impl DaemonRuntime {
             return None;
         }
 
-        let service = self.weather_engine.latest_status().ok();
+        let service = self.weather_engine.latest_status();
         // A worker that has published nothing yet has no metadata of its own;
         // a first failure counts, so its reason is not lost.
         let published = service

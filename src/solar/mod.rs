@@ -53,27 +53,15 @@ pub fn local_datetime(
     Ok(resolve_local_datetime(datetime, location)?.fixed_offset())
 }
 
-/// Returns a policy-friendly solar sample for a UTC instant.
-///
-/// This is the runtime-oriented helper that sunreactor uses to avoid guessing
-/// the host timezone. `day_elevation_full_deg` and
-/// `twilight_elevation_start_deg` are the same thresholds used by the config
-/// model and policy engine.
+/// The sun's elevation at a UTC instant, without guessing the host timezone.
 pub fn sample_at_utc(
     datetime: DateTime<Utc>,
     location: &Location,
-    twilight_elevation_start_deg: f64,
-    day_elevation_full_deg: f64,
 ) -> Result<SolarSample, SolarError> {
     validate_location(location)?;
 
     let elevation_deg = solar_elevation_utc(datetime, location.latitude, location.longitude);
     Ok(SolarSample {
-        phase: classify_elevation(
-            elevation_deg,
-            twilight_elevation_start_deg,
-            day_elevation_full_deg,
-        ),
         elevation_deg: elevation_deg as f32,
     })
 }
@@ -95,20 +83,6 @@ pub fn local_datetime_at_utc(
 fn utc_offset(local_type: &tz::LocalTimeType) -> FixedOffset {
     FixedOffset::east_opt(local_type.ut_offset())
         .expect("invariant: tz database UTC offsets are within ±24h")
-}
-
-pub(crate) fn classify_elevation(
-    elevation_deg: f64,
-    twilight_elevation_start_deg: f64,
-    day_elevation_full_deg: f64,
-) -> SolarPhase {
-    if elevation_deg >= day_elevation_full_deg {
-        SolarPhase::Day
-    } else if elevation_deg <= twilight_elevation_start_deg {
-        SolarPhase::Night
-    } else {
-        SolarPhase::Transition
-    }
 }
 
 pub(crate) fn validate_location(location: &Location) -> Result<(), SolarError> {
@@ -484,7 +458,7 @@ mod tests {
         );
     }
     #[test]
-    fn sample_at_utc_classifies_phase_from_elevation_thresholds() {
+    fn sample_at_utc_reads_the_suns_elevation() {
         let location =
             Location::from_timezone_name(0.0, 0.0, "UTC").expect("timezone should parse");
         let noon = Utc
@@ -492,8 +466,7 @@ mod tests {
             .single()
             .expect("UTC datetime should be valid");
 
-        let sample = sample_at_utc(noon, &location, -6.0, 3.0).expect("sample should resolve");
-        assert_eq!(sample.phase, SolarPhase::Day);
+        let sample = sample_at_utc(noon, &location).expect("sample should resolve");
         assert!(sample.elevation_deg > 80.0);
     }
 

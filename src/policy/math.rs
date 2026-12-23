@@ -8,7 +8,7 @@ pub fn compute_smoothstep_daylight_factor(
     apply_gamma(linear, transition_gamma)
 }
 
-pub fn compute_linear_smoothstep(
+fn compute_linear_smoothstep(
     current_elevation: f64,
     plateau_elevation: f64,
     night_elevation: f64,
@@ -26,22 +26,6 @@ pub fn compute_linear_smoothstep(
 
 pub fn apply_gamma(factor: f64, transition_gamma: f64) -> f64 {
     factor.powf(transition_gamma)
-}
-pub fn project_to_hardware(
-    perceptual_factor: f64,
-    min_pct: u8,
-    max_pct: u8,
-    gain: f64, // The per-monitor gain modifier
-) -> u8 {
-    let clamped_min = min_pct.min(100);
-    let clamped_max = max_pct.max(clamped_min).min(100);
-
-    // Apply gain before projecting to range, clamping the intermediate factor again
-    let gained_factor = (perceptual_factor * gain).clamp(0.0, 1.0);
-
-    let range = f64::from(clamped_max - clamped_min);
-    let target = f64::from(clamped_min) + (gained_factor * range);
-    target.round() as u8
 }
 pub(crate) fn round_and_clamp_percent(value: f64, min_pct: u8, max_pct: u8) -> u8 {
     value

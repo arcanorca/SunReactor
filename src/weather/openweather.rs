@@ -7,6 +7,8 @@ use super::{
 };
 use crate::state::{AirQuality, ForecastPoint, WeatherDetails};
 
+/// Intervals kept after the current one (`cnt=9` in the request).
+const FORECAST_POINTS: usize = 8;
 const OPENWEATHER_ENDPOINT: &str = "https://api.openweathermap.org/data/2.5/forecast";
 const OPENWEATHER_AIR_POLLUTION_ENDPOINT: &str =
     "https://api.openweathermap.org/data/2.5/air_pollution";
@@ -203,6 +205,15 @@ pub(crate) fn parse_snapshot(
         });
     }
 
+    // A number too large for f32 reads as infinity, which the state file
+    // cannot hold.
+    if parsed.list.iter().any(|item| !item.main.temp.is_finite()) {
+        return Err(WeatherError::InvalidResponse {
+            provider: "openweather",
+            message: String::from("temperature is out of range"),
+        });
+    }
+
     // The first item is a forecast interval, not a current observation.
     let current = &parsed.list[0];
     let current_condition = current.weather.first();
@@ -222,6 +233,9 @@ pub(crate) fn parse_snapshot(
         .list
         .iter()
         .skip(1)
+        // The request asks for nine; a longer answer must not grow the state
+        // file and every status reply.
+        .take(FORECAST_POINTS)
         .map(|p| ForecastPoint {
             dt_epoch_s: p.dt,
             cloud_cover_percent: p.clouds.all.min(100) as u8,
@@ -357,6 +371,18 @@ mod tests {
         assert_eq!(snapshot.forecast[0].dt_epoch_s, 1_700_010_800);
         assert_eq!(snapshot.forecast[0].cloud_cover_percent, 50);
         assert!((snapshot.forecast[0].temperature - 14.2).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_hostile_response_is_refused_or_cut_to_size() {
+        let item = |temp: &str| {
+            format!(r#"{{"dt":1700000000,"clouds":{{"all":1}},"main":{{"temp":{temp}}}}}"#)
+        };
+        let huge = format!(r#"{{"list":[{},{}]}}"#, item("1"), item("1e39"));
+        assert!(parse_snapshot(&huge, 1).is_err());
+
+        let long = format!(r#"{{"list":[{}]}}"#, vec![item("1"); 500].join(","));
+        assert_eq!(parse_snapshot(&long, 1).unwrap().forecast.len(), 8);
     }
 
     #[test]

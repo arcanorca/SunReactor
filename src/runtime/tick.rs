@@ -55,12 +55,7 @@ impl DaemonRuntime {
         let now_epoch_s = now_utc.timestamp().max(0) as u64;
         self.clamp_future_windows(now_epoch_s);
         let location = self.config.location.clone();
-        let solar = solar::sample_at_utc(
-            now_utc,
-            &location,
-            self.config.solar.twilight_elevation_start,
-            self.config.solar.day_elevation_full,
-        )?;
+        let solar = solar::sample_at_utc(now_utc, &location)?;
         let weather_multiplier = self.refresh_weather_modifier(now_epoch_s);
 
         Ok(CollectedTickInputs {

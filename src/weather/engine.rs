@@ -57,12 +57,9 @@ impl WeatherEngine {
     }
 
     /// Reads service state without blocking rendering or the daemon loop.
-    #[allow(clippy::result_unit_err)]
-    pub fn latest_status(&self) -> Result<WeatherServiceStatus, ()> {
-        self.status
-            .try_read()
-            .map(|state| state.clone())
-            .map_err(|_| ())
+    /// `None` while the worker is publishing.
+    pub fn latest_status(&self) -> Option<WeatherServiceStatus> {
+        self.status.try_read().ok().map(|state| state.clone())
     }
 
     /// Schedules an immediate provider request. The caller receives an
@@ -88,7 +85,7 @@ impl WeatherEngine {
             return;
         }
 
-        let old_snapshot = self.latest_status().ok().and_then(|status| status.snapshot);
+        let old_snapshot = self.latest_status().and_then(|status| status.snapshot);
         let location_changed = self.location != *new_location;
         self.config = new_config.clone();
         self.location = new_location.clone();
@@ -124,7 +121,7 @@ impl WeatherEngine {
         let status = Arc::clone(&self.status);
 
         self.thread_handle = Some(thread::spawn(move || {
-            run_weather_worker(config, location, status, rx);
+            run_weather_worker(&config, &location, &status, &rx);
         }));
     }
 }
@@ -138,12 +135,11 @@ fn needs_worker_restart(
     current_config != next_config || current_location != next_location
 }
 
-#[allow(clippy::needless_pass_by_value)]
 fn run_weather_worker(
-    config: WeatherConfig,
-    location: Location,
-    status: Arc<RwLock<WeatherServiceStatus>>,
-    rx: mpsc::Receiver<WeatherCommand>,
+    config: &WeatherConfig,
+    location: &Location,
+    status: &RwLock<WeatherServiceStatus>,
+    rx: &mpsc::Receiver<WeatherCommand>,
 ) {
     let provider = OpenWeatherProvider;
     let mut consecutive_failures = 0;
@@ -158,12 +154,12 @@ fn run_weather_worker(
             .and_then(|current| current.snapshot.clone());
 
         if force_refresh {
-            set_loading(&status);
+            set_loading(status);
         }
 
         let resolution = resolve_modifier_with_provider(
-            &config,
-            &location,
+            config,
+            location,
             cached.as_ref(),
             now_epoch_s,
             next_refresh_at_epoch_s,
@@ -172,7 +168,7 @@ fn run_weather_worker(
             &provider,
             &ProcessEnvironment,
         );
-        let next_state = status_after_resolution(&config, &resolution, now_epoch_s);
+        let next_state = status_after_resolution(config, &resolution, now_epoch_s);
         let did_fail = resolution.error.is_some();
         consecutive_failures = if did_fail {
             consecutive_failures.saturating_add(1)

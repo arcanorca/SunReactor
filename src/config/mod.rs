@@ -21,10 +21,6 @@ pub use model::{
 pub use template::DEFAULT_CONFIG_TEMPLATE;
 pub use validate::MAX_TRANSITION_GAMMA;
 
-pub fn validate(config: &Config) -> Result<(), ConfigError> {
-    config.validate()
-}
-
 pub(crate) use io::{load_for_daemon, load_from_path};
 #[cfg(test)]
 pub(crate) use io::{parse_str, write_default_to};

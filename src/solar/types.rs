@@ -44,28 +44,12 @@ impl Location {
         })
     }
 }
-/// A coarse solar phase used by the brightness policy engine.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SolarPhase {
-    Day,
-    Transition,
-    Night,
-}
 /// A solar sample suitable for policy evaluation.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct SolarSample {
-    pub phase: SolarPhase,
     pub elevation_deg: f32,
 }
 
-impl Default for SolarSample {
-    fn default() -> Self {
-        Self {
-            phase: SolarPhase::Day,
-            elevation_deg: 0.0,
-        }
-    }
-}
 /// Structured solar calculation errors.
 ///
 /// `get_solar_elevation()` can fail on invalid coordinates, invalid timezones,

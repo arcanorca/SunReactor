@@ -100,12 +100,7 @@ pub(crate) fn evaluate(
     validate_policy_input(input)?;
 
     let now_local = solar::local_datetime_at_utc(now_utc, input.location)?;
-    let sample = solar::sample_at_utc(
-        now_utc,
-        input.location,
-        input.config.twilight_elevation_start,
-        input.config.day_elevation_full,
-    )?;
+    let sample = solar::sample_at_utc(now_utc, input.location)?;
     let weather_multiplier = weather_multiplier(input.weather_multiplier)?;
 
     let mut targets = Vec::with_capacity(input.monitors.len());
