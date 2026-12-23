@@ -198,3 +198,30 @@ impl DaemonRuntime {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_way_of_losing_the_displays_counts() {
+        let takes: [fn(&mut Session); 5] = [
+            |s| s.sleeping = true,
+            |s| s.locked = true,
+            |s| s.idle = true,
+            |s| s.inactive = true,
+            |s| s.screens_off = true,
+        ];
+        for (index, take) in takes.iter().enumerate() {
+            let mut session = Session::default();
+            take(&mut session);
+            assert!(session.displays_taken(), "{index}");
+        }
+        let lid_closed = Session {
+            lid_closed: true,
+            ..Session::default()
+        };
+        assert!(!lid_closed.displays_taken());
+        assert!(!Session::default().displays_taken());
+    }
+}

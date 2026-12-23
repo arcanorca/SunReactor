@@ -17,6 +17,7 @@ use std::sync::atomic::AtomicU64;
 use std::time::Instant;
 
 mod random;
+mod seat;
 
 const STEP_MS: u64 = 1_000;
 /// Coarser step for the hours a display spends asleep or a sunset takes.

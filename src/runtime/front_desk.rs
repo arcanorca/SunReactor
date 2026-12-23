@@ -354,12 +354,38 @@ mod tests {
     }
 
     #[test]
+    fn the_snapshot_is_taken_again_only_once_it_is_old() {
+        let Desk { dir, front, .. } = open_desk("snapshot", Duration::from_hours(1));
+        let status = crate::runtime::orchestrator::tests::ddc_runtime(
+            dir.join("state.json"),
+            dir.join("unused.sock"),
+        )
+        .status_response(1_800_000_000);
+        let mut asked = 0;
+        let mut come_round = || {
+            front.came_round(|| {
+                asked += 1;
+                status.clone()
+            });
+        };
+        come_round();
+        come_round();
+        lock(&front.shared).snapshot_at = Instant::now().checked_sub(SNAPSHOT_AGE);
+        come_round();
+        assert_eq!(asked, 2);
+        drop(front);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
     fn closing_does_not_wait_for_the_watch_to_run_out() {
         let Desk { dir, front, .. } = open_desk("close", Duration::from_hours(1));
         std::thread::sleep(Duration::from_millis(50));
         let started = Instant::now();
+        let shared = Arc::clone(&front.shared);
         drop(front);
         assert!(started.elapsed() < Duration::from_secs(5));
+        assert_eq!(Arc::strong_count(&shared), 1, "the watch ended with it");
         std::fs::remove_dir_all(&dir).ok();
     }
 }

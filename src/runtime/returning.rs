@@ -357,3 +357,51 @@ fn restored(found: Option<u8>, shows: u8) -> bool {
 fn a_person_can_have_set(monitor: &MonitorConfig, left: u8, shows: u8) -> bool {
     !is_reset_shaped(shows) && (shows > left || monitor.backend == BackendKind::Ddc)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unproven(shows: u8, left: u8) -> Unproven {
+        Unproven {
+            shows,
+            left,
+            found: None,
+            previous: None,
+        }
+    }
+
+    #[test]
+    fn a_value_stands_unless_it_moves_back() {
+        let brighter = unproven(70, 40);
+        for (now_shows, stands) in [(70, true), (80, true), (68, true), (67, false), (40, false)] {
+            assert_eq!(brighter.stands(now_shows), stands, "70 now {now_shows}");
+        }
+        let darker = unproven(20, 60);
+        for (now_shows, stands) in [(20, true), (10, true), (22, true), (23, false), (0, false)] {
+            assert_eq!(darker.stands(now_shows), stands, "20 now {now_shows}");
+        }
+    }
+
+    #[test]
+    fn only_the_hold_that_is_still_unproven_stands_for_the_one_it_replaced() {
+        let hold = |observed_percent| ExternalHold {
+            since_epoch_s: 1,
+            until_epoch_s: 2,
+            observed_percent,
+        };
+        let settling = Settling {
+            until: Instant::now(),
+            held: BTreeMap::from([(
+                String::from("desk"),
+                Unproven {
+                    previous: Some(hold(30)),
+                    ..unproven(70, 40)
+                },
+            )]),
+        };
+        assert_eq!(settling.proven("desk", hold(70)), Some(hold(30)));
+        assert_eq!(settling.proven("desk", hold(55)), Some(hold(55)));
+        assert_eq!(settling.proven("panel", hold(70)), Some(hold(70)));
+    }
+}
