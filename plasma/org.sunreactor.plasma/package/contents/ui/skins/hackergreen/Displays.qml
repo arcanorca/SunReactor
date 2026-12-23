@@ -233,7 +233,7 @@ FocusScope {
                                 const out = [{ t: term.detailGlyph + " ", c: t.textMuted }];
                                 const m = block.m;
                                 const notice = block.entry.notice;
-                                if (!m.enabled) {
+                                if (block.entry.off) {
                                     out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.textMuted, b: true });
                                 } else if (m.unreachable) {
                                     out.push({ t: i18ndc(root.domain, "Display is not answering; seconds until the next try",

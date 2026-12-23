@@ -205,6 +205,17 @@ class FakeDaemon:
             return flat
         return {**flat, **theme}
 
+    # The daemon's verdict (src/ipc/display.rs) for the states a scenario has.
+    @staticmethod
+    def verdict(m: dict, override: int | None) -> dict:
+        gone = m["topology"] == "temporarily_unavailable"
+        state = ("off" if not m["enabled"] else "unavailable" if gone else "failing" if m.get("problem")
+                 else "manual" if override is not None else "following")
+        return {"state": state, "drivable": m["enabled"] and not gone}
+
+    def scenario_blocked(self) -> bool:
+        return self.args.scenario == "denied-all"
+
     def status(self) -> dict:
         now = self.now()
         midnight, _, _ = local_day(now)
@@ -233,6 +244,8 @@ class FakeDaemon:
                 monitors[-1]["problem"] = m["problem"]
                 if m["topology"] != "present":
                     monitors[-1]["last_applied_percent"] = None
+            if not self.args.old:
+                monitors[-1].update(self.verdict(m, override))
         weather = None
         if self.args.scenario != "noweather":
             forecast = []
@@ -261,6 +274,8 @@ class FakeDaemon:
         extra = {}
         if self.display_problem and not self.args.old:
             extra["display_problem"] = self.display_problem
+        if self.scenario_blocked() and not self.args.old:
+            extra["blocking_problem"] = self.display_problem
         if self.args.theme_warning and not self.args.old:
             extra["theme_warning"] = self.args.theme_warning
         if not self.args.old:

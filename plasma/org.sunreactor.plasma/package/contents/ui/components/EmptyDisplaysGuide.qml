@@ -14,7 +14,6 @@ import org.kde.kirigami as Kirigami
 
 import "../engine"
 import "../modules"
-import "../modules/Monitors.js" as Monitors
 
 Item {
     id: root
@@ -25,13 +24,13 @@ Item {
     property var client: null
     readonly property bool configured: root.client !== null && root.client.monitors.length > 0
     /*! Shown with nothing configured, or when no configured display can be driven. */
-    readonly property bool wanted: !root.configured || Monitors.blockingProblem(root.client.monitors) !== null
+    readonly property bool wanted: !root.configured || root.client.blockingProblem.code !== undefined
     /*! { code, message, fix }; empty when nothing is wrong. */
     ModuleSettings {
         id: words
     }
 
-    readonly property var problem: root.configured ? Monitors.blockingProblem(root.client.monitors)
+    readonly property var problem: root.configured ? root.client.blockingProblem
         : (root.client ? root.client.displayProblem : null)
     readonly property bool blocked: root.problem !== null && root.problem !== undefined && root.problem.code !== undefined
 
