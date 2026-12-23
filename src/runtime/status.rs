@@ -61,6 +61,27 @@ impl DaemonRuntime {
         }
     }
 
+    /// What status says about one monitor, with the last brightness it
+    /// reported when that stands in for an unknown one. A display that is off,
+    /// silent or waking is only waiting, unless access to it is broken.
+    fn status_reason(
+        &self,
+        monitor: &MonitorConfig,
+        action: Option<ReconcileAction>,
+    ) -> (Option<ipc::DisplayProblem>, Option<u8>) {
+        if !monitor.enabled {
+            return (None, None);
+        }
+        let problem = self.monitor_problem(monitor, action);
+        match self.display_wait(&monitor.logical_id) {
+            (Some(wait), last_known) if !problem.is_some_and(ProblemCode::is_access) => (
+                Some(crate::diagnosis::waiting(wait, last_known)),
+                last_known,
+            ),
+            _ => (problem.map(crate::diagnosis::problem), None),
+        }
+    }
+
     /// A discovery-wide problem, shown even when no monitor is configured.
     fn display_problem(&self) -> Option<ProblemCode> {
         let code = self.last_capabilities.as_ref()?.ddc_problem?;
@@ -92,17 +113,28 @@ impl DaemonRuntime {
             .enumerate()
             .map(|(index, monitor)| {
                 let monitor_state = self.state.monitor(&monitor.logical_id);
+                let action = topology
+                    .as_ref()
+                    .and_then(|actions| actions.get(index))
+                    .copied();
+                let (problem, last_known) = self.status_reason(monitor, action);
+                let waiting = problem
+                    .as_ref()
+                    .is_some_and(|problem| problem.code.is_waiting());
                 ipc::MonitorStatus {
                     logical_id: monitor.logical_id.clone(),
                     backend: monitor.backend,
                     enabled: monitor.enabled,
                     override_percent: control.monitor_override_percent(&monitor.logical_id),
                     last_applied_percent: monitor_state
-                        .and_then(|state| state.last_applied_percent),
+                        .and_then(|state| state.last_applied_percent)
+                        .or(last_known),
                     last_applied_at_epoch_s: monitor_state
                         .and_then(|state| state.last_applied_at_epoch_s),
                     backoff_until_epoch_s: monitor_state
                         .and_then(|state| state.backoff.as_ref())
+                        // A display that is only waiting is not in failure.
+                        .filter(|_| !waiting)
                         .and_then(|backoff| {
                             if backoff.backend == monitor.backend {
                                 backoff.suppress_until_epoch_s
@@ -110,10 +142,7 @@ impl DaemonRuntime {
                                 None
                             }
                         }),
-                    topology: topology
-                        .as_ref()
-                        .and_then(|actions| actions.get(index))
-                        .map(|action| action.name().to_owned()),
+                    topology: action.map(|action| action.name().to_owned()),
                     min_pct: Some(monitor.min_pct),
                     max_pct: Some(monitor.max_pct),
                     external_hold: self
@@ -134,19 +163,7 @@ impl DaemonRuntime {
                         &monitor.logical_id,
                         now_epoch_s,
                     ),
-                    problem: monitor
-                        .enabled
-                        .then(|| {
-                            self.monitor_problem(
-                                monitor,
-                                topology
-                                    .as_ref()
-                                    .and_then(|actions| actions.get(index))
-                                    .copied(),
-                            )
-                        })
-                        .flatten()
-                        .map(crate::diagnosis::problem),
+                    problem,
                 }
             })
             .collect();

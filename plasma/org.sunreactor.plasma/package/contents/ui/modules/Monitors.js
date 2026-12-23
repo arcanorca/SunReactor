@@ -6,8 +6,18 @@
  * functions of the entry, so a binding that calls one tracks what it passes in.
  */
 
-/*! True while the daemon cannot reach the display (it is not answering). */
+/*! True for a display that is off, silent or waking: it comes back by itself. */
+function waiting(monitor) {
+    return monitor.problemCode === "display_off" || monitor.problemCode === "display_not_answering"
+        || monitor.problemCode === "display_waking";
+}
+
+/*! True while the daemon cannot reach the display (it is not answering) and
+    that is a failure, not a display that is merely asleep. */
 function unavailable(monitor) {
+    if (waiting(monitor)) {
+        return false;
+    }
     return monitor.unreachable === true || monitor.topology === "temporarily_unavailable";
 }
 
@@ -107,6 +117,9 @@ function problemTag(code) {
     case "ddc_timeout": return qsTr("Timeout");
     case "backlight_not_writable": return qsTr("Read-only");
     case "write_failed": return qsTr("Failed");
+    case "display_off": return qsTr("Display off");
+    case "display_not_answering": return qsTr("Waiting");
+    case "display_waking": return qsTr("Waking");
     default: return qsTr("Error");
     }
 }

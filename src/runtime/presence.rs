@@ -99,20 +99,23 @@ impl DaemonRuntime {
     #[must_use]
     pub fn display_wait(&self, logical_id: &str) -> (Option<apply::DisplayWait>, Option<u8>) {
         let (wait, last_known) = apply::monitor_wait(logical_id, crate::state::current_epoch_s());
-        let off = self
+        let Some(monitor) = self
             .config
             .monitors
             .iter()
             .find(|monitor| monitor.logical_id == logical_id)
-            .is_some_and(|monitor| self.presence().display_off(monitor));
-        (
-            if off {
-                Some(apply::DisplayWait::DisplayOff)
-            } else {
-                wait
-            },
-            last_known,
-        )
+        else {
+            return (None, last_known);
+        };
+        let wait = if self.presence().display_off(monitor) {
+            Some(apply::DisplayWait::DisplayOff)
+        } else {
+            // An unplugged monitor is missing, not sleeping.
+            wait.filter(|wait| {
+                *wait != apply::DisplayWait::NotAnswering || !apply::connector_off(monitor)
+            })
+        };
+        (wait, last_known)
     }
 
     /// Takes in the current seat state and acts on what changed.

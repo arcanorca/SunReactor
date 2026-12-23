@@ -431,6 +431,16 @@ Item {
             compare(Monitors.monitorNotice(broken, "Paused", "Queued"), "Why.");
             compare(Monitors.monitorTag({ contested: false, writesDeferred: true }, "Paused", "Queued"), "Queued");
 
+            // A sleeping display is waiting: not unavailable, not blocking.
+            const asleep = { enabled: true, problemCode: "display_off", problemText: "The display is off.",
+                             problemFix: "", topology: "temporarily_unavailable" };
+            compare(Monitors.monitorTag(asleep, "Paused", "Queued"), "Display off");
+            verify(!Monitors.unavailable(asleep));
+            verify(Monitors.controllable(asleep));
+            compare(Monitors.blockingProblem([asleep]), null);
+            compare(Monitors.monitorTag({ problemCode: "display_waking" }, "P", "Q"), "Waking");
+            compare(Monitors.monitorTag({ problemCode: "display_not_answering" }, "P", "Q"), "Waiting");
+
             verify(!Monitors.hasStatus(null));
             verify(!Monitors.hasStatus({ isConnected: false, statusStale: false }));
             verify(Monitors.hasStatus({ isConnected: false, statusStale: true }));

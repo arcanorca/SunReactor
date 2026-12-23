@@ -288,7 +288,12 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
                 optional_u64(monitor.backoff_until_epoch_s),
             ));
             if let Some(problem) = &monitor.problem {
-                push_problem_lines(lines, "    problem", problem);
+                let label = if problem.code.is_waiting() {
+                    "    waiting"
+                } else {
+                    "    problem"
+                };
+                push_problem_lines(lines, label, problem);
             }
         }
     }

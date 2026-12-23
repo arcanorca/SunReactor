@@ -13,5 +13,5 @@ pub use health::{
     deferred_manual_until, is_contested, next_deferred_manual_at, shift_windows, ContestedMonitor,
     DisplayWait,
 };
-pub(crate) use health::{monitor_wait, stopped_answering};
+pub(crate) use health::{connector_off, monitor_wait, stopped_answering};
 pub use types::*;

@@ -1317,6 +1317,44 @@ fn user_change_just_before_locking() -> Row {
     sim.finish("user change just before locking", kept(&[(DESK, 35)], 35))
 }
 
+/// The same reasons as status sends them to the CLI, TUI and widget.
+#[test]
+fn status_names_a_waiting_display_and_offers_no_fix() {
+    use crate::ipc::ProblemCode;
+
+    let mut sim = Sim::new(&[DESK]);
+    sim.run(60);
+    let status = |sim: &mut Sim| {
+        let now = sim.epoch0 + sim.t_ms / 1000;
+        sim.runtime.status_response(now).monitors.remove(0)
+    };
+    assert_eq!(status(&mut sim).problem, None);
+
+    sim.session(Change::Screens(false));
+    let off = status(&mut sim);
+    let problem = off.problem.expect("reason");
+    assert_eq!(problem.code, ProblemCode::DisplayOff);
+    assert_eq!(
+        problem.message,
+        "The display is off. Last known brightness: 60%."
+    );
+    assert_eq!(problem.fix, None);
+    assert_eq!(off.last_applied_percent, Some(DAY));
+    assert_eq!(off.backoff_until_epoch_s, None);
+    sim.session(Change::Screens(true));
+
+    // Silent for a while is waiting; silent for long is a fault again.
+    sim.on(DESK, |d| d.silent = true);
+    sim.run(60);
+    let code = |status: crate::ipc::MonitorStatus| status.problem.map(|problem| problem.code);
+    assert_eq!(
+        code(status(&mut sim)),
+        Some(ProblemCode::DisplayNotAnswering)
+    );
+    sim.run(1000);
+    assert!(code(status(&mut sim)).is_none_or(|code| !code.is_waiting()));
+}
+
 fn repeated_idle_cycles() -> Row {
     let mut sim = Sim::new(&[DESK]);
     for _ in 0..4 {

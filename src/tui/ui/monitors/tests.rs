@@ -528,6 +528,20 @@
         assert!(find_in_buffer(&explained, "No access").is_some());
         assert!(find_in_buffer(&explained, "Permission denied:").is_some());
         assert!(find_in_buffer(&explained, "Fix: ").is_some());
+
+        // A sleeping display is named as such, with nothing to fix.
+        let status = model.status.as_mut().unwrap();
+        status.monitors[0].problem = Some(crate::diagnosis::waiting(
+            crate::apply::DisplayWait::DisplayOff,
+            Some(40),
+        ));
+        status.monitors[0].last_applied_percent = Some(40);
+        unavailable_terminal
+            .draw(|f| ui::ui(f, &mut model))
+            .unwrap();
+        let asleep = unavailable_terminal.backend().buffer().clone();
+        assert!(find_in_buffer(&asleep, "Display off").is_some());
+        assert!(find_in_buffer(&asleep, "Fix: ").is_none());
     }
 
     #[test]
