@@ -81,7 +81,7 @@ QtObject {
             return i18ndc(domain, "Command error",
                           "No terminal found. Run this yourself: %1", "sunreactorctl tui");
         case "queue_full":
-            return i18ndc(domain, "Command error", "Too many changes are waiting; this one was not sent");
+            return i18ndc(domain, "Command error", "Too many changes were waiting; the oldest one was dropped");
         default:
             return clientText;
         }

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 11:51+0300\n"
+"POT-Creation-Date: 2026-12-24 12:03+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -1539,8 +1539,8 @@ msgstr "터미널이 없습니다. 직접 실행하십시오: %1"
 
 #: package/contents/ui/modules/ModuleSettings.qml:84
 msgctxt "Command error"
-msgid "Too many changes are waiting; this one was not sent"
-msgstr "대기 중인 변경이 너무 많아 이 변경은 보내지 않았습니다"
+msgid "Too many changes were waiting; the oldest one was dropped"
+msgstr "대기 중인 변경이 너무 많아 가장 오래된 변경을 버렸습니다"
 
 #: package/contents/ui/modules/ModuleSettings.qml:93
 msgctxt "Short label for a display problem"
