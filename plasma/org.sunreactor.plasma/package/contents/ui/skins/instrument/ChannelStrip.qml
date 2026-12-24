@@ -201,7 +201,7 @@ ColumnLayout {
                 text: String(Math.round(root.entry.target))
                 textFormat: Text.PlainText
                 font: root.style.dataSmallFont
-                color: root.style.accent2
+                color: root.style.accent2Ink
             }
         }
 

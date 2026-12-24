@@ -163,7 +163,7 @@ ColumnLayout {
                     epochS: entry.modelData.epoch
                     room: entry.width
                     font: root.style.dataFont
-                    color: entry.isNext ? root.style.accent : root.style.ink
+                    color: entry.isNext ? root.style.accentInk : root.style.ink
                 }
             }
         }

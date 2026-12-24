@@ -102,7 +102,7 @@ ColumnLayout {
                     text: all.percent >= 0 ? String(Math.round(all.percent)) : "--"
                     textFormat: Text.PlainText
                     font: root.style.valueFont
-                    color: masterFader.dragging ? root.style.greenBright : root.style.ink
+                    color: masterFader.dragging ? root.style.greenInk : root.style.ink
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline
@@ -181,7 +181,7 @@ ColumnLayout {
                             text: String(strip.index + 1).padStart(2, "0")
                             textFormat: Text.PlainText
                             font: root.style.captionBoldFont
-                            color: strip.controllable ? root.style.greenBright : root.style.muted
+                            color: strip.controllable ? root.style.greenInk : root.style.muted
                         }
                     }
                     Text {
@@ -203,7 +203,7 @@ ColumnLayout {
                         text: strip.stateText
                         textFormat: Text.PlainText
                         font: root.style.captionBoldFont
-                        color: strip.entry.unavailable ? root.style.danger : root.style.greenBright
+                        color: strip.entry.unavailable ? root.style.danger : root.style.greenInk
                     }
                     XboxPill {
                         Layout.alignment: Qt.AlignVCenter
@@ -233,7 +233,7 @@ ColumnLayout {
                         text: strip.hasValue ? String(Math.round(strip.entry.percent)) : "--"
                         textFormat: Text.PlainText
                         font: root.style.valueFont
-                        color: fader.dragging ? root.style.greenBright : root.style.ink
+                        color: fader.dragging ? root.style.greenInk : root.style.ink
                     }
                     Text {
                         Layout.alignment: Qt.AlignBaseline
@@ -282,7 +282,7 @@ ColumnLayout {
                     }
                     textFormat: Text.PlainText
                     font: root.style.captionFont
-                    color: strip.entry.notice.length > 0 ? root.style.greenBright : root.style.muted
+                    color: strip.entry.notice.length > 0 ? root.style.greenInk : root.style.muted
                     elide: Text.ElideRight
                 }
 

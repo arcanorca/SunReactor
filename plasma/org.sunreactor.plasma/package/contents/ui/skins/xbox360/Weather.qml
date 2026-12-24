@@ -109,7 +109,7 @@ ColumnLayout {
                     text: String(Format.tempRounded(root.client.temperatureC, root.client.isFahrenheit))
                     textFormat: Text.PlainText
                     font: root.style.heroFont
-                    color: root.style.greenBright
+                    color: root.style.greenInk
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline

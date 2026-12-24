@@ -202,7 +202,7 @@ ColumnLayout {
                         : "0"
                     textFormat: Text.PlainText
                     font: root.style.dataFont
-                    color: Math.round(day.readCost) >= 1 ? root.style.warning : root.style.inkMuted
+                    color: Math.round(day.readCost) >= 1 ? root.style.warningInk : root.style.inkMuted
                 }
 
                 Text {
@@ -499,7 +499,7 @@ ColumnLayout {
                         text: (limit.modelData.label + " " + limit.modelData.pct).toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.legendFont
-                        color: root.style.theme.alpha(root.style.accent2, 0.85)
+                        color: root.style.accent2Ink
                     }
                 }
             }
