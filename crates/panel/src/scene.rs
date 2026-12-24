@@ -261,8 +261,18 @@ impl Scene<'_> {
         room: f32,
         most: usize,
     ) -> Vec<Line> {
+        // The desktop's text also breaks after a hyphen, unless a number
+        // follows it (UAX 14).
+        let mut marked = String::with_capacity(text.len());
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            marked.push(c);
+            if c == '-' && chars.peek().is_some_and(|n| n.is_alphabetic()) {
+                marked.push('\u{200b}');
+            }
+        }
         let fonts = &mut *self.fonts;
-        let lines = wrap(text, room, most, &mut |s| {
+        let lines = wrap(&marked, room, most, &mut |s| {
             fonts.shape(family, size, s).width
         });
         lines
