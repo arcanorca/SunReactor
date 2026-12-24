@@ -1525,6 +1525,92 @@ fn a_file_that_hides_its_size_is_refused_at_the_limit() {
     );
 }
 
+/// A user theme `x` over nord with `lines` added: what is wrong with it, or "".
+fn complaint(lines: &str) -> String {
+    let registry = Registry::with_user_sources(vec![user(
+        "x",
+        &format!("id=\"x\"\nextends=\"nord\"\n{lines}\n"),
+    )]);
+    registry
+        .diagnostics()
+        .first()
+        .map(ToString::to_string)
+        .unwrap_or_default()
+}
+
+#[test]
+fn each_field_rule_holds_at_its_boundary() {
+    let name = |value: &str| complaint(&format!("name=\"{value}\""));
+    assert_eq!(name(&"n".repeat(64)), "");
+    for bad in ["", "   ", &"n".repeat(65), "a\\u0007b"] {
+        assert!(name(bad).contains("name"), "{bad:?}");
+    }
+
+    let aliases = |list: Vec<String>| {
+        let quoted: Vec<String> = list.iter().map(|alias| format!("\"{alias}\"")).collect();
+        complaint(&format!("name=\"x\"\naliases=[{}]", quoted.join(",")))
+    };
+    let numbered = |count: usize| (0..count).map(|n| format!("x_{n}")).collect();
+    assert_eq!(aliases(numbered(16)), "");
+    assert!(aliases(numbered(17)).contains("at most 16"));
+    assert!(aliases(vec!["x".into()]).contains("aliases"));
+    assert!(aliases(vec!["y".into(), "y".into()]).contains("aliases"));
+
+    let widget = |line: &str| complaint(&format!("name=\"x\"\n[widget]\n{line}"));
+    assert_eq!(widget("glow=1.0"), "");
+    assert!(widget("glow=1.5").contains("glow"));
+    assert!(widget("glow=nan").contains("glow"));
+    assert!(widget("modules=[\"curve\",\"curve\"]").contains("at most once"));
+
+    let id = diagnostic_for(String::from("id=\"Bad\"\nname=\"x\"\nextends=\"nord\""));
+    assert!(id.contains("must match [a-z0-9_]+"), "{id}");
+}
+
+#[test]
+fn ids_are_lower_case_words_of_bounded_length() {
+    use super::file::is_valid_id;
+    assert!(is_valid_id("a_1"));
+    assert!(is_valid_id(&"a".repeat(48)));
+    for bad in ["", "A", "a-b", "a b", "é", &"a".repeat(49)] {
+        assert!(!is_valid_id(bad), "{bad:?}");
+    }
+}
+
+#[test]
+fn widget_settings_are_inherited_through_extends() {
+    let registry = Registry::with_user_sources(vec![
+        user(
+            "base",
+            "id=\"base\"\nname=\"B\"\nextends=\"nord\"\n[widget]\nrenderer=\"vector\"\n\
+             font=\"display\"\npixel_scale=3\nshades=[\"#000000\",\"#ffffff\"]\n\
+             density=\"comfortable\"\nborder=\"bevel\"\nradius=7\ndither=\"bayer2\"\n\
+             glow=0.5\nmodules=[\"curve\"]\n",
+        ),
+        user("child", "id=\"child\"\nname=\"C\"\nextends=\"base\"\n"),
+    ]);
+    let base = &registry.get("base").expect("loads").widget;
+    assert_ne!(base, &registry.get("nord").expect("built in").widget);
+    assert_eq!(&registry.get("child").expect("loads").widget, base);
+}
+
+#[test]
+fn colours_and_labels_read_as_documented() {
+    assert_eq!(Rgb::new(10, 11, 255).to_string(), "#0a0bff");
+    // Rec. 601 weights; the shade ramp is ordered by this.
+    for (colour, expected) in [
+        (Rgb::new(255, 0, 0), 76.245),
+        (Rgb::new(0, 255, 0), 149.685),
+        (Rgb::new(0, 0, 255), 29.07),
+        (Rgb::new(255, 255, 255), 255.0),
+    ] {
+        assert!((colour.luminance() - expected).abs() < 1e-9, "{colour}");
+    }
+    let titles: Vec<&str> = Group::ALL.iter().map(|group| group.title()).collect();
+    assert_eq!(titles, ["Desktop", "Editor palettes", "Hardware", "Retro"]);
+    assert_eq!(ThemeSource::Builtin.label(), "builtin");
+    assert_eq!(ThemeSource::User(PathBuf::from("x")).label(), "user");
+}
+
 #[test]
 fn suggestions_are_few_distinct_and_only_for_name_sized_input() {
     let builtin = Registry::builtin();
