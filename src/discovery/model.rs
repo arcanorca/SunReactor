@@ -200,6 +200,7 @@ pub(crate) struct DiscoverySnapshot {
     pub(crate) backends: DiscoveryBackends,
     pub(crate) ddc_observation_complete: bool,
     pub(crate) ddc_problem: Option<crate::ipc::ProblemCode>,
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub(crate) ddc_detect: DdcDetect,
     pub(crate) ddc_monitors: Vec<DdcMonitorDiscovery>,
     pub(crate) backlight_devices: Vec<BacklightDeviceDiscovery>,

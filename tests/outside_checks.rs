@@ -294,6 +294,7 @@ fn the_bug_report_does_not_carry_the_key_from_a_parse_error() {
         username: None,
         computer_name: None,
         serials: Vec::new(),
+        places: Vec::new(),
     };
     let json =
         serde_json::json!({"checks": [{"id": "SR-CONFIG-ERR", "message": error}]}).to_string();

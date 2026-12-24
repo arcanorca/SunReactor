@@ -305,7 +305,9 @@ fn hide_unknown(value: &mut serde_json::Value, schema: &serde_json::Value) {
         }
         Value::Array(items) => {
             let known = schema.get(0).unwrap_or(&nothing);
-            items.iter_mut().for_each(|item| hide_unknown(item, known));
+            for item in items {
+                hide_unknown(item, known);
+            }
         }
         Value::String(_) if schema.is_string() => {}
         Value::Number(_) if schema.is_number() => {}
@@ -413,10 +415,8 @@ fn type_of(value: &str) -> &str {
         Some('{') => "table",
         _ if matches!(value, "true" | "false") => "bool",
         _ if value.parse::<f64>().is_ok() => "number",
-        _ => PLACEHOLDERS
-            .contains(&value)
-            .then(|| value.trim_matches(['<', '>']))
-            .unwrap_or("unreadable"),
+        _ if PLACEHOLDERS.contains(&value) => value.trim_matches(['<', '>']),
+        _ => "unreadable",
     }
 }
 
@@ -442,7 +442,9 @@ fn keep_listed(path: &str, value: &mut serde_json::Value) {
             });
         }
         serde_json::Value::Array(items) => {
-            items.iter_mut().for_each(|item| keep_listed(path, item));
+            for item in items {
+                keep_listed(path, item);
+            }
         }
         _ => {}
     }

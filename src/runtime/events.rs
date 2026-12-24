@@ -622,13 +622,13 @@ mod tests {
         use std::sync::atomic::{AtomicBool, Ordering};
 
         /// The lid, and whether a sleep is being prepared.
-        struct Manager(Arc<AtomicBool>, bool);
+        struct Manager(Arc<AtomicBool>, Arc<AtomicBool>);
 
         #[zbus::interface(name = "org.freedesktop.login1.Manager")]
         impl Manager {
             #[zbus(property)]
             fn preparing_for_sleep(&self) -> bool {
-                self.1
+                self.1.load(Ordering::Acquire)
             }
             #[zbus(property)]
             fn lid_closed(&self) -> bool {
@@ -676,7 +676,7 @@ mod tests {
             let lid = Arc::new(AtomicBool::new(true));
             let _logind = PrivateBus::build(
                 bus.builder()
-                    .serve_at("/org/freedesktop/login1", Manager(lid, true))
+                    .serve_at("/org/freedesktop/login1", Manager(Arc::clone(&lid), lid))
                     .unwrap()
                     .serve_at("/org/freedesktop/login1/user/self", User)
                     .unwrap(),
@@ -695,9 +695,13 @@ mod tests {
                 return;
             };
             let lid = Arc::new(AtomicBool::new(false));
+            let preparing = Arc::new(AtomicBool::new(false));
             let logind = PrivateBus::build(
                 bus.builder()
-                    .serve_at("/org/freedesktop/login1", Manager(Arc::clone(&lid), false))
+                    .serve_at(
+                        "/org/freedesktop/login1",
+                        Manager(Arc::clone(&lid), Arc::clone(&preparing)),
+                    )
                     .unwrap()
                     .serve_at("/org/freedesktop/login1/user/self", User)
                     .unwrap(),
@@ -720,6 +724,8 @@ mod tests {
             )
             .unwrap();
             let sleeping = |value| {
+                // The flag and the signal agree, as logind's do.
+                preparing.store(value, Ordering::Release);
                 zbus::block_on(Manager::prepare_for_sleep(manager.signal_emitter(), value))
                     .unwrap();
             };

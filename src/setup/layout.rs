@@ -40,8 +40,8 @@ impl Layout {
             self.bin
                 .to_str()
                 .is_some_and(|bin| !bin.contains(char::is_control)),
-            "systemd cannot run programs from {:?}: HOME must be UTF-8 without control characters",
-            self.bin
+            "systemd cannot run programs from {}: HOME must be UTF-8 without control characters",
+            self.bin.to_string_lossy().escape_debug()
         );
         for (name, path) in [
             ("CONFIG_HOME", &self.config_home),

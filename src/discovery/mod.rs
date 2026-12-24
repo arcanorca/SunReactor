@@ -201,6 +201,7 @@ pub(crate) fn discover_with_runner<R: runner::ProcessRunner>(
 }
 
 /// [`discover_with_runner`] with what `ddcutil detect` said besides.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) fn discover_detailed<R: runner::ProcessRunner>(
     runner: &R,
     sysfs_root: &Path,
