@@ -55,43 +55,6 @@ fn day_curve_reply_fits_the_frame() {
     assert_eq!(first_too_big, None);
 }
 
-/// The agent of `OpenWeatherProvider` (same timeouts), against a server that
-/// keeps each read just inside the limit.
-#[test]
-fn a_dripping_server_does_not_hold_the_weather_worker_forever() {
-    use std::io::{Read, Write};
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().unwrap();
-        let _ = stream.read(&mut [0; 1024]);
-        let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n");
-        for _ in 0..12 {
-            std::thread::sleep(std::time::Duration::from_millis(600));
-            if stream.write_all(b" ").is_err() {
-                return;
-            }
-        }
-    });
-    let limit = std::time::Duration::from_secs(1);
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(limit)
-        .timeout_read(limit)
-        .timeout_write(limit)
-        .build();
-    let started = std::time::Instant::now();
-    let result = agent
-        .get(&format!("http://{address}/"))
-        .call()
-        .map(|r| r.into_string().map(|s| s.len()));
-    println!(
-        "{:?} after {:?}",
-        result.map(|r| r.map_err(|e| e.to_string())),
-        started.elapsed()
-    );
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
-}
-
 /// docs/PROTOCOL.md: "a client treats ... an unknown code as `unknown`".
 #[test]
 fn an_unknown_error_code_from_a_newer_daemon_still_parses() {

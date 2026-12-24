@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- A weather server that answers very slowly can no longer hold the weather worker for good: each request has one deadline from connect to the last byte, and a reply over 256 KiB is refused.
+- Asking for a second weather refresh while one is waiting no longer reports an internal error.
 - Where the noon sun stays below the horizon (polar winter), the day's peak now fades toward the night level. It was full brightness up to one date and the minimum the next.
 - The status no longer says clouds are not dimming while a display with moved milestones is still lit and dimmed.
 - Only the three newest set-aside copies of a broken state file (`runtime-state.json.corrupt-*`) are kept.
