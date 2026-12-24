@@ -469,9 +469,10 @@ impl DaemonRuntime {
         // startup, on hotplug/resume/reload/explicit request, and as a slow
         // safety net, never on every tick.
         let refresh_now = Instant::now();
-        if self
-            .capability_refresh
-            .due(refresh_now, self.last_capabilities.is_some())
+        if !self.refresh_rests()
+            && self
+                .capability_refresh
+                .due(refresh_now, self.last_capabilities.is_some())
         {
             self.capability_refresh.set_pending();
             self.capability_refresh.note_started(refresh_now);
@@ -644,6 +645,15 @@ impl DaemonRuntime {
         )
     }
 
+    /// While the screens are dark nothing is looked for on a schedule, only
+    /// when an event asks. A lock screen is lit, so it does not count.
+    pub(super) fn refresh_rests(&self) -> bool {
+        let session = &self.session;
+        self.last_capabilities.is_some()
+            && !self.capability_refresh.is_requested()
+            && (session.sleeping || session.inactive || session.screens_off)
+    }
+
     pub(super) fn next_wake_deadline(&self, desktop_idle: &DesktopIdleSync) -> Option<Instant> {
         #[cfg(target_os = "linux")]
         let desktop_settles =
@@ -658,7 +668,8 @@ impl DaemonRuntime {
             self.settling_deadline(),
             self.parked_fade_deadline(),
             self.capability_refresh
-                .next_due(self.last_capabilities.is_some()),
+                .next_due(self.last_capabilities.is_some())
+                .filter(|_| !self.refresh_rests()),
         ]
         .into_iter()
         .flatten()

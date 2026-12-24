@@ -32,6 +32,24 @@ fn a_display_read_too_early_is_observed_again_as_soon_as_it_answers() {
     let _ = sim.finish("", auto(&[]));
 }
 
+#[test]
+fn dark_screens_are_observed_on_request_only_and_a_lock_screen_as_usual() {
+    let mut sim = Sim::new(&[DESK]);
+    sim.publish_topology();
+    sim.runtime.capability_refresh.note_started(instant_now());
+    sim.runtime.session.locked = true;
+    assert!(!sim.runtime.refresh_rests(), "a lock screen is lit");
+    sim.runtime.session.screens_off = true;
+    assert!(sim.runtime.refresh_rests());
+    sim.runtime.capability_refresh.request();
+    assert!(
+        !sim.runtime.refresh_rests(),
+        "a hotplug is never left waiting"
+    );
+    sim.runtime.session = crate::runtime::presence::Session::default();
+    let _ = sim.finish("", auto(&[]));
+}
+
 fn status_of(sim: &mut Sim, id: &str) -> crate::ipc::MonitorStatus {
     sim.runtime
         .status_response(sim.epoch0 + sim.t_ms / 1000)

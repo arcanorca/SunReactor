@@ -225,6 +225,10 @@ impl CapabilityRefreshState {
         self.requested = true;
     }
 
+    pub(super) fn is_requested(&self) -> bool {
+        self.requested
+    }
+
     pub(super) fn note_started(&mut self, now: Instant) {
         self.requested = false;
         self.last_started = Some(now);
