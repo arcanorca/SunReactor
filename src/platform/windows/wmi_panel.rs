@@ -10,6 +10,28 @@
 pub const DEFAULT_PANEL_MIN_PCT: u8 = 15;
 /// Default upper brightness limit (%) for a Windows internal panel.
 pub const DEFAULT_PANEL_MAX_PCT: u8 = 80;
+/// Finite timeout for `IEnumWbemClassObject::Next` so a hung WMI provider
+/// cannot block forever.
+pub const WMI_NEXT_TIMEOUT_MS: i32 = 2_000;
+/// `WBEM_S_TIMEDOUT` (positive `HRESULT`, so `< 0` alone does not catch it).
+const WBEM_TIMEDOUT_HR: i32 = 0x0004_0004;
+
+/// Classifies one `IEnumWbemClassObject::Next` return value.
+/// Returns `Ok(true)` to read the object, `Ok(false)` at end of enumeration,
+/// or `Err` on timeout or failure.
+pub fn classify_next_result(
+    hresult: i32,
+    returned: u32,
+    obj_is_null: bool,
+) -> Result<bool, WmiPanelError> {
+    if hresult == WBEM_TIMEDOUT_HR || hresult < 0 {
+        return Err(WmiPanelError::ComError {
+            step: "IEnumWbemClassObject::Next",
+            hresult,
+        });
+    }
+    Ok(returned > 0 && !obj_is_null)
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PanelBrightnessState {
@@ -164,10 +186,13 @@ mod win32 {
         VariantClear, VariantInit, VARIANT, VT_ARRAY, VT_BOOL, VT_BSTR, VT_I4, VT_UI1, VT_UI4,
     };
     use windows_sys::Win32::System::Wmi::{
-        WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE,
+        WBEM_FLAG_CONNECT_USE_MAX_WAIT, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY,
     };
 
-    use super::{wmi_methods_object_path, PanelBrightnessApi, PanelBrightnessState, WmiPanelError};
+    use super::{
+        classify_next_result, wmi_methods_object_path, PanelBrightnessApi, PanelBrightnessState,
+        WmiPanelError, WMI_NEXT_TIMEOUT_MS,
+    };
 
     // GUIDs verified against Windows SDK / windows-0.62.2 metadata.
     const CLSID_WBEM_LOCATOR: GUID = GUID::from_u128(0x4590_f811_1d3a_11d0_891f_00aa_004b_2e24);
@@ -419,7 +444,8 @@ mod win32 {
 
         let namespace = Bstr::new(r"ROOT\WMI")?;
         let mut services_raw: *mut c_void = null_mut();
-        // SAFETY: `locator.0` is a live `IWbemLocator`.
+        // SAFETY: `locator.0` is a live `IWbemLocator`. `WBEM_FLAG_CONNECT_USE_MAX_WAIT`
+        // prevents `ConnectServer` from hanging indefinitely when WMI is unresponsive.
         let hr = unsafe {
             let vtbl = *(locator.0 as *const *const IWbemLocatorVtbl);
             ((*vtbl).connect_server)(
@@ -428,7 +454,7 @@ mod win32 {
                 null_mut(),
                 null_mut(),
                 null_mut(),
-                0,
+                WBEM_FLAG_CONNECT_USE_MAX_WAIT,
                 null_mut(),
                 null_mut(),
                 &raw mut services_raw,
@@ -607,13 +633,13 @@ mod win32 {
                     let vtbl = *(enumerator.0 as *const *const IEnumWbemClassObjectVtbl);
                     ((*vtbl).next)(
                         enumerator.0,
-                        WBEM_INFINITE,
+                        WMI_NEXT_TIMEOUT_MS,
                         1,
                         &raw mut obj_raw,
                         &raw mut returned,
                     )
                 };
-                if hr < 0 || returned == 0 || obj_raw.is_null() {
+                if !classify_next_result(hr, returned, obj_raw.is_null())? {
                     break;
                 }
                 let obj = ComPtr(obj_raw);
@@ -889,5 +915,23 @@ mod tests {
             wmi_methods_object_path(r#"DISPLAY\FOO"BAR\0"#),
             r#"WmiMonitorBrightnessMethods.InstanceName="DISPLAY\\FOO\"BAR\\0""#
         );
+    }
+
+    #[test]
+    fn wmi_next_timeout_and_errors_fail_instead_of_stopping_silently() {
+        assert_eq!(classify_next_result(0, 1, false), Ok(true));
+        assert_eq!(classify_next_result(1, 0, true), Ok(false));
+        assert_eq!(classify_next_result(0, 0, true), Ok(false));
+        assert_eq!(
+            classify_next_result(WBEM_TIMEDOUT_HR, 0, true),
+            Err(WmiPanelError::ComError {
+                step: "IEnumWbemClassObject::Next",
+                hresult: WBEM_TIMEDOUT_HR,
+            })
+        );
+        assert!(matches!(
+            classify_next_result(-2_147_217_406, 0, true),
+            Err(WmiPanelError::ComError { .. })
+        ));
     }
 }
