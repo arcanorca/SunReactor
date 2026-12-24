@@ -105,7 +105,7 @@ fn system_files(family: Family, language: &str) -> Vec<(&'static str, u32)> {
         _ => 2,
     };
     let first = match family {
-        Family::UiStrong => "noto/NotoSans-SemiBold.ttf",
+        Family::UiStrong => "noto/NotoSans-Bold.ttf",
         Family::Mono => "noto/NotoSansMono-Regular.ttf",
         _ => "noto/NotoSans-Regular.ttf",
     };
@@ -330,15 +330,6 @@ impl Fonts {
         line
     }
 
-    /// Ascent and descent of the family's first face, in pixels.
-    pub fn metrics(&mut self, family: Family, size: f32) -> (f32, f32) {
-        let metrics = self
-            .face_for(family, 'x')
-            .and_then(|face| self.faces[usize::from(face)].font())
-            .map(|font| font.metrics(Size::new(size), LocationRef::default()));
-        metrics.map_or((size, size / 4.0), |m| (m.ascent, -m.descent))
-    }
-
     pub fn outline(&mut self, face: u16, glyph: u32, size: f32) -> Option<&Path> {
         let faces = &self.faces;
         self.outlines
@@ -369,6 +360,12 @@ pub fn wrap(text: &str, room: f32, most: usize, width: &mut dyn FnMut(&str) -> f
         let mut piece = String::new();
         let mut spaced = i > 0;
         for c in word.chars() {
+            // A zero width space is a place to break that shows nothing.
+            if c == '\u{200b}' {
+                pieces.push((spaced, std::mem::take(&mut piece)));
+                spaced = false;
+                continue;
+            }
             if unspaced(c) && !piece.is_empty() {
                 pieces.push((spaced, std::mem::take(&mut piece)));
                 spaced = false;

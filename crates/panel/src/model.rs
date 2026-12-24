@@ -208,7 +208,6 @@ pub struct Row {
     pub percent: Option<u8>,
     pub controllable: bool,
     pub manual: bool,
-    pub held: bool,
     /// The short word next to the name in the pixel themes.
     pub hint: String,
     /// The longer one of the desktop themes.
@@ -373,7 +372,6 @@ pub fn rows(session: &Session, words: Words, expanded: &[String]) -> Vec<Row> {
             percent: percent_of(session, m),
             controllable: m.drivable.unwrap_or_else(|| m.is_drivable(now)),
             manual,
-            held,
             hint,
             state_text,
             hidden: unavailable && m.problem.is_some(),

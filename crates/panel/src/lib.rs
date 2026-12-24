@@ -22,6 +22,7 @@
 
 mod canvas;
 mod cards;
+mod fluent;
 mod handheld;
 mod model;
 mod pixel;
@@ -29,6 +30,7 @@ mod popup;
 mod scene;
 mod session;
 mod text;
+mod weather_glyphs;
 mod words;
 
 use std::time::Duration;

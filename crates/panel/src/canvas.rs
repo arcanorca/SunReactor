@@ -3,8 +3,7 @@
 //! what differs is painted again.
 
 use tiny_skia::{
-    FillRule, Mask, Paint, Path, PathBuilder, PathSegment, PixmapMut, Rect as SkRect, Stroke,
-    Transform,
+    FillRule, Mask, Paint, Path, PathBuilder, PixmapMut, Rect as SkRect, Stroke, Transform,
 };
 
 use crate::text::{Fonts, Line};
@@ -373,19 +372,4 @@ fn draw(pixmap: &mut PixmapMut<'_>, op: &Op, mask: Option<&Mask>, fonts: &mut Fo
             }
         }
     }
-}
-
-/// The segments of a font outline, y turned downwards.
-pub fn flip(path: &Path) -> Option<Path> {
-    let mut p = PathBuilder::new();
-    for segment in path.segments() {
-        match segment {
-            PathSegment::MoveTo(a) => p.move_to(a.x, -a.y),
-            PathSegment::LineTo(a) => p.line_to(a.x, -a.y),
-            PathSegment::QuadTo(a, b) => p.quad_to(a.x, -a.y, b.x, -b.y),
-            PathSegment::CubicTo(a, b, c) => p.cubic_to(a.x, -a.y, b.x, -b.y, c.x, -c.y),
-            PathSegment::Close => p.close(),
-        }
-    }
-    p.finish()
 }

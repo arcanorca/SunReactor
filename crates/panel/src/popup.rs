@@ -13,7 +13,8 @@ use crate::session::{Control, Session};
 use crate::text::Fonts;
 use crate::words::Words;
 use crate::{
-    cards, handheld, Action, Frame, Input, Key, Rect, Request, RequestId, Response, Settings,
+    cards, fluent, handheld, Action, Frame, Input, Key, Rect, Request, RequestId, Response,
+    Settings,
 };
 
 const COPIED_FOR: Duration = Duration::from_millis(1500);
@@ -22,6 +23,10 @@ const HINT_FOR: Duration = Duration::from_secs(6);
 const OVERRIDE_MINUTES: u64 = 60;
 const SUSPEND_MINUTES: u64 = 60;
 const WHEEL_STEP: f32 = 5.0;
+
+type Header = fn(&mut Scene<'_>, &View<'_>, f32) -> f32;
+type Modules = fn(&mut Scene<'_>, &View<'_>, f32, f32, f32) -> f32;
+type Scrollbar = fn(&mut Scene<'_>, &View<'_>, f32, f32, f32, f32);
 
 /// One open panel.
 #[derive(Debug)]
@@ -146,16 +151,6 @@ impl Panel {
         self.actions.extend(sends);
     }
 
-    fn view(&self) -> View<'_> {
-        View {
-            settings: &self.settings,
-            words: self.words,
-            session: &self.session,
-            state: &self.state,
-            theme: &self.theme,
-        }
-    }
-
     /// Lays the whole popup out: its operations, hit areas and height.
     fn layout(&mut self) -> (Vec<Op>, Vec<Hit>, f32, f32) {
         let view = View {
@@ -166,7 +161,23 @@ impl Panel {
             theme: &self.theme,
         };
         let scale = self.settings.scale;
-        let metrics = handheld::metrics(scale);
+        // Two themes, each with its header, page and scrollbar.
+        let (metrics, header, page, scrollbar): (handheld::Metrics, Header, Modules, Scrollbar) =
+            if view.theme.id == "handheld" {
+                (
+                    handheld::metrics(scale),
+                    handheld::header,
+                    handheld::page,
+                    handheld::scrollbar,
+                )
+            } else {
+                (
+                    fluent::metrics(scale),
+                    fluent::header,
+                    fluent::page,
+                    fluent::scrollbar,
+                )
+            };
         let width = metrics.width;
         let max = metrics
             .max_height
@@ -193,7 +204,7 @@ impl Panel {
             };
             height = card.max(metrics.min_height).min(max);
         } else {
-            page_top = handheld::header(&mut s, &view, width);
+            page_top = header(&mut s, &view, width);
             if let Some((failure, _)) = &view.session.failure {
                 page_top = failure_line(&mut s, &view, failure, inset, page_top, width);
             }
@@ -211,7 +222,7 @@ impl Panel {
                     y += (4.0 * scale).round();
                     y += cards::guide(&mut s, &view, inset, y, across) + gap;
                 }
-                y += handheld::page(&mut s, &view, inset, y, across);
+                y += page(&mut s, &view, inset, y, across);
                 let content = y - (page_top - self.state.scroll);
                 if gutter == 0.0 && page_top + content > max {
                     gutter = metrics.gutter;
@@ -221,7 +232,7 @@ impl Panel {
                 height = total.max(metrics.min_height).min(max).round();
                 if gutter > 0.0 {
                     reach = (content - (height - page_top)).max(0.0);
-                    handheld::scrollbar(
+                    scrollbar(
                         &mut s,
                         &view,
                         width - gutter,
