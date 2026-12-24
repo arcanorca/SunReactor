@@ -715,3 +715,130 @@ fn keys_that_do_not_exist_say_to_delete_the_line() {
         );
     }
 }
+
+/// Whatever is wrong with the file, the message and `{:?}` of the error say
+/// where, never what the line holds.
+#[test]
+fn a_config_error_never_quotes_the_api_key() {
+    const KEY: &str = "0123456789abcdef0123456789abcdef";
+    for (line, at) in [
+        ("api_key = \"KEY", "line 3, column "),
+        ("api_key = KEY", "key `api_key`: "),
+        ("api_key = \"KEY\" x", "key `api_key`: "),
+        ("apikey = \"KEY\"", "key `apikey`: unknown field `apikey`"),
+        ("api_key = \"a\"\napi_key = \"KEY\"", "duplicate key"),
+        (
+            "enabled_ = true\napi_key = \"KEY\"",
+            "unknown field `enabled_`",
+        ),
+        (
+            "refresh_minutes = \"KEY\"",
+            "invalid type: string, expected",
+        ),
+        ("provider = \"KEY\"", "unknown variant"),
+        ("KEY = true", "unknown field"),
+        ("KEY", "line 3, column "),
+    ] {
+        let raw = format!("[weather]\nenabled = true\n{}\n", line.replace("KEY", KEY));
+        let error = super::parse_text(&raw, Path::new("c.toml")).expect_err(line);
+        let message = error.to_string();
+        assert!(message.contains(at), "{line}: {message}");
+        assert!(message.starts_with("failed to parse c.toml: "), "{message}");
+        assert_eq!(message.lines().count(), 1, "{message}");
+        for shown in [message, format!("{error:?}")] {
+            assert!(!shown.contains(KEY), "{line}: {shown}");
+        }
+    }
+}
+
+/// `{:?}` of a loaded config, as a log line or a panic would print it.
+#[test]
+fn debug_output_of_a_config_hides_the_api_key() {
+    const KEY: &str = "0123456789abcdef0123456789abcdef";
+    for field in ["api_key", "api_key_env"] {
+        let raw = format!("[weather]\n{field} = \"{KEY}\"\n");
+        let config = super::parse_text(&raw, Path::new("c.toml")).expect("valid");
+        let shown = format!("{config:?}");
+        assert!(!shown.contains(KEY), "{shown}");
+        assert!(shown.contains("refresh_minutes"), "{shown}");
+    }
+}
+
+#[test]
+fn a_ddc_bus_without_backend_is_refused() {
+    let raw = "[[monitors]]\nlogical_id = \"a\"\nddc_bus = 5\n";
+    let error = super::parse_text(raw, Path::new("c.toml")).expect_err("backlight by default");
+    assert!(error.to_string().contains("backend = \"ddc\""), "{error}");
+}
+
+#[cfg(target_os = "linux")]
+mod links {
+    use std::fs;
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    use std::path::Path;
+
+    use crate::config::{load_from_path, parse_text, save_changes_to_path, save_raw_to_path};
+
+    const RAW: &str = "[weather]\nmin_multiplier = 0.8\n";
+
+    fn is_link(path: &Path) -> bool {
+        fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
+    }
+
+    /// Stow, chezmoi and hand-linked dotfiles.
+    #[test]
+    fn a_save_through_a_link_changes_the_file_and_keeps_link_and_mode() {
+        let dir = tempfile::tempdir().unwrap();
+        let dotfiles = dir.path().join("dotfiles");
+        fs::create_dir(&dotfiles).unwrap();
+        let real = dotfiles.join("sunreactor.toml");
+        let link = dir.path().join("config.toml");
+        fs::write(&real, RAW).unwrap();
+        fs::set_permissions(&real, fs::Permissions::from_mode(0o640)).unwrap();
+        // Relative, as stow makes them.
+        symlink("dotfiles/sunreactor.toml", &link).unwrap();
+
+        let before = parse_text(RAW, &link).unwrap();
+        let mut after = before.clone();
+        after.weather.min_multiplier = 0.6;
+        save_changes_to_path(&before, &after, &link).unwrap();
+
+        assert!(is_link(&link));
+        assert!(fs::read_to_string(&real).unwrap().contains("0.6"));
+        let mode = fs::metadata(&real).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o640);
+    }
+
+    #[test]
+    fn a_new_config_file_is_private() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        save_raw_to_path(RAW, &path).unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    /// Not "no file": that would run the defaults and then replace the link.
+    #[test]
+    fn a_link_that_leads_nowhere_is_an_error_naming_the_target() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = dir.path().join("config.toml");
+        symlink(dir.path().join("gone.toml"), &link).unwrap();
+        for error in [
+            load_from_path(&link).map(drop),
+            save_raw_to_path(RAW, &link).map(drop),
+        ] {
+            let message = error.expect_err("dangling").to_string();
+            assert!(message.contains("it is a link to"), "{message}");
+            assert!(message.contains("gone.toml"), "{message}");
+        }
+        assert!(is_link(&link));
+    }
+}
+
+#[test]
+fn a_misspelt_key_in_a_monitor_table_is_refused() {
+    let raw = "[[monitors]]\nlogical_id = \"a\"\nbackend = \"ddc\"\nddc_bus = 5\nmax_ptc = 80\n";
+    let error = super::parse_text(raw, Path::new("c.toml")).expect_err("unknown key");
+    assert!(error.to_string().contains("max_ptc"), "{error}");
+}

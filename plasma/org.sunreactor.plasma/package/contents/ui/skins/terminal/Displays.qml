@@ -279,9 +279,9 @@ FocusScope {
                                 } else if (block.manual) {
                                     out.push({ t: "● ", c: t.warning });
                                     out.push({ t: block.entry.stateText, c: t.warning, b: true });
-                                    if (root.client.overrideUntilEpochS > 0) {
+                                    if (block.entry.overrideUntil > 0) {
                                         out.push({ t: " " + i18ndc(root.domain, "Placeholder is a time of day", "until %1",
-                                                                   Format.timeText(root.client.overrideUntilEpochS)), c: t.textMuted, shed: 1 });
+                                                                   Format.timeText(block.entry.overrideUntil)), c: t.textMuted, shed: 1 });
                                     }
                                 } else {
                                     out.push({ t: "● ", c: t.success });

@@ -1,5 +1,6 @@
 //! Config reload keeps the previous config on failure and prunes state.
 
+use super::held;
 use super::*;
 
 #[test]
@@ -38,11 +39,10 @@ fn reload_config_prunes_stale_state_without_crashing() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: None,
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::from([
-            (String::from("internal"), 25),
-            (String::from("stale"), 70),
+        monitors: std::collections::BTreeMap::from([
+            (String::from("internal"), held(25, Some(1_800_000_100))),
+            (String::from("stale"), held(70, Some(1_800_000_100))),
         ]),
-        expires_at_epoch_s: Some(1_800_000_100),
     });
     runtime.weather_refresh.next_refresh_at_epoch_s = Some(1_800_000_500);
     runtime.weather_refresh.last_attempted_at_epoch_s = Some(1_800_000_300);

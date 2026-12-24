@@ -116,8 +116,11 @@ impl WmiDeadlineRunner {
                         self.0.store(false, Ordering::Release);
                     }
                 }
-                let _reset = ResetOnDrop(in_flight);
-                let _ = tx.send(call());
+                let reset = ResetOnDrop(in_flight);
+                let result = call();
+                // Before the answer: the caller may ask again at once.
+                drop(reset);
+                let _ = tx.send(result);
             });
         if let Err(err) = spawned {
             self.in_flight.store(false, Ordering::Release);
@@ -1029,6 +1032,15 @@ mod tests {
             classify_next_result(-2_147_217_406, 0, true),
             Err(WmiPanelError::ComError { .. })
         ));
+    }
+
+    #[test]
+    fn calls_in_a_row_are_never_taken_for_a_hung_one() {
+        let runner = WmiDeadlineRunner::new();
+        for call in 0..500 {
+            let answer = runner.run("list_panels", Duration::from_secs(5), move || Ok(call));
+            assert_eq!(answer, Ok(call));
+        }
     }
 
     #[test]

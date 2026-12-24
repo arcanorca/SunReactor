@@ -191,8 +191,7 @@ impl DaemonRuntime {
             // A held monitor keeps what the hold replaced, so that a restore
             // of exactly that value can end the hold.
             if !self.external_holds.contains_key(logical_id) {
-                monitor.last_applied_percent = None;
-                monitor.last_applied_at_epoch_s = None;
+                monitor.drop_baseline();
             }
             if clear_backoff {
                 monitor.backoff = None;

@@ -4,7 +4,7 @@ use super::super::*;
 use super::support::apply_policy_with_runner_monitors_external;
 #[cfg(target_os = "linux")]
 use super::support::{fast_settings, test_monitor};
-use super::support::{probe_panel, test_policy, FakePanel};
+use super::support::{held, panel_monitor, probe_at, probe_panel, test_policy, FakePanel, HOLD};
 #[cfg(target_os = "linux")]
 use crate::apply::types::ApplyStatus;
 #[cfg(target_os = "linux")]
@@ -315,4 +315,77 @@ fn confirmed_deviation_extends_an_active_hold_to_the_confirmed_value() {
     assert_eq!(holds["panel"].observed_percent, 21);
     assert_eq!(holds["panel"].until_epoch_s, 2_800);
     assert_eq!(fake.writes.get(), 0);
+}
+
+/// A probe of a panel with a hold at 70 over a baseline of 40, until 2700.
+fn probe_held_at(shows: u8, now: u64) -> BTreeMap<String, ExternalHold> {
+    let mut state = RuntimeState::default();
+    state.record_apply_success("panel", 40, 900);
+    let mut holds = held(70);
+    probe_at(
+        Some(&FakePanel::new(shows)),
+        &mut state,
+        &mut holds,
+        &mut BTreeSet::new(),
+        40,
+        now,
+        None,
+        HOLD,
+    );
+    holds
+}
+
+#[test]
+fn a_hold_stands_untouched_while_the_monitor_stays_near_the_held_value() {
+    for shows in [68, 70, 72] {
+        assert_eq!(probe_held_at(shows, 1_000), held(70), "{shows}");
+    }
+}
+
+#[test]
+fn a_hold_ends_at_its_deadline() {
+    assert!(probe_held_at(70, 2_700).is_empty());
+}
+
+/// One probe with smooth transitions on; returns the writes and whether a fade
+/// was queued.
+fn probe_smoothly(
+    shows: u8,
+    holds: &mut BTreeMap<String, ExternalHold>,
+    dry_run: bool,
+) -> (usize, bool) {
+    let mut state = RuntimeState::default();
+    // What it shows is what was last written: only the target moved, or a hold ends.
+    state.record_apply_success("panel", shows, 900);
+    let fake = FakePanel::new(shows);
+    let mut engine = crate::runtime::fade::FadeEngine::new();
+    probe_and_correct_with_external_state(
+        &ProbeInputs {
+            monitors: std::slice::from_ref(&panel_monitor()),
+            policy: &test_policy(vec![("panel", 50)]),
+            now_epoch_s: 2_700,
+            dry_run,
+            external_change_hold: HOLD,
+            recovery_until_epoch_s: None,
+            presence: crate::apply::types::Presence::default(),
+            smooth_transition: true,
+        },
+        ProbeSinks {
+            state: &mut state,
+            external_holds: Some(holds),
+            fade_engine: Some(&mut engine),
+            unreachable_monitors: None,
+        },
+        |m| fake.read(m),
+        |m, t, percent| fake.write(m, t, percent),
+    );
+    (fake.writes.get(), engine.is_fading())
+}
+
+#[test]
+fn a_dim_is_undone_at_once_and_an_expired_hold_fades_back() {
+    let none = &mut BTreeMap::new();
+    assert_eq!(probe_smoothly(30, none, false), (1, false));
+    assert_eq!(probe_smoothly(80, &mut held(80), false), (0, true));
+    assert_eq!(probe_smoothly(80, &mut held(80), true), (0, false));
 }

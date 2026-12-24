@@ -44,6 +44,9 @@ QtObject {
     /*! Set by hand. */
     readonly property bool manual: master ? displays.client.isOverrideActive
                                           : monitor !== null && monitor.hasOverride === true
+    /*! When the value set by hand ends, epoch seconds; 0 for no end. */
+    readonly property real overrideUntil: !manual ? 0
+        : master ? displays.client.overrideUntilEpochS : Math.max(0, _number("overrideUntilEpochS"))
     /*! Changed outside SunReactor, which holds its own writes for a while. */
     readonly property bool held: monitor !== null && !manual && Monitors.hasExternalHold(monitor)
     readonly property string holdAge: held ? displays.settings.holdAge(Monitors.externalHoldSeconds(monitor)) : ""

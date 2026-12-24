@@ -1,7 +1,10 @@
 # Control socket protocol
 
 One JSON request per line on the daemon's control socket, one JSON answer per
-line back. The exact shapes are the types in `src/ipc/protocol.rs`.
+line back. The exact shapes are the types in `src/ipc/protocol.rs`. A line is at
+most 64 KiB either way; an answer that would be longer is replaced by an
+`error`. So that `day_curve` for all displays fits, its `step_minutes` grows
+from 10 to 20, 30 and 60 past 6, 12 and 18 displays.
 
 ```json
 {"version":1,"request":"status"}
@@ -23,6 +26,7 @@ here is a sentence.
 | `monitors[].state` | The one thing to say about the display, see below |
 | `monitors[].drivable` | A control for it may write |
 | `monitors[].target_percent` | Where the automatic curve wants it now |
+| `monitors[].override_until_epoch_s` | When this display's own override ends; absent if it has no end (or from an older daemon). `per_monitor_override_until_epoch_s` is the latest of these, `null` if one has none |
 | `monitors[].external_hold` | `since_epoch_s`, `until_epoch_s` (and `remaining_s`) of a hold on an outside change |
 | `blocking_problem` | Present when every enabled display is blocked until the user acts |
 

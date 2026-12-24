@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use crate::paths;
 
 use super::{
-    Config, ConfigError, ConfigReport, ConfigSource, MonitorConfig, DEFAULT_CONFIG_TEMPLATE,
+    Config, ConfigError, ConfigReport, ConfigSource, MonitorConfig, ParseFault,
+    DEFAULT_CONFIG_TEMPLATE,
 };
 
 /// What kept part of the config file from being used when the daemon started.
@@ -94,8 +95,37 @@ pub fn write_default() -> Result<PathBuf, ConfigError> {
     write_default_to(&path)
 }
 
+/// The file `path` names: what a symlink points to, so that a save changes that
+/// file and keeps the link. A link that leads nowhere is an error, not a
+/// missing file.
+fn resolve_link(path: &Path) -> Result<PathBuf, ConfigError> {
+    if !fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink()) {
+        return Ok(path.to_path_buf());
+    }
+    fs::canonicalize(path).map_err(|source| {
+        let target = fs::read_link(path).unwrap_or_default();
+        ConfigError::Io {
+            path: path.to_path_buf(),
+            source: std::io::Error::new(
+                source.kind(),
+                format!("it is a link to {}: {source}", target.display()),
+            ),
+        }
+    })
+}
+
+/// Whether there is a config file; an error when that cannot be told.
+pub fn config_exists(path: &Path) -> Result<bool, ConfigError> {
+    resolve_link(path)?
+        .try_exists()
+        .map_err(|source| ConfigError::Io {
+            path: path.to_path_buf(),
+            source,
+        })
+}
+
 pub(crate) fn load_from_path(path: &Path) -> Result<ConfigReport, ConfigError> {
-    if path.exists() {
+    if config_exists(path)? {
         let raw = fs::read_to_string(path).map_err(|source| ConfigError::Io {
             path: path.to_path_buf(),
             source,
@@ -129,9 +159,9 @@ pub(crate) fn parse_str(raw: &str, path: &Path) -> Result<Config, ConfigError> {
 /// warnings (legacy values that were clamped).
 fn parse_str_with_warnings(raw: &str, path: &Path) -> Result<(Config, Vec<String>), ConfigError> {
     super::compat::reject_removed_legacy_fields(raw)?;
-    let mut config: Config = toml::from_str(raw).map_err(|source| ConfigError::Parse {
+    let mut config: Config = toml::from_str(raw).map_err(|error| ConfigError::Parse {
         path: path.to_path_buf(),
-        source,
+        fault: ParseFault::new(raw, error.span(), error.message()),
     })?;
     let warnings = config.normalize();
     config.validate()?;
@@ -147,6 +177,11 @@ pub(crate) fn write_default_to(path: &Path) -> Result<PathBuf, ConfigError> {
 
 #[cfg(target_os = "linux")]
 fn write_rendered_to_path(path: &Path, rendered: &str) -> Result<PathBuf, ConfigError> {
+    let written = path.to_path_buf();
+    let path = resolve_link(path)?;
+    let path = path.as_path();
+    // A file that is there keeps the mode its owner gave it.
+    let mode = fs::metadata(path).map_or(0o600, |meta| meta.permissions().mode() & 0o7777);
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     if !parent.exists() {
         use std::os::unix::fs::DirBuilderExt;
@@ -168,7 +203,12 @@ fn write_rendered_to_path(path: &Path, rendered: &str) -> Result<PathBuf, Config
             source,
         })?;
 
-    let _ = fs::set_permissions(temp_file.path(), fs::Permissions::from_mode(0o600));
+    fs::set_permissions(temp_file.path(), fs::Permissions::from_mode(mode)).map_err(|source| {
+        ConfigError::Io {
+            path: temp_file.path().to_path_buf(),
+            source,
+        }
+    })?;
 
     temp_file
         .write_all(rendered.as_bytes())
@@ -190,17 +230,16 @@ fn write_rendered_to_path(path: &Path, rendered: &str) -> Result<PathBuf, Config
     })?;
 
     sync_parent_dir(path)?;
-    Ok(path.to_path_buf())
+    Ok(written)
 }
 
 #[cfg(target_os = "windows")]
 fn write_rendered_to_path(path: &Path, rendered: &str) -> Result<PathBuf, ConfigError> {
-    crate::platform::windows::atomic_write_file(path, rendered.as_bytes()).map_err(|source| {
-        ConfigError::Io {
+    crate::platform::windows::atomic_write_file(&resolve_link(path)?, rendered.as_bytes())
+        .map_err(|source| ConfigError::Io {
             path: path.to_path_buf(),
             source,
-        }
-    })?;
+        })?;
     Ok(path.to_path_buf())
 }
 

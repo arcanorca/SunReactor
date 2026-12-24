@@ -1,5 +1,7 @@
 //! IPC requests that edit state or config and queue an apply.
 
+#[cfg(target_os = "linux")]
+use super::held;
 use super::*;
 
 #[test]
@@ -18,8 +20,10 @@ fn ipc_suspend_and_resume_persist_state() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(40),
         global_expires_at_epoch_s: Some(1_800_000_100),
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 27)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(27, Some(1_800_000_100)),
+        )]),
     });
 
     let (suspend_response, suspend_outcome) = runtime.handle_ipc_request_with_runner(
@@ -117,8 +121,10 @@ fn ipc_resume_forces_reapply_and_clears_monitor_backoff() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(40),
         global_expires_at_epoch_s: Some(1_800_000_100),
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 27)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(27, Some(1_800_000_100)),
+        )]),
     });
     runtime.state.monitor_mut("internal").last_applied_percent = Some(90);
     runtime
@@ -709,4 +715,53 @@ fn ipc_set_override_reports_immediate_apply_failures_without_losing_state() {
             .and_then(|manual_override| manual_override.target_percent("internal", 1_800_000_000)),
         Some(36)
     );
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_percentage_is_out_of_range_only_above_its_limit() {
+    let temp = TempDir::new();
+    let mut report = test_config_report();
+    // No such file: an accepted edit stops at reading it.
+    report.path = temp.path().join("config.toml");
+    let mut runtime = DaemonRuntime::bootstrap_with_paths(
+        report,
+        temp.path().join("state.json"),
+        temp.path().join("control.sock"),
+    )
+    .expect("runtime should bootstrap");
+    let id = runtime.config.monitors[0].logical_id.clone();
+    let now = Utc
+        .timestamp_opt(1_800_000_000, 0)
+        .single()
+        .expect("valid time");
+    let mut in_range = |request| {
+        let (response, _) =
+            runtime.handle_ipc_request_with_runner(request, &FakeRunner::new(), now);
+        let answer = format!("{:?}", response.response);
+        !answer.contains("range") && !answer.contains("within")
+    };
+    for (percent, ok) in [(100, true), (101, false), (200, false)] {
+        let request = Request::SetOverride {
+            monitor_id: None,
+            percent,
+            minutes: None,
+        };
+        assert_eq!(in_range(request), ok, "override {percent}");
+    }
+    for (min_pct, max_pct, ok) in [(100, 100, true), (0, 101, false), (101, 101, false)] {
+        let request = Request::SetMonitorLimits {
+            monitor_id: id.clone(),
+            min_pct,
+            max_pct,
+        };
+        assert_eq!(in_range(request), ok, "limits {min_pct}..{max_pct}");
+    }
+    for (percent, ok) in [(50, true), (51, false), (90, false)] {
+        assert_eq!(
+            in_range(Request::SetCloudDimming { percent }),
+            ok,
+            "cloud {percent}"
+        );
+    }
 }

@@ -585,4 +585,57 @@ mod tests {
         sync.maintain_watcher();
         assert!(sync.watcher.is_none() && !sync.take_watcher_lost());
     }
+
+    /// A watcher thread that lives until it is told to stop.
+    fn running_watcher() -> (IdleWatcher, Arc<AtomicBool>) {
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let stop = Arc::clone(&shutdown);
+        let thread = std::thread::spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                std::thread::park_timeout(Duration::from_millis(5));
+            }
+        });
+        (IdleWatcher::thread(Arc::clone(&shutdown), thread), shutdown)
+    }
+
+    #[test]
+    fn a_dead_watcher_is_dropped_and_not_started_again_within_the_gap() {
+        let mut idle_sync = test_idle_sync(false, 60);
+        idle_sync.enabled = true;
+        let started = Instant::now();
+        idle_sync.last_spawn_attempt = Some(started);
+
+        let (watcher, shutdown) = running_watcher();
+        idle_sync.watcher = Some(watcher);
+        idle_sync.maintain_watcher();
+        assert!(idle_sync.watcher.is_some(), "a live one stays");
+        assert!(!idle_sync.take_watcher_lost());
+        assert_eq!(idle_sync.retry_spawn_at, None);
+
+        shutdown.store(true, Ordering::Relaxed);
+        idle_sync.delayed_sync_at = None;
+        idle_sync.maintain_watcher();
+        assert!(idle_sync.watcher.is_none());
+        assert!(idle_sync.take_watcher_lost());
+        assert_eq!(idle_sync.next_deadline(), Some(started + RESPAWN_GAP));
+    }
+
+    #[test]
+    fn what_the_watcher_learned_is_what_the_loop_asks() {
+        let idle_sync = test_idle_sync(true, 60);
+        assert!(!idle_sync.user_idle() && !idle_sync.screens_off());
+        idle_sync.signals.user_idle.store(true, Ordering::Release);
+        assert!(idle_sync.user_idle() && !idle_sync.screens_off());
+        idle_sync.signals.user_idle.store(false, Ordering::Release);
+        idle_sync.signals.screens_off.store(true, Ordering::Release);
+        assert!(!idle_sync.user_idle() && idle_sync.screens_off());
+    }
+
+    #[test]
+    fn a_tick_resets_the_time_jump_reference() {
+        let mut idle_sync = test_idle_sync(false, 60);
+        let later = Utc::now() + chrono::Duration::hours(1);
+        idle_sync.note_tick_attempt(later);
+        assert_eq!(idle_sync.due_action(later, Duration::ZERO), None);
+    }
 }

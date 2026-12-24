@@ -92,8 +92,8 @@ pub(crate) fn probe_monitor_percent<R: ProcessRunner>(
     settings: &ApplySettings,
 ) -> Result<Option<crate::backends::BackendObservation>, BackendError> {
     #[cfg(test)]
-    if let Some(result) = super::bench::read(monitor) {
-        return result.map(Some);
+    if let Some(result) = super::bench::quick_read(monitor) {
+        return result;
     }
 
     #[cfg(target_os = "windows")]

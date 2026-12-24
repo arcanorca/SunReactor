@@ -244,7 +244,7 @@ fn weather_view_state(
         WeatherState::Unauthorized => WeatherViewState::Unauthorized,
         WeatherState::RateLimited => WeatherViewState::RateLimited,
         WeatherState::NetworkError => WeatherViewState::NetworkError,
-        WeatherState::ProviderError => WeatherViewState::ProviderError,
+        WeatherState::ProviderError | WeatherState::Unknown => WeatherViewState::ProviderError,
         WeatherState::ParseError => WeatherViewState::ParseError,
     }
 }

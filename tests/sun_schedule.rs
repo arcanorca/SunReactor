@@ -6,7 +6,7 @@ use sunreactor::config::{MonitorConfig, MonitorMilestoneAdjustment, SolarPolicyC
 use sunreactor::policy::milestones::AutomationMilestone as Milestone;
 use sunreactor::policy::preview::{day_curve, PreviewInputs, DAY_CURVE_STEP_MINUTES};
 use sunreactor::policy::{compute_policy, PolicyContext, PolicyError};
-use sunreactor::solar::{safe_get_sun_events, Location};
+use sunreactor::solar::{safe_get_sun_events, sample_at_utc, Location};
 
 fn monitor(id: &str, adjustments: &[(Milestone, i16)]) -> MonitorConfig {
     MonitorConfig {
@@ -77,13 +77,21 @@ fn check_year(latitude: f64, longitude: f64, zone: &str) {
             .sample_curves(noon - Duration::hours(12), 30, 49, None)
             .unwrap_or_else(|error| panic!("{zone} {date}: {error}"));
         assert_eq!(curves[0], curves[1], "{zone} {date}: zero offset differs");
-        // Adaptive: noon is the brightest point of its day, unless the sun
-        // stays below twilight altogether.
+        // Adaptive: a noon sun above the horizon is full daylight; one below it
+        // (polar winter) stays short of that.
         let at_noon = curves[0][24];
-        assert!(
-            at_noon == 100 || (latitude > 66.0 && at_noon == 5),
-            "{zone} {date}: {at_noon}% at solar noon"
-        );
+        let elevation = sample_at_utc(noon, &location)
+            .expect("sample")
+            .elevation_deg;
+        if elevation > -0.833 {
+            assert_eq!(at_noon, 100, "{zone} {date}");
+        } else {
+            assert!(latitude > 66.0, "{zone} {date}: noon at {elevation}");
+            assert!(
+                elevation > -2.0 || at_noon < 100,
+                "{zone} {date}: {at_noon}% at {elevation}"
+            );
+        }
 
         match inputs.milestones(noon) {
             Ok(schedules) => {

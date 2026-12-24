@@ -18,7 +18,7 @@ const CIVIL_TWILIGHT_ELEVATION_DEG: f64 = -6.0;
 // solar-disc center at approximately -0.833 degrees, combining the apparent
 // solar radius and a standard near-horizon refraction allowance. This is an
 // estimate, not an observation-time guarantee under arbitrary atmosphere.
-const SUNRISE_SUNSET_ELEVATION_DEG: f64 = -0.833;
+pub(crate) const SUNRISE_SUNSET_ELEVATION_DEG: f64 = -0.833;
 const COARSE_SEARCH_STEP_MINUTES: i64 = 10;
 const FINE_SEARCH_STEP_MINUTES: i64 = 1;
 const NOON_FINE_WINDOW_MINUTES: i64 = 10;
