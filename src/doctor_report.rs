@@ -295,34 +295,47 @@ fn find_windows_users_prefix(s: &str) -> Option<usize> {
     None
 }
 
+/// Replaces `word` where it stands alone, in any case and any script.
 fn replace_word_ci(text: &str, word: &str, with: &str) -> String {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
-    let word_lower = word.to_lowercase();
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     let mut prev: Option<char> = None;
-    while let Some(index) = find_word_ci(rest, &word_lower) {
-        let matched = &rest[index..index + word.len()];
-        let before = rest[..index].chars().next_back().or(prev);
-        let after = rest[index + word.len()..].chars().next();
-        out.push_str(&rest[..index]);
+    while let Some(found) = find_word_ci(rest, word) {
+        let matched = &rest[found.clone()];
+        let before = rest[..found.start].chars().next_back().or(prev);
+        let after = rest[found.end..].chars().next();
+        out.push_str(&rest[..found.start]);
         if before.is_none_or(|c| !is_word(c)) && after.is_none_or(|c| !is_word(c)) {
             out.push_str(with);
         } else {
             out.push_str(matched);
         }
         prev = matched.chars().next_back();
-        rest = &rest[index + word.len()..];
+        rest = &rest[found.end..];
     }
     out.push_str(rest);
     out
 }
 
-fn find_word_ci(haystack: &str, needle_lower: &str) -> Option<usize> {
-    if needle_lower.is_empty() || !needle_lower.is_ascii() {
-        return haystack.find(needle_lower);
+/// Where `word` first stands in `text`, ignoring case. Compared letter by
+/// letter: lower case can be longer than upper case (`İ`), so positions in a
+/// lowered copy are not positions in the text.
+fn find_word_ci(text: &str, word: &str) -> Option<std::ops::Range<usize>> {
+    // Turkish pairs i with İ and ı with I; for hiding a name all four are one.
+    let is_i = |c: char| matches!(c, 'i' | 'I' | 'ı' | 'İ');
+    let same_letter =
+        |a: char, b: char| a == b || (is_i(a) && is_i(b)) || a.to_lowercase().eq(b.to_lowercase());
+    if word.is_empty() {
+        return None;
     }
-    find_ascii_ci(haystack, needle_lower)
+    text.char_indices().find_map(|(start, _)| {
+        let mut rest = text[start..].chars();
+        let same = word
+            .chars()
+            .all(|expected| rest.next().is_some_and(|c| same_letter(c, expected)));
+        same.then(|| start..text.len() - rest.as_str().len())
+    })
 }
 
 fn url_authority_end(s: &str) -> usize {
@@ -1285,6 +1298,22 @@ mod tests {
             assert!(!view.contains(forbidden), "leaked {forbidden} in {view}");
         }
         assert!(view.contains("Dell U2720Q"), "{view}");
+    }
+
+    #[test]
+    fn names_in_any_script_are_redacted_whatever_their_case() {
+        for (name, text) in [
+            ("Çağrı", "by Çağrı, çağrı and ÇAĞRI."),
+            ("İbrahim", "by İbrahim, İBRAHİM and İbrahim."),
+            ("Алиса", "by Алиса, алиса and АЛИСА."),
+        ] {
+            let ctx = RedactionContext {
+                home: None,
+                username: Some(String::from(name)),
+                computer_name: None,
+            };
+            assert_eq!(redact_text(text, &ctx), "by <user>, <user> and <user>.");
+        }
     }
 
     #[test]
