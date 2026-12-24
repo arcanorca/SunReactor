@@ -8,6 +8,17 @@ use windows_sys::Win32::System::Console::{
 
 static SHUTDOWN_FLAG: OnceLock<Arc<AtomicBool>> = OnceLock::new();
 
+/// Sets the registered shutdown flag and wakes the daemon loop.
+///
+/// Safe to call from Win32 control callbacks and the hidden event window's
+/// `WM_CLOSE` handler.
+pub fn request_shutdown() {
+    if let Some(flag) = SHUTDOWN_FLAG.get() {
+        flag.store(true, Ordering::SeqCst);
+    }
+    crate::runtime::waker::wake_loop();
+}
+
 /// Win32 console control handler callback.
 ///
 /// SAFETY: Must remain non-blocking. Never perform filesystem, network, or complex
@@ -15,17 +26,11 @@ static SHUTDOWN_FLAG: OnceLock<Arc<AtomicBool>> = OnceLock::new();
 unsafe extern "system" fn console_ctrl_handler(ctrl_type: u32) -> i32 {
     match ctrl_type {
         CTRL_C_EVENT | CTRL_BREAK_EVENT | CTRL_CLOSE_EVENT => {
-            if let Some(flag) = SHUTDOWN_FLAG.get() {
-                flag.store(true, Ordering::SeqCst);
-            }
-            crate::runtime::waker::wake_loop();
+            request_shutdown();
             1 // TRUE: signal handled, prevent abrupt process termination
         }
         CTRL_LOGOFF_EVENT | CTRL_SHUTDOWN_EVENT => {
-            if let Some(flag) = SHUTDOWN_FLAG.get() {
-                flag.store(true, Ordering::SeqCst);
-            }
-            crate::runtime::waker::wake_loop();
+            request_shutdown();
             0 // FALSE: notify daemon loop, then allow OS shutdown machinery to continue
         }
         _ => 0,

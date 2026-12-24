@@ -47,6 +47,50 @@ pub enum ConfigError {
     Validation(Vec<ValidationError>),
 }
 
+impl ConfigError {
+    /// Formats the error without echoing any raw source line from the config
+    /// file (which can contain secrets such as an OpenWeather API key).
+    #[must_use]
+    pub fn without_source_line(&self) -> String {
+        match self {
+            Self::Parse { path, source } => {
+                let full = source.to_string();
+                let location = full
+                    .lines()
+                    .next()
+                    .filter(|line| line.starts_with("TOML parse error at "))
+                    .map_or("TOML parse error", str::trim);
+                let message = redact_double_quoted(source.message());
+                format!("failed to parse {}: {location}: {message}", path.display())
+            }
+            other => other.to_string(),
+        }
+    }
+}
+
+fn redact_double_quoted(message: &str) -> String {
+    let mut out = String::with_capacity(message.len());
+    let mut chars = message.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '"' {
+            out.push_str("\"<redacted>\"");
+            let mut escaped = false;
+            for inner in chars.by_ref() {
+                if escaped {
+                    escaped = false;
+                } else if inner == '\\' {
+                    escaped = true;
+                } else if inner == '"' {
+                    break;
+                }
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 fn format_validation_errors(errors: &[ValidationError]) -> String {
     let mut message = String::new();
     for error in errors {

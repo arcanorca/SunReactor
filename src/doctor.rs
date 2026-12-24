@@ -96,7 +96,7 @@ fn windows_diagnostics(discovery: &DiscoveryReport) -> DoctorReport {
         ),
         Err(error) => CheckResult::error(
             "SR-CONFIG-ERR",
-            error.to_string(),
+            error.without_source_line(),
             "loading the Windows configuration file",
             r"Fix what the message names in %LOCALAPPDATA%\SunReactor\config.toml",
         ),
@@ -433,7 +433,7 @@ fn session_checks<R: ProcessRunner>(runner: &R, system: System) -> Vec<CheckResu
             system,
             CheckResult::error(
                 "SR-CONFIG-ERR",
-                error.to_string(),
+                error.without_source_line(),
                 "loading the configuration file",
                 "Fix what the message names in ~/.config/sunreactor/config.toml",
             ),

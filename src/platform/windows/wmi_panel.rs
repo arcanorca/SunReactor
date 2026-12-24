@@ -6,6 +6,10 @@
 //! budget. All policy and matching logic goes through [`PanelBrightnessApi`] so
 //! it is unit-tested with fakes on both Linux and Windows.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc, OnceLock};
+use std::time::Duration;
+
 /// Default lower brightness limit (%) for a Windows internal panel.
 pub const DEFAULT_PANEL_MIN_PCT: u8 = 15;
 /// Default upper brightness limit (%) for a Windows internal panel.
@@ -13,6 +17,9 @@ pub const DEFAULT_PANEL_MAX_PCT: u8 = 80;
 /// Finite timeout for `IEnumWbemClassObject::Next` so a hung WMI provider
 /// cannot block forever.
 pub const WMI_NEXT_TIMEOUT_MS: i32 = 2_000;
+/// Overall deadline for a WMI panel call (`list_panels` / `set_panel_brightness`),
+/// covering `IWbemServices::ExecMethod` which has no native timeout parameter.
+pub const WMI_CALL_TIMEOUT: Duration = Duration::from_secs(3);
 /// `WBEM_S_TIMEDOUT` (positive `HRESULT`, so `< 0` alone does not catch it).
 const WBEM_TIMEDOUT_HR: i32 = 0x0004_0004;
 
@@ -62,8 +69,80 @@ pub enum WmiPanelError {
     InstanceNotFound(String),
     #[error("WMI COM call `{step}` failed (HRESULT 0x{hresult:08X})")]
     ComError { step: &'static str, hresult: i32 },
+    #[error("WMI call `{step}` timed out after {} ms", after.as_millis())]
+    TimedOut { step: &'static str, after: Duration },
     #[error("WMI returned unexpected panel data: {0}")]
     InvalidData(&'static str),
+}
+
+/// Runs WMI calls on a worker thread with a deadline and at most one call in
+/// flight so a hung WMI service cannot stall the daemon loop or pile up threads.
+#[derive(Debug, Default)]
+pub struct WmiDeadlineRunner {
+    in_flight: Arc<AtomicBool>,
+}
+
+impl WmiDeadlineRunner {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn run<T: Send + 'static>(
+        &self,
+        step: &'static str,
+        timeout: Duration,
+        call: impl FnOnce() -> Result<T, WmiPanelError> + Send + 'static,
+    ) -> Result<T, WmiPanelError> {
+        if self
+            .in_flight
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return Err(WmiPanelError::TimedOut {
+                step,
+                after: timeout,
+            });
+        }
+
+        let in_flight = Arc::clone(&self.in_flight);
+        let (tx, rx) = mpsc::sync_channel(1);
+        let spawned = std::thread::Builder::new()
+            .name(String::from("sunreactor-wmi"))
+            .spawn(move || {
+                struct ResetOnDrop(Arc<AtomicBool>);
+                impl Drop for ResetOnDrop {
+                    fn drop(&mut self) {
+                        self.0.store(false, Ordering::Release);
+                    }
+                }
+                let _reset = ResetOnDrop(in_flight);
+                let _ = tx.send(call());
+            });
+        if let Err(err) = spawned {
+            self.in_flight.store(false, Ordering::Release);
+            return Err(WmiPanelError::Unavailable(format!(
+                "failed to spawn WMI worker thread: {err}"
+            )));
+        }
+
+        match rx.recv_timeout(timeout) {
+            Ok(result) => result,
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(WmiPanelError::TimedOut {
+                step,
+                after: timeout,
+            }),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(WmiPanelError::Unavailable(format!(
+                "WMI worker thread exited during {step}"
+            ))),
+        }
+    }
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn default_wmi_deadline_runner() -> &'static WmiDeadlineRunner {
+    static RUNNER: OnceLock<WmiDeadlineRunner> = OnceLock::new();
+    RUNNER.get_or_init(WmiDeadlineRunner::new)
 }
 
 pub trait PanelBrightnessApi: Send + Sync {
@@ -599,55 +678,11 @@ mod win32 {
 
     impl PanelBrightnessApi for Win32WmiPanelApi {
         fn list_panels(&self) -> Result<Vec<PanelBrightnessState>, WmiPanelError> {
-            let (_com, services) = connect_wmi()?;
-            let wql = Bstr::new("WQL")?;
-            let query = Bstr::new(
-                "SELECT Active, CurrentBrightness, InstanceName, Level FROM WmiMonitorBrightness",
-            )?;
-            let mut enumerator_raw: *mut c_void = null_mut();
-            // SAFETY: `services.0` is a live `IWbemServices`.
-            let hr = unsafe {
-                let vtbl = *(services.0 as *const *const IWbemServicesVtbl);
-                ((*vtbl).exec_query)(
-                    services.0,
-                    wql.0,
-                    query.0,
-                    WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
-                    null_mut(),
-                    &raw mut enumerator_raw,
-                )
-            };
-            if hr < 0 || enumerator_raw.is_null() {
-                return Err(WmiPanelError::ComError {
-                    step: "IWbemServices::ExecQuery(WmiMonitorBrightness)",
-                    hresult: hr,
-                });
-            }
-            let enumerator = ComPtr(enumerator_raw);
-            let mut panels = Vec::new();
-            loop {
-                let mut obj_raw: *mut c_void = null_mut();
-                let mut returned: u32 = 0;
-                // SAFETY: `enumerator.0` is a live `IEnumWbemClassObject`.
-                let hr = unsafe {
-                    let vtbl = *(enumerator.0 as *const *const IEnumWbemClassObjectVtbl);
-                    ((*vtbl).next)(
-                        enumerator.0,
-                        WMI_NEXT_TIMEOUT_MS,
-                        1,
-                        &raw mut obj_raw,
-                        &raw mut returned,
-                    )
-                };
-                if !classify_next_result(hr, returned, obj_raw.is_null())? {
-                    break;
-                }
-                let obj = ComPtr(obj_raw);
-                if let Ok(state) = parse_panel(obj.0) {
-                    panels.push(state);
-                }
-            }
-            Ok(panels)
+            super::default_wmi_deadline_runner().run(
+                "list_panels",
+                super::WMI_CALL_TIMEOUT,
+                list_panels_sync,
+            )
         }
 
         fn set_panel_brightness(
@@ -655,32 +690,93 @@ mod win32 {
             instance_name: &str,
             level: u8,
         ) -> Result<(), WmiPanelError> {
-            let (_com, services) = connect_wmi()?;
-            let in_params = build_set_brightness_params(services.0, level)?;
-            let obj_path = Bstr::new(&wmi_methods_object_path(instance_name))?;
-            let method_name = Bstr::new("WmiSetBrightness")?;
-            // SAFETY: `services.0` and `in_params.0` are live COM objects.
+            let owned_instance = instance_name.to_owned();
+            super::default_wmi_deadline_runner().run(
+                "WmiSetBrightness",
+                super::WMI_CALL_TIMEOUT,
+                move || set_panel_brightness_sync(&owned_instance, level),
+            )
+        }
+    }
+
+    fn list_panels_sync() -> Result<Vec<PanelBrightnessState>, WmiPanelError> {
+        let (_com, services) = connect_wmi()?;
+        let wql = Bstr::new("WQL")?;
+        let query = Bstr::new(
+            "SELECT Active, CurrentBrightness, InstanceName, Level FROM WmiMonitorBrightness",
+        )?;
+        let mut enumerator_raw: *mut c_void = null_mut();
+        // SAFETY: `services.0` is a live `IWbemServices`.
+        let hr = unsafe {
+            let vtbl = *(services.0 as *const *const IWbemServicesVtbl);
+            ((*vtbl).exec_query)(
+                services.0,
+                wql.0,
+                query.0,
+                WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
+                null_mut(),
+                &raw mut enumerator_raw,
+            )
+        };
+        if hr < 0 || enumerator_raw.is_null() {
+            return Err(WmiPanelError::ComError {
+                step: "IWbemServices::ExecQuery(WmiMonitorBrightness)",
+                hresult: hr,
+            });
+        }
+        let enumerator = ComPtr(enumerator_raw);
+        let mut panels = Vec::new();
+        loop {
+            let mut obj_raw: *mut c_void = null_mut();
+            let mut returned: u32 = 0;
+            // SAFETY: `enumerator.0` is a live `IEnumWbemClassObject`.
             let hr = unsafe {
-                let vtbl = *(services.0 as *const *const IWbemServicesVtbl);
-                ((*vtbl).exec_method)(
-                    services.0,
-                    obj_path.0,
-                    method_name.0,
-                    0,
-                    null_mut(),
-                    in_params.0,
-                    null_mut(),
-                    null_mut(),
+                let vtbl = *(enumerator.0 as *const *const IEnumWbemClassObjectVtbl);
+                ((*vtbl).next)(
+                    enumerator.0,
+                    WMI_NEXT_TIMEOUT_MS,
+                    1,
+                    &raw mut obj_raw,
+                    &raw mut returned,
                 )
             };
-            if hr < 0 {
-                return Err(WmiPanelError::ComError {
-                    step: "IWbemServices::ExecMethod(WmiSetBrightness)",
-                    hresult: hr,
-                });
+            if !classify_next_result(hr, returned, obj_raw.is_null())? {
+                break;
             }
-            Ok(())
+            let obj = ComPtr(obj_raw);
+            if let Ok(state) = parse_panel(obj.0) {
+                panels.push(state);
+            }
         }
+        Ok(panels)
+    }
+
+    fn set_panel_brightness_sync(instance_name: &str, level: u8) -> Result<(), WmiPanelError> {
+        let (_com, services) = connect_wmi()?;
+        let in_params = build_set_brightness_params(services.0, level)?;
+        let obj_path = Bstr::new(&wmi_methods_object_path(instance_name))?;
+        let method_name = Bstr::new("WmiSetBrightness")?;
+        // SAFETY: `services.0` and `in_params.0` are live COM objects.
+        let hr = unsafe {
+            let vtbl = *(services.0 as *const *const IWbemServicesVtbl);
+            ((*vtbl).exec_method)(
+                services.0,
+                obj_path.0,
+                method_name.0,
+                0,
+                null_mut(),
+                in_params.0,
+                null_mut(),
+                null_mut(),
+            )
+        };
+        if hr < 0 {
+            return Err(WmiPanelError::ComError {
+                step: "IWbemServices::ExecMethod(WmiSetBrightness)",
+                hresult: hr,
+            });
+        }
+        Ok(())
     }
 
     fn build_set_brightness_params(
@@ -933,5 +1029,62 @@ mod tests {
             classify_next_result(-2_147_217_406, 0, true),
             Err(WmiPanelError::ComError { .. })
         ));
+    }
+
+    #[test]
+    fn deadline_runner_bounds_hung_calls_and_recovers() {
+        let runner = WmiDeadlineRunner::new();
+        assert_eq!(
+            runner
+                .run("fast", Duration::from_secs(1), || Ok(42))
+                .expect("fast call"),
+            42
+        );
+
+        let (release_tx, release_rx) = mpsc::sync_channel::<()>(1);
+        let (done_tx, done_rx) = mpsc::sync_channel::<()>(1);
+        let err = runner
+            .run("WmiSetBrightness", Duration::from_millis(40), move || {
+                let _ = release_rx.recv();
+                let _ = done_tx.send(());
+                Ok::<(), WmiPanelError>(())
+            })
+            .expect_err("hung call must time out");
+        assert!(matches!(
+            err,
+            WmiPanelError::TimedOut {
+                step: "WmiSetBrightness",
+                ..
+            }
+        ));
+
+        // While the previous call is stuck, a follow-up fails fast instead of
+        // spawning another blocked thread.
+        let started = std::time::Instant::now();
+        let err2 = runner
+            .run("list_panels", Duration::from_secs(2), || Ok(()))
+            .expect_err("busy runner must fail fast");
+        assert!(matches!(
+            err2,
+            WmiPanelError::TimedOut {
+                step: "list_panels",
+                ..
+            }
+        ));
+        assert!(started.elapsed() < Duration::from_millis(200));
+
+        // Once the hung worker finally returns, the runner accepts calls again.
+        release_tx.send(()).unwrap();
+        done_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(1);
+        while runner.in_flight.load(Ordering::Acquire) && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            runner
+                .run("recovered", Duration::from_secs(1), || Ok(7))
+                .expect("recovered call"),
+            7
+        );
     }
 }

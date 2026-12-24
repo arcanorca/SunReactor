@@ -101,15 +101,15 @@ fn run_command(command: CliCommand) -> anyhow::Result<String> {
         CliCommand::Hold(HoldCommand::Clear { monitor }) => {
             run_ipc_command(Request::ClearExternalHold { monitor })
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         CliCommand::Doctor {
             report: Some(dest), ..
         } => run_doctor_report_command(&dest),
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         CliCommand::Doctor {
             report: Some(_), ..
         } => anyhow::bail!(
-            "doctor --report is currently Linux-only; use `sunreactorctl doctor` or `--json`"
+            "doctor --report is currently supported on Linux and Windows; use `sunreactorctl doctor` or `--json`"
         ),
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         CliCommand::Doctor { json, report: None } => run_doctor_command(json),
@@ -214,7 +214,7 @@ fn run_test_brightness_command(monitor_id: &str, json: bool) -> anyhow::Result<S
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn run_doctor_report_command(dest: &parse::DoctorReportDest) -> anyhow::Result<String> {
     use sunreactor::doctor_report::{collect_inputs, render_report, RedactionContext};
 
