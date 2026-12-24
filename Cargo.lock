@@ -2343,6 +2343,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sunreactor-tray"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sunreactor",
+ "sunreactor-panel",
+ "tiny-skia",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "syn"
 version = "1.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
