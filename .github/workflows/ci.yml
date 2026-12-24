@@ -23,7 +23,7 @@ jobs:
           pacman -Syu --noconfirm --needed base-devel cmake extra-cmake-modules gettext qt6-base qt6-declarative qt6-shadertools libplasma kirigami kcmutils jq git appstream
           # The committed shader pack was compressed with zlib-ng; qsb's check is byte-for-byte.
           printf 'y\ny\n' | pacman -S --needed zlib-ng-compat
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
       - name: Configure
         run: cmake -S plasma/org.sunreactor.plasma -B build/plasma -DBUILD_TESTING=ON
       - name: Build
@@ -37,11 +37,10 @@ jobs:
     name: Canonical Quality (fmt, clippy, test)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Format
         run: cargo fmt --all --check
       - name: Lint
@@ -55,9 +54,10 @@ jobs:
     name: Dependency advisories
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Install the stable toolchain for cargo-audit
+        run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cargo-audit
         # The repository pins an older toolchain than cargo-audit may need.
         run: cargo +stable install cargo-audit --locked
@@ -68,7 +68,7 @@ jobs:
     name: Installer & Packaging Staging Invariants
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
       - name: Install test dependencies
         run: sudo apt-get update && sudo apt-get install -y curl tar gawk
       - name: Run installer test suite
@@ -80,8 +80,9 @@ jobs:
     name: musl cargo check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Install musl toolchain and target
         run: |
           sudo apt-get update
@@ -128,7 +129,7 @@ jobs:
             image: archlinux:latest
             packages: pacman -Sy --noconfirm bash curl tar gawk coreutils findutils
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
       - name: Run installer tests
         run: |
           docker run --rm \
@@ -141,7 +142,7 @@ jobs:
     name: ShellCheck installer scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install --yes shellcheck
       - name: Check installer scripts
@@ -151,9 +152,10 @@ jobs:
     name: Cross-Distro Conservative Release Artifact Matrix
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build conservative generic release binaries (Ubuntu 22.04 / glibc 2.35 builder)
         run: cargo build --release --locked --bin sunreactord --bin sunreactorctl
       - name: Verify binary ABI and dynamic dependencies

@@ -262,14 +262,9 @@ cd SunReactor
 # Build with maximum CPU vectorization and locked dependencies
 RUSTFLAGS="-C target-cpu=native" cargo build --release --locked
 
-# Install binaries to ~/.local/bin
-install -m 755 target/release/sunreactord target/release/sunreactorctl ~/.local/bin/
-
-# Enable user daemon
-mkdir -p ~/.config/systemd/user
-cp contrib/systemd/sunreactord.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now sunreactord.service
+# Install: binaries in ~/.local/bin, the systemd user service (or XDG autostart),
+# and the Plasma widget built from this checkout
+target/release/sunreactorctl setup --plasma-source plasma/org.sunreactor.plasma
 ```
 
 ---
