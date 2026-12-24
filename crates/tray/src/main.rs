@@ -1,4 +1,6 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+// Elsewhere only the tests use the portable parts.
+#![cfg_attr(not(target_os = "windows"), allow(dead_code, unused_imports))]
 
 mod actions;
 mod click;
