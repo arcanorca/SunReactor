@@ -116,7 +116,7 @@ Item {
                 style: root.style
                 percent: root.entry.percent
                 enabled: root.entry.controllable && root.hasValue
-                Accessible.name: root.entry.name
+                Accessible.name: root.entry.spokenName
                 Accessible.description: root.hasValue
                     ? i18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
                     : i18ndc(root.domain, "No value is known yet", "—")

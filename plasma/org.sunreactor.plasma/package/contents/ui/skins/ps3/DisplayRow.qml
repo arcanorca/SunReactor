@@ -188,7 +188,7 @@ Item {
             id: slider
 
             Layout.fillWidth: true
-            accessibleName: row.entry.name
+            accessibleName: row.entry.spokenName
             style: row.style
             enabled: row.entry.controllable && row.hasValue
             known: row.hasValue

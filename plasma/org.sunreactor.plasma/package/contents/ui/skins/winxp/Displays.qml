@@ -83,7 +83,7 @@ WinWindow {
 
                 KeyTarget {
                     anchors.fill: parent
-                    enabled: row.entry.hasLimits
+                    visible: row.entry.hasLimits
                     name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", row.entry.name,
                                  row.entry.minPct, row.entry.maxPct)
                     ring: row.style.focus
@@ -94,6 +94,7 @@ WinWindow {
                 Layout.fillWidth: true
                 style: row.style
                 value: Math.max(0, row.entry.percent)
+                accessibleName: row.entry.spokenName
                 controllable: row.entry.controllable && row.entry.percent >= 0
                 onRequested: v => row.entry.request(v)
             }
@@ -159,6 +160,7 @@ WinWindow {
                     style: row.style
                     from: 0
                     to: Math.max(0, row.entry.maxPct)
+                    accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     value: row.entry.minPct
                     controllable: row.entry.controllable && row.entry.hasLimits
                     onRequested: v => row.entry.setMin(v)
@@ -189,6 +191,7 @@ WinWindow {
                     style: row.style
                     from: Math.min(100, row.entry.minPct)
                     to: 100
+                    accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     value: row.entry.maxPct
                     controllable: row.entry.controllable && row.entry.hasLimits
                     onRequested: v => row.entry.setMax(v)

@@ -123,7 +123,7 @@ ColumnLayout {
                 from: 0
                 to: 100
                 value: all.percent >= 0 ? all.percent : 0
-                Accessible.name: all.name
+                Accessible.name: all.spokenName
                 onRequested: value => all.request(value)
             }
         }
@@ -251,7 +251,7 @@ ColumnLayout {
                     to: 100
                     value: strip.hasValue ? strip.entry.percent : 0
                     target: strip.target
-                    Accessible.name: strip.logicalId
+                    Accessible.name: strip.entry.spokenName
                     onRequested: value => strip.entry.request(value)
                 }
 

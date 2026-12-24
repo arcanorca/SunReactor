@@ -25,6 +25,8 @@ PlasmaComponents3.ItemDelegate {
     readonly property NativeStyle style: theme.nativeStyle
     /*! Percentage to display, or -1 when the daemon has no value for it. */
     required property int percent
+    /*! The name a screen reader hears; see DisplayRowModel.spokenName. */
+    property string spokenName: text
     property string iconName: "video-display-brightness"
     /*! Short state note shown before the value, e.g. "Manual". */
     property string hint: ""
@@ -331,7 +333,7 @@ PlasmaComponents3.ItemDelegate {
                 value: root.hasValue ? root.percent : 0
                 activeFocusOnTab: false
 
-                Accessible.name: root.text
+                Accessible.name: root.spokenName
                 Accessible.description: root.valueText
             }
 

@@ -126,7 +126,7 @@ Rectangle {
             style: root.style
             value: channel.entry.percent
             enabled: channel.entry.controllable
-            accessibleName: channel.entry.name
+            accessibleName: channel.entry.spokenName
             accessibleDescription: channel.accessibleValue
             onRequested: percent => channel.entry.request(percent)
         }

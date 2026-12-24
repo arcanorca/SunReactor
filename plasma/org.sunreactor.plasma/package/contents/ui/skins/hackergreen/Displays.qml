@@ -125,7 +125,7 @@ FocusScope {
                     onClicked: ctl.select(-1, "value")
                 }
                 HgGauge {
-                    accessibleName: root.settings.allDisplaysLabel
+                    accessibleName: all.spokenName
                     tm: term
                     theme: root.theme
                     x: term.cx(root.labelCells + 3)
@@ -194,7 +194,7 @@ FocusScope {
                             onClicked: ctl.select(block.index, "value")
                         }
                         HgGauge {
-                            accessibleName: block.m.logicalId
+                            accessibleName: block.entry.spokenName
                             tm: term
                             theme: root.theme
                             x: term.cx(root.labelCells + 3)

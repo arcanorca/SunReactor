@@ -223,7 +223,7 @@ Item {
             minMark: panel.master ? -1 : panel.minPct
             maxMark: panel.master ? -1 : panel.maxPct
             editable: panel.controllable
-            accessibleName: panel.name
+            accessibleName: panel.entry.spokenName
             onCommitted: v => panel.entry.request(v)
         }
 

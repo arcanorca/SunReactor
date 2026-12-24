@@ -158,7 +158,7 @@ ColumnLayout {
         limitMax: root.entry.hasLimits ? root.entry.maxPct : -1
         value: root.hasValue ? root.entry.percent : 0
 
-        Accessible.name: root.entry.name
+        Accessible.name: root.entry.spokenName
         Accessible.description: root.hasValue ? i18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
                                               : i18ndc(root.domain, "No value is known yet", "—")
     }

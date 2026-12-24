@@ -132,8 +132,9 @@ Item {
             CasioDigits {
                 style: root.style
                 size: root.style.digitMedium
-                text: Casio.numberText(channel.entry.percent, 3)
-                Accessible.name: channel.entry.name + ": " + (channel.entry.percent >= 0 ? Format.percent(channel.entry.percent) : "")
+                text: Casio.numberText(channel.entry.known ? channel.entry.percent : null, 3)
+                Accessible.name: channel.entry.known ? channel.entry.name + ": " + channel.entry.valueText
+                                                     : channel.entry.spokenName
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
@@ -152,7 +153,7 @@ Item {
             maxPct: channel.entry.maxPct
             targetPct: Math.round(channel.entry.target)
             interactive: channel.entry.controllable
-            accessibleName: channel.entry.name
+            accessibleName: channel.entry.spokenName
             onCommitted: value => channel.entry.request(value)
         }
 

@@ -213,14 +213,14 @@ FocusScope {
                             anchors.fill: parent
                             onClicked: ctl.select(block.mon, "value")
                             Accessible.role: Accessible.ListItem
-                            Accessible.name: block.entry.name
+                            Accessible.name: block.entry.spokenName
                             Accessible.onPressAction: ctl.select(block.mon, "value")
                         }
                     }
 
                     // Lines 2 and 3: the bar, the whole block is its hit area.
                     TermSlider {
-                        accessibleName: block.isAll ? root.settings.allDisplaysLabel : block.m.logicalId
+                        accessibleName: block.entry.spokenName
                         tm: term
                         theme: root.theme
                         cells: frame.innerCols

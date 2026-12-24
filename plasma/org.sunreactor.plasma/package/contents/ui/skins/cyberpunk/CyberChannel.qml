@@ -117,7 +117,7 @@ ColumnLayout {
             maxMark: root.entry.hasLimits ? root.entry.maxPct : -1
             interactive: root.entry.controllable
             litColor: root.hasOverride ? root.style.red : root.style.yellow
-            accessibleName: root.entry.name
+            accessibleName: root.entry.spokenName
             onCommitted: v => root.entry.request(v)
         }
 

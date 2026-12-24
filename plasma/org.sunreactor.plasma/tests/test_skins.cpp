@@ -47,6 +47,10 @@ public:
     QString condition = QStringLiteral("cloudy");
     bool sunTimes = true;
     int forecastFromHours = 1;
+    /*! No display reports a brightness, as when none answers yet. */
+    bool unknownBrightness = false;
+    /*! No access to any display. */
+    bool denied = false;
 
     explicit FakeDaemon(const QString &path)
     {
@@ -61,6 +65,16 @@ public:
                 connect(sock, &QLocalSocket::disconnected, sock, &QObject::deleteLater);
             }
         });
+    }
+
+    /*! Goes away, as a stopped daemon does. */
+    void leave()
+    {
+        m_server.close();
+        const auto sockets = m_server.findChildren<QLocalSocket *>();
+        for (QLocalSocket *sock : sockets) {
+            sock->abort();
+        }
     }
 
     /*! The writes of one kind, oldest first. */
@@ -150,11 +164,19 @@ private:
     QJsonObject monitor(const QString &id, int percent) const
     {
         const auto limits = m_limits.value(id, {20, 90});
-        return {{QStringLiteral("logical_id"), id},
-                {QStringLiteral("enabled"), true},
-                {QStringLiteral("last_applied_percent"), m_percent.value(id, percent)},
-                {QStringLiteral("min_pct"), limits.first},
-                {QStringLiteral("max_pct"), limits.second}};
+        QJsonObject out{{QStringLiteral("logical_id"), id},
+                        {QStringLiteral("enabled"), true},
+                        {QStringLiteral("min_pct"), limits.first},
+                        {QStringLiteral("max_pct"), limits.second}};
+        if (denied) {
+            out[QStringLiteral("state")] = QStringLiteral("unavailable");
+            out[QStringLiteral("drivable")] = false;
+            out[QStringLiteral("problem")] = QJsonObject{{QStringLiteral("code"), QStringLiteral("i2c_permission_denied")},
+                                                         {QStringLiteral("message"), QStringLiteral("Permission denied.")}};
+        } else if (!unknownBrightness) {
+            out[QStringLiteral("last_applied_percent")] = m_percent.value(id, percent);
+        }
+        return out;
     }
 
     QJsonObject status()
@@ -600,6 +622,22 @@ void skies(QQuickItem *item, QList<bool> &nights)
     }
 }
 
+/*! Every text drawn or said under `item`. */
+void texts(QQuickItem *item, QStringList &drawn, QStringList &said)
+{
+    if (!item->isVisible() || item->opacity() == 0) {
+        return;
+    }
+    drawn.append(item->property("text").toString());
+    if (QAccessibleInterface *face = QAccessible::queryAccessibleInterface(item)) {
+        said.append(face->text(QAccessible::Name) + u' ' + face->text(QAccessible::Description));
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        texts(child, drawn, said);
+    }
+}
+
 } // namespace
 
 const char *const moduleFiles[] = {"Displays.qml", "LightCycle.qml", "Automation.qml", "Weather.qml",
@@ -689,6 +727,57 @@ private Q_SLOTS:
                                              wanted ? QStringLiteral("day") : QStringLiteral("night"))));
             }
         }
+    }
+
+    /*! An unknown brightness is said as such and never printed as a number,
+        whether nothing answers, access is denied or the daemon went away. */
+    void unknownIsDrawnAsUnknown_data() { skinRows(); }
+    void unknownIsDrawnAsUnknown()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        const QString skin = QString::fromLatin1(QTest::currentDataTag());
+        const QRegularExpression minusOne(QStringLiteral("(^|[\\s:(])-1(?!\\d)"));
+        QStringList wrong;
+        for (const char *scenario : {"unknown", "denied", "offline"}) {
+            for (const char *file : moduleFiles) {
+                if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                    continue;
+                }
+                // Noticing that the daemon went takes seconds: only where values show.
+                if (qstrcmp(scenario, "offline") == 0 && qstrcmp(file, "Displays.qml") != 0
+                    && qstrcmp(file, "Telemetry.qml") != 0) {
+                    continue;
+                }
+                Stage stage;
+                stage.daemon.unknownBrightness = true;
+                stage.daemon.denied = qstrcmp(scenario, "denied") == 0;
+                QVERIFY2(stage.load(skin, QString::fromLatin1(file), themeId, renderer), file);
+                if (qstrcmp(scenario, "offline") == 0) {
+                    stage.daemon.leave();
+                    // The client gives a silent daemon some seconds first.
+                    QTRY_VERIFY_WITH_TIMEOUT(!stage.client->property("isConnected").toBool(), 30000);
+                }
+                QTest::qWait(200);
+                QStringList drawn, said;
+                texts(stage.module, drawn, said);
+                const QString where = QStringLiteral("%1 %2: ").arg(QString::fromLatin1(scenario), QString::fromLatin1(file));
+                for (const QString &one : drawn + said) {
+                    if (one.contains(minusOne)) {
+                        wrong.append(where + one);
+                    }
+                }
+                // The curve and telemetry name displays in passing; the sliders' module must say it.
+                if (qstrcmp(file, "Displays.qml") == 0
+                    && !std::any_of(said.cbegin(), said.cend(), [](const QString &one) {
+                           return one.contains(QLatin1String("DP-3, unknown brightness"));
+                       })) {
+                    wrong.append(where + QStringLiteral("DP-3 is not said to be unknown"));
+                }
+            }
+        }
+        wrong.removeDuplicates();
+        QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("\n") + wrong.join(u'\n')));
     }
 
     void curveScrubs_data() { skinRows(); }

@@ -42,6 +42,7 @@ NativeCard {
         text: root.settings.allDisplaysLabel
         iconName: "brightness-high"
         percent: all.percent
+        spokenName: all.spokenName
         controllable: all.controllable
         hint: all.stateText
         onRequested: percent => all.request(percent)
@@ -79,6 +80,7 @@ NativeCard {
             text: entry.logicalId
             iconName: "video-display-brightness"
             percent: entry.percent
+            spokenName: entry.spokenName
             minPct: entry.minPct
             maxPct: entry.maxPct
             hasLimits: entry.hasLimits
