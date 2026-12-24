@@ -489,13 +489,16 @@ Hi-Fi), the native desktop themes and 25 family defaults.
 
 ## 8. Screenshots
 
-Captured headless at 1.35x device pixel ratio with the fake daemon in the
-widget's QA harness (`plasma/org.sunreactor.plasma/tools/shot.sh`):
+The brightness page with the same demo data and the same moment in each theme, taken headless with the
+fake daemon (`plasma/org.sunreactor.plasma/tools/shot.sh --scenario demo`), dark palette.
 
-| Image | What it shows |
-|---|---|
-| ![Eight flagship themes on the brightness page](images/widget-themes.png) | The popup's brightness page for Amiga, Casio Digital, Cyberpunk, Hacker Green, NDS, Nothing, Synthwave '84 and Windows XP |
-| ![The same themes on the weather page](images/widget-weather.png) | The weather page of the same eight themes, each with its own weather art |
+The Desktop group:
+
+![The widget in Adwaita, Arc, Breeze, COSMIC, elementary, Fluent, macOS, Material 3, Mint-Y, Oxygen, Sweet and Yaru](images/themes-desktop.png)
+
+Themes with their own layout, and Braun:
+
+![The widget in Braun, Casio Digital, Commodore 64, Cyberpunk, Hacker Green, Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii, Windows XP and Xbox 360](images/themes-own-layout.png)
 
 ## 9. Troubleshooting
 

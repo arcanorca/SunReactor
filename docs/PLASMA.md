@@ -6,15 +6,14 @@ The popup has a Brightness page (day curve, one slider per display, automation m
 
 When another desktop control changes a display's brightness, its row shows an external-hold badge with the remaining time and a one-click cancel control. Cancelling clears that monitor's hold through the same bounded IPC queue used by the other popup commands; automatic brightness then resumes with the configured smooth transition.
 
-The widget follows the terminal UI's theme by default, or you can pin another theme. Many themes have their own layout and weather icons; the rest use a layout chosen by theme family. The pictures below are a selection. Everything is drawn with QML shapes and a few C++ items, no bitmap assets for the vector themes. Internals and the design notes are in [`DESIGN.md`](../plasma/org.sunreactor.plasma/DESIGN.md).
+The widget follows the terminal UI's theme by default, or you can pin another theme. Many themes have their own layout and weather icons; the rest use a layout chosen by theme family. The picture below is the default, Breeze. Everything is drawn with QML shapes and a few C++ items, no bitmap assets for the vector themes. Internals and the design notes are in [`DESIGN.md`](../plasma/org.sunreactor.plasma/DESIGN.md).
 
-<div align="center">
-  <img src="images/widget-themes.png" alt="KDE Plasma widget, brightness page: Cyberpunk, PS3, Nothing, Synthwave 84, Hacker Green, Windows XP" width="95%" />
-  <br/>
-  <img src="images/widget-weather.png" alt="KDE Plasma widget, weather page: Cyberpunk, Wii, Casio Digital" width="95%" />
-</div>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/widget-breeze-dark.png">
+  <img src="images/widget-breeze-light.png" width="400" alt="Plasma widget in the Breeze theme, brightness page">
+</picture>
 
-Top: brightness page in Cyberpunk, PS3, Nothing, Synthwave 84, Hacker Green and Windows XP. Bottom: weather page in Cyberpunk, Wii and Casio Digital. The full theme list is in [THEMES.md](THEMES.md).
+Other themes are shown in [THEMES.md](THEMES.md#8-screenshots).
 
 ### Requirements
 - Plasma 6 with KF6 (Kirigami, KPackage) and Qt 6 (Core, Gui, Qml, Quick, Network)
