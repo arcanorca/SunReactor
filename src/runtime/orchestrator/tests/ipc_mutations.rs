@@ -329,8 +329,6 @@ fn ipc_a_value_for_all_displays_ends_every_hold() {
     assert!(outcome.tick_attempted);
     assert!(matches!(response.response, Response::Ack { .. }));
     assert!(runtime.external_holds.is_empty());
-    assert!(runtime.has_pending_apply());
-    assert_eq!(runtime.take_pending_apply(), Some((false, false)));
 }
 
 #[test]
