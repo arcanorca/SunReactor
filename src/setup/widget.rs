@@ -153,12 +153,19 @@ pub(super) fn qt_version(ctx: &Ctx) -> Option<String> {
     })
 }
 
+fn musl_system(ctx: &Ctx) -> bool {
+    // musl's ldd names itself on stderr and fails.
+    ctx.run(&Cmd::new("ldd").args(["--version"]))
+        .is_ok_and(|out| format!("{}{}", out.stdout, out.stderr).contains("musl"))
+}
+
 /// Downloads the release's prebuilt widget into `work/widget`. `None` when no
 /// archive fits this system, so it is built from source; an error when the
 /// download is not what the release signed.
 fn fetch_prebuilt(ctx: &Ctx, release: &Release, work: &Path) -> anyhow::Result<Option<PathBuf>> {
     let arch = std::env::consts::ARCH;
-    if !matches!(arch, "x86_64" | "aarch64") || cfg!(target_env = "musl") {
+    // The prebuilt plugin needs a glibc system, whatever setup was built for.
+    if !matches!(arch, "x86_64" | "aarch64") || musl_system(ctx) {
         return Ok(None);
     }
     let archive = format!(

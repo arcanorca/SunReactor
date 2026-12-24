@@ -184,6 +184,11 @@ impl Runner for Fake {
             "tar" | "sha256sum" => RealRunner.run(cmd)?,
             "cmake" => Self::cmake(cmd),
             "qtpaths6" => ok("/usr/lib64/qt6/qml\n"),
+            "ldd" if self.tools.borrow().contains("musl") => Output {
+                code: Some(1),
+                stdout: String::new(),
+                stderr: "musl libc (x86_64)\n".to_string(),
+            },
             "date" => ok("20261224-120000\n"),
             "curl" => {
                 let url = args.iter().find(|a| a.starts_with("http")).expect("url");
@@ -872,6 +877,19 @@ fn an_older_qt_builds_from_source_and_a_failing_build_keeps_the_old_widget() {
     assert!(world.fake.called("archive/refs/tags/v1.0.0.tar.gz"));
     assert!(ran.err.contains("Could not download Plasma widget source"));
     assert!(!world.at(INSTALL_PACKAGE).exists());
+}
+
+#[test]
+fn a_musl_system_builds_the_widget_from_source() {
+    let world = plasma_world();
+    prebuilt_release(&world, "6.8", true);
+    world.fake.tools.borrow_mut().insert("musl");
+    let ran = install_widget(&world);
+    assert!(
+        world.fake.called("archive/refs/tags/v1.0.0.tar.gz"),
+        "{}",
+        ran.err
+    );
 }
 
 /// A checkout's widget source, as `--plasma-source` names it.
