@@ -189,7 +189,7 @@ impl DaemonRuntime {
         };
         let mut changed = false;
         let mut held = BTreeMap::new();
-        for monitor in &self.config.monitors {
+        for monitor in live_monitors!(self) {
             let id = &monitor.logical_id;
             if !monitor.enabled {
                 continue;

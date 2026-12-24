@@ -19,6 +19,8 @@
 //! supplied by the caller. The runtime boundary owns the only
 //! command/hardware-touching entry points (`observe`).
 
+use std::collections::BTreeSet;
+
 use crate::backends::BackendKind;
 use crate::config::MonitorConfig;
 use crate::discovery::{BacklightDeviceDiscovery, DdcMonitorDiscovery};
@@ -94,6 +96,9 @@ pub struct CapabilitySnapshot {
     pub ddc_problem: Option<crate::ipc::ProblemCode>,
     /// ddcutil saw a display on the bus that it could not talk to.
     pub ddc_unanswered: bool,
+    /// Entries without a connector that two connected displays match, with no
+    /// remembered one to choose by.
+    pub look_alikes: BTreeSet<String>,
 }
 
 impl CapabilitySnapshot {
@@ -104,6 +109,7 @@ impl CapabilitySnapshot {
             backlights_present: report.backlight_devices.clone(),
             ddc_problem: report.ddc_problem,
             ddc_unanswered: !report.ddc_observation_complete && report.ddc_problem.is_none(),
+            look_alikes: BTreeSet::new(),
         }
     }
 
@@ -278,6 +284,9 @@ fn classify_monitor(
                 .into_iter()
                 .filter(|display| display.backend_viable)
                 .count();
+            if observed.look_alikes.contains(&monitor.logical_id) {
+                return ReconcileAction::AmbiguousOrUnsafe;
+            }
             match matches {
                 0 => ReconcileAction::TemporarilyUnavailable,
                 1 => ReconcileAction::Present,
@@ -427,6 +436,59 @@ mod tests {
     // BASIC / AMBIGUITY
     // -----------------------------------------------------------------
 
+    fn twins_on(connectors: [&str; 2]) -> (Vec<MonitorConfig>, CapabilitySnapshot) {
+        let configured = ["card1-DP-1", "card1-DP-2"]
+            .map(|connector| {
+                let mut monitor = ddc_monitor(connector, "unused");
+                monitor.selector = crate::config::MonitorSelector {
+                    model: Some(String::from("Twin")),
+                    connector: Some(String::from(connector)),
+                    ..crate::config::MonitorSelector::default()
+                };
+                monitor
+            })
+            .to_vec();
+        let observed = CapabilitySnapshot {
+            ddc_present: connectors
+                .iter()
+                .zip([7, 8])
+                .filter(|(connector, _)| !connector.is_empty())
+                .map(|(connector, bus)| {
+                    ddc_observed_with_fields("Twin", None, connector, bus, true)
+                })
+                .collect(),
+            ..CapabilitySnapshot::default()
+        };
+        (configured, observed)
+    }
+
+    #[test]
+    fn two_identical_monitors_on_their_own_connectors_can_be_driven() {
+        let (configured, observed) = twins_on(["card1-DP-1", "card1-DP-2"]);
+        assert_eq!(
+            reconcile(&configured, &observed),
+            vec![ReconcileAction::Present, ReconcileAction::Present]
+        );
+    }
+
+    #[test]
+    fn an_entry_never_takes_the_display_on_another_entrys_connector() {
+        let (configured, observed) = twins_on(["", "card1-DP-2"]);
+        assert_eq!(
+            reconcile(&configured, &observed),
+            vec![
+                ReconcileAction::TemporarilyUnavailable,
+                ReconcileAction::Present
+            ]
+        );
+        // Moved to a port nobody names, it is found again.
+        let (configured, observed) = twins_on(["card1-DP-3", "card1-DP-2"]);
+        assert_eq!(
+            reconcile(&configured, &observed),
+            vec![ReconcileAction::Present, ReconcileAction::Present]
+        );
+    }
+
     #[test]
     fn internal_plus_external_present_both_apply() {
         let configured = vec![
@@ -436,6 +498,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -464,6 +527,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: Vec::new(),
         };
@@ -515,6 +579,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed_with_fields("Mi Monitor", None, "card1-DP-1", 7, true),
@@ -562,6 +627,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![],
         };
@@ -584,6 +650,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -603,6 +670,7 @@ mod tests {
         let snapshot_a = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -617,6 +685,7 @@ mod tests {
         let snapshot_b = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_LEFT", Some("card1-DP-1"), true)],
         };
@@ -631,6 +700,7 @@ mod tests {
         let snapshot_c = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -664,6 +734,7 @@ mod tests {
         let ambiguous_return = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_RIGHT", Some("card1-DP-2"), true),
@@ -697,6 +768,7 @@ mod tests {
         let snapshot_a = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("A", Some("card1-DP-1"), true)],
         };
@@ -714,6 +786,7 @@ mod tests {
         let snapshot_c = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -740,6 +813,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -768,6 +842,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-1"), true)],
         };
@@ -787,6 +862,7 @@ mod tests {
         let snapshot = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-2"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-2"))],
         };
@@ -818,6 +894,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![observed_monitor],
         };
@@ -833,6 +910,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_DIFFERENT", Some("card1-DP-1"), true)],
         };
@@ -854,6 +932,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -880,6 +959,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             ddc_present: vec![],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -909,6 +989,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![observed_backlight],
         };
@@ -927,6 +1008,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("unexpected_panel", None)],
         };

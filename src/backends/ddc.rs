@@ -1066,6 +1066,26 @@ pub(crate) fn selector_matches_discovery(
     Ok(matches)
 }
 
+/// The connected connectors whose EDID the selector's identity fields match,
+/// whether or not the display on them answers.
+pub(crate) fn edid_connectors(selector: &MonitorSelector) -> BTreeSet<String> {
+    #[cfg(target_os = "linux")]
+    {
+        let identified = [&selector.edid, &selector.serial, &selector.model]
+            .into_iter()
+            .any(|field| normalized(field).is_some());
+        if identified {
+            return connected_displays(selector, drm_root())
+                .into_iter()
+                .filter(|display| display.matches)
+                .map(|display| display.directory)
+                .collect();
+        }
+    }
+    let _ = selector;
+    BTreeSet::new()
+}
+
 /// The observed displays `selector` addresses: those its identity fields
 /// match, and among several of them the one on the connector it names.
 pub(crate) fn addressed_displays<'a>(

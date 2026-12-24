@@ -22,6 +22,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 mod bootstrap;
 #[cfg(target_os = "linux")]
+mod connectors;
+#[cfg(target_os = "linux")]
 mod desktop;
 mod fade_budget;
 mod ipc_characterization;
@@ -238,6 +240,7 @@ fn test_capability_snapshot() -> CapabilitySnapshot {
     CapabilitySnapshot {
         ddc_problem: None,
         ddc_unanswered: false,
+        look_alikes: Default::default(),
         ddc_present: Vec::new(),
         backlights_present: vec![crate::discovery::BacklightDeviceDiscovery {
             stable_id: String::from("backlight:intel_backlight"),

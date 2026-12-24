@@ -43,7 +43,7 @@ impl DaemonRuntime {
             ReconcileAction::TemporarilyUnavailable => Some(match monitor.backend {
                 BackendKind::Backlight => ProblemCode::DisplayNotFound,
                 BackendKind::Ddc => observed.ddc_problem.unwrap_or_else(|| {
-                    let targets = topology::ddc_targets(monitor, &self.config.monitors, observed);
+                    let targets = topology::ddc_targets(monitor, live_monitors!(self), observed);
                     let matched = observed
                         .ddc_present
                         .iter()
@@ -220,7 +220,7 @@ impl DaemonRuntime {
         let topology = self
             .last_capabilities
             .as_ref()
-            .map(|capabilities| topology::reconcile(&self.config.monitors, capabilities));
+            .map(|capabilities| topology::reconcile(live_monitors!(self), capabilities));
         let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
         let targets = self.targets_now(
             now_utc,
@@ -743,6 +743,7 @@ mod status_problem_tests {
             backlights_present: Vec::new(),
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: Default::default(),
         });
         let status = runtime.status_response(1_800_000_000);
         assert_eq!(

@@ -329,6 +329,10 @@ effects = "instrument"
 show_logo = true
 ```
 
+### Two identical monitors
+
+Monitors of one model without a serial number differ only by the socket they are plugged into, so `discover --apply` writes each with its `connector`. Settings belong to the socket: swapping the two cables swaps them. An entry without `connector` keeps the socket its monitor was on when a second identical one appears; if that is not known (both were there from the start), neither is written and `status` says so. Add `connector` to the entry then.
+
 ### Themes
 
 Themes are TOML files shared by the TUI and the Plasma widget. 40+ are built in, Breeze by default. To add your own, put a file in `~/.config/sunreactor/themes/` (the file name must match `id`) and set `tui.theme`. The format is explained in [docs/THEMES.md](docs/THEMES.md).

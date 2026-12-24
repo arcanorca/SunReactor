@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Two identical monitors (same model, no serial number) are two displays when their entries name their connectors: both follow ticks, fades and manual values, and `discover --apply` writes such pairs instead of leaving them out. An entry without a connector stays on its monitor when a twin is plugged in. A failed write to one of them reports its real error.
 - Setting all displays by hand now moves every display: a value set earlier for one display no longer stays in force. A display set afterwards still keeps its own value.
 - The widget no longer sends an older slider value after a newer one when the daemon was busy.
 - A theme list too large for the daemon's answer no longer makes the widget look offline; the settings say how many themes are not shown.

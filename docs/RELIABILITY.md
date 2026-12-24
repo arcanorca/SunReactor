@@ -44,6 +44,18 @@ sunreactor does not remove configured monitors when hardware disappears temporar
 - the daemon keeps evaluating solar/policy state and keeps applying healthy monitors
 - when the device returns, the next successful write clears backoff automatically
 
+### Identical Monitors
+
+A configured `connector` is part of a monitor's identity once the EDID behind it matches the
+rest of the selector. Ticks, fades, manual values and wake probes then use that connector's bus
+only; a failed command reports its own error and is never retried by ddcutil's identity search,
+which would take the first match.
+
+An entry without `connector` remembers, in the state file, where its only match was. When the
+kernel shows a second connector with a matching EDID, answering or not, the entry stays on the
+remembered one, and the memory is not moved while either is off or unplugged. With nothing
+remembered the entry is ambiguous: no write, no probe. `config.toml` is never changed by this.
+
 ### Stale State Repair
 
 Runtime state is pruned against the current configured monitor set on:
