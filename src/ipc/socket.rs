@@ -346,6 +346,12 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
+    fn the_runtime_socket_is_the_one_in_the_runtime_directory() {
+        let socket = ControlSocket::from_runtime().ok().map(|socket| socket.path);
+        assert_eq!(socket, crate::paths::runtime_socket_path().ok());
+    }
+
+    #[test]
     fn bind_listener_replaces_stale_socket_and_sets_restrictive_permissions() {
         let temp = TempDir::new();
         let socket_path = temp.path().join("run/control.sock");

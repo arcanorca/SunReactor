@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- From this release, a client reads replies with error codes or weather, display and unit values it does not know, and a request from a newer protocol version is answered with `unsupported_version`.
 - The day curve no longer fails with more than nine displays: it is sampled more coarsely past six, and any reply over the socket's 64 KiB limit answers with an error instead of closing the connection.
 - A weather server that answers very slowly can no longer hold the weather worker for good: each request has one deadline from connect to the last byte, and a reply over 256 KiB is refused.
 - Asking for a second weather refresh while one is waiting no longer reports an internal error.
