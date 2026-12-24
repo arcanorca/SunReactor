@@ -292,7 +292,7 @@ fn ipc_theme_requests_serve_the_registry_and_status_carries_full_theme() {
     let (response, outcome) =
         runtime.handle_ipc_request_with_runner(Request::ListThemes, &runner, now);
     assert!(!outcome.tick_attempted);
-    let Response::Themes { themes } = response.response else {
+    let Response::Themes { themes, .. } = response.response else {
         panic!("themes response expected");
     };
     assert_eq!(themes.len(), 52);

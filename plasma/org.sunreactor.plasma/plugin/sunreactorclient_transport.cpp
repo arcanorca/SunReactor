@@ -210,14 +210,14 @@ bool SunReactorClient::dispatchResponse(const QJsonObject &responseObj)
             if (curveMoves && m_dayCurveSupport != CapabilityUnsupported && !isQueued(kDayCurve)) {
                 QJsonObject curve = request(kDayCurve);
                 curve[QStringLiteral("monitor_id")] = QJsonValue(QJsonValue::Null);
-                prependRequest(curve);
+                prependRequest({curve, m_elapsed.elapsed(), 0});
             }
             if (sent == QLatin1String("reload_config")) {
                 // Theme files may have been edited along with the config.
                 if (!m_pinnedThemeId.isEmpty() && m_themeRegistry != CapabilityUnsupported) {
                     QJsonObject pinned = request(kGetTheme);
                     pinned[QStringLiteral("id")] = m_pinnedThemeId;
-                    prependRequest(pinned);
+                    prependRequest({pinned, m_elapsed.elapsed(), 0});
                 }
                 // A user theme file may have been added: the list is read again.
                 if (themeListWanted()) {
@@ -231,7 +231,8 @@ bool SunReactorClient::dispatchResponse(const QJsonObject &responseObj)
     } else if (type == QStringLiteral("themes")) {
         setConnected(true);
         setThemeRegistry(CapabilitySupported);
-        parseThemeList(responseObj.value(QStringLiteral("themes")).toArray());
+        parseThemeList(responseObj.value(QStringLiteral("themes")).toArray(),
+                       qMax(0, responseObj.value(QStringLiteral("omitted")).toInt()));
     } else if (type == QStringLiteral("theme")) {
         setConnected(true);
         setThemeRegistry(CapabilitySupported);
@@ -317,21 +318,13 @@ void SunReactorClient::transportError(const QString &message, ErrorKind kind)
         bool requeued = false;
         if (!mutating && m_errorKind != ErrorKind::VersionMismatch
             && m_inFlightAttempts < kMaxReadTransportRetries) {
-            if (m_requestQueue.size() >= kMaxRequestQueue) {
-                m_requestQueue.removeLast();
-            }
-            m_requestQueue.prepend({m_inFlightRequest, m_inFlightQueuedAtMs, m_inFlightAttempts + 1});
-            requeued = true;
+            requeued = prependRequest({m_inFlightRequest, m_inFlightQueuedAtMs, m_inFlightAttempts + 1});
         } else if (mutating
                    && m_errorKind != ErrorKind::VersionMismatch
                    && now - m_inFlightQueuedAtMs <= kMaxOfflineMutatingAgeMs
                    && (m_inFlightQueuedAtMs <= m_disconnectedAtMs
                        || now - m_inFlightQueuedAtMs <= m_lastBackoffWindowMs)) {
-            if (m_requestQueue.size() >= kMaxRequestQueue) {
-                m_requestQueue.removeLast();
-            }
-            m_requestQueue.prepend({m_inFlightRequest, m_inFlightQueuedAtMs, m_inFlightAttempts});
-            requeued = true;
+            requeued = prependRequest({m_inFlightRequest, m_inFlightQueuedAtMs, m_inFlightAttempts});
         }
         if (!requeued && m_errorKind != ErrorKind::VersionMismatch) {
             // Keep the original transport error in lastError, but make a
@@ -385,6 +378,7 @@ void SunReactorClient::handleError(const QJsonObject &responseObj)
             setThemeRegistry(CapabilityUnsupported);
             if (!m_themeList.isEmpty()) {
                 m_themeList.clear();
+                m_themeListOmitted = 0;
                 Q_EMIT themeListChanged();
             }
         }

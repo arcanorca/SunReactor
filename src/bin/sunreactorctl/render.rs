@@ -125,7 +125,7 @@ pub(crate) fn render_ipc_response(response: ipc::ResponseEnvelope) -> anyhow::Re
             format!("writes_failed: {}", run_once.writes_failed),
         ]
         .join("\n")),
-        Response::Themes { themes } => Ok(serde_json::to_string_pretty(&themes)?),
+        Response::Themes { themes, .. } => Ok(serde_json::to_string_pretty(&themes)?),
         Response::Theme { theme } => Ok(serde_json::to_string_pretty(&theme)?),
         Response::DayCurve { day_curve } => Ok(serde_json::to_string_pretty(&day_curve)?),
         Response::Error { message, .. } => anyhow::bail!(message),

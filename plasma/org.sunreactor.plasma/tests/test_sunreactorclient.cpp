@@ -56,7 +56,6 @@ private Q_SLOTS:
     void testValidResponseAdvancesWithoutDisconnect();
     void testOneMiBUnframedInputRecovers();
     void testOfflineQueueBackoffAndCoalescing();
-    void testCoalescingPreservesIntentOrder();
     void testConnectedMutationsSurviveTimeout();
     void testReadRetryIsBoundedAndQueueAdvances();
     void testLongMonitorIdsRemainAddressable();
@@ -106,8 +105,14 @@ private Q_SLOTS:
     void testUnknownResponseTypeIgnoredWithoutDisconnect();
     void testDisconnectGracePeriodPreservesAndClearsStaleStatus();
     void testSwitchingPinnedThemePreservesPreviousUntilResolved();
-    void g3ProbeHugeNumbers();
-    void g3ProbeBusyHeldVsGlobal();
+    void testImpossibleNumbersFromTheDaemonAreNotValues();
+    void testQueueKeepsOnlyTheNewestWish_data();
+    void testQueueKeepsOnlyTheNewestWish();
+    void testFullQueueDropsTheOldestAndSaysSo();
+    void testRetryNeverPushesOutAWaitingCommand();
+    void testDimmingAlreadySentIsNotRewritten();
+    void testNewerValueForAllDisplaysEndsARefusedOne();
+    void testRefusedCommandGoesBeforeANewerOne();
 
 private:
     using Handler = std::function<QJsonObject(const QJsonObject &request)>;
@@ -218,10 +223,6 @@ void TestSunReactorClient::testOverrideRequestsAreWellFormed()
     serveAck();
 
     SunReactorClient client(m_socketPath);
-    client.setGlobalOverride(150, 0);
-    client.setMonitorOverride(QStringLiteral("  desk  "), -5, 30);
-    client.clearAllOverrides();
-
     // Each accepted command is followed by a status read, so count only the
     // commands themselves.
     const auto commandsSoFar = [this]() {
@@ -235,7 +236,13 @@ void TestSunReactorClient::testOverrideRequestsAreWellFormed()
         return commands;
     };
 
-    QTRY_VERIFY_WITH_TIMEOUT(commandsSoFar().size() >= 3, 5000);
+    // One at a time: a newer command would replace one still waiting.
+    client.setGlobalOverride(150, 0);
+    QTRY_COMPARE_WITH_TIMEOUT(commandsSoFar().size(), 1, 5000);
+    client.setMonitorOverride(QStringLiteral("  desk  "), -5, 30);
+    QTRY_COMPARE_WITH_TIMEOUT(commandsSoFar().size(), 2, 5000);
+    client.clearAllOverrides();
+    QTRY_COMPARE_WITH_TIMEOUT(commandsSoFar().size(), 3, 5000);
 
     const QList<QJsonObject> commands = commandsSoFar();
     QCOMPARE(commands.size(), 3);
@@ -993,28 +1000,6 @@ void TestSunReactorClient::testOfflineQueueBackoffAndCoalescing()
     QVERIFY(sawWall);
     QTRY_VERIFY_WITH_TIMEOUT(client.m_reconnectBackoffMs > 250, 5000);
     QVERIFY(client.m_requestQueue.size() <= 16);
-}
-
-void TestSunReactorClient::testCoalescingPreservesIntentOrder()
-{
-    connect(m_server, &QLocalServer::newConnection, this, [this]() {
-        QLocalSocket *socket = m_server->nextPendingConnection();
-        connect(socket, &QLocalSocket::readyRead, socket, [socket]() { socket->readAll(); });
-    });
-
-    SunReactorClient client(m_socketPath);
-    QTRY_VERIFY_WITH_TIMEOUT(client.isBusy(), 1000);
-
-    client.setMonitorOverride(QStringLiteral("desk"), 40, 30);
-    client.clearMonitorOverride(QStringLiteral("desk"));
-    client.setMonitorOverride(QStringLiteral("desk"), 60, 30);
-
-    QCOMPARE(client.m_requestQueue.size(), 2);
-    QCOMPARE(client.m_requestQueue.at(0).object.value(QStringLiteral("request")).toString(),
-             QStringLiteral("clear_override"));
-    QCOMPARE(client.m_requestQueue.at(1).object.value(QStringLiteral("request")).toString(),
-             QStringLiteral("set_override"));
-    QCOMPARE(client.m_requestQueue.at(1).object.value(QStringLiteral("percent")).toInt(), 60);
 }
 
 void TestSunReactorClient::testConnectedMutationsSurviveTimeout()
@@ -3043,43 +3028,196 @@ void TestSunReactorClient::testSwitchingPinnedThemePreservesPreviousUntilResolve
 }
 
 using namespace Qt::StringLiterals;
-// G3 grading probes (grade/g3 only).
-void TestSunReactorClient::g3ProbeHugeNumbers()
+
+namespace
+{
+/// "set a 30", "set * 80", "clear a", "clear * global", "resume": one word per field that matters.
+QString describe(const QJsonObject &request)
+{
+    const QString name = request.value(u"request"_s).toString();
+    const QJsonValue monitor = request.value(u"monitor_id"_s);
+    const QString target = monitor.isString() ? monitor.toString() : u"*"_s;
+    if (name == u"set_override"_s) {
+        return u"set %1 %2"_s.arg(target).arg(request.value(u"percent"_s).toInt());
+    }
+    if (name == u"clear_override"_s) {
+        return u"clear %1%2"_s.arg(target, request.value(u"global"_s).toBool() ? u" global"_s : QString());
+    }
+    return name;
+}
+}
+
+void TestSunReactorClient::testImpossibleNumbersFromTheDaemonAreNotValues()
 {
     serveWith([](const QJsonObject &) {
-        QJsonObject monitor{{u"logical_id"_s, u"a"_s}, {u"last_applied_percent"_s, 50.5}, {u"enabled"_s, true}};
+        const QJsonObject monitor{{u"logical_id"_s, u"a"_s}, {u"last_applied_percent"_s, 50.5}, {u"enabled"_s, true}};
         return envelope(u"status"_s,
-                        {{u"status"_s, QJsonObject{{u"now_epoch_s"_s, 1e300}, {u"sunrise_epoch_s"_s, 9e18}, {u"sunset_epoch_s"_s, 9.2e18},
-                                                {u"monitors"_s, QJsonArray{monitor}}}}});
+                        {{u"status"_s, QJsonObject{{u"now_epoch_s"_s, 1e300}, {u"sunrise_epoch_s"_s, -5}, {u"sunset_epoch_s"_s, 9.2e18},
+                                                   {u"monitors"_s, QJsonArray{monitor}}}}});
     });
     SunReactorClient client(m_socketPath);
     QTRY_VERIFY(client.isConnected());
-    qInfo() << u"applied"_s << client.m_monitors.first().toMap().value(u"appliedPercent"_s)
-            << u"noon"_s << client.solarNoonEpochS();
+    QCOMPARE(client.nowEpochS(), 0);
+    QCOMPARE(client.sunriseEpochS(), 0);
+    QCOMPARE(client.sunsetEpochS(), 0);
+    // A fraction is rounded, never read as 0 (a dark screen).
+    QCOMPARE(client.monitors().first().toMap().value(u"appliedPercent"_s).toInt(), 51);
 }
 
-void TestSunReactorClient::g3ProbeBusyHeldVsGlobal()
+void TestSunReactorClient::testQueueKeepsOnlyTheNewestWish_data()
+{
+    using Commands = std::function<void(SunReactorClient &)>;
+    QTest::addColumn<Commands>("commands");
+    QTest::addColumn<QStringList>("waiting");
+    const auto row = [](const char *tag, Commands commands, const QStringList &waiting) {
+        QTest::newRow(tag) << commands << waiting;
+    };
+    row("a display's newer value replaces its own", [](SunReactorClient &c) {
+        c.setMonitorOverride(u"a"_s, 30, 0);
+        c.setMonitorOverride(u"b"_s, 40, 0);
+        c.setMonitorOverride(u"a"_s, 50, 0);
+    }, {u"set b 40"_s, u"set a 50"_s});
+    row("clearing a display replaces its value", [](SunReactorClient &c) {
+        c.setMonitorOverride(u"a"_s, 30, 0);
+        c.clearMonitorOverride(u"a"_s);
+    }, {u"clear a"_s});
+    row("a value replaces a waiting clear", [](SunReactorClient &c) {
+        c.clearMonitorOverride(u"a"_s);
+        c.setMonitorOverride(u"a"_s, 30, 0);
+    }, {u"set a 30"_s});
+    row("a value for all drops each display's", [](SunReactorClient &c) {
+        c.setMonitorOverride(u"a"_s, 30, 0);
+        c.setMonitorOverride(u"b"_s, 40, 0);
+        c.setGlobalOverride(80, 0);
+    }, {u"set * 80"_s});
+    row("a later display value stays beside the one for all", [](SunReactorClient &c) {
+        c.setGlobalOverride(80, 0);
+        c.setMonitorOverride(u"a"_s, 30, 0);
+    }, {u"set * 80"_s, u"set a 30"_s});
+    row("clearing the value for all drops each display's", [](SunReactorClient &c) {
+        c.setMonitorOverride(u"a"_s, 30, 0);
+        c.clearGlobalOverride();
+    }, {u"clear * global"_s});
+    row("clearing everything drops each display's", [](SunReactorClient &c) {
+        c.setMonitorOverride(u"a"_s, 30, 0);
+        c.clearAllOverrides();
+    }, {u"clear *"_s});
+    row("clearing less does not replace clearing everything", [](SunReactorClient &c) {
+        c.clearAllOverrides();
+        c.clearGlobalOverride();
+    }, {u"clear *"_s, u"clear * global"_s});
+    row("resume replaces pause", [](SunReactorClient &c) {
+        c.suspend(0);
+        c.resume();
+    }, {u"resume"_s});
+    row("pause replaces resume", [](SunReactorClient &c) {
+        c.resume();
+        c.suspend(0);
+    }, {u"suspend"_s});
+    row("resume drops the values it would end", [](SunReactorClient &c) {
+        c.setMonitorOverride(u"a"_s, 30, 0);
+        c.setGlobalOverride(80, 0);
+        c.resume();
+    }, {u"resume"_s});
+    row("unrelated commands stay", [](SunReactorClient &c) {
+        c.setMonitorLimits(u"a"_s, 10, 90);
+        c.setMonitorOverride(u"a"_s, 30, 0);
+    }, {u"set_monitor_limits"_s, u"set a 30"_s});
+}
+
+void TestSunReactorClient::testQueueKeepsOnlyTheNewestWish()
+{
+    using Commands = std::function<void(SunReactorClient &)>;
+    QFETCH(Commands, commands);
+    QFETCH(QStringList, waiting);
+
+    SunReactorClient client(m_socketPath);
+    client.ping(); // goes in flight, so what follows waits
+    client.m_requestQueue.clear();
+    commands(client);
+
+    QStringList queued;
+    for (const SunReactorClient::QueuedRequest &request : std::as_const(client.m_requestQueue)) {
+        queued << describe(request.object);
+    }
+    QCOMPARE(queued, waiting);
+}
+
+void TestSunReactorClient::testFullQueueDropsTheOldestAndSaysSo()
+{
+    SunReactorClient client(m_socketPath);
+    client.ping();
+    client.m_requestQueue.clear();
+    for (int i = 0; i < 17; ++i) {
+        client.setMonitorOverride(u"m%1"_s.arg(i), i, 0);
+    }
+    QCOMPARE(client.m_requestQueue.size(), 16);
+    QCOMPARE(describe(client.m_requestQueue.first().object), u"set m1 1"_s);
+    QCOMPARE(describe(client.m_requestQueue.last().object), u"set m16 16"_s);
+    QCOMPARE(client.lastErrorCode(), u"queue_full"_s);
+}
+
+void TestSunReactorClient::testRetryNeverPushesOutAWaitingCommand()
+{
+    SunReactorClient client(m_socketPath);
+    client.ping();
+    client.m_requestQueue.clear();
+    for (int i = 0; i < 16; ++i) {
+        client.setMonitorOverride(u"m%1"_s.arg(i), i, 0);
+    }
+    QVERIFY(!client.prependRequest({client.request(u"ping"_s), 0, 0}));
+    QCOMPARE(client.m_requestQueue.size(), 16);
+    QCOMPARE(describe(client.m_requestQueue.first().object), u"set m0 0"_s);
+    QCOMPARE(describe(client.m_requestQueue.last().object), u"set m15 15"_s);
+}
+
+void TestSunReactorClient::testDimmingAlreadySentIsNotRewritten()
+{
+    serveWithDelay([](const QJsonObject &request) {
+        return request.value(u"request"_s).toString() == u"status"_s ? envelope(u"status"_s, {{u"status"_s, QJsonObject{}}})
+                                                                     : envelope(u"ack"_s);
+    }, u"set_cloud_dimming"_s, 200);
+    SunReactorClient client(m_socketPath);
+    client.setCloudDimming(10);
+    QTRY_COMPARE(countRequests(u"set_cloud_dimming"_s), 1); // written and received
+    client.setCloudDimming(20);
+    QTRY_COMPARE(countRequests(u"set_cloud_dimming"_s), 2);
+}
+
+void TestSunReactorClient::testNewerValueForAllDisplaysEndsARefusedOne()
 {
     int refusals = 1;
-    serveWith([&refusals](const QJsonObject &request) {
-        if (request.value(u"request"_s).toString() == u"set_override"_s && refusals > 0) {
-            --refusals;
-            return errorResponse(u"busy"_s, u"busy"_s);
-        }
-        return request.value(u"request"_s).toString() == u"status"_s ? envelope(u"status"_s, {{u"status"_s, QJsonObject{}}})
-                                                               : envelope(u"ack"_s);
-    });
+    serveBusy(&refusals);
     SunReactorClient client(m_socketPath);
     QTRY_VERIFY(client.isConnected());
     client.setMonitorOverride(u"a"_s, 30, 0);
-    QTRY_VERIFY(!client.m_held.isEmpty());
-    client.setGlobalOverride(80, 0); // the newer wish, for every display
-    QTest::qWait(2500);
-    for (const auto &r : std::as_const(m_received)) {
-        if (r.value(u"request"_s).toString() == u"set_override"_s) {
-            qInfo() << u"sent"_s << r.value(u"monitor_id"_s) << r.value(u"percent"_s).toInt();
+    QTRY_VERIFY(client.retrying());
+    client.setGlobalOverride(80, 0);
+    QVERIFY(!client.retrying());
+    QTRY_COMPARE(countRequests(u"set_override"_s), 2);
+    QTest::qWait(1500); // past the retry interval
+    QCOMPARE(countRequests(u"set_override"_s), 2);
+}
+
+void TestSunReactorClient::testRefusedCommandGoesBeforeANewerOne()
+{
+    int refusals = 1;
+    serveBusy(&refusals);
+    SunReactorClient client(m_socketPath);
+    QTRY_VERIFY(client.isConnected());
+    client.setGlobalOverride(80, 0);
+    QTRY_VERIFY(client.retrying());
+    client.setMonitorOverride(u"a"_s, 30, 0);
+    QTRY_COMPARE(countRequests(u"set_override"_s), 3);
+    QTest::qWait(1500);
+    QStringList sent;
+    for (const QJsonObject &request : std::as_const(m_received)) {
+        if (request.value(u"request"_s).toString() == u"set_override"_s) {
+            sent << describe(request);
         }
     }
+    // Sent after "a 30", the retried value for all displays would undo it.
+    QCOMPARE(sent, (QStringList{u"set * 80"_s, u"set * 80"_s, u"set a 30"_s}));
 }
 
 QTEST_MAIN(TestSunReactorClient)
