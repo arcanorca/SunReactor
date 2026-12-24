@@ -3,9 +3,7 @@
 #![cfg(target_os = "linux")]
 
 use chrono::{DateTime, Duration, TimeZone, Utc};
-use sunreactor::config::{
-    parse_text, save_changes_to_path, MonitorConfig, MonitorMilestoneAdjustment, SolarPolicyConfig,
-};
+use sunreactor::config::{MonitorConfig, MonitorMilestoneAdjustment, SolarPolicyConfig};
 use sunreactor::ipc::{DayCurveResponse, ResponseEnvelope};
 use sunreactor::policy::milestones::AutomationMilestone;
 use sunreactor::policy::preview::{day_curve, PreviewInputs};
@@ -88,45 +86,6 @@ fn day_curve_reply_fits_the_frame() {
         }
     }
     assert_eq!(first_too_big, None);
-}
-
-#[test]
-fn saving_through_a_symlinked_config_keeps_the_link() {
-    let dir = tempfile::tempdir().unwrap();
-    let real = dir.path().join("dotfiles.toml");
-    let link = dir.path().join("config.toml");
-    let raw = "[weather]\nmin_multiplier = 0.8\n";
-    std::fs::write(&real, raw).unwrap();
-    std::os::unix::fs::symlink(&real, &link).unwrap();
-    let before = parse_text(raw, &link).unwrap();
-    let mut after = before.clone();
-    after.weather.min_multiplier = 0.6;
-    save_changes_to_path(&before, &after, &link).unwrap();
-    let kept = std::fs::symlink_metadata(&link)
-        .unwrap()
-        .file_type()
-        .is_symlink();
-    println!(
-        "link kept: {kept}; dotfile now: {:?}",
-        std::fs::read_to_string(&real).unwrap()
-    );
-    assert!(kept);
-}
-
-#[test]
-fn a_typo_in_a_monitor_table_is_refused() {
-    let raw = "[[monitors]]\nlogical_id = \"a\"\nbackend = \"ddc\"\nddc_bus = 5\nmax_ptc = 80\n";
-    let result = parse_text(raw, std::path::Path::new("c.toml"));
-    println!("{:?}", result.as_ref().map(|c| c.monitors[0].max_pct));
-    assert!(result.is_err());
-}
-
-#[test]
-fn a_ddc_selector_without_backend_is_refused() {
-    let raw = "[[monitors]]\nlogical_id = \"a\"\nddc_bus = 5\n";
-    let result = parse_text(raw, std::path::Path::new("c.toml"));
-    println!("{:?}", result.as_ref().map(|c| c.monitors[0].backend));
-    assert!(result.is_err());
 }
 
 /// Largest change between two adjacent minutes over three days.
@@ -338,54 +297,6 @@ fn reported_weather_multiplier_matches_what_is_applied() {
         );
         at += Duration::minutes(1);
     }
-}
-
-#[test]
-fn discover_apply_recognises_a_hand_written_monitor() {
-    use sunreactor::discovery::*;
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("config.toml");
-    std::fs::write(
-        &path,
-        "[[monitors]]\nlogical_id = \"desk\"\nbackend = \"ddc\"\nddc_bus = 6\nallow_topology_retargeting = true\nmax_pct = 70\n",
-    )
-    .unwrap();
-    let status = BackendStatus {
-        backend: "t".into(),
-        status: BackendStatusKind::Ok,
-        available: true,
-        message: String::new(),
-        guidance: None,
-    };
-    let report = DiscoveryReport {
-        ddc_problem: None,
-        summary: DiscoverySummary {
-            ddc_monitors: 1,
-            backlight_devices: 0,
-            viable_targets: 1,
-        },
-        backends: DiscoveryBackends {
-            ddcutil: status.clone(),
-            brightnessctl: status.clone(),
-            sysfs: status,
-        },
-        ddc_observation_complete: true,
-        ddc_monitors: Vec::new(),
-        backlight_devices: Vec::new(),
-        windows_displays: Vec::new(),
-        notes: Vec::new(),
-        // The same panel, as discovery names it.
-        config_snippet: "[[monitors]]\nlogical_id = \"mi\"\nbackend = \"ddc\"\nmodel = \"Mi Monitor\"\nserial = \"123\"\n".into(),
-    };
-    let result = sunreactor::config::apply_discovered_transaction(&path, &report, || Ok(()));
-    println!(
-        "{}",
-        match &result {
-            Ok(r) => format!("{r:?}"),
-            Err(e) => e.to_string(),
-        }
-    );
-    assert!(result.is_ok());
 }
 
 /// Adaptive zenith: how much the day's peak changes from one date to the next

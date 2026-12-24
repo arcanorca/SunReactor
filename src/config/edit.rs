@@ -9,7 +9,7 @@ use toml::{Table, Value};
 use toml_edit::{ArrayOfTables, DocumentMut, Item, TableLike};
 
 use super::io::{parse_str, save_raw_to_path, save_to_path};
-use super::{Config, ConfigError, ParseFault, ValidationError};
+use super::{config_exists, Config, ConfigError, ParseFault, ValidationError};
 
 /// The fields that identify one entry of `monitors` or `milestone_adjustments`.
 const ENTRY_ID_KEYS: [&str; 2] = ["logical_id", "milestone"];
@@ -22,7 +22,7 @@ pub fn save_changes_to_path(
     after: &Config,
     path: &Path,
 ) -> Result<Config, ConfigError> {
-    if !path.exists() {
+    if !config_exists(path)? {
         save_to_path(after, path)?;
         return Ok(after.clone());
     }

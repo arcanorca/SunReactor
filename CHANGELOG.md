@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- A save replaced a symlinked `config.toml` (stow, chezmoi, hand-linked dotfiles) with a regular file. The file the link points to is now rewritten, keeping its permissions; a link that leads nowhere is reported as such.
+- `discover --apply` added nothing when one display was already described by hand with another selector. It now adds the new displays and names the ones your entries may already cover, and keeps three backups.
+- A `[[monitors]]` entry with `ddc_bus` but no `backend` was silently treated as a laptop backlight; it is now refused with the line to add.
 - The sun schedule no longer fails or misbehaves where midnight is skipped by daylight saving, at high latitudes, or when the sun sets after midnight.
 - A TUI save no longer turns idle dimming off or rounds a monitor's gamma.
 - A permission problem on `/dev/i2c-*` is no longer reported as "no displays" with ddcutil 3, and the installer no longer warns about group membership when access already works.

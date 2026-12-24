@@ -12,7 +12,8 @@ pub use edit::save_changes_to_path;
 pub(crate) use error::hide_secrets;
 pub use error::{ConfigError, ConfigReport, ConfigSource, ParseFault, ValidationError};
 pub use io::{
-    load, parse_text, render, save_raw_to_path, save_to_path, write_default, LoadProblem,
+    config_exists, load, parse_text, render, save_raw_to_path, save_to_path, write_default,
+    LoadProblem,
 };
 pub use model::{
     Config, ControlPath, DaemonConfig, LocationConfig, LogLevel, MonitorConfig,
