@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- Where the noon sun stays below the horizon (polar winter), the day's peak now fades toward the night level. It was full brightness up to one date and the minimum the next.
+- The status no longer says clouds are not dimming while a display with moved milestones is still lit and dimmed.
 - Only the three newest set-aside copies of a broken state file (`runtime-state.json.corrupt-*`) are kept.
 - Each display's manual override now ends at its own time. They shared one end, so setting a second display could end, or make permanent, the first one's.
 - A per-display override no longer disappears when the automatic curve passes its value: it lasts as long as you said, like a global one.

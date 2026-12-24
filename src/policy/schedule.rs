@@ -50,9 +50,11 @@ impl DaySchedule {
     ) -> Result<Self, SolarError> {
         let sun = solar::safe_get_sun_events(date, location)?;
         let twilight = config.twilight_elevation_start;
-        // Adaptive: full brightness is reached at this day's solar noon.
+        // Adaptive: full brightness is reached at this day's solar noon, if the
+        // sun is up then. A noon below the horizon stays short of it, so the
+        // peak fades into the night through the polar winter.
         let full = if config.use_adaptive_zenith {
-            elevation_at(sun.noon, location)
+            elevation_at(sun.noon, location).max(solar::SUNRISE_SUNSET_ELEVATION_DEG)
         } else {
             config.day_elevation_full
         };
@@ -289,22 +291,41 @@ mod tests {
     }
 
     #[test]
-    fn a_dim_polar_noon_is_full_daylight_and_a_dark_one_is_not() {
+    fn a_noon_below_the_horizon_stays_short_of_full_daylight() {
         let config = config(true);
         let december = date(12, 21);
+        let factor_at_noon = |latitude| {
+            let location = location(latitude);
+            let calendar = Calendar::new(&location, &config);
+            let day = calendar.day(december).expect("day");
+            calendar.factor(day.sun.noon, 1.0)
+        };
 
-        // The noon sun stays below the horizon but above the night threshold.
-        let dim = location(70.0);
-        let calendar = Calendar::new(&dim, &config);
-        let day = calendar.day(december).expect("day");
-        assert!((day.plateau_deg - elevation_at(day.sun.noon, &dim)).abs() < 1e-9);
-        assert!(calendar.factor(day.sun.noon, 1.0) > 0.999);
+        // About -3.4°: between the night threshold and the horizon.
+        let dim = factor_at_noon(70.0);
+        assert!(dim > 0.3 && dim < 0.7, "{dim}");
+        // Never above the threshold at all.
+        assert!(factor_at_noon(75.0) < 0.001);
+    }
 
-        // Here it never gets above the threshold at all.
-        let dark = location(75.0);
-        let calendar = Calendar::new(&dark, &config);
-        let day = calendar.day(december).expect("day");
-        assert!(day.plateau_deg > config.twilight_elevation_start);
-        assert!(calendar.factor(day.sun.noon, 1.0) < 0.001);
+    #[test]
+    fn a_noon_sun_that_rises_is_full_daylight() {
+        let config = config(true);
+        let mut checked = 0;
+        for latitude in [-60.0, 0.0, 41.0, 60.0, 66.0, 67.0] {
+            let location = location(latitude);
+            let calendar = Calendar::new(&location, &config);
+            for month in 1..=12 {
+                let day = calendar.day(date(month, 21)).expect("day");
+                let noon = elevation_at(day.sun.noon, &location);
+                if noon < solar::SUNRISE_SUNSET_ELEVATION_DEG {
+                    continue;
+                }
+                checked += 1;
+                assert!((day.plateau_deg - noon).abs() < 1e-9, "{latitude} {month}");
+                assert!(calendar.factor(day.sun.noon, 1.0) > 0.999);
+            }
+        }
+        assert!(checked > 60, "{checked}");
     }
 }
