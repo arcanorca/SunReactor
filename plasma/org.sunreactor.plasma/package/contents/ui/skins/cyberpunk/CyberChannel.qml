@@ -69,7 +69,11 @@ ColumnLayout {
             textFormat: Text.PlainText
             font: root.style.headFont
             color: root.style.ink
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
+
+            ElideTip {
+                theme: root.style.theme
+            }
         }
         Text {
             visible: root.stateText.length > 0
@@ -117,7 +121,7 @@ ColumnLayout {
             maxMark: root.entry.hasLimits ? root.entry.maxPct : -1
             interactive: root.entry.controllable
             litColor: root.hasOverride ? root.style.red : root.style.yellow
-            accessibleName: root.entry.name
+            accessibleName: root.entry.spokenName
             onCommitted: v => root.entry.request(v)
         }
 

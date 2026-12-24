@@ -15,6 +15,7 @@ import org.sunreactor.plasma
 
 import "../package/contents/ui/modules"
 import "../package/contents/ui/modules/DayCurve.js" as DayCurve
+import "../package/contents/ui/modules/ForecastRules.js" as ForecastRules
 import "../package/contents/ui/modules/Monitors.js" as Monitors
 import "../package/contents/ui/Format.js" as Format
 import "../package/contents/ui/skins/terminal"
@@ -103,6 +104,21 @@ Item {
 
     TestCase {
         name: "DayCurve"
+
+        // Two displays of one maker never read the same.
+        function test_sharedShortNamesUseTheWholeId() {
+            const two = [{ monitorId: "mi-monitor" }, { monitorId: "mi-p24h" }];
+            compare(DayCurve.shortName("mi-monitor", two), "mi-monitor");
+            compare(DayCurve.shortName("mi-p24h", two), "mi-p24h");
+            compare(DayCurve.shortName("mi-monitor", [{ logicalId: "mi-monitor" }, { logicalId: "len-p24h" }]), "MI");
+        }
+
+        // A slot at this very moment is the current weather, not a forecast.
+        function test_forecastStartsAfterNow() {
+            const points = [{ epochS: 100 }, { epochS: 200 }, { epochS: 300 }];
+            compare(ForecastRules.upcoming(points, 100, 5).map(p => p.epochS), [200, 300]);
+            compare(ForecastRules.upcoming(points, 99, 2).map(p => p.epochS), [100, 200]);
+        }
 
         function test_valueAt() {
             compare(DayCurve.valueAt(stage.samples, 100, "pct"), 10, "first sample");

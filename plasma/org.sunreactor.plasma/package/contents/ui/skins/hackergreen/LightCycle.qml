@@ -31,6 +31,7 @@ import "../terminal"
 import "../terminal/Term.js" as Term
 import "Hg.js" as Hg
 import "../../modules/DayCurve.js" as DayCurve
+import "../../Clock.js" as Clock
 import "../../Format.js" as Format
 
 Item {
@@ -49,7 +50,7 @@ Item {
     }
     property alias selected: day.selected
 
-    readonly property bool use12h: /a/i.test(Qt.locale().timeFormat(Locale.ShortFormat))
+    readonly property bool use12h: Clock.twelveHour()
 
     TermMetrics {
         id: term
@@ -254,7 +255,7 @@ Item {
         visible: root.tabs
         accessibleName: i18nd(root.domain, "Displays")
         width: term.cx(term.cols(root.width))
-        labels: day.curves.map(c => DayCurve.shortName(c.monitorId))
+        labels: day.curves.map(c => DayCurve.shortName(c.monitorId, day.curves))
             .concat([i18ndc(root.domain, "Show the curves of every display", "All")])
         current: Math.min(root.selected, day.curves.length)
         onActivated: index => root.selected = index

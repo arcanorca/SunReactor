@@ -162,7 +162,7 @@ Rectangle {
                     radio: true
                     active: root.selected === value
                     text: isAll ? i18ndc(root.domain, "Display selector: every display", "ALL")
-                                : DayCurve.shortName(day.curves[index]?.monitorId ?? "")
+                                : DayCurve.shortName(day.curves[index]?.monitorId ?? "", day.curves)
                     accessibleName: isAll ? text : day.curves[index]?.monitorId ?? ""
                     onClicked: root.selected = value
                 }

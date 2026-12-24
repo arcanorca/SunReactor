@@ -113,6 +113,10 @@ QtObject {
     readonly property color warning: theme.warning
     readonly property color danger: theme.error
     readonly property color ok: theme.success
+    /*! The same colours where they are letters on the panel. */
+    readonly property color accentInk: theme.readable(accent, panel)
+    readonly property color accent2Ink: theme.readable(accent2, panel)
+    readonly property color warningInk: theme.readable(warning, panel)
 
     /*! Display glass: the panel with depth, faintly tinted by its own light. */
     readonly property color glass: {

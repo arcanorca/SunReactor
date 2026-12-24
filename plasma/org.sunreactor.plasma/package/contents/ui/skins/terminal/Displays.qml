@@ -193,9 +193,12 @@ FocusScope {
                                 : (root.activeFocus ? root.theme.accent : root.theme.textMuted)
                         }
                         TermText {
+                            id: nameText
+
                             tm: term
                             x: term.cx(2)
-                            value: block.isAll ? root.settings.allDisplaysLabel : block.m.logicalId
+                            readonly property string name: block.isAll ? root.settings.allDisplaysLabel : block.m.logicalId
+                            value: Term.fitMiddle(name, cells)
                             cells: Math.max(0, frame.innerCols - 8)
                             strong: true
                             color: block.focusedHere ? root.theme.onColor(root.theme.accent)
@@ -210,17 +213,26 @@ FocusScope {
                                 : (block.manual ? root.theme.warning : root.theme.fg)
                         }
                         MouseArea {
+                            id: nameMouse
+
                             anchors.fill: parent
+                            hoverEnabled: true
                             onClicked: ctl.select(block.mon, "value")
                             Accessible.role: Accessible.ListItem
-                            Accessible.name: block.entry.name
+                            Accessible.name: block.entry.spokenName
                             Accessible.onPressAction: ctl.select(block.mon, "value")
+                        }
+
+                        Tip {
+                            theme: root.theme
+                            show: nameMouse.containsMouse && Term.len(nameText.name) > nameText.cells
+                            text: nameText.name
                         }
                     }
 
                     // Lines 2 and 3: the bar, the whole block is its hit area.
                     TermSlider {
-                        accessibleName: block.isAll ? root.settings.allDisplaysLabel : block.m.logicalId
+                        accessibleName: block.entry.spokenName
                         tm: term
                         theme: root.theme
                         cells: frame.innerCols

@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A theme list too large for the daemon's answer no longer makes the widget look offline; the settings say how many themes are not shown.
 - A broken theme file is named in the error, not the theme that extends it, and a theme with unreadable text colours is warned about.
 - Theme names and warnings are shown as plain text in the widget settings.
+- Widget: a display whose brightness is not known says so in every theme instead of showing -1.
+- Widget: times follow the locale's digits and day periods (they are no longer read back out of formatted text), and long day periods such as the Greek ones no longer overlap.
+- Widget: the panel form reads on light, dark and mid-grey panels with every theme, and faint popup text in several themes is darker.
+- Widget: a command retried because the daemon was busy no longer overtakes a newer one, and clearing the value for all displays keeps the values set per display.
+- Widget: long display names are cut in the middle, with the whole name on hover, and two displays of one maker are no longer named alike.
+- Widget: icon-only buttons have an icon when the icon theme lacks it, the Oxygen slider shows its filled part, and the terminal theme no longer logs errors while the daemon is away.
 
 ### Security
 - A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.

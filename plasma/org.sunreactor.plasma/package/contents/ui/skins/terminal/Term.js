@@ -94,6 +94,21 @@ function padEnd(text, cells) {
     return cut + " ".repeat(Math.max(0, cells - len(cut)));
 }
 
+/*! `text` cut to `cells` in its middle: two names of one maker differ at the end. */
+function fitMiddle(text, cells) {
+    if (len(text) <= cells || cells < 3) {
+        return fit(text, cells);
+    }
+    const head = fit(text, Math.ceil(cells / 2)).replace(/…$/, "");
+    const chars = Array.from(String(text));
+    let at = chars.length;
+    let used = len(head) + 1;
+    while (at > 0 && used + charCells(chars[at - 1]) <= cells) {
+        used += charCells(chars[--at]);
+    }
+    return head + "…" + chars.slice(at).join("");
+}
+
 /*! Right-aligned in exactly `cells` (cut or space-padded). */
 function padStart(text, cells) {
     const cut = fit(text, cells);

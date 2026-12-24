@@ -301,7 +301,7 @@ ColumnLayout {
                         required property int index
 
                         style: root.style
-                        text: DayCurve.shortName(chip.modelData.monitorId)
+                        text: DayCurve.shortName(chip.modelData.monitorId, day.curves)
                         tone: root.style.cyan
                         filled: chip.index === root.selected
                         onClicked: root.selected = chip.index

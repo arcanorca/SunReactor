@@ -3,8 +3,8 @@
 #
 #   tools/shot.sh --out DIR [--tag NAME] [--themes "handheld braun dracula"]
 #                 [--scales "1.0 1.35 2.0"] [--views "popup panel-h panel-v"]
-#                 [--scenario default|manual|paused|single|triple|longnames|offline|unknown|noweather]
-#                 [--old] [--scheme dark|light] [--theme-warning TEXT]
+#                 [--scenario default|manual|paused|single|triple|longnames|twins|offline|unknown|noweather]
+#                 [--old] [--scheme dark|light|mid] [--theme-warning TEXT]
 #                 [--config "panelMode=ring showTemperature=false"]
 #                 [--font-dpi N] [--units N] [--audit]
 #                 [--font "Inter:12"] [--fixed-font "Hack:12"] [--small-font "Inter Display:9"]
@@ -159,6 +159,13 @@ SOCK="$WORK/run/sunreactor/control.sock"
 # A fixed colour scheme makes runs comparable between machines and sessions.
 SCHEME_FILE="/usr/share/color-schemes/Breeze${SCHEME^}.colors"
 [[ "$SCHEME" == "light" ]] && SCHEME_FILE="/usr/share/color-schemes/BreezeLight.colors"
+# mid: Breeze Light with mid-grey grounds and black text, the panel that neither
+# a light nor a dark drawing was made for.
+if [[ "$SCHEME" == "mid" ]]; then
+    sed -E 's/^(Background(Normal|Alternate))=.*/\1=128,128,128/; s/^(Foreground(Normal|Active|Inactive))=.*/\1=0,0,0/' \
+        /usr/share/color-schemes/BreezeLight.colors > "$WORK/config/mid.colors"
+    SCHEME_FILE="$WORK/config/mid.colors"
+fi
 # Fonts in Qt's QFont string form ("Family,pt,-1,5,400,0,0,0,0,0,0,0,0,0,0,1",
 # the shape of a real kdeglobals entry); the same form for all three slots.
 qt_font() {

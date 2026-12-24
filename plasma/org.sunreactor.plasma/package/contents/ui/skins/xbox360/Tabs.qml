@@ -98,7 +98,7 @@ FocusScope {
                             textFormat: Text.PlainText
                             font: root.style.bodyBoldFont
                             color: tab.selected
-                                ? (tab.modelData.id === "weather" ? root.style.weatherBlue : root.style.greenBright)
+                                ? (tab.modelData.id === "weather" ? root.style.weatherBlue : root.style.greenInk)
                                 : (tab.hovered ? root.style.ink : root.style.inkSoft)
                         }
                         Text {
@@ -107,7 +107,7 @@ FocusScope {
                             text: tab.modelData.hint || ""
                             textFormat: Text.PlainText
                             font: root.style.captionBoldFont
-                            color: tab.selected ? root.style.ink : root.style.muted
+                            color: tab.selected ? root.style.ink : root.style.mutedInk
                         }
                     }
 

@@ -132,7 +132,7 @@ ColumnLayout {
                 from: 0
                 to: 100
                 value: all.percent >= 0 ? all.percent : 0
-                Accessible.name: all.name
+                Accessible.name: all.spokenName
                 Accessible.description: all.percent >= 0
                     ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(all.percent))
                     : i18ndc(root.domain, "No value is known yet", "—")
@@ -208,6 +208,10 @@ ColumnLayout {
                         font: root.style.bodyBoldFont
                         color: strip.controllable ? root.style.ink : root.style.inkSoft
                         elide: Text.ElideMiddle
+
+                        ElideTip {
+                            theme: root.theme
+                        }
                     }
                     Text {
                         Layout.alignment: Qt.AlignVCenter
@@ -270,7 +274,7 @@ ColumnLayout {
                     to: 100
                     value: strip.hasValue ? strip.entry.percent : 0
                     target: strip.target
-                    Accessible.name: strip.logicalId
+                    Accessible.name: strip.entry.spokenName
                     Accessible.description: strip.hasValue
                         ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(strip.entry.percent))
                         : i18ndc(root.domain, "No value is known yet", "—")

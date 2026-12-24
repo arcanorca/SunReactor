@@ -113,6 +113,13 @@ private Q_SLOTS:
     void testDimmingAlreadySentIsNotRewritten();
     void testNewerValueForAllDisplaysEndsARefusedOne();
     void testRefusedCommandGoesBeforeANewerOne();
+    void testValueSetWhileAllIsStillUnansweredGoesLast();
+    void testRefusedCommandWithANewerOneWaitingIsNotHeld();
+    void testHeldCommandIsQueuedOnce();
+    void testStatusPollsCoalesce();
+    void testOfflineCommandExpiresWithItsBackoffWindow();
+    void testVersionMismatchWaitsAMinute();
+    void testRefusedForGoodIsNotSentAgain();
 
 private:
     using Handler = std::function<QJsonObject(const QJsonObject &request)>;
@@ -985,10 +992,15 @@ void TestSunReactorClient::testOfflineQueueBackoffAndCoalescing()
 
     QVERIFY(client.m_requestQueue.size() <= 16);
     QCOMPARE(client.m_reconnectBackoffMs, 250);
+    // The newest wish is waiting, or is the request just taken off the queue:
+    // which one depends on how fast the socket answered.
+    QList<QJsonObject> wishes{client.m_inFlightRequest};
+    for (const SunReactorClient::QueuedRequest &queued : std::as_const(client.m_requestQueue)) {
+        wishes.append(queued.object);
+    }
     bool sawDesk = false;
     bool sawWall = false;
-    for (const SunReactorClient::QueuedRequest &queued : std::as_const(client.m_requestQueue)) {
-        const QJsonObject request = queued.object;
+    for (const QJsonObject &request : std::as_const(wishes)) {
         if (request.value(QStringLiteral("monitor_id")).toString() == QStringLiteral("desk")) {
             sawDesk = request.value(QStringLiteral("percent")).toInt() == 99;
         }
@@ -3094,10 +3106,10 @@ void TestSunReactorClient::testQueueKeepsOnlyTheNewestWish_data()
         c.setGlobalOverride(80, 0);
         c.setMonitorOverride(u"a"_s, 30, 0);
     }, {u"set * 80"_s, u"set a 30"_s});
-    row("clearing the value for all drops each display's", [](SunReactorClient &c) {
+    row("clearing the value for all keeps each display's", [](SunReactorClient &c) {
         c.setMonitorOverride(u"a"_s, 30, 0);
         c.clearGlobalOverride();
-    }, {u"clear * global"_s});
+    }, {u"set a 30"_s, u"clear * global"_s});
     row("clearing everything drops each display's", [](SunReactorClient &c) {
         c.setMonitorOverride(u"a"_s, 30, 0);
         c.clearAllOverrides();
@@ -3218,6 +3230,120 @@ void TestSunReactorClient::testRefusedCommandGoesBeforeANewerOne()
     }
     // Sent after "a 30", the retried value for all displays would undo it.
     QCOMPARE(sent, (QStringList{u"set * 80"_s, u"set * 80"_s, u"set a 30"_s}));
+}
+
+// "All" is on the wire, the user moves one display before the daemon's "busy"
+// arrives: the retried "All" must not overtake, and end, the newer value.
+void TestSunReactorClient::testValueSetWhileAllIsStillUnansweredGoesLast()
+{
+    int refusals = 1;
+    serveBusy(&refusals);
+    SunReactorClient client(m_socketPath);
+    client.m_busyRetryTimer->setInterval(50);
+    QTRY_VERIFY(client.isConnected() && !client.isBusy());
+    client.setGlobalOverride(80, 0);
+    client.setMonitorOverride(u"a"_s, 30, 0);
+    QTRY_COMPARE(countRequests(u"set_override"_s), 3);
+    QStringList sent;
+    for (const QJsonObject &request : std::as_const(m_received)) {
+        if (request.value(u"request"_s).toString() == u"set_override"_s) {
+            sent << describe(request);
+        }
+    }
+    QCOMPARE(sent, (QStringList{u"set * 80"_s, u"set * 80"_s, u"set a 30"_s}));
+}
+
+void TestSunReactorClient::testRefusedCommandWithANewerOneWaitingIsNotHeld()
+{
+    int refusals = 1;
+    serveBusy(&refusals);
+    SunReactorClient client(m_socketPath);
+    client.m_busyRetryTimer->setInterval(20);
+    QTRY_VERIFY(client.isConnected() && !client.isBusy());
+    client.setMonitorOverride(u"a"_s, 30, 0);
+    client.setMonitorOverride(u"a"_s, 50, 0);
+    QTRY_COMPARE(countRequests(u"set_override"_s), 2);
+    QTest::qWait(200);
+    QVERIFY(!client.retrying());
+    QCOMPARE(countRequests(u"set_override"_s), 2); // the old value never comes back
+}
+
+void TestSunReactorClient::testHeldCommandIsQueuedOnce()
+{
+    int refusals = 1;
+    serveBusy(&refusals);
+    SunReactorClient client(m_socketPath);
+    client.m_busyRetryTimer->setInterval(60000);
+    QTRY_VERIFY(client.isConnected() && !client.isBusy());
+    client.setMonitorOverride(u"a"_s, 30, 0);
+    QTRY_VERIFY(client.retrying() && !client.isBusy());
+    client.ping(); // in flight, so the rest waits
+    client.m_requestQueue.clear();
+    client.queueHeld();
+    client.queueHeld();
+    QCOMPARE(client.m_requestQueue.size(), 1);
+}
+
+void TestSunReactorClient::testStatusPollsCoalesce()
+{
+    SunReactorClient client(m_socketPath);
+    client.ping();
+    client.m_requestQueue.clear();
+    client.queryStatus();
+    client.queryStatus();
+    QCOMPARE(client.m_requestQueue.size(), 1);
+}
+
+// Offline, a command made since the daemon went is only good for one reconnect
+// wait; one made before it lasts until it is too old.
+void TestSunReactorClient::testOfflineCommandExpiresWithItsBackoffWindow()
+{
+    SunReactorClient client(m_socketPath);
+    client.ping();
+    client.m_requestQueue.clear();
+    QTest::qWait(400);
+    client.setConnected(false);
+    const qint64 now = client.m_elapsed.elapsed();
+    client.m_disconnectedAtMs = now - 310;
+    client.m_lastBackoffWindowMs = 250;
+    const auto command = [&client](const QString &id) {
+        QJsonObject request = client.request(u"set_override"_s);
+        request[u"monitor_id"_s] = id;
+        return request;
+    };
+    client.m_requestQueue.clear(); // a status poll may have queued meanwhile
+    client.m_requestQueue.enqueue({command(u"before"_s), now - 320, 0});
+    client.m_requestQueue.enqueue({command(u"since"_s), now - 300, 0});
+    client.pruneStaleMutatingRequests();
+    QCOMPARE(client.m_requestQueue.size(), 1);
+    QCOMPARE(client.m_requestQueue.first().object.value(u"monitor_id"_s).toString(), u"before"_s);
+}
+
+void TestSunReactorClient::testVersionMismatchWaitsAMinute()
+{
+    SunReactorClient client(m_socketPath);
+    client.m_errorKind = SunReactorClient::ErrorKind::VersionMismatch;
+    client.scheduleReconnect();
+    QCOMPARE(client.m_reconnectTimer->interval(), 60000);
+}
+
+void TestSunReactorClient::testRefusedForGoodIsNotSentAgain()
+{
+    int asked = 0;
+    serveWith([&asked](const QJsonObject &request) {
+        if (request.value(u"request"_s).toString() != u"set_override"_s) {
+            return envelope(u"status"_s, {{u"status"_s, QJsonObject{}}});
+        }
+        return ++asked == 1 ? errorResponse(u"busy"_s, u"waiting"_s) : errorResponse(u"nope"_s, u"no"_s);
+    });
+    SunReactorClient client(m_socketPath);
+    client.m_busyRetryTimer->setInterval(20);
+    QTRY_VERIFY(client.isConnected() && !client.isBusy());
+    client.setMonitorOverride(u"a"_s, 30, 0);
+    QTRY_COMPARE(asked, 2);
+    QTest::qWait(200);
+    QCOMPARE(asked, 2);
+    QVERIFY(!client.retrying());
 }
 
 QTEST_MAIN(TestSunReactorClient)

@@ -25,6 +25,8 @@ PlasmaComponents3.ItemDelegate {
     readonly property NativeStyle style: theme.nativeStyle
     /*! Percentage to display, or -1 when the daemon has no value for it. */
     required property int percent
+    /*! The name a screen reader hears; see DisplayRowModel.spokenName. */
+    property string spokenName: text
     property string iconName: "video-display-brightness"
     /*! Short state note shown before the value, e.g. "Manual". */
     property string hint: ""
@@ -167,14 +169,15 @@ PlasmaComponents3.ItemDelegate {
             Layout.alignment: Qt.AlignTop
             spacing: root.theme.spacing
 
-            // The controls sit beside the name, or below it when they would
-            // leave a long name less than half of the row. Placed by hand: a
-            // layout around wrapping text does not settle.
+            // The controls sit beside the name, or below it when the name fits
+            // the row alone or they would leave it less than half. Placed by
+            // hand: a layout around wrapping text does not settle.
             Item {
                 id: header
 
-                readonly property bool stacked: header.width - controls.width
-                    < Math.min(nameWidth.advanceWidth, header.width / 2)
+                readonly property real beside: width - controls.width - root.theme.spacing
+                readonly property bool stacked: beside < nameWidth.advanceWidth
+                    && (nameWidth.advanceWidth <= width || beside < width / 2)
 
                 Layout.fillWidth: true
                 implicitHeight: stacked ? nameLabel.height + root.theme.spacing + controls.height
@@ -331,7 +334,7 @@ PlasmaComponents3.ItemDelegate {
                 value: root.hasValue ? root.percent : 0
                 activeFocusOnTab: false
 
-                Accessible.name: root.text
+                Accessible.name: root.spokenName
                 Accessible.description: root.valueText
             }
 

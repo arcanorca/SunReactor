@@ -17,7 +17,7 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../Format.js" as Format
+import "../../Clock.js" as Clock
 import "Casio.js" as Casio
 
 Item {
@@ -33,9 +33,9 @@ Item {
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
 
-    readonly property var riseClock: Casio.clockParts(Format.timeText(client.sunriseEpochS))
-    readonly property var noonClock: Casio.clockParts(Format.timeText(client.solarNoonEpochS))
-    readonly property var setClock: Casio.clockParts(Format.timeText(client.sunsetEpochS))
+    readonly property var riseClock: Clock.parts(client.sunriseEpochS)
+    readonly property var noonClock: Clock.parts(client.solarNoonEpochS)
+    readonly property var setClock: Clock.parts(client.sunsetEpochS)
 
     readonly property bool daylight: client.nowEpochS >= client.sunriseEpochS
         && client.nowEpochS < client.sunsetEpochS
@@ -51,8 +51,8 @@ Item {
         : 0.5
 
     // Measure 12-hour suffix fit independently of suffixMode to avoid layout loops.
-    readonly property bool hasSuffix: riseClock.suffix.length > 0
-        || noonClock.suffix.length > 0 || setClock.suffix.length > 0
+    readonly property bool hasSuffix: riseClock.period.length > 0
+        || noonClock.period.length > 0 || setClock.period.length > 0
     readonly property real minAir: style.snap(style.unit * 0.75)
     readonly property int compactCapSize: Math.max(7, Math.round(style.sizeCap * 0.78))
     readonly property int stackedCapSize: Math.max(7, Math.round(style.sizeCap * 0.82))
@@ -81,23 +81,23 @@ Item {
         id: inlineSuffixMetrics
 
         font: root.style.cap(root.style.sizeCap)
-        text: root.noonClock.suffix.length > 0 ? root.noonClock.suffix : "PM"
+        text: root.noonClock.period.length > 0 ? root.noonClock.period : "PM"
     }
 
     TextMetrics {
         id: compactSuffixMetrics
 
         font: root.style.cap(root.compactCapSize)
-        text: root.noonClock.suffix.length > 0 ? root.noonClock.suffix : "PM"
+        text: root.noonClock.period.length > 0 ? root.noonClock.period : "PM"
     }
 
     component SunReadout: ColumnLayout {
         id: readout
 
         property string label: ""
-        property var clock: ({ digits: "--:--", suffix: "" })
+        property var clock: ({ digits: "--:--", period: "" })
 
-        readonly property bool stacked: root.suffixMode === "stacked" && clock.suffix.length > 0
+        readonly property bool stacked: root.suffixMode === "stacked" && clock.period.length > 0
         readonly property int suffixSize: root.suffixMode === "compact"
             ? root.compactCapSize
             : (stacked ? root.stackedCapSize : root.style.sizeCap)
@@ -123,17 +123,18 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: root.style.snap(root.style.gap * (root.suffixMode === "compact" ? 0.25 : 0.45))
+                layoutDirection: readout.clock.periodFirst ? Qt.RightToLeft : Qt.LeftToRight
 
                 CasioDigits {
                     style: root.style
                     size: root.style.digitSmall
-                    text: readout.clock.digits
+                    text: readout.clock.digits.padStart(5, " ")
                 }
 
                 Text {
                     Layout.alignment: Qt.AlignBottom
-                    visible: readout.clock.suffix.length > 0 && !readout.stacked
-                    text: readout.clock.suffix.toLocaleUpperCase()
+                    visible: readout.clock.period.length > 0 && !readout.stacked
+                    text: readout.clock.period.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(readout.suffixSize)
                     color: root.style.inkMuted
@@ -143,7 +144,7 @@ Item {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 visible: readout.stacked
-                text: readout.clock.suffix.toLocaleUpperCase()
+                text: readout.clock.period.toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(readout.suffixSize)
                 color: root.style.inkMuted

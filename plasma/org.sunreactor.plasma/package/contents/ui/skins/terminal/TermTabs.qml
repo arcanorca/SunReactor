@@ -39,7 +39,7 @@ FocusScope {
         return out;
     }
     function entry(i) {
-        return (i + 1) + " " + labels[i];
+        return (i + 1) + " " + (labels[i] || "");
     }
 
     implicitHeight: tm.cy(2)
@@ -89,7 +89,7 @@ FocusScope {
 
                 anchors.fill: parent
                 hoverEnabled: true
-                name: root.labels[tab.index]
+                name: root.labels[tab.index] || ""
                 // The strip is the Tab stop; arrows and digits move in it.
                 activeFocusOnTab: false
                 ring: root.theme.accent

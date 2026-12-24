@@ -21,6 +21,7 @@ Item {
     property int from: 0
     property int to: 100
     property bool controllable: true
+    property string accessibleName: ""
 
     readonly property real pitch: 10
     readonly property real block: 8
@@ -40,7 +41,7 @@ Item {
     activeFocusOnTab: controllable
 
     Accessible.role: Accessible.Slider
-    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Brightness")
+    Accessible.name: accessibleName
 
     // The groove and the blocks.
     Rectangle {

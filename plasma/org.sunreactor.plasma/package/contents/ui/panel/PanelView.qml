@@ -15,11 +15,13 @@
  * Plus the temperature (and, opt-in, the sun's height) beside it, unless the
  * item must fit a square (system tray).
  *
- * Colours: text uses the panel's own colour (Kirigami), because the panel is
- * not themed; data marks use the theme's accent / state colours only when
- * they keep a 3:1 contrast against the panel, else they are pulled towards
- * the panel text colour. Pixel themes keep their palette by drawing data on a
- * tile of the theme background, where the palette contrast is by design.
+ * Colours: the panel is not themed, so text uses the panel's own colour
+ * (Kirigami) and data marks use the theme's accent / state colours only when
+ * they keep a 3:1 contrast against it, else they are pulled towards the panel
+ * text colour. A theme's own drawing shows only on its own ground: LCD and dot
+ * matrix themes put a tile of their background under it; other themes show
+ * their weather art on a dark panel about as dark as they are (pale art does
+ * not carry on a light one), and a plain glyph in the panel's colours elsewhere.
  */
 
 pragma ComponentBehavior: Bound
@@ -28,8 +30,6 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
-
-import "../skins/pixel/Sprites.js" as Sprites
 
 import "../engine"
 import "PanelData.js" as PanelData
@@ -73,8 +73,6 @@ Item {
 
     readonly property color panelBackground: Kirigami.Theme.backgroundColor
     readonly property color panelText: Kirigami.Theme.textColor
-    /*! Labels (temperature, sun height): the Game Boy's lightest shade, so the DMG's text stays in its ramp. */
-    readonly property color labelInk: Sprites.isMonoRamp(theme) ? theme.shades[theme.shades.length - 1] : panelText
     /*! Data ink for vector/terminal marks on the panel. */
     readonly property color dataInk: PanelData.ink(theme.available ? theme.accent : Kirigami.Theme.highlightColor,
                                                    panelBackground, panelText, 3)
@@ -93,11 +91,19 @@ Item {
         (PanelLabels already does that for its own figures). */
     readonly property bool dotted: false
     /*! Pixel tiles: the palette colour that reads best on the theme bg. */
-    readonly property color tileInk: PanelData.bestOn([theme.fg, theme.accent, theme.secondaryAccent], theme.bg)
+    readonly property color tileInk: PanelData.ink(PanelData.bestOn([theme.fg, theme.accent, theme.secondaryAccent], theme.bg),
+                                                   theme.bg, PanelData.bestOn(["#000000", "#ffffff"], theme.bg), 4.5)
     readonly property color tileState: {
         const state = theme.stateColor(client.mode);
-        return PanelData.contrast(state, theme.bg) >= 2.5 ? state : tileInk;
+        return PanelData.contrast(state, theme.bg) >= 3 ? state : tileInk;
     }
+    /*! LCD and dot-matrix looks: their drawing sits on a tile of their own ground. */
+    readonly property bool ownGround: theme.available
+        && (theme.isPixel || theme.themeId === "casiodigital" || theme.themeId === "nothing")
+    /*! Whether the theme's own art reads here (see the header). */
+    readonly property bool themedArt: !theme.available || ownGround
+        || (!theme.isNative && PanelData.luminance(panelBackground) < 0.1
+            && PanelData.contrast(theme.bg, panelBackground) <= 1.35)
     readonly property color tileDim: theme.shades.length >= 3 ? theme.shades[1] : theme.borderInactive
 
     // --- geometry ------------------------------------------------------------------
@@ -150,7 +156,7 @@ Item {
             vertical: root.vertical
             dotPitch: root.dotPitch
             available: root.vertical ? root.thickness : Number.POSITIVE_INFINITY
-            color: root.labelInk
+            color: root.panelText
         }
     }
 

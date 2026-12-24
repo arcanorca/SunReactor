@@ -442,6 +442,20 @@ Item {
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     }
 
+    /*! `color` moved towards the theme's text colour (black or white where that
+        is not enough) until it reads on `ground`. */
+    function readable(color, ground, minimum) {
+        const least = minimum || 4.5;
+        const end = contrast(fg, ground) >= least ? fg : Qt.color(luminance(ground) > 0.18 ? "black" : "white");
+        for (let step = 0; step < 10; ++step) {
+            const tried = mix(color, end, step / 10);
+            if (contrast(tried, ground) >= least) {
+                return tried;
+            }
+        }
+        return end;
+    }
+
     function mix(a, b, t) {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
     }

@@ -117,7 +117,8 @@ Item {
                 required property var modelData
                 required property int index
 
-                readonly property var geometry: root.slots[index]
+                // The columns are recounted before the delegates follow.
+                readonly property var geometry: root.slots[index] || ({ start: 0, width: 0, centre: 0 })
 
                 x: term.cx(geometry.start)
                 width: term.cx(geometry.width)

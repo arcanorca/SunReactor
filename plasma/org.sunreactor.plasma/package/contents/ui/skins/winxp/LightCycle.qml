@@ -60,7 +60,7 @@ WinWindow {
 
                 style: root.ui
                 text: isAll ? i18ndc(root.domain, "Light cycle selector: every display", "All")
-                    : DayCurve.shortName(day.curves[index]?.monitorId ?? "")
+                    : DayCurve.shortName(day.curves[index]?.monitorId ?? "", day.curves)
                 current: root.selected === slot
                 onClicked: root.selected = slot
             }
