@@ -8,7 +8,6 @@ use sunreactor::ipc::{DayCurveResponse, ResponseEnvelope};
 use sunreactor::policy::milestones::AutomationMilestone;
 use sunreactor::policy::preview::{day_curve, PreviewInputs};
 use sunreactor::solar::Location;
-use sunreactor::state::RuntimeState;
 
 fn monitor(id: &str, offsets: &[(AutomationMilestone, i16)]) -> MonitorConfig {
     MonitorConfig {
@@ -24,38 +23,6 @@ fn monitor(id: &str, offsets: &[(AutomationMilestone, i16)]) -> MonitorConfig {
             .collect(),
         ..MonitorConfig::default()
     }
-}
-
-#[test]
-fn one_monitors_override_time_does_not_change_anothers() {
-    let mut state = RuntimeState::default();
-    state.set_monitor_override("a", 40, Some(1_000 + 600)); // `--minutes 10`
-    state.set_monitor_override("b", 60, None); // until resumed
-    let after = state.effective_control(1_000 + 3_600);
-    assert_eq!(
-        after.monitor_override_percent("a"),
-        None,
-        "a was set for 10 minutes"
-    );
-}
-
-#[test]
-fn a_later_short_override_does_not_end_an_indefinite_one() {
-    let mut state = RuntimeState::default();
-    state.set_monitor_override("a", 40, None);
-    state.set_monitor_override("b", 60, Some(1_600));
-    let after = state.effective_control(5_000);
-    assert_eq!(after.monitor_override_percent("a"), Some(40));
-}
-
-#[test]
-fn an_indefinite_override_survives_the_curve_passing_its_value() {
-    let mut state = RuntimeState::default();
-    state.set_monitor_override("a", 40, None);
-    state.refresh_effective_control(100, [("a", 55)]);
-    state.refresh_effective_control(200, [("a", 40)]); // evening passes 40%
-    let later = state.refresh_effective_control(300, [("a", 15)]);
-    assert_eq!(later.monitor_override_percent("a"), Some(40));
 }
 
 #[test]

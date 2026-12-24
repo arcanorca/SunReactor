@@ -1,5 +1,6 @@
 //! Read-only IPC requests: status, themes and the day curve.
 
+use super::held;
 use super::*;
 
 #[test]
@@ -233,8 +234,10 @@ fn ipc_status_hides_expired_manual_overrides() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(33),
         global_expires_at_epoch_s: Some(1_800_000_000),
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 27)]),
-        expires_at_epoch_s: Some(1_800_000_000),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(27, Some(1_800_000_000)),
+        )]),
     });
 
     let (response, _) = runtime.handle_ipc_request_with_runner(

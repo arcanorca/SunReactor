@@ -23,6 +23,7 @@ here is a sentence.
 | `monitors[].state` | The one thing to say about the display, see below |
 | `monitors[].drivable` | A control for it may write |
 | `monitors[].target_percent` | Where the automatic curve wants it now |
+| `monitors[].override_until_epoch_s` | When this display's own override ends; absent if it has no end (or from an older daemon). `per_monitor_override_until_epoch_s` is the latest of these, `null` if one has none |
 | `monitors[].external_hold` | `since_epoch_s`, `until_epoch_s` (and `remaining_s`) of a hold on an outside change |
 | `blocking_problem` | Present when every enabled display is blocked until the user acts |
 

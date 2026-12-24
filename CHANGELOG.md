@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- Each display's manual override now ends at its own time. They shared one end, so setting a second display could end, or make permanent, the first one's.
+- A per-display override no longer disappears when the automatic curve passes its value: it lasts as long as you said, like a global one.
 - A save replaced a symlinked `config.toml` (stow, chezmoi, hand-linked dotfiles) with a regular file. The file the link points to is now rewritten, keeping its permissions; a link that leads nowhere is reported as such.
 - `discover --apply` added nothing when one display was already described by hand with another selector. It now adds the new displays and names the ones your entries may already cover, and keeps three backups.
 - A `[[monitors]]` entry with `ddc_bus` but no `backend` was silently treated as a laptop backlight; it is now refused with the line to add.

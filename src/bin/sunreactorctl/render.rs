@@ -293,8 +293,13 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
                 .control_path_note
                 .as_ref()
                 .map_or_else(String::new, |note| format!(" note=\"{note}\""));
+            let until = monitor
+                .override_until_epoch_s
+                .map_or_else(String::new, |until| {
+                    format!(" override_until_epoch_s={until}")
+                });
             lines.push(format!(
-                "  - logical_id={} backend={} enabled={} topology={} override_percent={} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={} state={}{hold}{contested}{manual_cap}{writes}{path}{note}",
+                "  - logical_id={} backend={} enabled={} topology={} override_percent={}{until} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={} state={}{hold}{contested}{manual_cap}{writes}{path}{note}",
                 monitor.logical_id,
                 backend_name(monitor.backend),
                 monitor.enabled,
@@ -561,6 +566,7 @@ mod tests {
                 backend: BackendKind::Ddc,
                 enabled: true,
                 override_percent: None,
+                override_until_epoch_s: None,
                 last_applied_percent: Some(40),
                 last_applied_at_epoch_s: Some(1_700_000_000),
                 backoff_until_epoch_s: None,
@@ -650,6 +656,7 @@ mod tests {
                 backend: BackendKind::Ddc,
                 enabled: true,
                 override_percent: None,
+                override_until_epoch_s: None,
                 last_applied_percent: Some(40),
                 last_applied_at_epoch_s: Some(990),
                 backoff_until_epoch_s: None,

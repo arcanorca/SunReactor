@@ -61,7 +61,9 @@ pub struct EffectiveControlState {
     pub suspend_until_epoch_s: Option<u64>,
     pub desktop_idle_dimmed: bool,
     pub manual_override_active: bool,
+    /// When the last per-monitor override ends; `None` also if one has no end.
     pub per_monitor_override_until_epoch_s: Option<u64>,
+    pub(crate) per_monitor_override_ends: BTreeMap<String, u64>,
     pub global_override_percent: Option<u8>,
     pub global_override_until_epoch_s: Option<u64>,
     pub(crate) per_monitor_overrides: BTreeMap<String, u8>,
@@ -118,12 +120,52 @@ pub struct WriteLedger {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, from = "StoredOverrides")]
 pub struct ManualOverrideState {
     pub global_percent: Option<u8>,
     pub global_expires_at_epoch_s: Option<u64>,
-    pub targets: BTreeMap<String, u8>,
+    /// By logical id. The key is new in the state file: an older version finds
+    /// no per-monitor override here, rather than one it cannot read.
+    #[serde(rename = "monitor_overrides")]
+    pub monitors: BTreeMap<String, MonitorOverride>,
+}
+
+/// One display held at a value; each has its own end.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MonitorOverride {
+    pub percent: u8,
+    /// `None` lasts until it is cleared.
+    #[serde(default)]
     pub expires_at_epoch_s: Option<u64>,
+}
+
+/// What a state file can hold. 0.14 and earlier wrote `targets`, all ending at
+/// one `expires_at_epoch_s`.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct StoredOverrides {
+    global_percent: Option<u8>,
+    global_expires_at_epoch_s: Option<u64>,
+    monitor_overrides: BTreeMap<String, MonitorOverride>,
+    targets: BTreeMap<String, u8>,
+    expires_at_epoch_s: Option<u64>,
+}
+
+impl From<StoredOverrides> for ManualOverrideState {
+    fn from(stored: StoredOverrides) -> Self {
+        let mut monitors = stored.monitor_overrides;
+        for (logical_id, percent) in stored.targets {
+            monitors.entry(logical_id).or_insert(MonitorOverride {
+                percent,
+                expires_at_epoch_s: stored.expires_at_epoch_s,
+            });
+        }
+        Self {
+            global_percent: stored.global_percent,
+            global_expires_at_epoch_s: stored.global_expires_at_epoch_s,
+            monitors,
+        }
+    }
 }
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ForecastPoint {

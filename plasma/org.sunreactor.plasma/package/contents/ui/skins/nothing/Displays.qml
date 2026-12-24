@@ -295,10 +295,10 @@ Rectangle {
 
                 ruled: root.showAllDisplays || index > 0
                 hasOverride: entry.manual || entry.held
-                overrideBadge: (entry.held || root.client.overrideUntilEpochS <= root.client.nowEpochS
+                overrideBadge: (entry.held || entry.overrideUntil <= root.client.nowEpochS
                     ? entry.stateText
                     : i18ndc(root.domain, "Override badge: set by hand until a time of day", "Manual until %1",
-                             Format.timeText(root.client.overrideUntilEpochS))).toLocaleUpperCase()
+                             Format.timeText(entry.overrideUntil))).toLocaleUpperCase()
                 detail: {
                     if (entry.off || entry.unavailable) {
                         return entry.stateText.toLocaleUpperCase();

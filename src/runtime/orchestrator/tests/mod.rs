@@ -303,3 +303,10 @@ impl Drop for TempDir {
         fs::remove_dir_all(&self.path).ok();
     }
 }
+
+fn held(percent: u8, expires_at_epoch_s: Option<u64>) -> crate::state::MonitorOverride {
+    crate::state::MonitorOverride {
+        percent,
+        expires_at_epoch_s,
+    }
+}

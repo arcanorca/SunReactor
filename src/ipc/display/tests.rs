@@ -13,6 +13,7 @@ fn monitor() -> MonitorStatus {
         backend: BackendKind::Ddc,
         enabled: true,
         override_percent: None,
+        override_until_epoch_s: None,
         last_applied_percent: Some(40),
         last_applied_at_epoch_s: None,
         backoff_until_epoch_s: None,

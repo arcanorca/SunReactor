@@ -608,6 +608,10 @@ pub struct MonitorStatus {
     pub backend: BackendKind,
     pub enabled: bool,
     pub override_percent: Option<u8>,
+    /// When this display's own override ends; absent without one or with no
+    /// end, and omitted by older daemons.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub override_until_epoch_s: Option<u64>,
     pub last_applied_percent: Option<u8>,
     pub last_applied_at_epoch_s: Option<u64>,
     pub backoff_until_epoch_s: Option<u64>,
@@ -899,6 +903,7 @@ mod tests {
                 backend: crate::backends::BackendKind::Ddc,
                 enabled: true,
                 override_percent: None,
+                override_until_epoch_s: None,
                 last_applied_percent: Some(50),
                 last_applied_at_epoch_s: Some(3),
                 backoff_until_epoch_s: None,

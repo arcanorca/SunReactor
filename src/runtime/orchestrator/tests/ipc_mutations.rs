@@ -1,5 +1,6 @@
 //! IPC requests that edit state or config and queue an apply.
 
+use super::held;
 use super::*;
 
 #[test]
@@ -18,8 +19,10 @@ fn ipc_suspend_and_resume_persist_state() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(40),
         global_expires_at_epoch_s: Some(1_800_000_100),
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 27)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(27, Some(1_800_000_100)),
+        )]),
     });
 
     let (suspend_response, suspend_outcome) = runtime.handle_ipc_request_with_runner(
@@ -117,8 +120,10 @@ fn ipc_resume_forces_reapply_and_clears_monitor_backoff() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(40),
         global_expires_at_epoch_s: Some(1_800_000_100),
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 27)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(27, Some(1_800_000_100)),
+        )]),
     });
     runtime.state.monitor_mut("internal").last_applied_percent = Some(90);
     runtime

@@ -147,6 +147,7 @@ impl DaemonRuntime {
             backend: monitor.backend,
             enabled: monitor.enabled,
             override_percent,
+            override_until_epoch_s: None,
             last_applied_percent: monitor_state
                 .and_then(|state| state.last_applied_percent)
                 .or(last_known),
@@ -242,7 +243,10 @@ impl DaemonRuntime {
                     .iter()
                     .find(|target| target.logical_id == monitor.logical_id)
                     .map(|target| target.percent);
-                self.monitor_status(monitor, action, override_percent, target, now_epoch_s)
+                let mut status =
+                    self.monitor_status(monitor, action, override_percent, target, now_epoch_s);
+                status.override_until_epoch_s = control.monitor_override_until(&monitor.logical_id);
+                status
             })
             .collect();
 

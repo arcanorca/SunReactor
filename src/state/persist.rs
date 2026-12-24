@@ -207,6 +207,7 @@ pub(crate) fn corrupt_backup_path(path: &Path) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    use crate::state::MonitorOverride;
     use std::collections::BTreeMap;
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -219,6 +220,13 @@ mod tests {
         FailureBackoffState, ManualOverrideState, MonitorRuntimeState, RuntimeState,
         WeatherSnapshotMetadata,
     };
+
+    fn held(percent: u8, expires_at_epoch_s: Option<u64>) -> MonitorOverride {
+        MonitorOverride {
+            percent,
+            expires_at_epoch_s,
+        }
+    }
 
     #[test]
     fn cold_start_returns_default_state_when_file_is_missing() {
@@ -247,11 +255,10 @@ mod tests {
             manual_override: Some(ManualOverrideState {
                 global_percent: Some(48),
                 global_expires_at_epoch_s: Some(2_050),
-                targets: BTreeMap::from([
-                    (String::from("desk"), 64),
-                    (String::from("internal"), 33),
+                monitors: BTreeMap::from([
+                    (String::from("desk"), held(64, Some(2_100))),
+                    (String::from("internal"), held(33, Some(2_100))),
                 ]),
-                expires_at_epoch_s: Some(2_100),
             }),
             weather: Some(WeatherSnapshotMetadata {
                 provider: String::from("openweather"),
@@ -289,6 +296,30 @@ mod tests {
         let loaded = RuntimeState::load_from_path(&path).expect("state should load");
 
         assert_eq!(loaded, state);
+    }
+
+    /// 0.14 kept one end for all per-monitor overrides. An older version reads
+    /// the new file without them, and without failing.
+    #[test]
+    fn a_shared_override_end_goes_to_each_monitor_of_an_old_file() {
+        let temp = TempDir::new();
+        let path = temp.path().join(RUNTIME_STATE_FILE_NAME);
+        let old = br#"{"schema_version":1,"monitors":{},"manual_override":
+            {"global_percent":null,"targets":{"a":40,"b":60},"expires_at_epoch_s":2000}}"#;
+        fs::write(&path, old).expect("old state should write");
+
+        let state = RuntimeState::load_from_path(&path).expect("old state should load");
+        let monitors = &state.manual_override.as_ref().expect("override").monitors;
+        assert_eq!(monitors["a"], held(40, Some(2_000)));
+        assert_eq!(monitors["b"], held(60, Some(2_000)));
+
+        state.save_to_path(&path).expect("state should save");
+        let saved: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).expect("read")).expect("json");
+        let written = &saved["manual_override"];
+        assert_eq!(saved["schema_version"], 1);
+        assert!(written.get("targets").is_none() && written.get("expires_at_epoch_s").is_none());
+        assert_eq!(written["monitor_overrides"]["a"]["percent"], 40);
     }
 
     #[test]

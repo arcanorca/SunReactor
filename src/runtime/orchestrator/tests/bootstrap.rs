@@ -1,5 +1,6 @@
 //! Bootstrap paths and background capability observation.
 
+use super::held;
 use super::*;
 #[cfg(target_os = "linux")]
 use crate::ipc;
@@ -340,8 +341,10 @@ fn bootstrap_prunes_stale_runtime_state() {
     stale_state.manual_override = Some(ManualOverrideState {
         global_percent: None,
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::from([(String::from("stale"), 55)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("stale"),
+            held(55, Some(1_800_000_100)),
+        )]),
     });
     stale_state
         .save_to_path(&state_path)

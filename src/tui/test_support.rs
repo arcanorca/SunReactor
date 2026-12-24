@@ -23,6 +23,7 @@ pub(crate) fn dummy_status(monitor_count: usize) -> StatusResponse {
             backend: BackendKind::Ddc,
             enabled: true,
             override_percent: None,
+            override_until_epoch_s: None,
             last_applied_percent: Some(25),
             last_applied_at_epoch_s: None,
             backoff_until_epoch_s: None,
