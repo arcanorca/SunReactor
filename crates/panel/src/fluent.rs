@@ -5,6 +5,7 @@
 use sunreactor::ipc::protocol::StatusResponse;
 
 use crate::canvas::Color;
+use crate::cards;
 use crate::handheld::Metrics;
 use crate::model::{self, Choice, Page};
 use crate::scene::{color, Id, Scene, Track, View};
@@ -225,6 +226,11 @@ impl Ui<'_, '_, '_> {
         let points = points.iter().map(|p| (p.0 * scale, p.1 * scale)).collect();
         self.s
             .path(points, stroke.map(|w| (w * scale).max(1.0)), color);
+    }
+
+    fn tip(&mut self, [x, y, w, h]: [f32; 4], text: String) {
+        let rect = [self.px(x), self.px(y), self.px(w), self.px(h)];
+        self.s.tip(rect, text);
     }
 
     fn area(&mut self, id: Id, [x, y, w, h]: [f32; 4], track: Option<Track>, value: u8, tab: bool) {
@@ -562,11 +568,18 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, _width: f32) -> f32 {
     }
     if let Some(lamp) = lamp {
         ui.circle(INSET + across + 4.0, top + 19.0, 4.0, None, lamp);
+        ui.tip(
+            [INSET + across, top + 15.0, 8.0, 8.0],
+            cards::lamp_tip(view),
+        );
     }
     let id = Id::ThemeButton;
     let (x, y) = (INSET + across + beside, top + 5.0);
     ui.face(&id, [x, y, 28.0, 28.0], false, !view.state.picker);
     brush_icon(&mut ui, x + 14.0, y + 14.0, inks.fg);
+    let tip = cards::theme_tip(view);
+    let rect = [ui.px(x), ui.px(y), ui.px(28.0), ui.px(28.0)];
+    ui.s.tip(rect, tip);
     ui.area(id, [x, y, 28.0, 28.0], None, 0, true);
     ui.px(top + high + SPACING)
 }
@@ -780,8 +793,8 @@ fn curve(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
     y += high + SPACING;
 
     for hour in [0_u32, 6, 12, 18, 24] {
+        // The desktop skin writes these in plain digits in every language.
         let text = format!("{hour:02}");
-        let text = words.number(text);
         let wide = ui.measure(Family::Ui, SMALL, &text);
         let x = (x_at(t0 + f64::from(hour) * 3600.0) - wide / 2.0).clamp(INSET, INSET + w - wide);
         ui.text(
@@ -864,7 +877,30 @@ fn display_row(
     let hint = Some(&row.state_text).filter(|t| !t.is_empty() && (all || !row.manual));
     let hint_width = hint.map_or(0.0, |t| ui.measure(Family::Ui, SMALL, t).ceil());
     let auto_width = if row.manual && !all { 40.0 } else { 0.0 };
-    let parts = [auto_width, hint_width, range_width, value_width];
+    // A change made outside SunReactor, and the button that ends it.
+    let hold = row.hold.map(|seconds| {
+        let minutes = seconds.div_ceil(60);
+        let short = if seconds < 60 {
+            String::from("<1m")
+        } else {
+            format!("{minutes}m")
+        };
+        let long = if seconds < 60 {
+            String::from("<1 min")
+        } else {
+            format!("{minutes} min")
+        };
+        (
+            words.with("External brightness hold badge", "Held · %1", &[&short]),
+            words.with(
+                "External brightness hold tooltip",
+                "Brightness was changed outside SunReactor; auto resumes in %1",
+                &[&long],
+            ),
+        )
+    });
+    let hold_width = if hold.is_some() { 94.0 } else { 0.0 };
+    let parts = [hold_width, auto_width, hint_width, range_width, value_width];
     let controls = parts.iter().filter(|p| **p > 0.0).sum::<f32>()
         + SPACING * (parts.iter().filter(|p| **p > 0.0).count() as f32 - 1.0);
     let tall = if (row.manual && !all) || range.is_some() {
@@ -955,6 +991,10 @@ fn display_row(
             Align::Left,
             ink,
         );
+        ui.tip(
+            [at, text_top(SMALL), hint_width, Ui::high(SMALL)],
+            row.notice.clone(),
+        );
     }
     if row.manual && !all {
         at -= auto_width + SPACING;
@@ -982,6 +1022,33 @@ fn display_row(
             Some(1.5),
             ink,
         );
+        ui.tip(rect, words.tr("Return this display to automatic"));
+        ui.area(id, rect, None, 0, true);
+    }
+    if let (Some(monitor), Some((badge, said))) = (&row.id, hold) {
+        at -= hold_width + SPACING;
+        ui.text(
+            Family::Ui,
+            SMALL,
+            &badge,
+            at,
+            text_top(SMALL),
+            hold_width - 22.0,
+            Align::Left,
+            inks.warning,
+        );
+        let id = Id::ClearHold(monitor.clone());
+        let rect = [at + hold_width - 18.0, middle - 9.0, 18.0, 18.0];
+        ui.face(&id, rect, false, true);
+        let cx = rect[0] + 9.0;
+        for d in [-4.0, 4.0] {
+            ui.path(
+                &[(cx - 4.0, middle - d), (cx + 4.0, middle + d)],
+                Some(1.5),
+                inks.fg,
+            );
+        }
+        ui.tip([at, middle - 9.0, hold_width, 18.0], said);
         ui.area(id, rect, None, 0, true);
     }
     let mut end = y + header;
@@ -1181,7 +1248,7 @@ fn weather(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
             words.with(
                 "Wind speed in metres per second",
                 "%1 m/s",
-                &[&words.number(format!("{speed:.1}"))],
+                &[&format!("{speed:.1}")],
             )
         });
         let readings = [
@@ -1261,7 +1328,7 @@ fn weather(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
         if let Some(air) = details.air_quality.map(|a| a.us_aqi) {
             extras.push((
                 words.ctx("Weather details: US EPA air quality index", "Air quality"),
-                words.number(air),
+                air.to_string(),
             ));
         }
         if !extras.is_empty() {

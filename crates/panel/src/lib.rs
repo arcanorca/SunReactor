@@ -7,7 +7,7 @@
 //! 1. [`Panel::new`], then hand it every daemon answer ([`Panel::receive`]) and
 //!    every event ([`Panel::input`]).
 //! 2. [`Panel::take_actions`] after each of those, and carry them out.
-//! 3. [`Panel::render`] when something arrived or `next_frame` has passed; show
+//! 3. [`Panel::render`] when something arrived, after input, or `next_frame` has passed; show
 //!    `changed` in a window of `width` x `height`.
 //! 4. Drop the panel when the window closes: it holds all of its memory.
 //!
@@ -38,6 +38,7 @@ use std::time::Duration;
 pub use sunreactor::ipc::{ErrorCode, Request, Response};
 
 pub use popup::Panel;
+pub use words::Clock;
 
 /// Names one [`Action::Send`].
 pub type RequestId = u64;
@@ -45,7 +46,8 @@ pub type RequestId = u64;
 /// What the host knows and the daemon does not.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
-    /// `fluent` or `handheld`; anything else is `fluent`.
+    /// `fluent`, `handheld`, or `follow` for the daemon's own theme when the
+    /// panel has it. Anything else is `fluent`.
     pub theme: String,
     /// A catalog name of the widget's `po/` (`tr`, `pt_BR`, `zh_CN`); `en`
     /// or an unknown one is English.
@@ -56,8 +58,8 @@ pub struct Settings {
     pub reduced_motion: bool,
     /// Device pixels per logical pixel (DPI / 96).
     pub scale: f32,
-    /// The system writes the time as 4:20 PM rather than 16:20.
-    pub hour12: bool,
+    /// How the system writes the time; `None` is the language's usual way.
+    pub clock: Option<Clock>,
     /// The tallest the window may be, in device pixels; a page that needs
     /// more scrolls.
     pub max_height: u32,
@@ -76,12 +78,19 @@ impl Default for Settings {
             dark: true,
             reduced_motion: false,
             scale: 1.0,
-            hour12: false,
+            clock: None,
             max_height: 900,
             start_command: String::from("sunreactord"),
             accent: None,
         }
     }
+}
+
+/// A tooltip and the place it belongs to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tooltip {
+    pub text: String,
+    pub anchor: Rect,
 }
 
 /// Positions are device pixels from the panel's top left corner.
@@ -171,4 +180,7 @@ pub struct Frame<'a> {
     pub changed: Option<Rect>,
     /// Call [`Panel::render`] again after this long even if nothing happens.
     pub next_frame: Option<Duration>,
+    /// What the place under the pointer says, for a tooltip of the system.
+    /// It can change without any pixel changing.
+    pub tooltip: Option<Tooltip>,
 }

@@ -153,6 +153,11 @@ impl Column<'_, '_, '_> {
             let points = vec![at(9.0, 11.0), at(9.0, 23.0), at(18.0, 23.0)];
             self.s.path(points, Some(thin), skin.ink);
         }
+        let said = self
+            .view
+            .words
+            .tr(if done { "Copied" } else { "Copy command" });
+        self.s.tip([bx, self.y, button, height], said);
         self.s.hit(id, bx, self.y, button, height);
         self.y += height;
     }
@@ -343,7 +348,8 @@ struct Menu<'a> {
     right: f32,
     top: f32,
     width: f32,
-    rows: Vec<(Id, String, bool)>,
+    /// The row, its text, whether it is the chosen one, and a second line.
+    rows: Vec<(Id, String, bool, String)>,
     skin: Skin,
     view: &'a View<'a>,
 }
@@ -354,7 +360,8 @@ impl Menu<'_> {
         let px = |v: f32| (v * scale).round();
         let row = px(30.0);
         let pad = px(4.0);
-        let height = row * self.rows.len() as f32 + 2.0 * pad;
+        let tall = |caption: &str| if caption.is_empty() { row } else { px(42.0) };
+        let height = self.rows.iter().map(|r| tall(&r.3)).sum::<f32>() + 2.0 * pad;
         let (x, y) = (self.right - self.width, self.top);
         let skin = self.skin;
         s.round(x, y, self.width, height, px(8.0), skin.card);
@@ -370,8 +377,10 @@ impl Menu<'_> {
         s.area(Id::Overlay, [x, y, self.width, height], None, 0, false);
         let size = px(13.0);
         let rtl = self.view.words.right_to_left();
-        for (i, (id, text, checked)) in self.rows.into_iter().enumerate() {
-            let ry = y + pad + row * i as f32;
+        let mut next = y + pad;
+        for (id, text, checked, caption) in self.rows {
+            let (ry, row) = (next, tall(&caption));
+            next += row;
             let (rx, rw) = (x + pad, self.width - 2.0 * pad);
             if checked {
                 s.round(rx, ry, rw, row, px(4.0), skin.accent.alpha(0.14));
@@ -388,13 +397,27 @@ impl Menu<'_> {
             } else {
                 rx + px(26.0)
             };
+            let middle = if caption.is_empty() {
+                row / 2.0
+            } else {
+                px(15.0)
+            };
             s.line(
                 line,
                 tx,
-                ry + ((row + size * 0.72) / 2.0).round(),
+                ry + (middle + size * 0.36).round(),
                 skin.ink,
                 true,
             );
+            if !caption.is_empty() {
+                let line = s.fonts.elided(Family::Ui, px(10.0), &caption, room);
+                let tx = if rtl {
+                    rx + px(8.0) + room - line.width
+                } else {
+                    rx + px(26.0)
+                };
+                s.line(line, tx, ry + px(33.0), skin.muted, true);
+            }
             if checked {
                 let cx = if rtl {
                     rx + rw - px(16.0)
@@ -414,26 +437,79 @@ impl Menu<'_> {
 }
 
 pub fn picker(s: &mut Scene<'_>, view: &View<'_>, right: f32, top: f32) {
-    let rows = THEMES
-        .iter()
-        .enumerate()
-        .map(|(i, (id, name))| (Id::ThemeRow(i), (*name).to_owned(), view.theme.id == *id))
-        .collect();
+    let words = view.words;
+    let follows = view.settings.theme == "follow";
+    let terminal = view
+        .session
+        .status
+        .as_ref()
+        .and_then(|status| status.theme.as_ref())
+        .map_or(String::new(), |theme| {
+            words.with(
+                "Placeholder is a theme name",
+                "Terminal theme: %1",
+                &[&theme.name],
+            )
+        });
+    let follow = (
+        Id::ThemeFollow,
+        words.tr("Follow SunReactor"),
+        follows,
+        terminal,
+    );
+    let themes = THEMES.iter().enumerate().map(|(i, (id, name))| {
+        let chosen = !follows && view.theme.id == *id;
+        (Id::ThemeRow(i), (*name).to_owned(), chosen, String::new())
+    });
     Menu {
         right,
         top,
-        width: (180.0 * view.settings.scale).round(),
-        rows,
+        width: (220.0 * view.settings.scale).round(),
+        rows: std::iter::once(follow).chain(themes).collect(),
         skin: themed(view),
         view,
     }
     .draw(s);
 }
 
+/// What the theme button says.
+pub fn theme_tip(view: &View<'_>) -> String {
+    let name = THEMES
+        .iter()
+        .find(|(id, _)| view.theme.id == *id)
+        .map_or("", |(_, name)| name);
+    let msgid = if view.settings.theme == "follow" {
+        "Theme: %1 · follows the terminal"
+    } else {
+        "Theme: %1 · pinned"
+    };
+    let mut text = view
+        .words
+        .with("Tooltip; placeholder is a theme name", msgid, &[name]);
+    let status = view.session.status.as_ref();
+    if let Some(warning) = status.and_then(|s| s.theme_warning.as_deref()) {
+        text = format!("{text}\n{warning}");
+    }
+    text
+}
+
+/// What the status lamp says.
+pub fn lamp_tip(view: &View<'_>) -> String {
+    let Some(status) = &view.session.status else {
+        return String::new();
+    };
+    view.words.tr(match model::choice(status) {
+        model::Choice::Paused => "Paused",
+        model::Choice::Manual => "Set by hand",
+        model::Choice::Automatic if status.desktop_idle_dimmed => "Dimmed while idle",
+        model::Choice::Automatic => "Following the sun",
+    })
+}
+
 pub fn pause_menu(s: &mut Scene<'_>, view: &View<'_>, right: f32, bottom: f32) {
     let rows: Vec<_> = model::pause_options(view.words)
         .into_iter()
-        .map(|(minutes, text)| (Id::PauseFor(minutes), text, false))
+        .map(|(minutes, text)| (Id::PauseFor(minutes), text, false, String::new()))
         .collect();
     let height = (30.0 * rows.len() as f32 + 8.0) * view.settings.scale;
     Menu {

@@ -3,17 +3,16 @@
 //! render --theme handheld --scale 1.0 --out a.png status.json day_curve.json
 //!
 //! With no status file the panel is offline. `--page weather`, `--light`,
-//! `--lang tr`, `--24h`, `--max-height N` (device px) and `--start CMD` set
+//! `--lang tr`, `--12h`/`--24h`, `--max-height N` (device px) and `--start CMD` set
 //! the rest; `--keys tab,enter` presses keys before the picture.
 
 use std::error::Error;
 use std::time::Instant;
 
-use sunreactor_panel::{Input, Key, Panel, Response, Settings};
+use sunreactor_panel::{Clock, Input, Key, Panel, Response, Settings};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut settings = Settings {
-        hour12: true,
         max_height: u32::MAX,
         ..Settings::default()
     };
@@ -31,7 +30,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             "--out" => out = value()?,
             "--page" => weather = value()? == "weather",
             "--light" => settings.dark = false,
-            "--24h" => settings.hour12 = false,
+            "--24h" => settings.clock = Some(Clock::for_language("tr")),
+            "--12h" => settings.clock = Some(Clock::for_language("en")),
             // Comma separated, pressed in turn before the picture: tab,enter,…
             "--keys" => keys = value()?,
             file => files.push(file.to_owned()),
