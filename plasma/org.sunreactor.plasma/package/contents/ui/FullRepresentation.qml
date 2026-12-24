@@ -29,6 +29,7 @@ import org.sunreactor.plasma
 
 import "components"
 import "engine"
+import "engine/ScaleHelper.js" as ScaleHelper
 import "Format.js" as Format
 import "modules"
 import "modules/Modules.js" as Modules
@@ -228,6 +229,56 @@ PlasmaExtras.Representation {
                 Qt.callLater(root.fitWindow);
             }
         }
+    }
+
+    // --- resize corner ---------------------------------------------------------
+
+    /*! The popup is this widget's own window: not the desktop's, not the tray's. */
+    readonly property bool resizable: !root.desktopEmbedded
+        && !(Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading)
+
+    // The corner away from the panel: the leading one of a horizontal panel.
+    ScaleGrip {
+        parent: root
+        anchors.fill: parent
+        // Over the background (-1), under the content: a button keeps its clicks.
+        z: -0.5
+        above: scaleGripLayer
+        visible: root.resizable
+        atRight: Plasmoid.location === PlasmaCore.Types.LeftEdge
+            || (Plasmoid.location !== PlasmaCore.Types.RightEdge && root.theme.rightToLeft)
+        atBottom: Plasmoid.location === PlasmaCore.Types.TopEdge
+        current: Math.round(root.theme.scaleFactor * 100)
+        // Under 70 a native tab title breaks inside its word. A smaller scale
+        // set by the slider is not raised by a drag.
+        minimum: Math.min(70, current)
+        maximum: ScaleHelper.fittingScale(current, root.width, root.popupHeight,
+                                          Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
+        // Screenshot harness only (--config "grip=show"): a pointer in the corner.
+        pointer: root.harness.grip ? Qt.point(atRight ? width : 0, atBottom ? height : 0)
+                                   : popupHover.point.position
+        pointerInside: popupHover.hovered || !!root.harness.grip
+        ink: root.theme.textMuted
+        accent: root.theme.accent
+        paper: root.theme.bg
+        paperInk: root.theme.fg
+        textSize: root.theme.fontSizeBody
+        accessibleName: i18nd(root.domain, "Interface scale:")
+        // The popup must not close under a drag that leaves it.
+        onDraggingChanged: root.activePopupMenus += dragging ? 1 : -1
+        onCommitted: scale => {
+            if (root.plasmoidCfg) {
+                root.plasmoidCfg.uiScale = scale;
+            }
+        }
+    }
+
+    Item {
+        id: scaleGripLayer
+
+        parent: root
+        anchors.fill: parent
+        z: 1001
     }
 
     collapseMarginsHint: true

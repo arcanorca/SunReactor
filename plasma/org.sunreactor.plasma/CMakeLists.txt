@@ -319,6 +319,13 @@ if (BUILD_TESTING)
         set_tests_properties(test_picker PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
+        # The popup's resize corner: the drag's arithmetic and what it stores.
+        add_test(NAME test_scale_grip
+            COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_scale_grip.qml
+                    -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
+        set_tests_properties(test_scale_grip PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
         # Shared slider commit policy (CommitThrottle).
         add_test(NAME test_commit_throttle
             COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_commit_throttle.qml
