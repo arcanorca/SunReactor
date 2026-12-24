@@ -1,0 +1,341 @@
+//! Live Windows system settings, DPI helpers, clipboard, sibling process
+//! launching (own directory only), and BMP screenshot dump for Wine checks.
+
+use std::ffi::OsStr;
+use std::os::windows::ffi::OsStrExt;
+use std::os::windows::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::ptr::{null, null_mut};
+
+use sunreactor::ipc::Request;
+use sunreactor_panel::{Clock, Settings};
+use windows_sys::Win32::Foundation::{GlobalFree, HWND};
+use windows_sys::Win32::Globalization::{
+    GetLocaleInfoEx, LOCALE_SAM, LOCALE_SPM, LOCALE_SSHORTTIME,
+};
+use windows_sys::Win32::System::DataExchange::{
+    CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+};
+use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+use windows_sys::Win32::System::Ole::CF_UNICODETEXT;
+use windows_sys::Win32::System::Registry::{
+    RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE,
+};
+use windows_sys::Win32::UI::HiDpi::{
+    GetDpiForSystem, GetDpiForWindow, GetSystemMetricsForDpi, SetProcessDpiAwarenessContext,
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    SystemParametersInfoW, SM_CXSMICON, SPI_GETCLIENTAREAANIMATION,
+};
+
+use super::TrayApp;
+use crate::actions::{load_theme_pref, sibling_exe_in_own_dir};
+use crate::icon::dpi_icon_size;
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+pub(super) fn to_wide_null(s: &str) -> Vec<u16> {
+    OsStr::new(s)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect()
+}
+
+pub(super) fn theme_pref_path() -> PathBuf {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    base.join("SunReactor").join("tray-theme")
+}
+
+fn read_hkcu_dword(subkey: &str, value_name: &str) -> Option<u32> {
+    let sub = to_wide_null(subkey);
+    let val = to_wide_null(value_name);
+    let mut hkey: HKEY = null_mut();
+    // SAFETY: NUL-terminated UTF-16 key path, valid out-pointer.
+    let code = unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            sub.as_ptr(),
+            0,
+            KEY_QUERY_VALUE,
+            &raw mut hkey,
+        )
+    };
+    if code != 0 || hkey.is_null() {
+        return None;
+    }
+    let mut data: u32 = 0;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    let mut kind: u32 = 0;
+    // SAFETY: `data` has `size` writable bytes.
+    let res = unsafe {
+        RegQueryValueExW(
+            hkey,
+            val.as_ptr(),
+            null_mut(),
+            &raw mut kind,
+            (&raw mut data).cast(),
+            &raw mut size,
+        )
+    };
+    // SAFETY: matches successful `RegOpenKeyExW`.
+    unsafe {
+        RegCloseKey(hkey);
+    }
+    (res == 0).then_some(data)
+}
+
+fn system_dark_apps() -> bool {
+    read_hkcu_dword(
+        r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        "AppsUseLightTheme",
+    )
+    .is_none_or(|v| v == 0)
+}
+
+pub(super) fn system_dark_taskbar() -> bool {
+    read_hkcu_dword(
+        r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        "SystemUsesLightTheme",
+    )
+    .is_none_or(|v| v == 0)
+}
+
+fn system_accent_rgb() -> Option<[u8; 3]> {
+    // `AccentColor` is stored as ABGR (0xAABBGGRR).
+    if let Some(abgr) = read_hkcu_dword(r"Software\Microsoft\Windows\DWM", "AccentColor") {
+        let r = (abgr & 0xFF) as u8;
+        let g = ((abgr >> 8) & 0xFF) as u8;
+        let b = ((abgr >> 16) & 0xFF) as u8;
+        return Some([r, g, b]);
+    }
+    // Fallback `ColorizationColor` is stored as ARGB (0xAARRGGBB).
+    read_hkcu_dword(r"Software\Microsoft\Windows\DWM", "ColorizationColor").map(|argb| {
+        [
+            ((argb >> 16) & 0xFF) as u8,
+            ((argb >> 8) & 0xFF) as u8,
+            (argb & 0xFF) as u8,
+        ]
+    })
+}
+
+fn system_reduced_motion() -> bool {
+    let mut enabled: i32 = 1;
+    // SAFETY: `enabled` is a valid `BOOL` output pointer for `SPI_GETCLIENTAREAANIMATION`.
+    let ok = unsafe {
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut enabled).cast(), 0)
+    };
+    ok != 0 && enabled == 0
+}
+
+fn locale_string(lctype: u32) -> Option<String> {
+    // SAFETY: `null()` selects `LOCALE_NAME_USER_DEFAULT`; first call queries required length.
+    let needed = unsafe { GetLocaleInfoEx(null(), lctype, null_mut(), 0) };
+    if needed <= 0 {
+        return None;
+    }
+    let mut buf = vec![0u16; needed as usize];
+    // SAFETY: `buf` has `needed` UTF-16 code units.
+    let written = unsafe { GetLocaleInfoEx(null(), lctype, buf.as_mut_ptr(), needed) };
+    if written <= 0 {
+        return None;
+    }
+    let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    Some(String::from_utf16_lossy(&buf[..end]))
+}
+
+/// Reads the user's regional short-time pattern and AM/PM markers verbatim.
+fn system_clock() -> Option<Clock> {
+    let pattern = locale_string(LOCALE_SSHORTTIME)?;
+    if pattern.is_empty() {
+        return None;
+    }
+    Some(Clock {
+        pattern,
+        am: locale_string(LOCALE_SAM).unwrap_or_default(),
+        pm: locale_string(LOCALE_SPM).unwrap_or_default(),
+    })
+}
+
+pub(super) fn enable_per_monitor_dpi_v2() {
+    // SAFETY: process-wide DPI awareness call before creating any windows.
+    unsafe {
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+}
+
+pub(super) fn icon_pixel_size(hwnd: HWND) -> u32 {
+    // SAFETY: queries current monitor/system DPI.
+    let dpi = unsafe {
+        let d = if !hwnd.is_null() {
+            GetDpiForWindow(hwnd)
+        } else {
+            GetDpiForSystem()
+        };
+        if d == 0 {
+            96
+        } else {
+            d
+        }
+    };
+    // SAFETY: `SM_CXSMICON` returns the recommended notification-area icon width for `dpi`.
+    let sm = unsafe { GetSystemMetricsForDpi(SM_CXSMICON, dpi) };
+    if sm > 0 {
+        sm as u32
+    } else {
+        dpi_icon_size(dpi)
+    }
+}
+
+pub(super) fn copy_text_to_clipboard(hwnd: HWND, text: &str) {
+    let wide = to_wide_null(text);
+    let byte_len = wide.len() * std::mem::size_of::<u16>();
+    // SAFETY: standard Win32 clipboard protocol with `GMEM_MOVEABLE` owned by OS after `SetClipboardData`.
+    unsafe {
+        if OpenClipboard(hwnd) == 0 {
+            return;
+        }
+        let _ = EmptyClipboard();
+        let hmem = GlobalAlloc(GMEM_MOVEABLE, byte_len);
+        if !hmem.is_null() {
+            let ptr = GlobalLock(hmem);
+            if !ptr.is_null() {
+                std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr.cast(), wide.len());
+                let _ = GlobalUnlock(hmem);
+                if SetClipboardData(CF_UNICODETEXT as u32, hmem).is_null() {
+                    let _ = GlobalFree(hmem);
+                }
+            } else {
+                let _ = GlobalFree(hmem);
+            }
+        }
+        let _ = CloseClipboard();
+    }
+}
+
+pub(super) fn spawn_sibling(file_name: &str, args: &[&str], no_window: bool) -> bool {
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let Some(target) = sibling_exe_in_own_dir(&exe, file_name) else {
+        return false;
+    };
+    if !target.is_file() {
+        return false;
+    }
+    let mut cmd = std::process::Command::new(target);
+    cmd.args(args);
+    if no_window {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd.spawn().is_ok()
+}
+
+pub(super) fn maybe_start_daemon() {
+    if std::env::var_os("SUNREACTOR_TRAY_NO_AUTOSTART").is_some() {
+        return;
+    }
+    // Check quickly if daemon is already listening on its named pipe.
+    if let Ok(sock) = sunreactor::platform::windows::pipe::ControlSocket::from_runtime() {
+        if sock
+            .send_request(&sunreactor::ipc::RequestEnvelope::new(Request::Ping))
+            .is_ok()
+        {
+            return;
+        }
+    }
+    let _ = spawn_sibling("sunreactord.exe", &[], true);
+}
+
+pub(super) fn copy_doctor_report(hwnd: HWND) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let Some(ctl) = sibling_exe_in_own_dir(&exe, "sunreactorctl.exe") else {
+        return;
+    };
+    if !ctl.is_file() {
+        return;
+    }
+    if let Ok(out) = std::process::Command::new(ctl)
+        .args(["doctor", "--report"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    {
+        if out.status.success() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            copy_text_to_clipboard(hwnd, &text);
+        }
+    }
+}
+
+pub(super) fn write_bmp_bgra(
+    path: &Path,
+    bgra: &[u8],
+    width: u32,
+    height: u32,
+) -> std::io::Result<()> {
+    let mut out = Vec::with_capacity(54 + bgra.len());
+    let file_size = (54 + bgra.len()) as u32;
+    out.extend_from_slice(b"BM");
+    out.extend_from_slice(&file_size.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&54u32.to_le_bytes());
+    out.extend_from_slice(&40u32.to_le_bytes());
+    out.extend_from_slice(&(width as i32).to_le_bytes());
+    out.extend_from_slice(&(-(height as i32)).to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&(bgra.len() as u32).to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(bgra);
+    std::fs::write(path, out)
+}
+
+impl TrayApp {
+    pub(super) fn refresh_system_settings(&mut self) {
+        let dpi = unsafe {
+            let d = GetDpiForWindow(self.popup_hwnd);
+            if d == 0 {
+                GetDpiForSystem().max(96)
+            } else {
+                d
+            }
+        };
+        self.dpi = dpi;
+        let scale = dpi as f32 / 96.0;
+        let dark_apps = system_dark_apps();
+        let dark_taskbar = system_dark_taskbar();
+        let reduced_motion = system_reduced_motion();
+        let accent = system_accent_rgb();
+
+        let new_settings = Settings {
+            theme: load_theme_pref(&self.theme_path),
+            language: String::from("en"),
+            dark: dark_apps,
+            reduced_motion,
+            scale,
+            clock: system_clock(),
+            max_height: (720.0 * scale).round() as u32,
+            start_command: String::from("sunreactord.exe"),
+            accent,
+        };
+        self.settings = new_settings.clone();
+        if let Some(panel) = &mut self.panel {
+            panel.set_settings(new_settings);
+        }
+
+        let new_icon_size = icon_pixel_size(self.host_hwnd);
+        if dark_taskbar != self.icon_dark_taskbar || new_icon_size != self.icon_size {
+            self.icon_dark_taskbar = dark_taskbar;
+            self.icon_size = new_icon_size;
+            self.update_tray_icon();
+        }
+    }
+}

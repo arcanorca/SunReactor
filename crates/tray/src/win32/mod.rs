@@ -1,0 +1,553 @@
+//! Windows notification-area host: hidden message window, layered popup
+//! window, single-instance guard, pipe wakeup, and message loop.
+
+mod input;
+mod paint;
+mod system;
+mod tray_icon;
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::ptr::{null, null_mut};
+use std::sync::mpsc::{self, Receiver};
+use std::time::Instant;
+
+use sunreactor::ipc::{Response, StatusResponse};
+use sunreactor_panel::{Panel, Settings, Tooltip};
+use windows_sys::core::GUID;
+use windows_sys::Win32::Foundation::{
+    GetLastError, ERROR_ALREADY_EXISTS, HWND, LPARAM, LRESULT, WPARAM,
+};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Power::{
+    RegisterPowerSettingNotification, UnregisterPowerSettingNotification, POWERBROADCAST_SETTING,
+};
+use windows_sys::Win32::System::RemoteDesktop::{
+    WTSRegisterSessionNotification, WTSUnRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
+};
+use windows_sys::Win32::System::SystemServices::{
+    GUID_CONSOLE_DISPLAY_STATE, GUID_MONITOR_POWER_ON,
+};
+use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::Shell::NIN_SELECT;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowW, GetMessageW,
+    KillTimer, LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassW, RegisterWindowMessageW,
+    SetTimer, TranslateMessage, CW_USEDEFAULT, HICON, IDC_ARROW, MSG, PBT_APMRESUMEAUTOMATIC,
+    PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, WA_INACTIVE, WM_ACTIVATE, WM_APP,
+    WM_CONTEXTMENU, WM_CREATE, WM_DESTROY, WM_DPICHANGED, WM_DWMCOLORIZATIONCOLORCHANGED,
+    WM_LBUTTONUP, WM_NCCREATE, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_THEMECHANGED,
+    WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+};
+
+use crate::click::{ClickTracker, ToggleAction};
+use crate::icon::IconState;
+use crate::pipe_client::{PipeClient, PipeEvent, WindowsPipeBackend};
+use paint::DibSurface;
+use system::{
+    enable_per_monitor_dpi_v2, icon_pixel_size, maybe_start_daemon, system_dark_taskbar,
+    theme_pref_path, to_wide_null, write_bmp_bgra,
+};
+
+const HOST_CLASS: &str = "SunReactorTrayHost";
+const POPUP_CLASS: &str = "SunReactorTrayPopup";
+const MUTEX_NAME: &str = r"Local\SunReactorTraySingleton";
+
+const WM_TRAY_ICON: u32 = WM_APP + 1;
+const WM_PIPE_EVENT: u32 = WM_APP + 2;
+const TIMER_PANEL_FRAME: usize = 1;
+const TIMER_TEST_HOOK: usize = 2;
+
+// `shellapi.h`: NIN_KEYSELECT = WM_USER + 1.
+const NIN_KEYSELECT: u32 = 0x0401;
+
+thread_local! {
+    static APP: RefCell<Option<TrayApp>> = const { RefCell::new(None) };
+}
+
+/// Temporarily takes `TrayApp` out of the thread-local slot so re-entrant Win32
+/// messages dispatched synchronously by `ShowWindow`, `SetForegroundWindow`, or
+/// `TrackPopupMenu` never panic on a nested `RefCell` borrow.
+fn with_app<R>(f: impl FnOnce(&mut TrayApp) -> R) -> Option<R> {
+    struct Restore(Option<TrayApp>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            if let Some(app) = self.0.take() {
+                APP.with(|cell| {
+                    if let Ok(mut slot) = cell.try_borrow_mut() {
+                        *slot = Some(app);
+                    }
+                });
+            }
+        }
+    }
+    let taken = APP.with(|cell| cell.try_borrow_mut().ok()?.take())?;
+    let mut guard = Restore(Some(taken));
+    let app = guard.0.as_mut()?;
+    Some(f(app))
+}
+
+fn guid_eq(a: &GUID, b: &GUID) -> bool {
+    a.data1 == b.data1 && a.data2 == b.data2 && a.data3 == b.data3 && a.data4 == b.data4
+}
+
+pub(super) struct TrayApp {
+    pub(super) host_hwnd: HWND,
+    pub(super) popup_hwnd: HWND,
+    pub(super) tooltip_hwnd: HWND,
+    pub(super) last_tooltip: Option<Tooltip>,
+    pub(super) popup_origin: (i32, i32),
+    msg_taskbar_created: u32,
+    msg_open_panel: u32,
+    pub(super) hicon: HICON,
+    pub(super) icon_state: IconState,
+    pub(super) icon_dark_taskbar: bool,
+    pub(super) icon_size: u32,
+    pub(super) dpi: u32,
+    pub(super) click: ClickTracker,
+    pub(super) panel: Option<Panel>,
+    pub(super) surface: Option<DibSurface>,
+    pub(super) last_status: Option<StatusResponse>,
+    pub(super) last_offline: bool,
+    received_any_pipe_event: bool,
+    pub(super) tracking_mouse_leave: bool,
+    pub(super) pipe: PipeClient,
+    pipe_rx: Receiver<PipeEvent>,
+    power_display_handle: isize,
+    power_monitor_handle: isize,
+    pub(super) theme_path: PathBuf,
+    pub(super) settings: Settings,
+    screenshot_path: Option<PathBuf>,
+    screenshot_done: bool,
+    memtest_mode: bool,
+    memtest_stage: u8,
+}
+
+impl TrayApp {
+    fn drain_pipe_events(&mut self) {
+        let now = Instant::now();
+        let mut icon_dirty = false;
+        let mut panel_dirty = false;
+
+        while let Ok(ev) = self.pipe_rx.try_recv() {
+            self.received_any_pipe_event = true;
+            match ev {
+                PipeEvent::Response { reply_to, response } => {
+                    let response = *response;
+                    if reply_to.is_none() {
+                        if let Response::Status { ref status } = response {
+                            self.last_status = Some(status.clone());
+                            self.last_offline = false;
+                            icon_dirty = true;
+                        }
+                    }
+                    if let Some(panel) = &mut self.panel {
+                        panel.receive(reply_to, response, now);
+                        let actions = panel.take_actions();
+                        if !actions.is_empty() {
+                            self.dispatch_actions(actions);
+                        }
+                        panel_dirty = true;
+                    }
+                }
+                PipeEvent::Disconnected { reply_to } => {
+                    if reply_to.is_none() {
+                        self.last_status = None;
+                        self.last_offline = true;
+                        icon_dirty = true;
+                    }
+                    if let Some(panel) = &mut self.panel {
+                        panel.disconnected(now);
+                        panel_dirty = true;
+                    }
+                }
+            }
+        }
+
+        if icon_dirty {
+            self.update_tray_icon();
+        }
+        if panel_dirty && self.panel.is_some() {
+            self.present_panel(false);
+        }
+        self.maybe_run_test_hook();
+    }
+
+    fn maybe_run_test_hook(&mut self) {
+        if self.screenshot_done || !self.received_any_pipe_event {
+            return;
+        }
+        let Some(path) = self.screenshot_path.clone() else {
+            return;
+        };
+        let Some(panel) = &mut self.panel else {
+            return;
+        };
+        let frame = panel.render(Instant::now());
+        if frame.width == 0 || frame.height == 0 {
+            return;
+        }
+        let _ = write_bmp_bgra(&path, frame.pixels, frame.width, frame.height);
+        eprintln!(
+            "TRAY_SHOT {} {}x{}",
+            path.display(),
+            frame.width,
+            frame.height
+        );
+        self.screenshot_done = true;
+        if self.memtest_mode {
+            self.memtest_stage = 1;
+            unsafe {
+                SetTimer(self.host_hwnd, TIMER_TEST_HOOK, 500, None);
+            }
+        } else {
+            unsafe {
+                PostQuitMessage(0);
+            }
+        }
+    }
+}
+
+unsafe extern "system" fn host_wndproc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if msg == WM_NCCREATE {
+        return 1;
+    }
+    if msg == WM_CREATE {
+        return 0;
+    }
+
+    let mut handled = false;
+    let mut result = 0isize;
+
+    let _ = with_app(|app| {
+        if msg == app.msg_taskbar_created {
+            app.add_tray_icon();
+            handled = true;
+            return;
+        }
+        if msg == app.msg_open_panel {
+            if app.click.on_external_open() == ToggleAction::Open {
+                app.open_panel(false);
+            }
+            handled = true;
+            return;
+        }
+
+        match msg {
+            WM_TRAY_ICON => {
+                let ev = (lparam as u32) & 0xFFFF;
+                match ev {
+                    NIN_SELECT | WM_LBUTTONUP => match app.click.on_icon_activate(Instant::now()) {
+                        ToggleAction::Open => app.open_panel(false),
+                        ToggleAction::Close => app.close_panel(),
+                        ToggleAction::Ignore => {}
+                    },
+                    NIN_KEYSELECT => match app.click.on_icon_activate(Instant::now()) {
+                        ToggleAction::Open => app.open_panel(true),
+                        ToggleAction::Close => app.close_panel(),
+                        ToggleAction::Ignore => {}
+                    },
+                    WM_CONTEXTMENU | WM_RBUTTONUP => app.show_context_menu(),
+                    _ => {}
+                }
+                handled = true;
+            }
+            WM_PIPE_EVENT => {
+                app.drain_pipe_events();
+                handled = true;
+            }
+            WM_WTSSESSION_CHANGE => {
+                if wparam as u32 == WTS_SESSION_LOCK {
+                    app.pipe.set_session_locked(true);
+                } else if wparam as u32 == WTS_SESSION_UNLOCK {
+                    app.pipe.set_session_locked(false);
+                }
+                handled = true;
+            }
+            WM_POWERBROADCAST => {
+                match wparam as u32 {
+                    PBT_APMSUSPEND => app.pipe.set_display_off(true),
+                    PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND => {
+                        app.pipe.set_display_off(false);
+                    }
+                    PBT_POWERSETTINGCHANGE if lparam != 0 => {
+                        let setting = &*(lparam as *const POWERBROADCAST_SETTING);
+                        if (guid_eq(&setting.PowerSetting, &GUID_CONSOLE_DISPLAY_STATE)
+                            || guid_eq(&setting.PowerSetting, &GUID_MONITOR_POWER_ON))
+                            && setting.DataLength >= 4
+                        {
+                            // SAFETY: `POWERBROADCAST_SETTING::Data` is a trailing flexible byte
+                            // array whose length is guaranteed by `DataLength >= 4`.
+                            let val = std::ptr::read_unaligned(setting.Data.as_ptr().cast::<u32>());
+                            app.pipe.set_display_off(val == 0);
+                        }
+                    }
+                    _ => {}
+                }
+                handled = true;
+                result = 1;
+            }
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_DWMCOLORIZATIONCOLORCHANGED => {
+                app.refresh_system_settings();
+                if app.panel.is_some() {
+                    app.present_panel(false);
+                }
+                handled = true;
+            }
+            WM_TIMER if wparam == TIMER_TEST_HOOK => {
+                KillTimer(hwnd, TIMER_TEST_HOOK);
+                if app.memtest_stage == 1 {
+                    eprintln!("TRAY_MEM_STAGE open_done");
+                    app.click.on_explicit_close();
+                    app.close_panel();
+                    app.memtest_stage = 2;
+                    SetTimer(hwnd, TIMER_TEST_HOOK, 5200, None);
+                } else if app.memtest_stage == 2 {
+                    eprintln!("TRAY_MEM_STAGE closed_5s");
+                    PostQuitMessage(0);
+                }
+                handled = true;
+            }
+            WM_DESTROY => {
+                app.remove_tray_icon();
+                PostQuitMessage(0);
+                handled = true;
+            }
+            _ => {}
+        }
+    });
+
+    if handled {
+        result
+    } else {
+        DefWindowProcW(hwnd, msg, wparam, lparam)
+    }
+}
+
+unsafe extern "system" fn popup_wndproc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if msg == WM_NCCREATE {
+        return 1;
+    }
+
+    let mut handled = false;
+    let _ = with_app(|app| {
+        if app.handle_popup_input_msg(hwnd, msg, wparam, lparam) {
+            handled = true;
+            return;
+        }
+
+        match msg {
+            WM_ACTIVATE => {
+                let state = (wparam as u32) & 0xFFFF;
+                if state == WA_INACTIVE {
+                    if app.click.on_focus_lost(Instant::now()) {
+                        app.close_panel();
+                    }
+                } else {
+                    app.handle_panel_input(sunreactor_panel::Input::Focus(true));
+                }
+                handled = true;
+            }
+            WM_DPICHANGED => {
+                app.refresh_system_settings();
+                if app.panel.is_some() {
+                    app.present_panel(false);
+                }
+                handled = true;
+            }
+            WM_TIMER if wparam == TIMER_PANEL_FRAME => {
+                KillTimer(hwnd, TIMER_PANEL_FRAME);
+                app.present_panel(false);
+                handled = true;
+            }
+            _ => {}
+        }
+    });
+
+    if handled {
+        0
+    } else {
+        DefWindowProcW(hwnd, msg, wparam, lparam)
+    }
+}
+
+pub fn run() -> i32 {
+    enable_per_monitor_dpi_v2();
+
+    let host_class = to_wide_null(HOST_CLASS);
+    let popup_class = to_wide_null(POPUP_CLASS);
+    let mutex_name = to_wide_null(MUTEX_NAME);
+    let open_msg_name = to_wide_null("SunReactorTrayOpenPanel");
+    let taskbar_msg_name = to_wide_null("TaskbarCreated");
+
+    // SAFETY: standard single-instance mutex + class registration + message loop.
+    unsafe {
+        let msg_open_panel = RegisterWindowMessageW(open_msg_name.as_ptr());
+        let msg_taskbar_created = RegisterWindowMessageW(taskbar_msg_name.as_ptr());
+
+        let mutex = CreateMutexW(null(), 0, mutex_name.as_ptr());
+        if !mutex.is_null() && GetLastError() == ERROR_ALREADY_EXISTS {
+            let existing = FindWindowW(host_class.as_ptr(), null());
+            if !existing.is_null() {
+                PostMessageW(existing, msg_open_panel, 0, 0);
+            }
+            return 0;
+        }
+
+        maybe_start_daemon();
+
+        let hinstance = GetModuleHandleW(null());
+        let wc_host = WNDCLASSW {
+            lpfnWndProc: Some(host_wndproc),
+            hInstance: hinstance,
+            lpszClassName: host_class.as_ptr(),
+            ..std::mem::zeroed()
+        };
+        RegisterClassW(&wc_host);
+
+        let wc_popup = WNDCLASSW {
+            lpfnWndProc: Some(popup_wndproc),
+            hInstance: hinstance,
+            hCursor: LoadCursorW(null_mut(), IDC_ARROW),
+            lpszClassName: popup_class.as_ptr(),
+            ..std::mem::zeroed()
+        };
+        RegisterClassW(&wc_popup);
+
+        let host_title = to_wide_null("SunReactor Tray");
+        let host_hwnd = CreateWindowExW(
+            WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+            host_class.as_ptr(),
+            host_title.as_ptr(),
+            WS_POPUP,
+            0,
+            0,
+            0,
+            0,
+            null_mut(),
+            null_mut(),
+            hinstance,
+            null(),
+        );
+        if host_hwnd.is_null() {
+            return 1;
+        }
+
+        let popup_title = to_wide_null("SunReactor");
+        let popup_hwnd = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+            popup_class.as_ptr(),
+            popup_title.as_ptr(),
+            WS_POPUP,
+            CW_USEDEFAULT,
+            CW_USEDEFAULT,
+            320,
+            400,
+            host_hwnd,
+            null_mut(),
+            hinstance,
+            null(),
+        );
+        if popup_hwnd.is_null() {
+            DestroyWindow(host_hwnd);
+            return 1;
+        }
+
+        let _ = WTSRegisterSessionNotification(host_hwnd, NOTIFY_FOR_THIS_SESSION);
+        let power_display_handle =
+            RegisterPowerSettingNotification(host_hwnd.cast(), &GUID_CONSOLE_DISPLAY_STATE, 0);
+        let power_monitor_handle =
+            RegisterPowerSettingNotification(host_hwnd.cast(), &GUID_MONITOR_POWER_ON, 0);
+
+        let (tx, rx) = mpsc::channel();
+        let notify_hwnd = host_hwnd as usize;
+        let pipe = PipeClient::spawn(WindowsPipeBackend, move |ev| {
+            let _ = tx.send(ev);
+            PostMessageW(notify_hwnd as HWND, WM_PIPE_EVENT, 0, 0);
+        });
+
+        let screenshot_path = std::env::var_os("SUNREACTOR_TRAY_SCREENSHOT").map(PathBuf::from);
+        let memtest_mode = std::env::var_os("SUNREACTOR_TRAY_MEMTEST").is_some();
+        let auto_open = std::env::var_os("SUNREACTOR_TRAY_AUTO_OPEN").is_some();
+
+        let mut app = TrayApp {
+            host_hwnd,
+            popup_hwnd,
+            tooltip_hwnd: null_mut(),
+            last_tooltip: None,
+            popup_origin: (0, 0),
+            msg_taskbar_created,
+            msg_open_panel,
+            hicon: null_mut(),
+            icon_state: IconState::Offline,
+            icon_dark_taskbar: system_dark_taskbar(),
+            icon_size: icon_pixel_size(host_hwnd),
+            dpi: 96,
+            click: ClickTracker::new(),
+            panel: None,
+            surface: None,
+            last_status: None,
+            last_offline: false,
+            received_any_pipe_event: false,
+            tracking_mouse_leave: false,
+            pipe,
+            pipe_rx: rx,
+            power_display_handle,
+            power_monitor_handle,
+            theme_path: theme_pref_path(),
+            settings: Settings::default(),
+            screenshot_path,
+            screenshot_done: false,
+            memtest_mode,
+            memtest_stage: 0,
+        };
+        app.refresh_system_settings();
+        app.add_tray_icon();
+        if auto_open && app.click.on_external_open() == ToggleAction::Open {
+            app.open_panel(false);
+        }
+
+        APP.with(|cell| {
+            *cell.borrow_mut() = Some(app);
+        });
+
+        let mut msg = MSG::default();
+        while GetMessageW(&raw mut msg, null_mut(), 0, 0) > 0 {
+            TranslateMessage(&raw const msg);
+            DispatchMessageW(&raw const msg);
+        }
+
+        APP.with(|cell| {
+            if let Some(mut app) = cell.borrow_mut().take() {
+                app.close_panel();
+                app.remove_tray_icon();
+                app.pipe.shutdown();
+                if !app.tooltip_hwnd.is_null() {
+                    DestroyWindow(app.tooltip_hwnd);
+                    app.tooltip_hwnd = null_mut();
+                }
+                if app.power_display_handle != 0 {
+                    let _ = UnregisterPowerSettingNotification(app.power_display_handle);
+                }
+                if app.power_monitor_handle != 0 {
+                    let _ = UnregisterPowerSettingNotification(app.power_monitor_handle);
+                }
+            }
+        });
+        let _ = WTSUnRegisterSessionNotification(host_hwnd);
+        DestroyWindow(popup_hwnd);
+        DestroyWindow(host_hwnd);
+    }
+    0
+}

@@ -35,11 +35,13 @@ pub fn automatic_requests(status: Option<&StatusResponse>) -> Vec<Request> {
     out
 }
 
-/// Normalizes a persisted theme name to the supported panel themes (`fluent` or `handheld`).
+/// Normalizes a persisted theme name to the supported panel choices
+/// (`fluent`, `handheld`, or `follow`).
 #[must_use]
 pub fn normalize_theme(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "handheld" => String::from("handheld"),
+        "follow" => String::from("follow"),
         _ => String::from("fluent"),
     }
 }
@@ -88,8 +90,10 @@ mod tests {
     }
 
     #[test]
-    fn normalize_theme_accepts_fluent_and_handheld_only() {
+    fn normalize_theme_accepts_fluent_handheld_and_follow() {
         assert_eq!(normalize_theme("handheld\n"), "handheld");
+        assert_eq!(normalize_theme("follow\n"), "follow");
+        assert_eq!(normalize_theme("FOLLOW"), "follow");
         assert_eq!(normalize_theme("FLUENT"), "fluent");
         assert_eq!(normalize_theme("unknown"), "fluent");
     }
