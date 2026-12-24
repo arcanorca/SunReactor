@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use sunreactor::theme::{Registry, Rgb, Theme};
 
-use crate::canvas::{self, Color, Op};
+use crate::canvas::{self, Color, Op, Shape};
 use crate::model::{self, Choice, Page};
 use crate::scene::{color, Hit, Id, Scene, State, View};
 use crate::session::{Control, Session};
@@ -164,6 +164,27 @@ impl Panel {
         self.session.disconnected(now);
         self.state.pause_menu = false;
         self.dirty = true;
+    }
+
+    /// The boxes of what was last painted and of what can be pointed at, and
+    /// whether each is a line of text: what `tools/positions.py` holds against the widget's items.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn geometry(&self) -> Vec<([f32; 4], bool)> {
+        let boxed = |op: &Op| match &op.shape {
+            // As Qt sizes a label: from the ascender down.
+            Shape::Text { .. } => {
+                let top = op.y - (op.height * 1.069).floor();
+                let bottom = top + (op.height * 1.362).round();
+                ([op.x, top, op.x + op.width, bottom], true)
+            }
+            _ => ([op.x, op.y, op.x + op.width, op.y + op.height], false),
+        };
+        let hits = self.hits.iter().map(|hit| {
+            let [x0, y0, x1, y1] = hit.rect.map(|v| v as f32);
+            ([x0, y0, x1, y1], false)
+        });
+        self.ops.iter().map(boxed).chain(hits).collect()
     }
 
     /// The actions that have come up since the last call.

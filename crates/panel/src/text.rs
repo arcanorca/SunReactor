@@ -371,14 +371,13 @@ impl Fonts {
         let shaped = shaper.shape(buffer, ShapeOptions::default());
         let unit = line.size / face.upem;
         for (info, position) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
-            // Whole pixels, as the widget's hinted native text advances.
             line.glyphs.push(Placed {
                 face: index,
                 id: info.glyph_id,
                 x: line.width + position.x_offset as f32 * unit,
                 y: -(position.y_offset as f32) * unit,
             });
-            line.width += (position.x_advance as f32 * unit).round();
+            line.width += position.x_advance as f32 * unit;
         }
     }
 

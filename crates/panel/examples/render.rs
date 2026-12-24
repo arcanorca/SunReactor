@@ -19,6 +19,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (mut out, mut weather, mut files) = (String::from("panel.png"), false, Vec::new());
     let mut keys = String::new();
     let mut args = std::env::args().skip(1);
+    let mut geometry = false;
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or("an option without its value");
         match arg.as_str() {
@@ -30,6 +31,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "--out" => out = value()?,
             "--page" => weather = value()? == "weather",
             "--light" => settings.dark = false,
+            "--geometry" => geometry = true,
             "--24h" => settings.clock = Some(Clock::for_language("tr")),
             "--12h" => settings.clock = Some(Clock::for_language("en")),
             // Comma separated, pressed in turn before the picture: tab,enter,…
@@ -104,6 +106,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     encoder.set_depth(png::BitDepth::Eight);
     encoder.write_header()?.write_image_data(&rgba)?;
     println!("{out} {}x{}", frame.width, frame.height);
+    if geometry {
+        for ([x0, y0, x1, y1], text) in panel.geometry() {
+            let kind = if text { "text" } else { "shape" };
+            println!("{kind} {x0} {y0} {x1} {y1}");
+        }
+    }
     Ok(())
 }
 
