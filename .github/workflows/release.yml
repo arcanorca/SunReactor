@@ -121,6 +121,7 @@ jobs:
 
   widget:
     name: Prebuilt Plasma widget ${{ matrix.arch }}
+    needs: build
     strategy:
       fail-fast: false
       matrix:
@@ -142,16 +143,24 @@ jobs:
           docker run --rm -e WIDGET_INSTALL_DEPS=1 \
             -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/widget:/out" debian:13 \
             /src/scripts/build-widget.sh "$version" "${{ matrix.arch }}" /out /src
+      - name: Fetch the static binaries that install it
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: release-${{ matrix.arch }}-unknown-linux-musl
+          path: ${{ runner.temp }}/programs
       - name: Load the archive on clean distributions
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar xzf "$RUNNER_TEMP"/programs/*.tar.gz -C "$RUNNER_TEMP/bin"
           images=(debian:13 ubuntu:26.04 fedora:43 registry.opensuse.org/opensuse/tumbleweed:latest)
           # The official Arch Linux image is x86_64 only.
           [[ "${{ matrix.arch }}" != x86_64 ]] || images+=(archlinux:latest)
           for image in "${images[@]}"; do
-            docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/widget:/out:ro" "$image" \
-              bash /src/scripts/test-prebuilt-widget.sh /src /out
+            docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/widget:/out:ro" \
+              -v "$RUNNER_TEMP/bin:/bin-release:ro" "$image" \
+              bash /src/scripts/test-prebuilt-widget.sh /src /out /bin-release
           done
       - name: Name the ABI metadata for the publish job
         run: mv "$RUNNER_TEMP/widget/ABI-METADATA" "$RUNNER_TEMP/widget/widget-${{ matrix.arch }}.abi"

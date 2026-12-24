@@ -78,6 +78,12 @@ wayland = ["dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols
 name = "sunreactor"
 path = "src/lib.rs"
 
+# The year-long curve tests and the random daemon runs are arithmetic in a loop:
+# unoptimised, the suite takes minutes of CPU. Overflow checks and debug
+# assertions stay on.
+[profile.test]
+opt-level = 1
+
 [profile.release]
 lto = "fat"
 codegen-units = 1

@@ -28,28 +28,38 @@ Item {
 
     visible: active
 
-    MultiEffect {
+    // Built only where the theme glows. A live MultiEffect keeps its source:
+    // setting it to null warns "Texture t1 is not assigned a valid texture
+    // provider". Hiding it is enough to stop the rendering.
+    Loader {
         anchors.fill: parent
-        source: root.active ? root.source : null
-        autoPaddingEnabled: true
-        blurEnabled: true
-        blurMax: 32
-        blur: 1.0
-        colorization: root.tint.a > 0 ? 1.0 : 0.0
-        colorizationColor: root.tint
-        opacity: Math.min(0.9, 0.25 + root.strength * 0.55)
-    }
+        active: root.strength > 0.01
 
-    MultiEffect {
-        anchors.fill: parent
-        source: root.active ? root.source : null
-        autoPaddingEnabled: true
-        blurEnabled: true
-        blurMax: 8
-        blur: 1.0
-        brightness: 0.1
-        colorization: root.tint.a > 0 ? 1.0 : 0.0
-        colorizationColor: root.tint
-        opacity: Math.min(1, 0.35 + root.strength * 0.6)
+        sourceComponent: Item {
+            MultiEffect {
+                anchors.fill: parent
+                source: root.source
+                autoPaddingEnabled: true
+                blurEnabled: true
+                blurMax: 32
+                blur: 1.0
+                colorization: root.tint.a > 0 ? 1.0 : 0.0
+                colorizationColor: root.tint
+                opacity: Math.min(0.9, 0.25 + root.strength * 0.55)
+            }
+
+            MultiEffect {
+                anchors.fill: parent
+                source: root.source
+                autoPaddingEnabled: true
+                blurEnabled: true
+                blurMax: 8
+                blur: 1.0
+                brightness: 0.1
+                colorization: root.tint.a > 0 ? 1.0 : 0.0
+                colorizationColor: root.tint
+                opacity: Math.min(1, 0.35 + root.strength * 0.6)
+            }
+        }
     }
 }

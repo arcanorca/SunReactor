@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::io;
+use std::os::unix::fs::symlink;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
@@ -23,9 +24,14 @@ pub(super) fn atomic_write(destination: &Path, content: &[u8], mode: u32) -> io:
 
 struct Change {
     destination: PathBuf,
-    /// The file that was there, saved; `None` when there was none.
-    saved: Option<PathBuf>,
-    mode: u32,
+    before: Before,
+}
+
+/// What was at the destination.
+enum Before {
+    Nothing,
+    File { saved: PathBuf, mode: u32 },
+    Link(PathBuf),
 }
 
 /// The files this installation replaced, so they can be put back.
@@ -52,17 +58,21 @@ impl Transaction {
         mode: u32,
     ) -> anyhow::Result<()> {
         ctx.checkpoint()?;
-        let saved = if destination.is_file() {
-            let saved = self.backup.path().join(self.changes.len().to_string());
-            fs::copy(destination, &saved)?;
-            Some(saved)
-        } else {
-            None
+        let before = match destination.symlink_metadata() {
+            Ok(found) if found.is_symlink() => Before::Link(fs::read_link(destination)?),
+            Ok(found) if found.is_file() => {
+                let saved = self.backup.path().join(self.changes.len().to_string());
+                fs::copy(destination, &saved)?;
+                Before::File {
+                    saved,
+                    mode: found.permissions().mode() & 0o7777,
+                }
+            }
+            _ => Before::Nothing,
         };
         self.changes.push(Change {
             destination: destination.to_path_buf(),
-            saved,
-            mode,
+            before,
         });
         atomic_write(destination, content, mode)
             .map_err(|e| anyhow::anyhow!("Could not install {}: {e}", destination.display()))
@@ -76,16 +86,20 @@ impl Transaction {
     pub fn restore(&self, ctx: &Ctx) -> bool {
         let mut complete = true;
         for change in self.changes.iter().rev() {
-            let result = match &change.saved {
-                Some(saved) => fs::read(saved)
-                    .and_then(|old| atomic_write(&change.destination, &old, change.mode)),
-                // Unless nothing was written there.
-                None => fs::remove_file(&change.destination).or_else(|error| {
-                    match change.destination.symlink_metadata() {
-                        Ok(_) => Err(error),
-                        Err(_) => Ok(()),
-                    }
-                }),
+            let destination = &change.destination;
+            // Unless nothing was written there.
+            let remove = || {
+                fs::remove_file(destination).or_else(|error| match destination.symlink_metadata() {
+                    Ok(_) => Err(error),
+                    Err(_) => Ok(()),
+                })
+            };
+            let result = match &change.before {
+                Before::File { saved, mode } => {
+                    fs::read(saved).and_then(|old| atomic_write(destination, &old, *mode))
+                }
+                Before::Link(target) => remove().and_then(|()| symlink(target, destination)),
+                Before::Nothing => remove(),
             };
             if let Err(error) = result {
                 ctx.error(&format!(

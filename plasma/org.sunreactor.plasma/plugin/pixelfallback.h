@@ -19,6 +19,8 @@
  */
 namespace PixelFallback {
 
+/*! No art image the pixel renderers make is wider or taller than this. */
+constexpr int kMaxArtDimension = 4096;
 constexpr int kDesignSize = 8; // of every pixel font here: draw at whole multiples only
 
 /*!
@@ -96,9 +98,8 @@ inline QImage draw(const QFont &font, const QString &text, const QColor &color, 
     QImage probe(1, 1, QImage::Format_ARGB32_Premultiplied);
     const QFontMetrics metrics(font, &probe);
     const QString shown = maximumWidth > 0 ? metrics.elidedText(text, Qt::ElideRight, maximumWidth) : text;
-    constexpr int kMaxDimension = 4096;
-    QImage image(std::clamp(metrics.horizontalAdvance(shown), 1, kMaxDimension),
-                 std::clamp(metrics.height(), 1, kMaxDimension), QImage::Format_ARGB32_Premultiplied);
+    QImage image(std::clamp(metrics.horizontalAdvance(shown), 1, kMaxArtDimension),
+                 std::clamp(metrics.height(), 1, kMaxArtDimension), QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing, false);
@@ -120,6 +121,9 @@ inline QImage draw(const QFont &font, const QString &text, const QColor &color, 
  */
 inline QImage trimmed(const QImage &image, int baseline, int capRows, int *rise = nullptr)
 {
+    if (image.isNull()) {
+        return image; // out of memory
+    }
     int top = std::clamp(baseline - capRows, 0, image.height() - 1);
     int bottom = std::clamp(baseline, top + 1, image.height());
     for (int y = 0; y < image.height(); ++y) {

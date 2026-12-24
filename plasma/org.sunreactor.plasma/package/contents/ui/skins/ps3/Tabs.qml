@@ -90,7 +90,7 @@ FocusScope {
                     property bool auditIgnore: true
                     anchors.fill: label
                     visible: opacity > 0.01 && label.width > 0 && label.height > 0
-                    source: visible ? label : null
+                    source: label // never null: see instrument/Glow.qml
                     autoPaddingEnabled: true
                     blurEnabled: true
                     blurMax: 16

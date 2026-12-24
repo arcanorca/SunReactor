@@ -8,7 +8,7 @@
 #include <vector>
 
 /*
- * Dot-matrix primitives for the Nothing skin (skins/nothing/BRAND.md).
+ * Dot-matrix primitives for the Nothing skin (docs/NOTHING_BRAND.md).
  *
  * Every type is a grid of round dots drawn as ONE QSGGeometryNode per field:
  * each dot is a fan of triangles whose outer ring has alpha 0, so the vertex
@@ -153,7 +153,7 @@ public:
     [[nodiscard]] int letterSpacing() const { return m_spacing; }
     [[nodiscard]] int accentIndex() const { return m_accent; }
     [[nodiscard]] int rowsPerGlyph() const;
-    [[nodiscard]] int descentRows() const;
+    [[nodiscard]] int descentRows() const { return m_descent; }
 
     void setText(const QString &v);
     void setSize(int v);
@@ -167,6 +167,8 @@ public:
 protected:
     void refill() override;
     void refillFromFont();
+    /*! Refill, then announce: bindings on textChanged read the new grid. */
+    void rebuild();
     /*! One glyph pixel: `size` x `size` cells. */
     void putBlock(int x, int y, int cell);
 
@@ -182,6 +184,8 @@ private:
     QString m_face = QStringLiteral("small");
     int m_spacing = 1;
     int m_accent = -1;
+    /*! Rows under the capital box, as the last refill laid the text out. */
+    int m_descent = 0;
 };
 
 /*!

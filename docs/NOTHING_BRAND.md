@@ -1,5 +1,7 @@
 # Nothing theme: design brief (flagship, NOT pixel art)
 
+Paths here are relative to `plasma/org.sunreactor.plasma/package/contents/ui/skins/nothing/`.
+
 The Nothing theme leaves the pixel family and looks like Nothing OS / Nothing
 Phone widgets: dot matrix, black, white, grey, one red signal.
 

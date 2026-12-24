@@ -277,6 +277,48 @@ fn dashboard(ctx: &Ctx, layout: &Layout, setup: &Setup) {
     }
 }
 
+fn packaged_widget(ctx: &Ctx) -> bool {
+    ctx.root
+        .join("usr/share/plasma/plasmoids")
+        .join(layout::PLASMA_ID)
+        .is_dir()
+}
+
+/// A per-user installation left beside a package wins over it: its unit, its
+/// programs and its widget come first. Nothing is removed without being asked.
+fn refuse_shadowed(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<()> {
+    let mut found = Vec::new();
+    let daemon = layout.bin.join(DAEMON_BINARY);
+    if daemon.symlink_metadata().is_ok() {
+        found.push(daemon.clone());
+    }
+    // A unit of the user's own that runs something else is left to them.
+    let unit = layout.systemd_dir().join(crate::SYSTEMD_USER_UNIT);
+    if fs::read_to_string(&unit).is_ok_and(|text| {
+        text.contains(&service::escape(&daemon)) || text.contains(".local/bin/sunreactord")
+    }) {
+        found.push(unit);
+    }
+    let mut widget = "";
+    if packaged_widget(ctx) && layout.plasma_package().is_dir() {
+        found.push(layout.plasma_package());
+        widget = " --widget";
+    }
+    if found.is_empty() {
+        return Ok(());
+    }
+    ctx.error("An earlier per-user installation takes precedence over the installed package:");
+    for path in &found {
+        ctx.detail(&format!("  {}", path.display()));
+    }
+    ctx.error("Remove it (configuration and state are kept), then run setup again:");
+    ctx.detail(&format!(
+        "    {} setup --remove{widget}",
+        setup.bin.join(CLI_BINARY).display()
+    ));
+    bail!("Nothing was changed.");
+}
+
 fn install(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<()> {
     layout.validate()?;
     banner(ctx, false);
@@ -285,6 +327,9 @@ fn install(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<()> {
         verify_versions(ctx, &ctx.source, version)?;
     }
     let staging = ctx.var("DESTDIR").is_some();
+    if setup.packaged && !staging {
+        refuse_shadowed(ctx, layout, setup)?;
+    }
     let mut service = if staging || setup.options.no_service {
         Service::default()
     } else {
@@ -293,7 +338,7 @@ fn install(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<()> {
     let mut files = Transaction::begin().context("Could not create a backup directory.")?;
     if let Err(error) = transact(ctx, layout, setup, &mut service, &mut files) {
         ctx.error(&format!("{error:#}"));
-        if files.changed() {
+        if files.changed() || service.touched() {
             let mut complete = service.stop_replacement(ctx);
             complete &= files.restore(ctx);
             complete &= service.restore(ctx);
@@ -314,13 +359,7 @@ fn install(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<()> {
         ));
         return Ok(());
     }
-    let packaged_widget = setup.packaged
-        && ctx
-            .root
-            .join("usr/share/plasma/plasmoids")
-            .join(layout::PLASMA_ID)
-            .is_dir();
-    if !packaged_widget {
+    if !(setup.packaged && packaged_widget(ctx)) {
         widget::step(ctx, layout, setup);
     }
     ctx.checkpoint()?;

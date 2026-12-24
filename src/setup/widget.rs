@@ -153,12 +153,19 @@ pub(super) fn qt_version(ctx: &Ctx) -> Option<String> {
     })
 }
 
+fn musl_system(ctx: &Ctx) -> bool {
+    // musl's ldd names itself on stderr and fails.
+    ctx.run(&Cmd::new("ldd").args(["--version"]))
+        .is_ok_and(|out| format!("{}{}", out.stdout, out.stderr).contains("musl"))
+}
+
 /// Downloads the release's prebuilt widget into `work/widget`. `None` when no
 /// archive fits this system, so it is built from source; an error when the
 /// download is not what the release signed.
 fn fetch_prebuilt(ctx: &Ctx, release: &Release, work: &Path) -> anyhow::Result<Option<PathBuf>> {
     let arch = std::env::consts::ARCH;
-    if !matches!(arch, "x86_64" | "aarch64") || cfg!(target_env = "musl") {
+    // The prebuilt plugin needs a glibc system, whatever setup was built for.
+    if !matches!(arch, "x86_64" | "aarch64") || musl_system(ctx) {
         return Ok(None);
     }
     let archive = format!(
@@ -413,8 +420,14 @@ fn swap_package(new: &Path, installed: &Path, backup: &Path) -> io::Result<()> {
 }
 
 /// Copies each staged plugin file to a sibling and renames it over the old
-/// one, which goes to the backup first.
-fn install_plugin(staged: &Path, prefix: &Path, backup: &Path) -> anyhow::Result<()> {
+/// one, which goes to the backup first. `replaced` lists what was done, and
+/// whether a file was there before.
+fn install_plugin(
+    staged: &Path,
+    prefix: &Path,
+    backup: &Path,
+    replaced: &mut Vec<(PathBuf, bool)>,
+) -> anyhow::Result<()> {
     let mut list = Vec::new();
     files(staged, Path::new(""), &mut list)?;
     list.sort();
@@ -423,7 +436,8 @@ fn install_plugin(staged: &Path, prefix: &Path, backup: &Path) -> anyhow::Result
         if let Some(parent) = destination.parent() {
             fs::create_dir_all(parent)?;
         }
-        if destination.symlink_metadata().is_ok() {
+        let existed = destination.symlink_metadata().is_ok();
+        if existed {
             let kept = backup.join("files").join(relative);
             if let Some(parent) = kept.parent() {
                 fs::create_dir_all(parent)?;
@@ -436,14 +450,75 @@ fn install_plugin(staged: &Path, prefix: &Path, backup: &Path) -> anyhow::Result
             .and_then(|()| fs::rename(&beside, &destination));
         if let Err(error) = moved {
             let _ = fs::remove_file(&beside);
-            bail!(
-                "Could not install {}: {error}. The previous widget files are in {}.",
-                destination.display(),
-                backup.display()
-            );
+            bail!("Could not install {}: {error}.", destination.display());
         }
+        replaced.push((relative.clone(), existed));
     }
     Ok(())
+}
+
+/// Puts the previous package and plugin files back.
+fn put_back(
+    prefix: &Path,
+    backup: &Path,
+    replaced: &[(PathBuf, bool)],
+    installed: &Path,
+    had_package: bool,
+) -> io::Result<()> {
+    for (relative, existed) in replaced.iter().rev() {
+        let destination = prefix.join(relative);
+        fs::remove_file(&destination)?;
+        if *existed {
+            copy_tree(&backup.join("files").join(relative), &destination)?;
+        }
+    }
+    fs::remove_dir_all(installed)?;
+    if had_package {
+        fs::rename(backup.join("package"), installed)?;
+    }
+    Ok(())
+}
+
+/// The package and the plugin change together or not at all.
+fn replace_widget(
+    package: &Path,
+    staged: &Path,
+    prefix: &Path,
+    installed: &Path,
+    backup: &Path,
+) -> anyhow::Result<()> {
+    let had_package = installed.symlink_metadata().is_ok();
+    swap_package(package, installed, backup)?;
+    let mut replaced = Vec::new();
+    let Err(error) = install_plugin(staged, prefix, backup, &mut replaced) else {
+        return Ok(());
+    };
+    match put_back(prefix, backup, &replaced, installed, had_package) {
+        Ok(()) => bail!("{error:#} The previous widget was put back."),
+        Err(undo) => bail!(
+            "{error:#} Putting the previous widget back failed ({undo}); its files are in {}.",
+            backup.display()
+        ),
+    }
+}
+
+/// Keeps the newest two backups of each kind; updates would pile them up.
+fn prune_backups(root: &Path) {
+    for kind in ["plasma-widget-", "stale-plugin-"] {
+        let Ok(entries) = fs::read_dir(root) else {
+            return;
+        };
+        let mut found: Vec<PathBuf> = entries
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with(kind))
+            .map(|entry| entry.path())
+            .collect();
+        // The names carry the time, so they sort by age.
+        found.sort();
+        for old in found.iter().rev().skip(2) {
+            let _ = fs::remove_dir_all(old);
+        }
+    }
 }
 
 fn contains(dir: &Path, name: &str) -> bool {
@@ -518,10 +593,10 @@ fn install(
     let stamp = timestamp(ctx);
     let backup = layout.backup_root().join(format!("plasma-widget-{stamp}"));
     let installed = layout.plasma_package();
-    swap_package(&package, &installed, &backup)?;
-    install_plugin(&staged, &prefix, &backup)?;
+    replace_widget(&package, &staged, &prefix, &installed, &backup)?;
     plasma::sweep_stale_copies(ctx, layout, &qml_dir, &stamp);
     let _ = fs::remove_dir(&backup);
+    prune_backups(&layout.backup_root());
     ctx.success(&format!("Plasma widget installed: {}", installed.display()));
     if backup.is_dir() {
         ctx.info(&format!(
