@@ -35,10 +35,11 @@ Item {
         theme: root.theme
     }
 
-    readonly property string stateText: stateWords.label(client.mode)
+    readonly property string stateText: status.stateText
 
-    StateText {
-        id: stateWords
+    TelemetryLine {
+        id: status
+        client: root.client
     }
 
     readonly property color dotColor: {
@@ -55,24 +56,7 @@ Item {
         }
     }
 
-    readonly property string lineText: {
-        const parts = [stateText];
-        for (const monitor of client.monitors) {
-            const head = String(monitor.logicalId).split(/[-_ .]/)[0] || String(monitor.logicalId);
-            parts.push(monitor.appliedPercent >= 0
-                ? i18ndc(domain, "Short display name, then its applied brightness", "%1 %2%",
-                         head.slice(0, 4).toUpperCase(), monitor.appliedPercent)
-                : i18ndc(domain, "Short display name whose brightness is unknown", "%1 —",
-                         head.slice(0, 4).toUpperCase()));
-        }
-        if (client.hasTemperature) {
-            parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
-        }
-        if (client.nowEpochS > 0) {
-            parts.push(Format.timeText(client.nowEpochS));
-        }
-        return parts.join(" · ");
-    }
+    readonly property string lineText: status.text
 
     Accessible.role: Accessible.StaticText
     Accessible.name: lineText

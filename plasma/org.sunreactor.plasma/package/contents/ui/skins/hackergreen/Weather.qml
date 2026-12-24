@@ -70,9 +70,7 @@ Item {
         return out;
     }
 
-    readonly property bool night: client.sunriseEpochS > 0 && client.sunsetEpochS > 0
-        && (client.nowEpochS < client.sunriseEpochS || client.nowEpochS > client.sunsetEpochS)
-    readonly property var artRows: Hg.art(client.weatherCondition, night)
+    readonly property var artRows: Hg.art(client.weatherCondition, client.weatherIsNight)
     readonly property color artColor: {
         const c = client.weatherCondition;
         if (c === "clear") {
@@ -124,7 +122,7 @@ Item {
             y: term.cy(0)
             theme: root.theme
             condition: root.client.weatherCondition
-            night: root.night
+            night: root.client.weatherIsNight
             size: Math.min(term.cy(4) - term.cy(0), term.cx(root.artCells))
 
             Repeater {

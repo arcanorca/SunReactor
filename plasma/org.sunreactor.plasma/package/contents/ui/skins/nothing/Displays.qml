@@ -196,7 +196,7 @@ Rectangle {
                     value: channel.entry.minPct
                     enabled: channel.entry.controllable && channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
                     accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                    onRequested: p => channel.entry.setLimits(Math.min(p, channel.entry.maxPct), channel.entry.maxPct)
+                    onRequested: p => channel.entry.setMin(p)
                 }
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0
@@ -229,7 +229,7 @@ Rectangle {
                     value: channel.entry.maxPct
                     enabled: channel.entry.controllable && channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
                     accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                    onRequested: p => channel.entry.setLimits(channel.entry.minPct, Math.max(p, channel.entry.minPct))
+                    onRequested: p => channel.entry.setMax(p)
                 }
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.0

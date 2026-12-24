@@ -33,6 +33,11 @@ RowLayout {
     }
     readonly property bool available: client.isConnected || client.statusStale
 
+    TelemetryLine {
+        id: status
+        client: root.client
+    }
+
     /*! The daemon's state as one word in sentence case. */
     readonly property string stateText: {
         switch (client.mode) {
@@ -50,14 +55,7 @@ RowLayout {
     }
 
     /*! "MI 39%  ·  LEN 48%": one readout per display, "—" where unknown. */
-    readonly property string readouts: {
-        const parts = [];
-        for (const monitor of client.monitors) {
-            parts.push(DayCurve.shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
-        }
-        return parts.join("  ·  ");
-    }
+    readonly property string readouts: status.readouts.join("  ·  ")
 
     spacing: root.style.gap
 

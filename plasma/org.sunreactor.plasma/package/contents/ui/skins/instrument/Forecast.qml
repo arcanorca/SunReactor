@@ -222,7 +222,7 @@ ColumnLayout {
                     anchors.horizontalCenter: parent.horizontalCenter
                     theme: root.theme
                     condition: skySlot.modelData.condition
-                    night: skySlot.modelData.isNight === true
+                    night: skySlot.modelData.isNight
                     size: shortLabel.implicitHeight
                 }
             }

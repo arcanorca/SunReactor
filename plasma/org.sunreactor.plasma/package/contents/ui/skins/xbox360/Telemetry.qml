@@ -36,31 +36,15 @@ XboxCard {
         }
     }
 
-    readonly property string lineText: {
-        const parts = [stateWords.label(client.mode)];
-        for (const m of client.monitors) {
-            const head = String(m.logicalId).split(/[-_ .]/)[0] || String(m.logicalId);
-            parts.push(m.appliedPercent >= 0
-                ? i18ndc(domain, "Short display name, then its applied brightness", "%1 %2%",
-                         head.slice(0, 4).toUpperCase(), m.appliedPercent)
-                : i18ndc(domain, "Short display name whose brightness is unknown", "%1 —",
-                         head.slice(0, 4).toUpperCase()));
-        }
-        if (client.hasTemperature) {
-            parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
-        }
-        if (client.nowEpochS > 0) {
-            parts.push(Format.timeText(client.nowEpochS));
-        }
-        return parts.join(" · ");
-    }
+    readonly property string lineText: status.text
 
     style: root.xboxStyle
     pad: root.xboxStyle.gap
     implicitHeight: inner.implicitHeight + 2 * pad
 
-    StateText {
-        id: stateWords
+    TelemetryLine {
+        id: status
+        client: root.client
     }
 
     Accessible.role: Accessible.StaticText

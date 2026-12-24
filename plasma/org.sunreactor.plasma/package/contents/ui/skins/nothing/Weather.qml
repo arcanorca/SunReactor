@@ -127,7 +127,7 @@ Rectangle {
                 theme: root.theme
                 size: root.style.snap(root.style.unit * 3.0)
                 condition: root.reading ? root.client.weatherCondition : ""
-                night: root.reading && root.client.weatherIsNight
+                night: root.client.weatherIsNight
 
                 NothingIcon {
                     anchors.centerIn: parent
@@ -136,7 +136,7 @@ Rectangle {
                     ink: root.style.ink
                     size: root.style.snap(root.style.unit * 3.0)
                     condition: root.reading ? root.client.weatherCondition : ""
-                    night: root.reading && root.client.weatherIsNight
+                    night: root.client.weatherIsNight
                 }
             }
 

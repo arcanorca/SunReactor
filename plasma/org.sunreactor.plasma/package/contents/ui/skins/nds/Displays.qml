@@ -273,8 +273,8 @@ Item {
                             ? i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                             : i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                         onCommitted: v => limitRow.modelData.which === 0
-                            ? panel.entry.setLimits(Math.min(v, panel.maxPct), panel.maxPct)
-                            : panel.entry.setLimits(panel.minPct, Math.max(v, panel.minPct))
+                            ? panel.entry.setMin(v)
+                            : panel.entry.setMax(v)
                     }
                     Text {
                         id: limitVal

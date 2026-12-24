@@ -41,6 +41,12 @@ public:
     int slowMs = 0;
     /*! Refuse every write with an error. */
     bool refuse = false;
+    /*! The daemon's day or night, for now and for every forecast slot. */
+    QString dayPhase = QStringLiteral("day");
+    /*! The sky everywhere; false for the polar days without sunrise or sunset. */
+    QString condition = QStringLiteral("cloudy");
+    bool sunTimes = true;
+    int forecastFromHours = 1;
 
     explicit FakeDaemon(const QString &path)
     {
@@ -166,20 +172,23 @@ private:
                  QJsonArray{monitor(QStringLiteral("DP-1"), slowMs > 0 ? 40 : 30 + statuses % 20),
                             monitor(QStringLiteral("DP-3"), 50)}}};
         QJsonArray forecast;
-        for (int h = 1; h < 9; ++h) {
+        for (int h = forecastFromHours; h < forecastFromHours + 8; ++h) {
             forecast.append(QJsonObject{{QStringLiteral("dt_epoch_s"), 1700046000 + h * 3600},
                                         {QStringLiteral("temperature"), 15 - h},
-                                        {QStringLiteral("condition"), QStringLiteral("cloudy")},
-                                        {QStringLiteral("day_phase"), QStringLiteral("day")}});
+                                        {QStringLiteral("condition"), condition},
+                                        {QStringLiteral("day_phase"), dayPhase}});
         }
         out[QStringLiteral("weather")] = QJsonObject{{QStringLiteral("enabled"), true},
                                                      {QStringLiteral("state"), QStringLiteral("ready")},
                                                      {QStringLiteral("temperature"), 15},
-                                                     {QStringLiteral("condition"), QStringLiteral("cloudy")},
+                                                     {QStringLiteral("condition"), condition},
+                                                     {QStringLiteral("day_phase"), dayPhase},
                                                      {QStringLiteral("cloud_cover_percent"), 40},
                                                      {QStringLiteral("forecast"), forecast}};
-        out[QStringLiteral("sunrise_epoch_s")] = 1700024400;
-        out[QStringLiteral("sunset_epoch_s")] = 1700067600;
+        if (sunTimes) {
+            out[QStringLiteral("sunrise_epoch_s")] = 1700024400;
+            out[QStringLiteral("sunset_epoch_s")] = 1700067600;
+        }
         if (m_global >= 0) {
             out[QStringLiteral("global_override_percent")] = m_global;
             out[QStringLiteral("manual_override_active")] = true;
@@ -540,6 +549,18 @@ void capsAudit(QQuickItem *item, QStringList &out)
     }
 }
 
+/*! Every weather drawing under `item`: whatever takes a condition and a night. */
+void skies(QQuickItem *item, QList<bool> &nights)
+{
+    if (item->property("night").isValid() && !item->property("condition").toString().isEmpty()) {
+        nights.append(item->property("night").toBool());
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        skies(child, nights);
+    }
+}
+
 } // namespace
 
 const char *const moduleFiles[] = {"Displays.qml", "LightCycle.qml", "Automation.qml", "Weather.qml",
@@ -571,6 +592,45 @@ private Q_SLOTS:
     void init()
     {
         QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
+    }
+
+    /*! Day or night of now and of a forecast slot is the daemon's word, also
+        for tomorrow's daytime and where the sun neither rises nor sets. */
+    void skyFollowsTheDaemon_data() { skinRows(); }
+    void skyFollowsTheDaemon()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        const QString skin = QString::fromLatin1(QTest::currentDataTag());
+        struct Case {
+            const char *name;
+            const char *phase;
+            bool sunTimes;
+            int fromHours;
+        };
+        for (const Case &c : {Case{"tomorrow's daytime", "day", true, 20}, Case{"polar night", "night", false, 1},
+                              Case{"polar day", "day", false, 12}}) {
+            for (const char *file : {"Weather.qml", "Forecast.qml"}) {
+                if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                    continue;
+                }
+                Stage stage;
+                stage.daemon.dayPhase = QString::fromLatin1(c.phase);
+                stage.daemon.condition = QStringLiteral("clear");
+                stage.daemon.sunTimes = c.sunTimes;
+                stage.daemon.forecastFromHours = c.fromHours;
+                QVERIFY2(stage.load(skin, QString::fromLatin1(file), themeId, renderer), file);
+                QTest::qWait(200);
+                QList<bool> nights;
+                skies(stage.module, nights);
+                QVERIFY2(!nights.isEmpty(), qPrintable(QStringLiteral("no sky in %1").arg(QString::fromLatin1(file))));
+                const bool wanted = qstrcmp(c.phase, "night") == 0;
+                QVERIFY2(!nights.contains(!wanted),
+                         qPrintable(QStringLiteral("%1, %2: drawn as %3")
+                                        .arg(QString::fromLatin1(file), QString::fromLatin1(c.name),
+                                             wanted ? QStringLiteral("day") : QStringLiteral("night"))));
+            }
+        }
     }
 
     void curveScrubs_data() { skinRows(); }

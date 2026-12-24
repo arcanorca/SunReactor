@@ -157,7 +157,7 @@ WinWindow {
                     to: Math.max(0, row.entry.maxPct)
                     value: row.entry.minPct
                     controllable: row.entry.controllable && row.entry.hasLimits
-                    onRequested: v => row.entry.setLimits(Math.min(v, row.entry.maxPct), row.entry.maxPct)
+                    onRequested: v => row.entry.setMin(v)
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
@@ -187,7 +187,7 @@ WinWindow {
                     to: 100
                     value: row.entry.maxPct
                     controllable: row.entry.controllable && row.entry.hasLimits
-                    onRequested: v => row.entry.setLimits(row.entry.minPct, Math.max(v, row.entry.minPct))
+                    onRequested: v => row.entry.setMax(v)
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)

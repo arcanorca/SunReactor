@@ -95,13 +95,13 @@ ColumnLayout {
                 theme: root.theme
                 size: root.style.snap(root.style.unit * 2.0)
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.client.hasWeatherReading && root.client.weatherIsNight
+                night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignVCenter
                 WeatherGlyph {
                     anchors.centerIn: parent
                     size: root.style.snap(root.style.unit * 2.0)
                     condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                    night: root.client.hasWeatherReading && root.client.weatherIsNight
+                    night: root.client.weatherIsNight
                     glyphStyle: "line"
                     inks: root.style.glyphPalette
                 }

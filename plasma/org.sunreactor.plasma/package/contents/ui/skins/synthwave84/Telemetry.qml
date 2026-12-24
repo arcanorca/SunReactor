@@ -48,27 +48,17 @@ ColumnLayout {
         }
     }
 
-    readonly property string stateText: stateWords.label(client.mode)
+    readonly property string stateText: status.stateText
 
-    StateText {
-        id: stateWords
+    Mod.TelemetryLine {
+        id: status
+        client: root.client
     }
 
     spacing: style.gap
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: {
-        const parts = [stateText];
-        for (const monitor of client.monitors) {
-            parts.push(DayCurve.shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
-        }
-        if (client.hasTemperature) {
-            parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
-        }
-        parts.push(Format.timeText(client.nowEpochS));
-        return parts.join(", ");
-    }
+    Accessible.name: status.text
 
     // The margin above the status line: the popup's top edge is the frame.
     Item {
@@ -132,7 +122,7 @@ ColumnLayout {
                 spacing: root.style.gap
 
                 Text {
-                    text: (DayCurve.shortName(readout.modelData.logicalId)).toLocaleUpperCase()
+                    text: status.name(readout.modelData.logicalId).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.cyan

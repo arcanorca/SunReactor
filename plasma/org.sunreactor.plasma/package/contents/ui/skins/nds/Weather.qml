@@ -101,7 +101,7 @@ Item {
             theme: root.theme
             size: Math.round(root.gu * 2.9)
             condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-            night: root.client.weatherIsNight === true
+            night: root.client.weatherIsNight
             x: badgeBox.x + Math.round((badgeBox.width - width) / 2)
             y: badgeBox.y + Math.round((badgeBox.height - height) / 2)
             NdsWeatherIcon {
@@ -109,7 +109,7 @@ Item {
                 size: Math.round(root.gu * 2.9)
                 theme: root.theme
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.client.weatherIsNight === true
+                night: root.client.weatherIsNight
             }
         }
 

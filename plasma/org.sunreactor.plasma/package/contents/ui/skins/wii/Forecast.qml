@@ -36,16 +36,6 @@ ColumnLayout {
     readonly property var points: ForecastRules.upcoming(client.forecast, client.nowEpochS, 5)
     readonly property bool available: (client.isConnected || client.statusStale) && client.weatherEnabled && points.length > 0
 
-    /*! Whether an instant falls outside the daylight hours of the sun times. */
-    function isNight(epochS) {
-        const rise = client.sunriseEpochS;
-        const set = client.sunsetEpochS;
-        if (!(rise > 0) || !(set > 0)) {
-            return false;
-        }
-        return epochS < rise || epochS > set;
-    }
-
     spacing: style.rowGap
 
     RowLayout {
@@ -83,14 +73,14 @@ ColumnLayout {
                         theme: root.theme
                         size: root.style.snap(root.style.unit * 1.55)
                         condition: slot.modelData.condition
-                        night: root.isNight(slot.modelData.epochS)
+                        night: slot.modelData.isNight
                         Layout.alignment: Qt.AlignHCenter
                         WiiWeatherIcon {
                             anchors.centerIn: parent
                             theme: root.theme
                             size: root.style.snap(root.style.unit * 1.55)
                             condition: slot.modelData.condition
-                            night: root.isNight(slot.modelData.epochS)
+                            night: slot.modelData.isNight
                         }
                     }
                     Text {

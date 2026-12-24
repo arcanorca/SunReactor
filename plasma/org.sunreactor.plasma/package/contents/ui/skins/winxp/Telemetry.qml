@@ -12,7 +12,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
 
 Item {
     id: root
@@ -26,6 +25,11 @@ Item {
     }
     readonly property string domain: settings.domain
     readonly property bool available: client.isConnected || client.statusStale
+
+    TelemetryLine {
+        id: status
+        client: root.client
+    }
     readonly property real barH: ui.snap(ui.sizeBody * 2.3)
 
     width: parent ? parent.width : 0
@@ -47,14 +51,7 @@ Item {
     }
 
     readonly property string runText: {
-        const parts = [];
-        for (const monitor of client.monitors) {
-            parts.push(monitor.appliedPercent >= 0
-                ? i18ndc(domain, "Taskbar: short display name, then its applied brightness", "%1 %2%",
-                         DayCurve.shortName(monitor.logicalId), monitor.appliedPercent)
-                : i18ndc(domain, "Taskbar: short display name whose brightness is unknown", "%1 —",
-                         DayCurve.shortName(monitor.logicalId)));
-        }
+        const parts = status.readouts.slice();
         if (client.hasTemperature) {
             parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
         }

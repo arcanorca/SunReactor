@@ -182,7 +182,7 @@ Item {
                     value: channel.entry.minPct
                     interactive: root.client.isConnected && channel.entry.hasLimits
                     accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                    onCommitted: v => channel.entry.setLimits(Math.min(v, channel.entry.maxPct), channel.entry.maxPct)
+                    onCommitted: v => channel.entry.setMin(v)
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
@@ -215,7 +215,7 @@ Item {
                     value: channel.entry.maxPct
                     interactive: root.client.isConnected && channel.entry.hasLimits
                     accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                    onCommitted: v => channel.entry.setLimits(channel.entry.minPct, Math.max(v, channel.entry.minPct))
+                    onCommitted: v => channel.entry.setMax(v)
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)

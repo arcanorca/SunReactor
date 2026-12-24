@@ -96,13 +96,6 @@ function repeat(glyph, count) {
     return count > 0 ? String(glyph).repeat(count) : "";
 }
 
-/*! Short label for a display, from its logical id: the TUI's status line
-    uses the first word of the display name ("mi-monitor" -> "Mi"). */
-function shortName(logicalId) {
-    const head = String(logicalId).split(/[-_ .]/)[0] || String(logicalId);
-    return head.charAt(0).toUpperCase() + head.slice(1, 8);
-}
-
 function smoothstep(t) {
     const x = Math.max(0, Math.min(1, t));
     return x * x * (3 - 2 * x);

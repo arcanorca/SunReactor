@@ -73,13 +73,13 @@ WinWindow {
                 theme: root.theme
                 size: 48
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.client.hasWeatherReading && root.client.weatherIsNight
+                night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignTop
                 WinXpWeatherIcon {
                     anchors.centerIn: parent
                     theme: root.theme
                     condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                    night: root.client.hasWeatherReading && root.client.weatherIsNight
+                    night: root.client.weatherIsNight
                     size: 48
                 }
             }

@@ -79,7 +79,7 @@ Item {
                         // Twice the sprite where the pixels are fine.
                         size: pstyle.mac || pstyle.amiga || pstyle.c64 ? 32 : 16
                         condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                        night: root.client.hasWeatherReading && root.client.weatherIsNight
+                        night: root.client.weatherIsNight
                     }
                     PixelLabel {
                         id: temp

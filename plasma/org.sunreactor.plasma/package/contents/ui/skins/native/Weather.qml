@@ -117,7 +117,7 @@ NativeCard {
             size: Math.round(Kirigami.Units.iconSizes.huge * root.theme.scaleFactor)
             theme: root.theme
             condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-            night: root.client.hasWeatherReading && root.client.weatherIsNight
+            night: root.client.weatherIsNight
         }
 
         Reading {

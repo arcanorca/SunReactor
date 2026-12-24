@@ -74,6 +74,8 @@ Item {
         property string logicalId
         function nudge(v) { percent = Math.max(0, Math.min(100, v)); }
         function nudgeLimits(lo, hi) { minPct = lo; maxPct = hi; }
+        function nudgeMin(v) { minPct = Math.min(v, maxPct); }
+        function nudgeMax(v) { maxPct = Math.max(v, minPct); }
         function toggleLimits() {
             limitsOpen = !limitsOpen;
             fakeDisplays.expandedLimits = Monitors.toggleExpanded(fakeDisplays.expandedLimits, logicalId);

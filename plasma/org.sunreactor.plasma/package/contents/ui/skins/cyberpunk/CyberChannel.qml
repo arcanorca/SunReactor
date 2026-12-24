@@ -210,7 +210,7 @@ ColumnLayout {
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
                     ? i18ndc(root.domain, "Night minimum boundary", "Night minimum") : "Night minimum"
-                onCommitted: v => root.entry.setLimits(Math.min(v, root.entry.maxPct), root.entry.maxPct)
+                onCommitted: v => root.entry.setMin(v)
             }
             Bracket {
                 style: root.style
@@ -245,7 +245,7 @@ ColumnLayout {
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
                     ? i18ndc(root.domain, "Day maximum boundary", "Day maximum") : "Day maximum"
-                onCommitted: v => root.entry.setLimits(root.entry.minPct, Math.max(v, root.entry.minPct))
+                onCommitted: v => root.entry.setMax(v)
             }
             Bracket {
                 style: root.style
