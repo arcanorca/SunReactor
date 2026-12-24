@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 11:51+0300\n"
+"POT-Creation-Date: 2026-12-24 12:03+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -1542,8 +1542,8 @@ msgstr "No s'ha trobat cap terminal. Executeu-ho vosaltres: %1"
 
 #: package/contents/ui/modules/ModuleSettings.qml:84
 msgctxt "Command error"
-msgid "Too many changes are waiting; this one was not sent"
-msgstr "Hi ha massa canvis esperant; aquest no s'ha enviat"
+msgid "Too many changes were waiting; the oldest one was dropped"
+msgstr "Hi havia massa canvis esperant; s'ha descartat el més antic"
 
 #: package/contents/ui/modules/ModuleSettings.qml:93
 msgctxt "Short label for a display problem"

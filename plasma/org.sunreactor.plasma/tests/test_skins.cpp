@@ -233,6 +233,14 @@ struct Stage {
                 id: root
                 property alias client: client
                 property alias module: loader.item
+                /*! The last command error, worded as the popup words it. */
+                property string commandError
+                Connections {
+                    target: client
+                    function onErrorOccurred(message) {
+                        root.commandError = settings.commandError(client.lastErrorCode, message);
+                    }
+                }
                 width: 342
                 height: 900
 
@@ -626,6 +634,22 @@ private Q_SLOTS:
     void init()
     {
         QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
+    }
+
+    /*! A full queue is told in the user's language, and says which change went. */
+    void fullQueueIsWordedBySettings()
+    {
+        Stage stage;
+        QVERIFY(stage.load(QStringLiteral("native"), QStringLiteral("Automation.qml"),
+                           QStringLiteral("breeze"), QStringLiteral("native")));
+        // Marks a catalogued text apart from the client's own English.
+        stage.i18n.mark = QStringLiteral(" [tr]");
+        for (int i = 0; i < 20; ++i) {
+            QMetaObject::invokeMethod(stage.client, "setMonitorOverride",
+                                      Q_ARG(QString, QStringLiteral("m%1").arg(i)), Q_ARG(int, 40), Q_ARG(int, 0));
+        }
+        QCOMPARE(stage.view.rootObject()->property("commandError").toString(),
+                 QStringLiteral("Too many changes were waiting; the oldest one was dropped [tr]"));
     }
 
     /*! Day or night of now and of a forecast slot is the daemon's word, also
