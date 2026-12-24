@@ -35,6 +35,12 @@ fn main() -> anyhow::Result<()> {
 fn try_main() -> anyhow::Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
 
+    // It has its own options and help.
+    #[cfg(target_os = "linux")]
+    if args.first().is_some_and(|arg| arg == "setup") {
+        process::exit(i32::from(sunreactor::setup::main(&args[1..])));
+    }
+
     if args.iter().any(|arg| arg == "-h" || arg == "--help") {
         print!("{}", cli_help());
         return Ok(());
