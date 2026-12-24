@@ -68,6 +68,23 @@ pub(super) struct Connectors {
     pub(super) internal_panel: bool,
 }
 
+/// Names of the connected connectors, panel included.
+#[cfg(unix)]
+pub(super) fn connected(drm_root: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(drm_root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| {
+            fs::read_to_string(entry.path().join("status"))
+                .is_ok_and(|status| status.trim() == "connected")
+        })
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
 /// The connected connectors under `drm_root`, each with its `ddc` link and,
 /// for DisplayPort, the AUX adapter below it. Only `status` is trusted;
 /// `enabled` and `dpms` lie for lit monitors.
@@ -301,6 +318,29 @@ fn lists_member(etc_group: &str, group: &str, user: &str) -> bool {
     !user.is_empty()
         && groups(etc_group)
             .any(|fields| fields[0] == group && fields[3].split(',').any(|member| member == user))
+}
+
+/// Added to the `video` group after this session started: adding again changes
+/// nothing.
+#[cfg(unix)]
+pub(super) fn or_stale_video_session(
+    check: CheckResult,
+    session_groups: Option<&[String]>,
+    etc_group: &str,
+    user: &str,
+) -> CheckResult {
+    let stale = check.code == "SR-BACKLIGHT-PERMISSION-DENIED"
+        && lists_member(etc_group, "video", user)
+        && !session_groups.is_some_and(|groups| groups.iter().any(|group| group == "video"));
+    if !stale {
+        return check;
+    }
+    CheckResult::error(
+        "SR-BACKLIGHT-SESSION-STALE",
+        "You were added to the video group, but this session started before that.",
+        check.found_by.unwrap_or_default(),
+        "Log out and back in (or reboot)",
+    )
 }
 
 /// `external` says a monitor is known to be connected, which makes a missing

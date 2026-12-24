@@ -9,14 +9,22 @@ version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["KPlu
 out_file="$DIST_DIR/org.sunreactor.plasma-v${version}.plasmoid"
 desc_file="$DIST_DIR/KDE_STORE_DESCRIPTION.md"
 
-# The translations are compiled by the widget build (cmake --build).
+# The translations are compiled into a staged copy, not into the source tree.
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+cp -R "$PKG_DIR" "$work/package"
+PKG_DIR="$work/package"
+for catalog in "$ROOT"/plasma/org.sunreactor.plasma/po/*/*.po; do
+    folder="$PKG_DIR/contents/locale/$(basename "$(dirname "$catalog")")/LC_MESSAGES"
+    mkdir -p "$folder"
+    msgfmt -o "$folder/$(basename "${catalog%.po}").mo" "$catalog"
+done
 "$ROOT/scripts/check-widget-locales.sh" "$PKG_DIR/contents"
 
 mkdir -p "$DIST_DIR"
 
 if command -v kpackagetool6 >/dev/null 2>&1; then
-    stage="$(mktemp -d)"
-    trap 'rm -rf "$stage"' EXIT
+    stage="$work/installed"
     kpackagetool6 --type Plasma/Applet --packageroot "$stage" --install "$PKG_DIR" >/dev/null
 fi
 

@@ -705,7 +705,7 @@ fn hints_name_only_what_is_missing() {
     world.system.distro = Distro::OpenSuse;
     world.system.ddcutil_rules = false;
     let text = hints(&world);
-    assert!(text.contains("udev-rules,no /dev/i2c-* device"), "{text}");
+    assert!(text.contains("udev-rules, no /dev/i2c-* device"), "{text}");
     assert!(text.contains("    sudo zypper install ddcutil ddcutil-i2c-udev-rules"));
     assert!(text.contains("    sudo modprobe i2c-dev"));
     assert!(text.contains("udevadm trigger --subsystem-match=i2c-dev"));
@@ -855,7 +855,7 @@ fn a_prebuilt_widget_that_is_tampered_with_or_untranslated_installs_nothing() {
         let ran = install_widget(&world);
         assert_eq!(ran.code, 0, "the daemon stays installed: {}", ran.err);
         assert!(ran.err.contains(reason), "{}", ran.err);
-        assert!(ran.err.contains("Plasma widget not installed"));
+        assert!(ran.err.contains("the Plasma widget is not"));
         assert!(!world.at(INSTALL_PACKAGE).exists());
         assert!(
             !world.fake.called("archive/refs/tags"),
@@ -1149,7 +1149,16 @@ fn only_the_daemon_setup_installed_is_stopped_or_restarted() {
             {
                 // Another test's fork still holds the copy open for writing.
                 Err(e) if e.raw_os_error() == Some(26) => std::thread::yield_now(),
-                child => return child.expect("spawn"),
+                child => {
+                    let child = child.expect("spawn");
+                    // `spawn` can return while `exe` still names this test
+                    // binary; a daemon to be replaced has long been running.
+                    let exe = format!("/proc/{}/exe", child.id());
+                    while fs::read_link(&exe).is_ok_and(|link| !link.ends_with("sunreactord")) {
+                        std::thread::yield_now();
+                    }
+                    return child;
+                }
             }
         }
     };
@@ -1671,4 +1680,36 @@ fn the_real_runner_reports_exit_codes_and_finds_only_executables() {
     assert_eq!(RealRunner.find(name), None);
     executable(&file, "");
     assert_eq!(RealRunner.find(name), Some(file.clone()));
+}
+
+/// systemd refuses a backslash in the program it runs, and expands `$` in an
+/// argument.
+#[test]
+fn a_unit_runs_an_awkward_path_and_an_impossible_one_is_refused() {
+    let world = World::new();
+    let ctx_layout = |home: &str| {
+        let mut vars = world.vars.clone();
+        vars.insert("HOME".into(), home.into());
+        let ctx = Ctx {
+            vars,
+            root: world.root(),
+            source: world.root(),
+            runner: &world.fake,
+            system: world.system,
+            tty: false,
+            quiet: false,
+            interrupted: Arc::default(),
+            out: RefCell::new(Box::new(Buffer::default())),
+            err: RefCell::new(Box::new(Buffer::default())),
+        };
+        super::layout::Layout::new(&ctx).expect("layout")
+    };
+    let unit = service::render_unit(&ctx_layout("/h/a\\b$c"));
+    assert!(
+        unit.contains("ExecStart=/usr/bin/env \"/h/a\\\\b$$c/.local/bin/sunreactord\""),
+        "{unit}"
+    );
+    assert!(ctx_layout("/h/a\\b$c").validate().is_ok());
+    let refused = ctx_layout("/h/a\tb").validate().expect_err("refused");
+    assert!(refused.to_string().contains("HOME"), "{refused}");
 }

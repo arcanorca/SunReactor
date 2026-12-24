@@ -22,6 +22,7 @@ use render::{
 };
 
 fn main() -> anyhow::Result<()> {
+    sunreactor::exit_quietly_on_closed_pipe();
     if let Err(error) = try_main() {
         eprintln!("sunreactorctl error:");
         for cause in error.chain() {

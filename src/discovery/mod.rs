@@ -11,6 +11,7 @@ use crate::backends::BackendKind;
 #[cfg(any(feature = "tui", test))]
 use crate::config::MonitorConfig;
 
+pub(crate) use model::DdcDetect;
 pub use model::{
     BackendStatus, BackendStatusKind, BacklightDeviceDiscovery, DdcMonitorDiscovery,
     DiscoveryBackends, DiscoveryReport, DiscoverySummary, PhysicalIdentityStatus, TargetDescriptor,
@@ -26,6 +27,18 @@ pub use windows::windows_discover_report;
 
 #[cfg(target_os = "linux")]
 const SYSFS_BACKLIGHT_ROOT: &str = "/sys/class/backlight";
+
+/// [`discover`] with what `ddcutil detect` said besides.
+pub(crate) fn discover_with_evidence() -> (DiscoveryReport, DdcDetect) {
+    #[cfg(target_os = "linux")]
+    {
+        discover_detailed(&RealProcessRunner, Path::new(SYSFS_BACKLIGHT_ROOT))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        (discover(), DdcDetect::default())
+    }
+}
 
 #[must_use]
 pub fn discover() -> DiscoveryReport {
@@ -185,6 +198,16 @@ pub(crate) fn discover_with_runner<R: runner::ProcessRunner>(
 ) -> DiscoveryReport {
     let snapshot = probe::discover_with_runner(runner, sysfs_root);
     render::build_report(snapshot)
+}
+
+/// [`discover_with_runner`] with what `ddcutil detect` said besides.
+pub(crate) fn discover_detailed<R: runner::ProcessRunner>(
+    runner: &R,
+    sysfs_root: &Path,
+) -> (DiscoveryReport, DdcDetect) {
+    let mut snapshot = probe::discover_with_runner(runner, sysfs_root);
+    let detect = std::mem::take(&mut snapshot.ddc_detect);
+    (render::build_report(snapshot), detect)
 }
 
 #[cfg(all(test, unix))]

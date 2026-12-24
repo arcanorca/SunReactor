@@ -566,7 +566,14 @@ fn install(
             None => download_source(ctx, release, work)?,
         };
         build(ctx, &source, work, &prefix, &relative, log)?;
-        source.join("package")
+        // The source may be read-only: the translations join a copy of it.
+        let package = work.join("package");
+        copy_tree(&source.join("package"), &package)?;
+        let locale = work.join("build/locale");
+        if locale.is_dir() {
+            copy_tree(&locale, &package.join("contents/locale"))?;
+        }
+        package
     };
 
     ensure!(
@@ -654,8 +661,8 @@ pub(super) fn step(ctx: &Ctx, layout: &Layout, setup: &Setup) {
     if let Err(error) = result {
         ctx.error(&format!("{error:#}"));
         ctx.error(
-            "Plasma widget not installed. The daemon and CLI are unaffected; fix the error above \
-             and rerun with --with-plasma.",
+            "The programs are installed; the Plasma widget is not. Fix the error above, then run \
+             `sunreactorctl setup --with-plasma`.",
         );
     }
 }

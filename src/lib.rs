@@ -99,6 +99,27 @@ Control:
     )
 }
 
+/// `doctor | head` is no crash: `println!` panics on a closed pipe, and this
+/// ends the program quietly instead. Not for the running daemon, and SIGPIPE
+/// stays ignored for its sockets.
+pub fn exit_quietly_on_closed_pipe() {
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        let closed = panic
+            .payload()
+            .downcast_ref::<String>()
+            .is_some_and(|said| {
+                said.starts_with("failed printing to std")
+                    // The second is Windows' ERROR_NO_DATA.
+                    && (said.contains("Broken pipe") || said.contains("os error 232"))
+            });
+        if closed {
+            std::process::exit(0);
+        }
+        report(panic);
+    }));
+}
+
 #[must_use]
 pub fn cli_help() -> String {
     format!(

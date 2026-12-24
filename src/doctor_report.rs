@@ -28,9 +28,72 @@ const SECRET_KEY_PARTS: &[&str] = &[
     "authorization",
     "serial",
 ];
-const COORDINATE_KEYS: &[&str] = &["latitude", "longitude", "lat", "lon", "lng"];
+/// Keys holding a coordinate, with its largest magnitude.
+const COORDINATE_KEYS: &[(&str, f64)] = &[
+    ("latitude", 90.0),
+    ("longitude", 180.0),
+    ("lat", 90.0),
+    ("lon", 180.0),
+    ("lng", 180.0),
+];
 /// Keys whose value reveals where the user lives or who they are.
 const IDENTIFYING_KEYS: &[&str] = &["city", "location_city", "user", "username", "edid"];
+/// What stands for a value in the report; redacting it again changes nothing.
+const PLACEHOLDERS: &[&str] = &[
+    "set",
+    "set, out of range",
+    "set, not a number",
+    "<string>",
+    "<number>",
+    "<bool>",
+    "<array>",
+    "<table>",
+];
+/// Keys naming a place: the report says whether they are set, and hides the
+/// name wherever else it stands.
+const PLACE_KEYS: &[&str] = &["city", "location_city", "timezone"];
+/// What of the daemon's status goes into the report, as paths; a path takes
+/// everything below it. A field is private until it is listed here: sun times,
+/// elevation, brightness, timestamps and weather readings all say where or when.
+const STATUS_FIELDS: &[&str] = &[
+    "daemon_alive",
+    "config_path",
+    "tick_seconds",
+    "dry_run",
+    "suspended",
+    "desktop_idle_dimmed",
+    "manual_override_active",
+    "configured_monitors",
+    "stateful_monitors",
+    "location_approximate",
+    "theme.id",
+    "theme_warning",
+    "display_problem.code",
+    "display_problem.fix",
+    "blocking_problem.code",
+    "blocking_problem.fix",
+    "weather.enabled",
+    "weather.cloud_dimming_percent",
+    "weather.state",
+    "weather.stale",
+    "weather.provider",
+    "weather.consecutive_failures",
+    "monitors.logical_id",
+    "monitors.backend",
+    "monitors.enabled",
+    "monitors.topology",
+    "monitors.min_pct",
+    "monitors.max_pct",
+    "monitors.contested",
+    "monitors.problem.code",
+    "monitors.problem.fix",
+    "monitors.control_path",
+    "monitors.control_path_note",
+    "monitors.state",
+    "monitors.drivable",
+    "monitors.writes.deferred",
+    "monitors.writes.window_max",
+];
 /// URL query parameter names whose value is dropped.
 const SECRET_QUERY_KEYS: &[&str] = &[
     "key",
@@ -54,6 +117,8 @@ pub struct RedactionContext {
     pub computer_name: Option<String>,
     /// Monitor serials; each becomes a `<serial-N>` label wherever it stands.
     pub serials: Vec<String>,
+    /// City and timezone names; each becomes `<place>`.
+    pub places: Vec<String>,
 }
 
 impl RedactionContext {
@@ -71,6 +136,7 @@ impl RedactionContext {
                 .or_else(|_| std::env::var("HOSTNAME"))
                 .ok(),
             serials: Vec::new(),
+            places: Vec::new(),
         }
     }
 }
@@ -103,6 +169,9 @@ pub fn redact_text(text: &str, ctx: &RedactionContext) -> String {
             }
         }
     }
+    for place in &ctx.places {
+        out = replace_word_ci(&out, place, "<place>");
+    }
     out
 }
 
@@ -133,13 +202,17 @@ fn redact_weather_keys(text: &str) -> String {
 }
 
 /// Redact a config file (TOML) or JSON document by its parsed values, so every
-/// spelling of a key is covered and comments are dropped; text that does not
-/// parse is redacted line by line. [`redact_text`] is applied to the result.
+/// spelling of a key is covered and comments are dropped. A config that does
+/// not load keeps the values of the settings it has right and shows only the
+/// type of everything else. [`redact_text`] is applied to the result.
 #[must_use]
 pub fn redact_config(text: &str, ctx: &RedactionContext) -> String {
-    let ctx = with_serials(ctx, &[text]);
+    let ctx = with_names(ctx, &[text]);
     let redacted = parse_document(text)
         .and_then(|(json, mut value)| {
+            if !json && crate::config::parse_text(text, std::path::Path::new("")).is_err() {
+                hide_unknown(&mut value, &schema());
+            }
             redact_value("", &mut value, &ctx.serials);
             if json {
                 serde_json::to_string_pretty(&value).ok()
@@ -147,7 +220,7 @@ pub fn redact_config(text: &str, ctx: &RedactionContext) -> String {
                 toml::to_string_pretty(&value).ok()
             }
         })
-        .unwrap_or_else(|| redact_lines(text));
+        .unwrap_or_else(|| keys_and_types(text));
     redact_text(redacted.trim_end(), &ctx)
 }
 
@@ -160,35 +233,88 @@ fn parse_document(text: &str) -> Option<(bool, serde_json::Value)> {
     }
 }
 
-/// `ctx` knowing every serial the documents name, in the order they appear.
-fn with_serials(ctx: &RedactionContext, documents: &[&str]) -> RedactionContext {
-    fn collect(key: &str, value: &serde_json::Value, serials: &mut Vec<String>) {
+/// `ctx` knowing every serial and place the documents name, in the order they
+/// appear.
+fn with_names(ctx: &RedactionContext, documents: &[&str]) -> RedactionContext {
+    fn collect(key: &str, value: &serde_json::Value, ctx: &mut RedactionContext) {
         match value {
             serde_json::Value::Object(map) => {
                 for (k, v) in map {
-                    collect(k, v, serials);
+                    collect(k, v, ctx);
                 }
             }
             serde_json::Value::Array(items) => {
                 for item in items {
-                    collect(key, item, serials);
+                    collect(key, item, ctx);
                 }
             }
-            serde_json::Value::String(text)
-                if key.to_ascii_lowercase().contains("serial")
-                    && !text.is_empty()
-                    && !serials.contains(text) =>
-            {
-                serials.push(text.clone());
+            serde_json::Value::String(text) if !text.is_empty() => {
+                let key = key.to_ascii_lowercase();
+                if key.contains("serial") && !ctx.serials.contains(text) {
+                    ctx.serials.push(text.clone());
+                } else if PLACE_KEYS.contains(&key.as_str())
+                    && text.len() >= 3
+                    // The default zone names no place, and `<` marks a
+                    // value that is already hidden.
+                    && !text.eq_ignore_ascii_case("UTC")
+                    && !text.starts_with('<')
+                    && text != "set"
+                    && !ctx.places.contains(text)
+                {
+                    ctx.places.push(text.clone());
+                }
             }
             _ => {}
         }
     }
     let mut ctx = ctx.clone();
     for (_, value) in documents.iter().filter_map(|text| parse_document(text)) {
-        collect("", &value, &mut ctx.serials);
+        collect("", &value, &mut ctx);
     }
     ctx
+}
+
+/// A config with every optional part present: what a setting may be called and
+/// what type it has.
+fn schema() -> serde_json::Value {
+    let config = crate::config::Config {
+        monitors: vec![crate::config::MonitorConfig {
+            control_path: Some(crate::config::ControlPath::Sysfs),
+            milestone_adjustments: vec![crate::config::MonitorMilestoneAdjustment::default()],
+            ..crate::config::MonitorConfig::default()
+        }],
+        ..crate::config::Config::default()
+    };
+    serde_json::to_value(config).unwrap_or_default()
+}
+
+/// Replaces what `schema` has no such setting or type for with its type.
+fn hide_unknown(value: &mut serde_json::Value, schema: &serde_json::Value) {
+    use serde_json::Value;
+    let nothing = Value::Null;
+    match value {
+        Value::Object(map) => {
+            for (key, value) in map {
+                match schema.get(key) {
+                    // An unset option has no type to compare with.
+                    Some(Value::Null) => {}
+                    Some(known) => hide_unknown(value, known),
+                    None => hide_unknown(value, &nothing),
+                }
+            }
+        }
+        Value::Array(items) => {
+            let known = schema.get(0).unwrap_or(&nothing);
+            items.iter_mut().for_each(|item| hide_unknown(item, known));
+        }
+        Value::String(_) if schema.is_string() => {}
+        Value::Number(_) if schema.is_number() => {}
+        Value::Bool(_) if schema.is_boolean() => {}
+        Value::String(_) => *value = Value::from("<string>"),
+        Value::Number(_) => *value = Value::from("<number>"),
+        Value::Bool(_) => *value = Value::from("<bool>"),
+        Value::Null => {}
+    }
 }
 
 fn is_secret_key(key: &str) -> bool {
@@ -199,13 +325,26 @@ fn is_secret_key(key: &str) -> bool {
 fn redact_value(key: &str, value: &mut serde_json::Value, serials: &[String]) {
     use serde_json::Value;
     let key = key.to_ascii_lowercase();
-    if COORDINATE_KEYS.contains(&key.as_str()) {
-        *value = value
-            .as_f64()
-            .and_then(|number| format!("{number:.0}").parse::<i64>().ok())
-            .map_or_else(|| Value::from(REDACTED), Value::from);
+    let empty = value.is_null() || value.as_str() == Some("");
+    if value
+        .as_str()
+        .is_some_and(|said| PLACEHOLDERS.contains(&said))
+    {
+        return;
+    }
+    if let Some((_, limit)) = COORDINATE_KEYS.iter().find(|(name, _)| *name == key) {
+        let said = match value.as_f64() {
+            Some(number) if number.abs() <= *limit => "set",
+            Some(_) => "set, out of range",
+            None => "set, not a number",
+        };
+        *value = Value::from(said);
+    } else if key == "timezone" {
+        if !empty {
+            *value = Value::from("set");
+        }
     } else if is_secret_key(&key) {
-        if !value.is_null() && value.as_str() != Some("") {
+        if !empty {
             let label = key
                 .contains("serial")
                 .then(|| serials.iter().position(|s| value.as_str() == Some(s)))
@@ -225,118 +364,99 @@ fn redact_value(key: &str, value: &mut serde_json::Value, serials: &[String]) {
     }
 }
 
-/// The method for text that does not parse.
-fn redact_lines(text: &str) -> String {
+/// The method for text that does not parse: section names, key names and the
+/// type of each value. No value is shown.
+fn keys_and_types(text: &str) -> String {
+    let is_name = |name: &str| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic())
+            && name.len() <= 64
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c))
+    };
     let mut lines = Vec::new();
-    // The delimiter of a redacted multi-line string that is still open.
+    // The delimiter of a multi-line string that is still open.
     let mut open = None;
     for line in text.lines() {
+        let line = line.trim();
         if let Some(quote) = open {
             if line.contains(quote) {
                 open = None;
             }
             continue;
         }
-        let redacted = redact_key_value_line(line);
-        if redacted != line {
-            open = ["\"\"\"", "'''"]
-                .into_iter()
-                .find(|quote| line.matches(quote).count() == 1);
+        if line.is_empty() || line.starts_with('#') {
+            continue;
         }
-        lines.push(redacted);
+        open = ["\"\"\"", "'''"]
+            .into_iter()
+            .find(|quote| line.matches(quote).count() == 1);
+        let section = line.trim_matches(['[', ']']);
+        if line.starts_with('[') && line.ends_with(']') && is_name(section) {
+            lines.push(line.to_owned());
+            continue;
+        }
+        lines.push(match line.split_once('=') {
+            Some((key, value)) if is_name(key.trim()) => {
+                format!("{} = <{}>", key.trim(), type_of(value.trim()))
+            }
+            _ => String::from("<unreadable line>"),
+        });
     }
     lines.join("\n")
 }
 
-fn redact_key_value_line(line: &str) -> String {
-    let trimmed = line.trim_start();
-    let indent_len = line.len() - trimmed.len();
-    let Some(sep) = trimmed.find(['=', ':']) else {
-        return line.to_owned();
-    };
-    let key_raw = &trimmed[..sep];
-    let key = key_raw.trim().to_ascii_lowercase();
-    // A dotted key such as `location.city` is about its last part.
-    let key = key
-        .rsplit('.')
-        .next()
-        .unwrap_or_default()
-        .trim_matches(['"', '\'', ' ']);
-    // Comments and prose are not `key = value`.
-    if !key
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-    {
-        return line.to_owned();
-    }
-    let value = &trimmed[sep + 1..];
-    let value_trim = value.trim();
-    if value_trim.is_empty() || value_trim == "{" || value_trim == "[" {
-        return line.to_owned();
-    }
-    // Scrub inline tables such as `weather = { api_key = "..." }`.
-    if let Some(inner) = value_trim.strip_prefix('{') {
-        // Without a closing brace (broken, or a comment after it) the last
-        // entry may swallow the rest of the line: better than showing it.
-        let (inner, end) = inner.strip_suffix('}').map_or((inner, ""), |i| (i, "}"));
-        let scrubbed = split_entries(inner)
-            .into_iter()
-            .map(redact_key_value_line)
-            .collect::<Vec<_>>()
-            .join(",");
-        let key_part = &trimmed[..=sep];
-        return format!("{}{key_part} {{{scrubbed}{end}", &line[..indent_len]);
-    }
-    let (body, trailing) = split_trailing_comma(value_trim);
-    let key_part = &trimmed[..=sep];
-
-    let replacement = if COORDINATE_KEYS.contains(&key) {
-        Some(
-            body.parse::<f64>()
-                .ok()
-                .filter(|number| number.is_finite())
-                .map_or_else(
-                    || format!("\"{REDACTED}\""),
-                    |number| format!("{number:.0}"),
-                ),
-        )
-    } else if is_secret_key(key) {
-        (body != "\"\"" && body != "''" && body != "null").then(|| format!("\"{REDACTED}\""))
-    } else {
-        None
-    };
-    match replacement {
-        Some(value) => format!("{}{key_part} {value}{trailing}", &line[..indent_len]),
-        None => line.to_owned(),
+fn type_of(value: &str) -> &str {
+    match value.chars().next() {
+        Some('"' | '\'') => "string",
+        Some('[') => "array",
+        Some('{') => "table",
+        _ if matches!(value, "true" | "false") => "bool",
+        _ if value.parse::<f64>().is_ok() => "number",
+        _ => PLACEHOLDERS
+            .contains(&value)
+            .then(|| value.trim_matches(['<', '>']))
+            .unwrap_or("unreadable"),
     }
 }
 
-/// The entries of an inline table: a comma inside quotes separates nothing.
-fn split_entries(inner: &str) -> Vec<&str> {
-    let mut entries = Vec::new();
-    let (mut start, mut quote, mut escaped) = (0, None, false);
-    for (at, c) in inner.char_indices() {
-        match quote {
-            Some(_) if escaped => escaped = false,
-            Some('"') if c == '\\' => escaped = true,
-            Some(open) if c == open => quote = None,
-            Some(_) => {}
-            None if c == '"' || c == '\'' => quote = Some(c),
-            None if c == ',' => {
-                entries.push(&inner[start..at]);
-                start = at + 1;
-            }
-            None => {}
+/// The parts of the status `STATUS_FIELDS` names; `path` is that of `value`.
+fn keep_listed(path: &str, value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(map) => {
+            map.retain(|key, value| {
+                let path = if path.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{path}.{key}")
+                };
+                if STATUS_FIELDS.contains(&path.as_str()) {
+                    return true;
+                }
+                let below = format!("{path}.");
+                let wanted = STATUS_FIELDS.iter().any(|field| field.starts_with(&below));
+                if wanted {
+                    keep_listed(&path, value);
+                }
+                wanted
+            });
         }
+        serde_json::Value::Array(items) => {
+            items.iter_mut().for_each(|item| keep_listed(path, item));
+        }
+        _ => {}
     }
-    entries.push(&inner[start..]);
-    entries
 }
 
-fn split_trailing_comma(value: &str) -> (&str, &str) {
-    value
-        .strip_suffix(',')
-        .map_or((value, ""), |body| (body.trim_end(), ","))
+/// The status as the report shows it.
+fn status_view(json: &str) -> String {
+    match serde_json::from_str::<serde_json::Value>(json) {
+        Ok(mut status) => {
+            keep_listed("", &mut status);
+            serde_json::to_string_pretty(&status).unwrap_or_default()
+        }
+        Err(_) => String::new(),
+    }
 }
 
 fn replace_path_prefix(text: &str, prefix: &str, with: &str) -> String {
@@ -578,6 +698,22 @@ pub struct ReportInputs {
     pub daemon: DaemonProbe,
     pub config_path: Option<String>,
     pub config_text: Result<String, String>,
+    pub displays: DisplayEvidence,
+}
+
+/// What a maintainer needs when a monitor is not driven.
+#[derive(Debug, Clone, Default)]
+pub struct DisplayEvidence {
+    pub ddcutil_version: Option<String>,
+    /// Names of the connected DRM connectors.
+    pub connectors: Vec<String>,
+    pub valid: usize,
+    /// Connectors of the displays that do not answer.
+    pub invalid: Vec<Option<String>>,
+    /// The first lines of the `ddcutil detect` reply.
+    pub said: Vec<String>,
+    /// The machine's name, hidden in the reply.
+    pub host: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -617,7 +753,7 @@ fn fence(out: &mut String, lang: &str, body: &str) {
 }
 
 /// One numbering of the serials for the whole report.
-fn with_report_serials(inputs: &ReportInputs, ctx: &RedactionContext) -> RedactionContext {
+fn with_report_names(inputs: &ReportInputs, ctx: &RedactionContext) -> RedactionContext {
     let daemon = match &inputs.daemon {
         DaemonProbe::Status(json) => json.as_str(),
         _ => "",
@@ -627,20 +763,21 @@ fn with_report_serials(inputs: &ReportInputs, ctx: &RedactionContext) -> Redacti
         daemon,
         inputs.config_text.as_deref().unwrap_or_default(),
     ];
-    with_serials(ctx, &documents)
+    with_names(ctx, &documents)
 }
 
 /// Render the Markdown report. Pure; redacts every collected string.
 #[must_use]
 pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
-    let ctx = &with_report_serials(inputs, ctx);
+    let ctx = &with_report_names(inputs, ctx);
     let red = |text: &str| redact_text(text, ctx);
     let mut out = String::new();
     let _ = writeln!(out, "# SunReactor bug report\n");
     let _ = writeln!(
         out,
         "_Generated by `sunreactorctl doctor --report`. Home paths, user name, computer name, \
-         coordinates, API keys/tokens, URL credentials, city and device serials are redacted; \
+         location (coordinates, city, timezone, sun times), API keys/tokens, URL credentials \
+         and device serials are left out; \
          please still skim before posting._\n"
     );
 
@@ -697,6 +834,8 @@ pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
         fence(&mut out, "json", &redact_config(json, ctx));
     }
 
+    render_displays(&mut out, &inputs.displays, ctx);
+
     let _ = writeln!(out, "## Daemon\n");
     match &inputs.daemon {
         DaemonProbe::NotChecked => {
@@ -718,7 +857,7 @@ pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
         }
         DaemonProbe::Status(json) => {
             let _ = writeln!(out, "Reachable. Status:\n");
-            fence(&mut out, "json", &redact_config(json, ctx));
+            fence(&mut out, "json", &redact_config(&status_view(json), ctx));
         }
     }
 
@@ -735,11 +874,61 @@ pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
     out
 }
 
+fn render_displays(out: &mut String, found: &DisplayEvidence, ctx: &RedactionContext) {
+    let list = |names: &[String]| {
+        if names.is_empty() {
+            String::from("none")
+        } else {
+            names.join(", ")
+        }
+    };
+    let invalid: Vec<String> = found
+        .invalid
+        .iter()
+        .map(|name| {
+            name.clone()
+                .unwrap_or_else(|| String::from("unknown connector"))
+        })
+        .collect();
+    let _ = writeln!(out, "## Displays\n");
+    let _ = writeln!(
+        out,
+        "- ddcutil: {}",
+        found.ddcutil_version.as_deref().unwrap_or("not found")
+    );
+    let _ = writeln!(out, "- Connected connectors: {}", list(&found.connectors));
+    let _ = writeln!(
+        out,
+        "- Displays ddcutil reports: {} valid, {} invalid ({})\n",
+        found.valid,
+        invalid.len(),
+        list(&invalid)
+    );
+    if !found.said.is_empty() {
+        let mut said = redact_text(&found.said.join("\n"), ctx);
+        if let Some(host) = found.host.as_deref().filter(|host| host.len() >= 3) {
+            said = replace_word_ci(&said, host, "<computer>");
+        }
+        let _ = writeln!(out, "What `ddcutil detect` said first:\n");
+        fence(out, "text", &said);
+    }
+}
+
 /// Gather inputs from the live system. Read-only; the daemon is optional.
 #[must_use]
 pub fn collect_inputs() -> ReportInputs {
     let doctor = crate::doctor::run_diagnostics();
-    let discovery = crate::discovery::discover();
+    let (discovery, detect) = crate::discovery::discover_with_evidence();
+    let displays = DisplayEvidence {
+        ddcutil_version: ddcutil_version(&crate::process::RealProcessRunner),
+        connectors: connected_connectors(),
+        valid: discovery.summary.ddc_monitors,
+        invalid: detect.invalid,
+        said: detect.said,
+        host: fs::read_to_string("/proc/sys/kernel/hostname")
+            .ok()
+            .map(|name| name.trim().to_owned()),
+    };
     let config_path = crate::paths::config_file().ok();
     let (os_release, kernel, session_type, desktop, wayland_display) = collect_platform_env();
     ReportInputs {
@@ -760,7 +949,26 @@ pub fn collect_inputs() -> ReportInputs {
             None => Err(String::from("config path could not be determined")),
         },
         config_path: config_path.map(|path| path.display().to_string()),
+        displays,
     }
+}
+
+fn ddcutil_version<R: crate::process::ProcessRunner>(runner: &R) -> Option<String> {
+    let args = [String::from("--version")];
+    let output = runner
+        .run("ddcutil", &args, std::time::Duration::from_secs(3))
+        .ok()?;
+    output.stdout.lines().next().map(str::to_owned)
+}
+
+#[cfg(unix)]
+fn connected_connectors() -> Vec<String> {
+    crate::doctor::connected_connectors(std::path::Path::new("/sys/class/drm"))
+}
+
+#[cfg(not(unix))]
+fn connected_connectors() -> Vec<String> {
+    Vec::new()
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -970,9 +1178,7 @@ fn discovery_view(report: &DiscoveryReport) -> serde_json::Value {
             "physical_monitors_count": w.physical_monitors_count,
             "brightness_capable": w.brightness_capable,
             "native_min": w.native_min,
-            "native_current": w.native_current,
             "native_max": w.native_max,
-            "normalized_current_percent": w.normalized_current_percent,
             "capability_note": w.capability_note,
             "note": w.note,
         })).collect::<Vec<_>>(),
@@ -986,12 +1192,13 @@ fn probe_daemon(socket: Result<ControlSocket, PathError>) -> DaemonProbe {
         Err(error) => return DaemonProbe::Unreachable(error.to_string()),
     };
     match socket.send_request(&RequestEnvelope::new(Request::Status)) {
-        Ok(response) => match response.response {
+        Ok(envelope) => match envelope.response {
             Response::Status { status } => serde_json::to_string_pretty(&status).map_or_else(
                 |e| DaemonProbe::Unexpected(e.to_string()),
                 DaemonProbe::Status,
             ),
-            other => DaemonProbe::Unexpected(format!("{other:?}")),
+            Response::Error { message, .. } => DaemonProbe::Unexpected(message),
+            _ => DaemonProbe::Unexpected(String::from("not a status")),
         },
         Err(error) => DaemonProbe::Unreachable(error.to_string()),
     }
@@ -1007,47 +1214,55 @@ mod tests {
             username: Some(String::from("alice")),
             computer_name: Some(String::from("DESK-ALICE")),
             serials: Vec::new(),
+            places: Vec::new(),
         }
     }
 
     #[test]
-    fn coordinates_are_rounded_to_whole_degrees() {
-        let out = redact_config("latitude = 41.0082\nlongitude = -28.9784\n", &ctx());
-        assert_eq!(out, "latitude = 41\nlongitude = -29");
-    }
-
-    #[test]
-    fn unparseable_coordinates_are_redacted() {
-        let out = redact_config("latitude = \"41.0082N\"\nlon = nan", &ctx());
-        assert!(!out.contains("41.0082"));
-        assert_eq!(out.matches(REDACTED).count(), 2);
-    }
-
-    #[test]
-    fn json_coordinates_keep_trailing_comma() {
+    fn coordinates_say_only_whether_they_are_set_and_in_range() {
         let out = redact_config(
-            "  \"latitude\": 40.7128,\n  \"longitude\": -74.006\n",
+            "[location]\nlatitude = 41.0082\nlongitude = -228.9784\n",
             &ctx(),
         );
-        assert_eq!(out, "  \"latitude\": 41,\n  \"longitude\": -74");
+        assert_eq!(
+            out,
+            "[location]\nlatitude = \"set\"\nlongitude = \"set, out of range\""
+        );
+    }
+
+    #[test]
+    fn unparseable_text_shows_names_and_types_only() {
+        let out = redact_config(
+            "[location]\nlatitud = 41.0082\ncty = 'Kadikoy'\nlist = [\n  28.9784,\n]\nnote = \"\"\"\nx = 1\n\"\"\"\nbroken =",
+            &ctx(),
+        );
+        assert_eq!(
+            out,
+            "[location]\nlatitud = <number>\ncty = <string>\nlist = <array>\n\
+             <unreadable line>\n<unreadable line>\nnote = <string>\nbroken = <unreadable>"
+        );
     }
 
     #[test]
     fn api_keys_and_tokens_are_redacted_but_env_names_kept() {
         let out = redact_config(
-            "api_key = \"sk-live-123\"\napi_key_env = \"OWM_KEY\"\nauth_token = 'abc'\nclient_secret=\"x\"\nPassword = \"p\"",
+            r#"{"api_key": "sk-live-123", "api_key_env": "OWM_KEY", "auth_token": "abc",
+                "client_secret": "x", "Password": "p"}"#,
             &ctx(),
         );
         assert!(!out.contains("sk-live-123"));
         assert!(!out.contains("abc"));
         assert!(!out.contains("\"x\""));
-        assert!(out.contains("api_key_env = \"OWM_KEY\""));
+        assert!(out.contains("\"api_key_env\": \"OWM_KEY\""));
         assert_eq!(out.matches(REDACTED).count(), 4);
     }
 
     #[test]
     fn empty_secret_values_are_left_as_is() {
-        assert_eq!(redact_config("api_key = \"\"", &ctx()), "api_key = \"\"");
+        assert_eq!(
+            redact_config("{\"api_key\": \"\"}", &ctx()),
+            "{\n  \"api_key\": \"\"\n}"
+        );
     }
 
     #[test]
@@ -1057,16 +1272,37 @@ mod tests {
     }
 
     #[test]
-    fn non_sensitive_keys_are_untouched() {
-        let input =
-            "tick_seconds = 30\ntimezone = \"Europe/Istanbul\"\n# latitude = 12.5\n[location]";
-        // Comments are dropped with everything that is not a value.
-        let out = redact_config(input, &ctx());
-        assert!(
-            out.contains("tick_seconds = 30") && out.contains("timezone = \"Europe/Istanbul\""),
-            "{out}"
+    fn a_config_that_loads_keeps_its_settings_and_drops_comments() {
+        let out = redact_config(
+            "# latitude = 12.5\n[daemon]\ntick_seconds = 30\n[location]\ntimezone = \"Europe/Istanbul\"",
+            &ctx(),
         );
-        assert!(!out.contains("12.5"), "{out}");
+        assert!(out.contains("tick_seconds = 30"), "{out}");
+        assert!(out.contains("timezone = \"set\""), "{out}");
+        assert!(!out.contains("12.5") && !out.contains("Istanbul"), "{out}");
+    }
+
+    /// The config of a bug report is often the one that does not load.
+    #[test]
+    fn a_config_that_does_not_load_hides_unknown_settings_and_wrong_types() {
+        let out = redact_config(
+            "[daemon]\ntick_seconds = \"28.9784\"\ndry_run = true\n[location]\nlatitud = 41.0082\n\
+             home = { lon = 28.9784, name = \"Kadikoy\" }\n[[monitors]]\nlogical_id = \"desk\"\n\
+             control_path = \"sysfs\"\nstreet = [\"Moda\", 3.5, false]\n",
+            &ctx(),
+        );
+        for hidden in ["28.9784", "41.0082", "Kadikoy", "Moda", "3.5"] {
+            assert!(!out.contains(hidden), "{out}");
+        }
+        for kept in [
+            "tick_seconds = \"<string>\"",
+            "dry_run = true",
+            "latitud = \"<number>\"",
+            "logical_id = \"desk\"",
+            "control_path = \"sysfs\"",
+        ] {
+            assert!(out.contains(kept), "{kept}: {out}");
+        }
     }
 
     #[test]
@@ -1124,6 +1360,7 @@ mod tests {
             username: Some(String::from("carol")),
             computer_name: None,
             serials: Vec::new(),
+            places: Vec::new(),
         };
         assert_eq!(redact_text("/var/lib/carol/.cache", &ctx), "~/.cache");
     }
@@ -1135,6 +1372,7 @@ mod tests {
             username: Some(String::from("al")),
             computer_name: None,
             serials: Vec::new(),
+            places: Vec::new(),
         };
         assert_eq!(redact_text("al and also", &ctx), "al and also");
     }
@@ -1236,6 +1474,7 @@ mod tests {
             config_text: Ok(String::from(
                 "[location]\nlatitude = 41.9\nlongitude = 12.5\n[weather]\napi_key = \"hunter2\"\n",
             )),
+            displays: DisplayEvidence::default(),
         };
         let report = render_report(&inputs, &ctx());
         for heading in [
@@ -1252,7 +1491,7 @@ mod tests {
         assert!(!report.contains("hunter2"));
         assert!(!report.contains("alice"));
         assert!(!report.contains("41.9") && !report.contains("12.5"));
-        assert!(report.contains("latitude = 42"));
+        assert!(report.contains("latitude = \"set\""), "{report}");
     }
 
     #[test]
@@ -1272,6 +1511,7 @@ mod tests {
             daemon: DaemonProbe::Status(String::from("{\"config_path\": \"/home/alice/c\"}")),
             config_path: None,
             config_text: Err(String::from("No such file: /home/alice/c")),
+            displays: DisplayEvidence::default(),
         };
         let report = render_report(&inputs, &ctx());
         assert!(report.contains("Could not read config"));
@@ -1280,7 +1520,7 @@ mod tests {
     }
 
     #[test]
-    fn daemon_status_location_city_is_redacted() {
+    fn daemon_status_location_city_is_left_out() {
         let inputs = ReportInputs {
             version: String::from("0.14.2"),
             git_hash: None,
@@ -1298,11 +1538,11 @@ mod tests {
             )),
             config_path: None,
             config_text: Err(String::from("none")),
+            displays: DisplayEvidence::default(),
         };
         let report = render_report(&inputs, &ctx());
         assert!(!report.contains("Istanbul"));
-        assert!(report.contains("location_city"));
-        assert!(report.contains(REDACTED));
+        assert!(report.contains("daemon_alive") && !report.contains("location_city"));
     }
 
     /// Discovery on a machine that has nothing.
@@ -1341,25 +1581,9 @@ mod tests {
                 username: Some(String::new()),
                 computer_name: None,
                 serials: Vec::new(),
+                places: Vec::new(),
             };
             assert_eq!(redact_text("/etc/x y", &ctx), "/etc/x y");
-        }
-    }
-
-    #[test]
-    fn only_key_value_lines_with_a_value_are_rewritten() {
-        for kept in [
-            "# api_key = abc",
-            "// token: abc",
-            "wrong token: abc",
-            "\"token\": {",
-            "\"token\": [",
-            "token =",
-        ] {
-            assert_eq!(redact_key_value_line(kept), kept);
-        }
-        for secret in ["x-api-token: abc", "api_key: abc"] {
-            assert!(!redact_config(secret, &ctx()).contains("abc"), "{secret}");
         }
     }
 
@@ -1370,6 +1594,7 @@ mod tests {
             username: None,
             computer_name: None,
             serials: Vec::new(),
+            places: Vec::new(),
         };
         for other in ["/var/lib/carol_x", "/var/lib/carol-x", "/var/lib/carol.x"] {
             assert_eq!(redact_text(other, &carol), other);
@@ -1468,6 +1693,7 @@ mod tests {
             username: Some(String::from("AliceUser")),
             computer_name: Some(String::from("PC-OFFICE")),
             serials: Vec::new(),
+            places: Vec::new(),
         };
         assert_eq!(
             redact_text(
@@ -1539,28 +1765,10 @@ mod tests {
                 username: Some(String::from(name)),
                 computer_name: None,
                 serials: Vec::new(),
+                places: Vec::new(),
             };
             assert_eq!(redact_text(text, &ctx), "by <user>, <user> and <user>.");
         }
-    }
-
-    #[test]
-    fn a_secret_in_an_inline_table_is_hidden_whole() {
-        for line in [
-            r#"weather = { enabled = true, api_key = "ab,SECRET" }"#,
-            r#"weather = { api_key = "a\",SECRET", enabled = true }"#,
-            "weather = { api_key = 'a,SECRET' }",
-            r#"weather = { api_key = "SECRET" } # mine"#,
-            r#"weather = { api_key = "SECRET""#,
-        ] {
-            let out = redact_key_value_line(line);
-            assert!(!out.contains("SECRET"), "{out}");
-            assert!(out.starts_with("weather = {"), "{out}");
-        }
-        assert_eq!(
-            redact_key_value_line(r#"weather = { enabled = true, provider = "a,b" }"#),
-            r#"weather = { enabled = true, provider = "a,b" }"#
-        );
     }
 }
 

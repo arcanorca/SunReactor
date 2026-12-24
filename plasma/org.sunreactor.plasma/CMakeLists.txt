@@ -46,12 +46,10 @@ endif()
 # QML C++ Backend Plugin
 add_library(sunreactorplugin SHARED)
 
-# Plasma reads a package's own contents/locale. The catalogs are built into the
-# source package, which every installer copies: cmake --install, install.sh, the
-# prebuilt widget and the distribution packages. Not committed. In the source
-# tree because install.sh copies package/ from there; a build with a read-only
-# source (the release container) names another folder.
-set(SUNREACTOR_LOCALE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale
+# Plasma reads a package's own contents/locale. The catalogs are compiled into
+# the build folder, so a read-only source builds; whoever copies package/ adds
+# them: cmake --install, setup and the release scripts.
+set(SUNREACTOR_LOCALE_DIR ${CMAKE_CURRENT_BINARY_DIR}/locale
     CACHE PATH "Where the compiled translations are written")
 if (Plasma_FOUND AND NOT SUNREACTOR_LOCALE_DIR STREQUAL ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale)
     install(DIRECTORY ${SUNREACTOR_LOCALE_DIR}/

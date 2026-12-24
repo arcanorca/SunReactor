@@ -448,6 +448,55 @@ impl System {
     }
 }
 
+/// Doctor findings that only follow from another one: the cause, then what
+/// follows from it. Where several causes are present, the first one counts.
+const FOLLOWS_FROM: &[(&str, &[&str])] = &[
+    (
+        "SR-I2C-SESSION-STALE",
+        &["SR-DDCUTIL-DENIED", "SR-DDCUTIL-WARN", "SR-NO-DISPLAY"],
+    ),
+    (
+        "SR-I2C-PERMISSION-DENIED",
+        &["SR-DDCUTIL-DENIED", "SR-DDCUTIL-WARN", "SR-NO-DISPLAY"],
+    ),
+    ("SR-BACKLIGHT-SESSION-STALE", &["SR-NO-DISPLAY"]),
+    ("SR-BACKLIGHT-PERMISSION-DENIED", &["SR-NO-DISPLAY"]),
+    ("SR-I2C-DEV-MISSING", &["SR-DDCUTIL-WARN", "SR-NO-DISPLAY"]),
+    ("SR-DDCUTIL-UNAVAILABLE", &["SR-NO-DISPLAY"]),
+    (
+        "SR-DDC-NOT-ANSWERING",
+        &["SR-DDC-CI-UNAVAILABLE", "SR-NO-DISPLAY"],
+    ),
+    ("SR-DAEMON-EXEC-MISSING", &["SR-IPC-ERR"]),
+    ("SR-DAEMON-EXEC-ERR", &["SR-IPC-ERR"]),
+];
+
+/// One cause, one fix: a finding that follows from another one, or repeats its
+/// fix, points at it instead.
+pub(crate) fn one_fix_per_cause(checks: &mut [crate::doctor::CheckResult]) {
+    let present: Vec<String> = checks.iter().map(|check| check.code.clone()).collect();
+    let mut offered: Vec<(String, String)> = Vec::new();
+    for check in checks {
+        let Some(fix) = &check.fix else { continue };
+        let cause = FOLLOWS_FROM
+            .iter()
+            .find(|(cause, follows)| {
+                follows.contains(&check.code.as_str()) && present.iter().any(|code| code == cause)
+            })
+            .map(|(cause, _)| String::from(*cause))
+            .or_else(|| {
+                offered
+                    .iter()
+                    .find(|(_, earlier)| earlier == fix)
+                    .map(|(code, _)| code.clone())
+            });
+        match cause {
+            Some(cause) => check.fix = Some(format!("See {cause}")),
+            None => offered.push((check.code.clone(), fix.clone())),
+        }
+    }
+}
+
 /// A problem with its sentence and this system's fix command.
 #[must_use]
 pub fn problem(code: ProblemCode) -> DisplayProblem {

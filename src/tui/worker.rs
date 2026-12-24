@@ -108,6 +108,7 @@ pub(crate) fn spawn_ipc_worker(
         let mut worker = Worker {
             target,
             events: Outbox {
+                offline: String::new(),
                 tx: evt_tx,
                 waiting: VecDeque::new(),
             },
@@ -186,6 +187,8 @@ fn run_monitor_discovery(evt_tx: &mpsc::SyncSender<IpcEvent>) {
 /// so a connection change or a command's result is never lost, and the worker
 /// never blocks. A newer event of the same kind replaces a waiting one.
 struct Outbox {
+    /// Why the daemon was last said to be offline.
+    offline: String,
     tx: mpsc::SyncSender<IpcEvent>,
     waiting: VecDeque<IpcEvent>,
 }
@@ -395,6 +398,10 @@ fn retry_is_better((found, incomplete): (usize, bool), first_found: usize) -> bo
     found > first_found || (found == first_found && !incomplete)
 }
 
+/// The daemon is there and its answer makes no sense to this program.
+pub(crate) const UNREADABLE_DAEMON: &str = "The daemon's answer cannot be read, probably because \
+     it is another version. Restart sunreactord, then this screen.";
+
 /// A read or write that ran out of time: Unix reports it either way.
 fn is_timeout(kind: std::io::ErrorKind) -> bool {
     matches!(
@@ -420,8 +427,14 @@ fn poll_daemon_status(
                     }
                     // A daemon of another version refuses the request; say so.
                     Response::Error { message, .. } => message,
-                    _ => format!("unexpected daemon response: {kind_name}"),
+                    _ => {
+                        tracing::warn!(kind_name, "unexpected_daemon_response");
+                        String::from(UNREADABLE_DAEMON)
+                    }
                 }
+            }
+            Err(IpcError::Json { .. } | IpcError::Protocol { .. }) => {
+                String::from(UNREADABLE_DAEMON)
             }
             Err(error) => error.to_string(),
         },
@@ -440,7 +453,8 @@ fn mark_connected(events: &mut Outbox, state: &mut DaemonConnection) {
 
 /// Notifies the UI thread if the daemon connection transitions to disconnected.
 fn mark_disconnected(events: &mut Outbox, state: &mut DaemonConnection, reason: String) {
-    if *state != DaemonConnection::Disconnected {
+    if *state != DaemonConnection::Disconnected || events.offline != reason {
+        events.offline.clone_from(&reason);
         events.post(IpcEvent::Disconnected(reason));
         *state = DaemonConnection::Disconnected;
     }
@@ -455,6 +469,34 @@ mod tests {
     use crate::tui::model::MonitorWorkspaceState;
     use crate::tui::update::{self, Message};
     use crate::tui::Model;
+
+    #[test]
+    fn a_new_reason_for_being_offline_replaces_the_old_one() {
+        let temp = tempfile::tempdir().expect("temporary directory should be created");
+        let socket = temp.path().join("control.sock");
+        let target = WorkerTarget {
+            socket_override: Some(ControlSocket {
+                path: socket.clone(),
+            }),
+            hardware_discovery: false,
+            busy_retry: super::BusyRetry::default(),
+        };
+        let (_commands, events) = spawn_ipc_worker(Duration::from_millis(50), target);
+        let offline = || match events.recv_timeout(Duration::from_secs(5)).expect("event") {
+            IpcEvent::Disconnected(reason) => reason,
+            _ => panic!("expected to stay offline"),
+        };
+        assert!(offline().contains("not reachable"));
+        // Back, and answering nonsense.
+        let listener = std::os::unix::net::UnixListener::bind(&socket).expect("bind");
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let _ = std::io::Read::read(&mut stream, &mut [0; 512]);
+                let _ = std::io::Write::write_all(&mut stream, b"nonsense\n");
+            }
+        });
+        assert_eq!(offline(), super::UNREADABLE_DAEMON);
+    }
 
     #[test]
     fn shows_daemon_unavailable_after_the_first_failed_status_poll() {

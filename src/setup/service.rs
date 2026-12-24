@@ -213,23 +213,33 @@ pub(super) fn escape(value: &Path) -> String {
 /// the user's own and is left to them.
 pub(super) fn runs_user_daemon(unit: &Path, layout: &Layout) -> bool {
     let daemon = escape(&layout.bin.join(crate::DAEMON_BINARY));
-    fs::read_to_string(unit)
-        .is_ok_and(|text| text.contains(&daemon) || text.contains(".local/bin/sunreactord"))
+    let through_env = daemon.replace('$', "$$");
+    fs::read_to_string(unit).is_ok_and(|text| {
+        [&daemon, &through_env, ".local/bin/sunreactord"]
+            .iter()
+            .any(|program| text.contains(*program))
+    })
 }
 
 pub(super) fn render_unit(layout: &Layout) -> String {
     let mut template = String::from(TEMPLATE);
-    // systemd refuses a quote in the program it executes, not in an argument.
-    if layout.bin.to_string_lossy().contains(['\'', '"']) {
+    // systemd refuses a quote or a backslash in the program it executes, not in
+    // an argument; an argument is where it expands `$`.
+    let through_env = layout.bin.to_string_lossy().contains(['\'', '"', '\\']);
+    if through_env {
         for key in ["ExecStart=", "ExecReload="] {
             template = template.replace(key, &format!("{key}/usr/bin/env "));
         }
+    }
+    let mut bin = escape(&layout.bin);
+    if through_env {
+        bin = bin.replace('$', "$$");
     }
     template
         .replace("@CONFIG_HOME@", &escape(&layout.config_home))
         .replace("@STATE_HOME@", &escape(&layout.state_home))
         .replace("@CACHE_HOME@", &escape(&layout.cache_home))
-        .replace("@BIN_DIR@", &escape(&layout.bin))
+        .replace("@BIN_DIR@", &bin)
 }
 
 pub(super) fn write_autostart(

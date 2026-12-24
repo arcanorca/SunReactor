@@ -285,7 +285,11 @@ fn build_notes(
 
     if summary.viable_targets == 0 {
         notes.push(String::from(
-            "No brightness-capable devices were discovered. Install `ddcutil` for external monitors and `brightnessctl` for internal panels, or ensure `/sys/class/backlight` exposes a usable device.",
+            if matches!(backends.ddcutil.status, BackendStatusKind::Missing) {
+                "No brightness-capable devices were discovered. Install `ddcutil` for external monitors and `brightnessctl` for internal panels, or ensure `/sys/class/backlight` exposes a usable device."
+            } else {
+                "No brightness-capable devices were discovered. Run `sunreactorctl doctor` to see why."
+            },
         ));
     }
 
