@@ -38,7 +38,7 @@ No other distribution has been tested with a real display. ddcutil 3.0.2 has not
 
 ### Prebuilt Plasma widget (containers, December 23, 2026, x86_64)
 
-No compiler installed, unprivileged user, the archive installed by `install.sh`, then `org.sunreactor.plasma` imported offscreen and `SunReactorClient` created.
+No compiler installed, unprivileged user, the archive installed by `sunreactorctl setup`, then `org.sunreactor.plasma` imported offscreen and `SunReactorClient` created.
 
 | Distribution | Qt | glibc | ddcutil in the distribution | Result |
 | :--- | :---: | :---: | :---: | :--- |
@@ -128,7 +128,7 @@ Build:           scripts/build-widget.sh in a Debian 13 container (Qt 6.8)
 
 The plugin links only public Qt modules, so one build loads on every Qt from 6.8 up. The build fails if a `Qt_6_PRIVATE_API` symbol appears. The x86_64 build of December 23, 2026 needs Qt 6.8, glibc 2.14 and GLIBCXX 3.4. `scripts/test-prebuilt-widget.sh` loads it on a clean distribution. The archive is listed in `SHA256SUMS` and covered by the build attestation.
 
-`install.sh` uses it when the architecture matches, the installed Qt (read from `libQt6Core.so.6.*`, else `qtpaths6`) is new enough and every library resolves. Otherwise it builds from source. A checksum mismatch installs nothing.
+`sunreactorctl setup` uses it when the architecture matches, the installed Qt (read from `libQt6Core.so.6.*`, else `qtpaths6`) is new enough and every library resolves. Otherwise it builds from source. A checksum mismatch installs nothing.
 
 ### Release Runtime Matrix
 

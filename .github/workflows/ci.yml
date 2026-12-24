@@ -129,13 +129,13 @@ jobs:
             packages: pacman -Sy --noconfirm bash curl tar gawk coreutils findutils
     steps:
       - uses: actions/checkout@v4
-      - name: Run installer tests and dry-run smoke
+      - name: Run installer tests
         run: |
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/work:ro" \
             -w /work \
             "${{ matrix.image }}" \
-            sh -euxc '${{ matrix.packages }}; bash tests/installer_test.sh; bash install.sh --dry-run --no-service'
+            sh -euxc '${{ matrix.packages }}; bash tests/installer_test.sh'
 
   shellcheck:
     name: ShellCheck installer scripts

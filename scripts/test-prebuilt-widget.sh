@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Proves a prebuilt widget archive on a clean distribution: installs the Qt
-# runtime only (no compiler), runs install.sh's prebuilt path as an unprivileged
+# runtime only (no compiler), runs `sunreactorctl setup` as an unprivileged
 # user and loads the installed module offscreen. Run as root in a container:
 #   podman run --rm -v "$PWD:/src:ro" -v <out>:/out <image> \
-#       bash /src/scripts/test-prebuilt-widget.sh /src /out
-# <out> holds what build-widget.sh wrote (archive and ABI-METADATA).
+#       bash /src/scripts/test-prebuilt-widget.sh /src /out /programs
+# <out> holds what build-widget.sh wrote (archive and ABI-METADATA), <programs>
+# the release's sunreactord and sunreactorctl (the static musl build runs
+# everywhere).
 set -euo pipefail
 
-[[ $# -eq 2 ]] || { printf 'usage: %s <source-dir> <widget-dir>\n' "$0" >&2; exit 2; }
-source_dir="$1" widget_dir="$2"
+[[ $# -eq 3 ]] || { printf 'usage: %s <source-dir> <widget-dir> <programs-dir>\n' "$0" >&2; exit 2; }
+source_dir="$1" widget_dir="$2" programs="$3"
 
 if [[ $EUID -eq 0 ]]; then
     # shellcheck disable=SC1091
@@ -36,37 +38,34 @@ if [[ $EUID -eq 0 ]]; then
         ! command -v "$tool" >/dev/null || { printf 'not a clean system: %s is installed\n' "$tool" >&2; exit 1; }
     done
     useradd --create-home tester
-    exec su tester -c "bash '$0' '$source_dir' '$widget_dir'"
+    exec su tester -c "bash '$0' '$source_dir' '$widget_dir' '$programs'"
 fi
 
 export HOME="${HOME:?}" XDG_RUNTIME_DIR=/nonexistent/sunreactor-test
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
-export SUNREACTOR_INSTALLER_LIBRARY=1
-# shellcheck disable=SC1091
-source "$source_dir/install.sh"
-
 version=$(sed -n '/^version = /{s/^version = "\([^"]*\)"/\1/p;q;}' "$source_dir/Cargo.toml")
-(cd "$widget_dir" && sha256sum sunreactor-widget-*.tar.gz ABI-METADATA) >"$TMP_DIR/SHA256SUMS"
-cp "$widget_dir/ABI-METADATA" "$TMP_DIR/"
-# The release download, served from the local build.
-curl() {
-    local out="" url=""
-    while [[ $# -gt 0 ]]; do
-        case "$1" in -o) out="$2"; shift ;; http*) url="$1" ;; esac
-        shift
-    done
-    cp "$widget_dir/${url##*/}" "$out"
-}
-has_local_plasma_source() { return 1; }
-download_plasma_source() { log_error "fell back to a source build"; return 1; }
-systemd_user_manager_available() { return 1; }
+work=$(mktemp -d)
+mkdir "$work/manifests" "$work/bin"
+cp "$widget_dir/ABI-METADATA" "$work/manifests/"
+(cd "$widget_dir" && sha256sum sunreactor-widget-*.tar.gz ABI-METADATA) >"$work/manifests/SHA256SUMS"
+# The release download, served from the local build; no source to fall back on.
+cat >"$work/bin/curl" <<SH
+#!/bin/sh
+out='' url=''
+while [ \$# -gt 0 ]; do
+    case "\$1" in -o) out=\$2; shift ;; http*) url=\$1 ;; esac
+    shift
+done
+cp "$widget_dir/\${url##*/}" "\$out"
+SH
+chmod 755 "$work/bin/curl"
 
-host_qt=$(qt6_runtime_version)
-install_plasma_widget "v$version"
+PATH="$work/bin:$PATH" "$programs/sunreactorctl" setup --no-service --with-plasma \
+    --release "v$version" --manifests "$work/manifests"
 "$source_dir/scripts/check-widget-locales.sh" "$XDG_DATA_HOME/plasma/plasmoids/org.sunreactor.plasma/contents"
 
 # console.warn: some distributions mute debug output by default.
-cat >"$TMP_DIR/load.qml" <<'QML'
+cat >"$work/load.qml" <<'QML'
 import QtQuick
 import org.sunreactor.plasma
 
@@ -77,10 +76,10 @@ Item {
 QML
 qml=$(command -v qml6 || command -v qml || compgen -G '/usr/lib*/qt6/bin/qml' | head -n 1)
 [[ -n "$qml" ]] || qml=$(compgen -G '/usr/lib/*/qt6/bin/qml' | head -n 1)
-output=$(QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_IMPORT_PATH="$(<"$CFG_DIR/plasma-qml-dir")" \
-    timeout 60 "$qml" "$TMP_DIR/load.qml" 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
+output=$(QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QML_IMPORT_PATH="$(<"$XDG_CONFIG_HOME/sunreactor/plasma-qml-dir")" \
+    timeout 60 "$qml" "$work/load.qml" 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
 printf '%s\n' "$output"
 [[ "$output" == *'LOADED SunReactorClient'* ]]
 # shellcheck disable=SC1091
 . /etc/os-release
-printf 'PASS %s: Qt %s\n' "$PRETTY_NAME" "$host_qt"
+printf 'PASS %s\n' "$PRETTY_NAME"

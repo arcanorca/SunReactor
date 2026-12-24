@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
 
 ### Changed
+- Installing and removing is done by `sunreactorctl setup`; `install.sh` downloads, verifies and unpacks the release and hands over to it, and `uninstall.sh` calls `setup --remove --widget`. `install.sh` is POSIX shell and no longer needs Bash. After a package install, `sunreactorctl setup` does the per-user part and names an older per-user installation that would take precedence.
+- Updates keep only the two newest widget backups, and `--purge` removes them.
 - **Mornings:** brightness now starts to rise at dawn (`twilight_elevation_start`, -6° by default) instead of jumping part of the way up at sunrise. Milestone times and the day curve show the same.
 - Saving a setting rewrites only the changed key; your comments and order in `config.toml` stay.
 - A wrong value in `config.toml` no longer stops the daemon: a bad monitor is left alone while the others work, and the reason is shown in status until you fix the file and reload.

@@ -537,6 +537,13 @@ fn a_wrong_release_changes_nothing() {
     assert!(!world.at(".local").exists());
     let ran = world.setup(&["--release", "v1/../.."]);
     assert!(ran.err.contains("Invalid release tag"), "{}", ran.err);
+
+    let dirty = format!("sunreactord {VERSION} (991d5e4bb5d7-dirty)\n");
+    executable(&world.top.path().join("unpacked/sunreactord"), &dirty);
+    let ran = world.setup(&[]);
+    assert_eq!(ran.code, 1);
+    assert!(ran.err.contains("-dirty"), "{}", ran.err);
+    assert!(!world.at(".local").exists());
 }
 
 #[test]
@@ -1259,4 +1266,25 @@ fn the_autostart_command_is_quoted_as_the_desktop_entry_asks() {
     ] {
         assert_eq!(service::exec_value(Path::new(path)), value, "{path}");
     }
+}
+
+/// Where systemd is installed, it accepts the unit setup renders.
+#[test]
+fn systemd_accepts_the_rendered_unit() {
+    let world = World::new();
+    assert_eq!(world.setup(&["--no-plasma"]).code, 0);
+    let unit = world.at(UNIT_FILE);
+    let Ok(out) = std::process::Command::new("systemd-analyze")
+        .args(["--user", "verify"])
+        .arg(&unit)
+        .env("XDG_RUNTIME_DIR", world.top.path())
+        .output()
+    else {
+        return;
+    };
+    let complaints = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        !complaints.contains(&unit.display().to_string()),
+        "{complaints}"
+    );
 }
