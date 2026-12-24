@@ -2,6 +2,7 @@
 
 use sunreactor::ipc::StatusResponse;
 
+use crate::i18n::tr;
 use crate::icon::IconState;
 
 /// Maximum characters (excluding NUL terminator) in `NOTIFYICONDATAW::szTip`.
@@ -27,25 +28,26 @@ pub fn summary_percent(status: &StatusResponse) -> Option<u8> {
         })
 }
 
-/// Formats a concise tooltip containing the current brightness and mode.
+/// Formats a concise tooltip containing the current brightness and mode,
+/// translated with the widget's catalog messages.
 #[must_use]
-pub fn format_tooltip(status: Option<&StatusResponse>) -> String {
+pub fn format_tooltip(status: Option<&StatusResponse>, language: &str) -> String {
     let state = IconState::from_status(status);
     let raw = match (state, status) {
-        (IconState::Offline, _) => String::from("SunReactor — Daemon not reachable"),
+        (IconState::Offline, _) => format!("SunReactor — {}", tr(language, "Daemon offline")),
         (IconState::Paused, Some(s)) => match summary_percent(s) {
-            Some(pct) => format!("SunReactor — {pct}% (Paused)"),
-            None => String::from("SunReactor — Paused"),
+            Some(pct) => format!("SunReactor — {pct}% ({})", tr(language, "Paused")),
+            None => format!("SunReactor — {}", tr(language, "Paused")),
         },
         (IconState::Manual, Some(s)) => match summary_percent(s) {
-            Some(pct) => format!("SunReactor — {pct}% (Manual)"),
-            None => String::from("SunReactor — Manual"),
+            Some(pct) => format!("SunReactor — {pct}% ({})", tr(language, "Manual")),
+            None => format!("SunReactor — {}", tr(language, "Manual")),
         },
         (IconState::Automatic, Some(s)) => match summary_percent(s) {
-            Some(pct) => format!("SunReactor — {pct}% (Automatic)"),
-            None => String::from("SunReactor — Automatic"),
+            Some(pct) => format!("SunReactor — {pct}% ({})", tr(language, "Automatic")),
+            None => format!("SunReactor — {}", tr(language, "Automatic")),
         },
-        (_, None) => String::from("SunReactor — Daemon not reachable"),
+        (_, None) => format!("SunReactor — {}", tr(language, "Daemon offline")),
     };
     truncate_utf16(&raw, MAX_TOOLTIP_CHARS)
 }
@@ -103,18 +105,22 @@ mod tests {
 
     #[test]
     fn tooltip_reflects_state_and_brightness() {
-        assert_eq!(format_tooltip(None), "SunReactor — Daemon not reachable");
+        assert_eq!(format_tooltip(None, "en"), "SunReactor — Daemon offline");
         assert_eq!(
-            format_tooltip(Some(&status_with(62, false, false))),
+            format_tooltip(Some(&status_with(62, false, false)), "en"),
             "SunReactor — 62% (Automatic)"
         );
         assert_eq!(
-            format_tooltip(Some(&status_with(45, false, true))),
+            format_tooltip(Some(&status_with(45, false, true)), "en"),
             "SunReactor — 45% (Manual)"
         );
         assert_eq!(
-            format_tooltip(Some(&status_with(30, true, false))),
+            format_tooltip(Some(&status_with(30, true, false)), "en"),
             "SunReactor — 30% (Paused)"
+        );
+        assert_ne!(
+            format_tooltip(Some(&status_with(62, false, false)), "tr"),
+            "SunReactor — 62% (Automatic)"
         );
     }
 

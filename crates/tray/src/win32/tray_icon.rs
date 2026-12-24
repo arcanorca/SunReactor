@@ -28,6 +28,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::system::{spawn_sibling, to_wide_null};
 use super::{TrayApp, WM_TRAY_ICON};
 use crate::actions::{automatic_requests, sibling_exe_in_own_dir};
+use crate::i18n::{pause_one_hour_label, tr};
 use crate::icon::{render_icon_bgra, IconState};
 use crate::placement::ScreenRect;
 use crate::tooltip::format_tooltip;
@@ -106,7 +107,7 @@ impl TrayApp {
             hIcon: self.hicon,
             ..unsafe { std::mem::zeroed() }
         };
-        let tip = format_tooltip(self.last_status.as_ref());
+        let tip = format_tooltip(self.last_status.as_ref(), &self.settings.language);
         let wide: Vec<u16> = tip.encode_utf16().take(data.szTip.len() - 1).collect();
         data.szTip[..wide.len()].copy_from_slice(&wide);
         data
@@ -246,6 +247,7 @@ pub(super) struct MenuSnapshot {
     auto_checked: bool,
     paused: bool,
     autostart: bool,
+    language: String,
 }
 
 impl TrayApp {
@@ -263,6 +265,7 @@ impl TrayApp {
             auto_checked,
             paused,
             autostart,
+            language: self.settings.language.clone(),
         }
     }
 
@@ -317,17 +320,16 @@ pub(super) fn track_context_menu(snapshot: &MenuSnapshot, v4_wparam: Option<usiz
             let flags = MF_STRING | if checked { MF_CHECKED } else { MF_UNCHECKED };
             AppendMenuW(menu, flags, id as usize, wide.as_ptr());
         };
-        append(MENU_AUTO, "Automatic", snapshot.auto_checked);
-        append(
-            MENU_PAUSE_1H,
-            if snapshot.paused {
-                "Resume"
-            } else {
-                "Pause for 1 hour"
-            },
-            snapshot.paused,
-        );
-        append(MENU_TERMINAL, "Terminal interface", false);
+        let lang = snapshot.language.as_str();
+        let pause_label = if snapshot.paused {
+            tr(lang, "Resume Automatic Brightness").to_owned()
+        } else {
+            pause_one_hour_label(lang)
+        };
+        append(MENU_AUTO, tr(lang, "Automatic"), snapshot.auto_checked);
+        append(MENU_PAUSE_1H, &pause_label, snapshot.paused);
+        append(MENU_TERMINAL, tr(lang, "Open in Terminal…"), false);
+        // No exact msgid in widget po/ catalogs for these two yet; kept English.
         append(MENU_AUTOSTART, "Start at login", snapshot.autostart);
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
         append(MENU_QUIT, "Quit", false);

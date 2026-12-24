@@ -2,6 +2,7 @@
 
 mod actions;
 mod click;
+mod i18n;
 mod icon;
 mod pending;
 mod pipe_client;

@@ -11,7 +11,8 @@ use sunreactor::ipc::Request;
 use sunreactor_panel::{Clock, Settings};
 use windows_sys::Win32::Foundation::{GlobalFree, HWND};
 use windows_sys::Win32::Globalization::{
-    GetLocaleInfoEx, LOCALE_SAM, LOCALE_SPM, LOCALE_SSHORTTIME,
+    GetLocaleInfoEx, GetUserPreferredUILanguages, LOCALE_SAM, LOCALE_SPM, LOCALE_SSHORTTIME,
+    MUI_LANGUAGE_NAME,
 };
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
@@ -31,6 +32,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::TrayApp;
 use crate::actions::{load_theme_pref, sibling_exe_in_own_dir};
+use crate::i18n::map_windows_locale;
 use crate::icon::dpi_icon_size;
 use crate::placement::max_panel_height;
 
@@ -299,6 +301,39 @@ pub(super) fn write_bmp_bgra(
     std::fs::write(path, out)
 }
 
+fn system_ui_language() -> &'static str {
+    let mut num_langs: u32 = 0;
+    let mut buf_len: u32 = 0;
+    // SAFETY: queries required buffer size for MUI_LANGUAGE_NAME multi-sz list.
+    let ok = unsafe {
+        GetUserPreferredUILanguages(
+            MUI_LANGUAGE_NAME,
+            &raw mut num_langs,
+            null_mut(),
+            &raw mut buf_len,
+        )
+    };
+    if ok == 0 || num_langs == 0 || buf_len == 0 {
+        return "en";
+    }
+    let mut buf = vec![0u16; buf_len as usize];
+    let ok = unsafe {
+        GetUserPreferredUILanguages(
+            MUI_LANGUAGE_NAME,
+            &raw mut num_langs,
+            buf.as_mut_ptr(),
+            &raw mut buf_len,
+        )
+    };
+    if ok == 0 {
+        return "en";
+    }
+    // First NUL-terminated string is the user's top preferred UI language.
+    let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let first = String::from_utf16_lossy(&buf[..end]);
+    map_windows_locale(&first)
+}
+
 impl TrayApp {
     pub(super) fn refresh_system_settings(&mut self) {
         let (_icon_rect, work, _mon, hmon) = self.anchor_and_monitor_handle();
@@ -326,9 +361,10 @@ impl TrayApp {
         let reduced_motion = system_reduced_motion();
         let accent = system_accent_rgb();
 
+        let language = system_ui_language();
         let new_settings = Settings {
             theme: load_theme_pref(&self.theme_path),
-            language: String::from("en"),
+            language: String::from(language),
             dark: dark_apps,
             reduced_motion,
             scale,
@@ -337,13 +373,15 @@ impl TrayApp {
             start_command: String::from("sunreactord.exe"),
             accent,
         };
+        let lang_changed = self.settings.language != new_settings.language;
         self.settings = new_settings.clone();
         if let Some(panel) = &mut self.panel {
             panel.set_settings(new_settings);
         }
 
         let new_icon_size = icon_pixel_size(self.host_hwnd);
-        if dark_taskbar != self.icon_dark_taskbar || new_icon_size != self.icon_size {
+        if dark_taskbar != self.icon_dark_taskbar || new_icon_size != self.icon_size || lang_changed
+        {
             self.icon_dark_taskbar = dark_taskbar;
             self.icon_size = new_icon_size;
             self.update_tray_icon();
