@@ -12,6 +12,8 @@ use serde::Serialize;
 use crate::config::{MonitorConfig, MonitorSelector};
 #[cfg(not(target_os = "windows"))]
 use crate::diagnosis::System;
+#[cfg(not(target_os = "windows"))]
+use crate::discovery::DdcDetect;
 use crate::discovery::{self, BackendStatusKind, DiscoveryReport};
 use crate::ipc::{ControlSocket, Request, RequestEnvelope, Response};
 #[cfg(not(target_os = "windows"))]
@@ -19,6 +21,12 @@ use crate::ipc::{ProblemCode, ResponseEnvelope};
 use crate::process::{CommandError, ProcessRunner, RealProcessRunner};
 
 pub use access::{BacklightAccessState, I2cAccessState};
+
+/// The connectors the kernel says something is plugged into, panel included.
+#[cfg(unix)]
+pub(crate) fn connected_connectors(drm: &std::path::Path) -> Vec<String> {
+    access::connected(drm)
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DoctorReport {
@@ -61,7 +69,7 @@ pub fn run_diagnostics() -> DoctorReport {
         #[cfg(target_os = "linux")]
         crate::backends::desktop::connect();
         let runner = RealProcessRunner;
-        let discovery = discovery::discover();
+        let (discovery, detect) = discovery::discover_with_evidence();
         let system = System::detect();
         let etc_group = fs::read_to_string("/etc/group").unwrap_or_default();
         let user = std::env::var("USER").unwrap_or_default();
@@ -72,7 +80,7 @@ pub fn run_diagnostics() -> DoctorReport {
             etc_group: &etc_group,
             user: &user,
         };
-        let mut hardware = hardware_checks(&runner, &discovery, &roots, system);
+        let mut hardware = hardware_checks(&runner, &discovery, &detect, &roots, system);
         hardware.checks.extend(session_checks(&runner, system));
         summarize(hardware)
     }
@@ -337,6 +345,7 @@ struct Hardware {
 fn hardware_checks<R: ProcessRunner>(
     runner: &R,
     discovery: &DiscoveryReport,
+    detect: &DdcDetect,
     roots: &Roots<'_>,
     system: System,
 ) -> Hardware {
@@ -390,16 +399,35 @@ fn hardware_checks<R: ProcessRunner>(
     let backlight =
         access::classify_backlight(panel, connectors.internal_panel, groups.as_deref(), logind);
     let backlight_access = backlight.0;
-    let backlight = access::backlight_check(backlight, system);
+    let backlight = access::or_stale_video_session(
+        access::backlight_check(backlight, system),
+        groups.as_deref(),
+        roots.etc_group,
+        roots.user,
+    );
     let panel_works = panel.is_some() && backlight.status == CheckStatus::Pass;
     checks.push(backlight);
 
-    checks.push(ddcutil_check(discovery, external, system));
+    // With a display that does not answer, "no monitor was reported" is no pass.
+    checks.extend(
+        Some(ddcutil_check(discovery, external, system)).filter(|check| {
+            detect.invalid.is_empty()
+                || check.status != CheckStatus::Pass
+                || !discovery.ddc_monitors.is_empty()
+        }),
+    );
+    checks.extend(detect.invalid.iter().map(not_answering));
     checks.extend(sysfs_check(discovery));
     if discovery.summary.viable_targets == 0 && !panel_works {
         checks.push(as_seen_by(
             system,
-            no_display_check(discovery, external, panel.is_some(), system),
+            no_display_check(
+                discovery,
+                detect.invalid.len(),
+                external,
+                panel.is_some(),
+                system,
+            ),
         ));
     }
 
@@ -410,10 +438,24 @@ fn hardware_checks<R: ProcessRunner>(
     }
 }
 
+/// A display ddcutil sees and cannot talk to.
+#[cfg(not(target_os = "windows"))]
+fn not_answering(connector: &Option<String>) -> CheckResult {
+    let name = connector.as_deref().unwrap_or("A monitor");
+    CheckResult::warn(
+        "SR-DDC-NOT-ANSWERING",
+        format!("{name}: found, but does not answer over DDC/CI."),
+        "running `ddcutil detect`",
+        "Switch DDC/CI on in the monitor's on-screen menu. If it is on, try without the dock \
+         or adapter, then another cable, and run `sunreactorctl discover`",
+    )
+}
+
 /// Nothing can be set: says why, and the next step.
 #[cfg(not(target_os = "windows"))]
 fn no_display_check(
     discovery: &DiscoveryReport,
+    not_answering: usize,
     external: Option<bool>,
     panel: bool,
     system: System,
@@ -424,6 +466,11 @@ fn no_display_check(
     let (why, fix) = if monitors > 0 {
         (
             format!("{monitors} monitor(s) found, but none answers brightness control."),
+            None,
+        )
+    } else if not_answering > 0 {
+        (
+            format!("{not_answering} monitor(s) found, but none answers over DDC/CI."),
             None,
         )
     } else if !panel_only && ddcutil.status != BackendStatusKind::Ok {
@@ -502,7 +549,8 @@ fn session_checks<R: ProcessRunner>(runner: &R, system: System) -> Vec<CheckResu
     checks
 }
 
-fn summarize(hardware: Hardware) -> DoctorReport {
+fn summarize(mut hardware: Hardware) -> DoctorReport {
+    crate::diagnosis::one_fix_per_cause(&mut hardware.checks);
     let blocking_errors = hardware
         .checks
         .iter()

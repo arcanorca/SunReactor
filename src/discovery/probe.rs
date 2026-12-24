@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::model::{
     build_backlight_stable_id, BackendStatus, BackendStatusKind, BacklightDeviceDiscovery,
-    DdcMonitorDiscovery, DiscoveryBackends, DiscoverySnapshot, DiscoverySummary,
+    DdcDetect, DdcMonitorDiscovery, DiscoveryBackends, DiscoverySnapshot, DiscoverySummary,
 };
 use super::runner::{command_failure_detail, CommandError, ProcessRunner};
 use crate::ddcutil::DdcutilClient;
@@ -44,6 +44,7 @@ pub(crate) fn discover_with_roots<R: ProcessRunner>(
         monitors: ddc_monitors,
         complete: ddc_observation_complete,
         problem: ddc_problem,
+        detect: ddc_detect,
     } = discover_ddc_monitors(runner);
     let (brightnessctl_status, brightnessctl_devices) =
         discover_brightnessctl_backlights(runner, sysfs_root);
@@ -78,6 +79,7 @@ pub(crate) fn discover_with_roots<R: ProcessRunner>(
         },
         ddc_observation_complete,
         ddc_problem,
+        ddc_detect,
         ddc_monitors,
         backlight_devices,
     }
@@ -88,6 +90,7 @@ struct DdcDiscovery {
     monitors: Vec<DdcMonitorDiscovery>,
     complete: bool,
     problem: Option<ProblemCode>,
+    detect: DdcDetect,
 }
 
 fn discover_ddc_monitors<R: ProcessRunner>(runner: &R) -> DdcDiscovery {
@@ -101,8 +104,22 @@ fn discover_ddc_monitors<R: ProcessRunner>(runner: &R) -> DdcDiscovery {
     );
 
     match client.detect_output() {
-        Ok(output) if output.success() => probe_detected_monitors(&client, &output),
-        Ok(output) => ddc_detect_failed(&output),
+        Ok(output) => {
+            let mut found = if output.success() {
+                probe_detected_monitors(&client, &output)
+            } else {
+                ddc_detect_failed(&output)
+            };
+            found.detect = DdcDetect {
+                invalid: undetected_displays(&output.stdout)
+                    .into_iter()
+                    .filter(|display| !display.busy)
+                    .map(|display| display.connector)
+                    .collect(),
+                said: scrubbed_reply(&format!("{}\n{}", output.stdout, output.stderr)),
+            };
+            found
+        }
         Err(CommandError::Missing { .. }) => ddc_unavailable(
             BackendStatusKind::Missing,
             false,
@@ -146,6 +163,7 @@ fn ddc_unavailable(
         monitors: Vec::new(),
         complete: false,
         problem: Some(problem),
+        detect: DdcDetect::default(),
     }
 }
 
@@ -201,7 +219,7 @@ fn probe_detected_monitors<R: ProcessRunner>(
         .into_iter()
         .map(super::model::RawDdcMonitor::into_discovery)
         .collect::<Vec<_>>();
-    let observation_complete = !has_unanswered_display(&output.stdout);
+    let observation_complete = undetected_displays(&output.stdout).is_empty();
     super::assign_ddc_occurrence_ids(&mut monitors);
     let mut capability_failures = 0usize;
 
@@ -260,6 +278,7 @@ fn probe_detected_monitors<R: ProcessRunner>(
         monitors,
         complete: observation_complete && problem.is_none(),
         problem,
+        detect: DdcDetect::default(),
     }
 }
 
@@ -358,37 +377,92 @@ fn probe_monitor_getvcp<R: ProcessRunner>(
     }
 }
 
-/// Whether `ddcutil detect` saw a display it could not talk to: one reported
-/// as `Invalid` (other than an internal panel, which never speaks DDC/CI) or
-/// `Busy`. `Phantom`, `Removed` and `DDC_disabled` records are not waited for.
-fn has_unanswered_display(output: &str) -> bool {
-    let mut unanswered = false;
-    // `Some(true)` inside a record of an internal panel.
-    let mut record: Option<bool> = None;
+/// A display `ddcutil detect` saw and could not talk to.
+struct Undetected {
+    connector: Option<String>,
+    /// Another program holds it; otherwise it did not answer.
+    busy: bool,
+}
+
+/// The displays reported as `Invalid` (other than an internal panel, which
+/// never speaks DDC/CI) or `Busy`. `Phantom`, `Removed` and `DDC_disabled`
+/// records are not waited for.
+fn undetected_displays(output: &str) -> Vec<Undetected> {
+    let mut found = Vec::new();
+    // The open record, and whether it is of an internal panel.
+    let mut record: Option<(Undetected, bool)> = None;
 
     for line in output.lines() {
         let trimmed = line.trim();
         if trimmed.is_empty() || !line.starts_with(char::is_whitespace) {
-            unanswered |= record.take() == Some(false);
-            if trimmed.eq_ignore_ascii_case("Invalid display")
-                || trimmed.eq_ignore_ascii_case("Busy display")
-            {
-                record = Some(false);
+            found.extend(record.take().filter(|(_, internal)| !internal).map(|r| r.0));
+            let busy = trimmed.eq_ignore_ascii_case("Busy display");
+            if busy || trimmed.eq_ignore_ascii_case("Invalid display") {
+                let connector = None;
+                record = Some((Undetected { connector, busy }, false));
             }
-        } else if let Some(internal) = record.as_mut() {
-            let internal_connector = trimmed.split_once(':').is_some_and(|(key, value)| {
+        } else if let Some((display, internal)) = record.as_mut() {
+            if let Some((key, value)) = trimmed.split_once(':') {
                 // `DRM_connector` in the normal format, `DRM connector` in terse.
-                key.trim()
+                if key
+                    .trim()
                     .replace('_', " ")
                     .eq_ignore_ascii_case("DRM connector")
-                    && is_internal_panel_connector(value.trim())
-            });
-            *internal |=
-                internal_connector || trimmed.to_ascii_lowercase().contains("laptop display");
+                {
+                    *internal |= is_internal_panel_connector(value.trim());
+                    display.connector = Some(value.trim().to_owned()).filter(|v| !v.is_empty());
+                }
+            }
+            *internal |= trimmed.to_ascii_lowercase().contains("laptop display");
         }
     }
 
-    unanswered || record == Some(false)
+    found.extend(record.filter(|(_, internal)| !internal).map(|r| r.0));
+    found
+}
+
+const SAID_LINES: usize = 40;
+
+/// The first lines of a `ddcutil` reply without what identifies the hardware:
+/// serial numbers, the EDID dump and the third field of `Monitor:`.
+fn scrubbed_reply(output: &str) -> Vec<String> {
+    output
+        .lines()
+        .filter(|line| !line.trim().is_empty() && !is_hex_dump(line))
+        .take(SAID_LINES)
+        .map(|line| {
+            let line: String = line.chars().filter(|c| !c.is_control()).take(160).collect();
+            let Some((key, value)) = line.split_once(':') else {
+                return line;
+            };
+            let name = key.trim().to_ascii_lowercase();
+            if name.contains("serial") || name.contains("edid hex") {
+                format!("{key}: <redacted>")
+            } else if name == "monitor" {
+                let mut fields = value.trim().splitn(3, ':');
+                let (maker, model) = (fields.next(), fields.next());
+                format!(
+                    "{key}: {}:{}:<redacted>",
+                    maker.unwrap_or_default(),
+                    model.unwrap_or_default()
+                )
+            } else {
+                line
+            }
+        })
+        .collect()
+}
+
+/// A line of an EDID dump: mostly two-digit hex bytes.
+fn is_hex_dump(line: &str) -> bool {
+    let bytes = line
+        .split_whitespace()
+        .filter(|word| word.len() == 2 && word.bytes().all(|b| b.is_ascii_hexdigit()))
+        .count();
+    bytes >= 8
+        || line
+            .split_whitespace()
+            .any(|word| word.len() >= 32 && word.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// Returns `true` for internal panel DRM connectors (`eDP`, `LVDS`, `DSI`),
@@ -740,7 +814,11 @@ fn read_optional_text(path: &Path) -> Option<String> {
 mod tests {
     use std::path::Path;
 
-    use super::has_unanswered_display;
+    use super::undetected_displays;
+
+    fn has_unanswered_display(output: &str) -> bool {
+        !undetected_displays(output).is_empty()
+    }
 
     #[test]
     fn only_a_display_that_could_answer_leaves_the_observation_incomplete() {
