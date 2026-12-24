@@ -115,6 +115,8 @@ fn system_files(family: Family, language: &str) -> Vec<(&'static str, u32)> {
         ("noto/NotoSansHebrew-Regular.ttf", 0),
         ("noto/NotoSansDevanagari-Regular.ttf", 0),
         ("noto/NotoSansThai-Regular.ttf", 0),
+        // Arrows, which the interface font lacks; before the large CJK file.
+        ("noto/NotoSansMath-Regular.ttf", 0),
         ("noto-cjk/NotoSansCJK-Regular.ttc", cjk),
     ]
 }

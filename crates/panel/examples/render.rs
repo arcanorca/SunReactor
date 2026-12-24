@@ -4,7 +4,7 @@
 //!
 //! With no status file the panel is offline. `--page weather`, `--light`,
 //! `--lang tr`, `--24h`, `--max-height N` (device px) and `--start CMD` set
-//! the rest.
+//! the rest; `--keys tab,enter` presses keys before the picture.
 
 use std::error::Error;
 use std::time::Instant;
@@ -18,6 +18,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ..Settings::default()
     };
     let (mut out, mut weather, mut files) = (String::from("panel.png"), false, Vec::new());
+    let mut keys = String::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or("an option without its value");
@@ -31,6 +32,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             "--page" => weather = value()? == "weather",
             "--light" => settings.dark = false,
             "--24h" => settings.hour12 = false,
+            // Comma separated, pressed in turn before the picture: tab,enter,…
+            "--keys" => keys = value()?,
             file => files.push(file.to_owned()),
         }
     }
@@ -74,6 +77,20 @@ fn main() -> Result<(), Box<dyn Error>> {
         // Without the focus ring the tab keeps.
         panel.input(Input::PointerDown { x: -1.0, y: -1.0 }, now);
         panel.input(Input::PointerUp { x: -1.0, y: -1.0 }, now);
+    }
+
+    for name in keys.split(',').filter(|k| !k.is_empty()) {
+        panel.render(now);
+        let key = match name {
+            "tab" => Key::Tab,
+            "enter" => Key::Enter,
+            "down" => Key::Down,
+            "left" => Key::Left,
+            "right" => Key::Right,
+            "end" => Key::End,
+            _ => return Err(format!("no such key: {name}").into()),
+        };
+        panel.input(Input::Key { key, shift: false }, now);
     }
 
     let frame = panel.render(now);
