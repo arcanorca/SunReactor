@@ -27,7 +27,7 @@ Item {
     /*! No reading yet means the sun or moon of the moment; not connected, unknown. */
     readonly property string condition: !(client.isConnected || client.statusStale) ? ""
                                         : (client.hasWeatherReading ? client.weatherCondition : "clear")
-    readonly property bool night: client.hasWeatherReading ? client.weatherIsNight : !client.isDaylight
+    readonly property bool night: client.weatherIsNight
 
     /*! The Game Boy DMG: the pause symbol in its four shades. */
     readonly property bool mono: Sprites.isMonoRamp(view.theme)

@@ -22,6 +22,9 @@ T.Slider {
     property real limitMax: -1
     /*! False when the daemon has no value for this slider. */
     property bool known: true
+    property string accessibleName: ""
+
+    Accessible.name: accessibleName
 
     readonly property real thumbDiameter: style.snap(style.unit * 0.62)
     readonly property real usable: availableWidth

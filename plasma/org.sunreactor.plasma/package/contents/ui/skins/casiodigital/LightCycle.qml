@@ -223,6 +223,7 @@ Item {
             implicitHeight: axisSize.implicitHeight
 
             Text {
+                textFormat: Text.PlainText
                 id: axisSize
 
                 visible: false

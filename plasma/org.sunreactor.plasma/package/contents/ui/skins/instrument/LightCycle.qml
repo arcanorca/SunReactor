@@ -90,8 +90,8 @@ ColumnLayout {
                 filled: root.selected === value
                 tone: root.style.ink
                 text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
-                            : DayCurve.shortName(day.curves[index].monitorId)
-                Accessible.name: isAll ? text : day.curves[index].monitorId
+                            : DayCurve.shortName(day.curves[index]?.monitorId ?? "")
+                Accessible.name: isAll ? text : day.curves[index]?.monitorId ?? ""
                 onClicked: root.selected = value
             }
         }
@@ -360,7 +360,7 @@ ColumnLayout {
                     text: String(modelData)
                     textFormat: Text.PlainText
                     font: root.style.dataSmallFont
-                    color: root.style.inkFaint
+                    color: root.style.inkMuted
                 }
             }
         }

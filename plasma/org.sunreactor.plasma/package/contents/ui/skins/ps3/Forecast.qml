@@ -93,14 +93,14 @@ RowLayout {
                         theme: root.theme
                         size: root.style.snap(root.style.unit * 1.15)
                         condition: slot.modelData.condition
-                        night: slot.modelData.isNight === true
+                        night: slot.modelData.isNight
                         anchors.verticalCenter: parent.verticalCenter
                         Ps3Icon {
                             anchors.centerIn: parent
                             theme: root.theme
                             size: root.style.snap(root.style.unit * 1.15)
                             condition: slot.modelData.condition
-                            night: slot.modelData.isNight === true
+                            night: slot.modelData.isNight
                         }
                     }
 

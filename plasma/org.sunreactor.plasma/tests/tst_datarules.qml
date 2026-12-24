@@ -74,6 +74,8 @@ Item {
         property string logicalId
         function nudge(v) { percent = Math.max(0, Math.min(100, v)); }
         function nudgeLimits(lo, hi) { minPct = lo; maxPct = hi; }
+        function nudgeMin(v) { minPct = Math.min(v, maxPct); }
+        function nudgeMax(v) { maxPct = Math.max(v, minPct); }
         function toggleLimits() {
             limitsOpen = !limitsOpen;
             fakeDisplays.expandedLimits = Monitors.toggleExpanded(fakeDisplays.expandedLimits, logicalId);
@@ -143,7 +145,7 @@ Item {
             compare(Format.tempUnit(true), "°F");
             compare(Format.tempText(15.2, false), "15°C");
             compare(Format.tempText(15.2, true), "59°F");
-            compare(Format.tempText(15.2, true, 1), "59.4°F");
+            compare(Format.tempText(15.2, true, 1), "59" + Qt.locale().decimalPoint + "4°F");
         }
     }
 

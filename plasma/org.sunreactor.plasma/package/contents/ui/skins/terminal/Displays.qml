@@ -86,6 +86,8 @@ FocusScope {
     readonly property int contentRows: Math.max(1, Math.round(column.height / term.ch))
 
     activeFocusOnTab: true
+    Accessible.role: Accessible.Table
+    Accessible.name: i18nd(domain, "Displays")
     implicitHeight: frame.implicitHeight
 
     Keys.onUpPressed: event => ctl.up()

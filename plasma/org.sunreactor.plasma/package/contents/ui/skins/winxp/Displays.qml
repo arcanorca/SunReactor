@@ -75,7 +75,11 @@ WinWindow {
                 textFormat: Text.PlainText
                 font: row.style.boldFont
                 color: row.entry.limitsOpen ? row.style.frame : row.style.ink
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: root.theme
+                }
 
                 KeyTarget {
                     anchors.fill: parent
@@ -128,7 +132,7 @@ WinWindow {
                     id: hintHover
                 }
                 QQC2.ToolTip.visible: hintHover.hovered && row.entry.notice.length > 0
-                QQC2.ToolTip.text: row.entry.notice
+                QQC2.ToolTip.text: Format.literal(row.entry.notice)
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
@@ -157,7 +161,7 @@ WinWindow {
                     to: Math.max(0, row.entry.maxPct)
                     value: row.entry.minPct
                     controllable: row.entry.controllable && row.entry.hasLimits
-                    onRequested: v => row.entry.setLimits(Math.min(v, row.entry.maxPct), row.entry.maxPct)
+                    onRequested: v => row.entry.setMin(v)
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
@@ -187,7 +191,7 @@ WinWindow {
                     to: 100
                     value: row.entry.maxPct
                     controllable: row.entry.controllable && row.entry.hasLimits
-                    onRequested: v => row.entry.setLimits(row.entry.minPct, Math.max(v, row.entry.minPct))
+                    onRequested: v => row.entry.setMax(v)
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)

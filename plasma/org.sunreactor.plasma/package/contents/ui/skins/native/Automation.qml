@@ -155,6 +155,7 @@ ColumnLayout {
         }
 
         PlasmaComponents3.Label {
+            textFormat: Text.PlainText
             color: root.style.secondaryText
             Layout.fillWidth: true
             visible: text.length > 0

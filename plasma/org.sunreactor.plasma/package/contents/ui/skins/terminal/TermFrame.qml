@@ -65,9 +65,12 @@ Item {
     readonly property int bottomDev: (rows - 1) * tm.chDev + Math.floor((tm.chDev - strokeDev) / 2)
     readonly property int radiusDev: boxed && tm.rounded && !double ? Math.floor(Math.min(tm.cwDev, tm.chDev) / 2) : 0
 
+    // The title is the frame's name: the note on the right gives way to it.
+    readonly property bool rightFits: rightTitle.length > 0 && tm.len(title) + tm.len(rightTitle) + 6 <= cols
+        && tm.len(rightTitle) <= Math.floor(cols / 2) - 2
     readonly property int titleCells: title.length > 0 ? tm.len(titleText.text) : 0
     readonly property int rightCells: rightRuns.length > 0 ? rightLine.usedCells
-                                                            : (rightTitle.length > 0 ? tm.len(rightText.text) : 0)
+                                                            : (rightFits ? tm.len(rightText.text) : 0)
     readonly property int bottomCells: bottomRuns.length > 0 ? bottomLine.usedCells : 0
 
     /*! Top/bottom border gaps [fromDev, toDev) where titles sit. */
@@ -198,7 +201,7 @@ Item {
         id: rightText
 
         tm: root.tm
-        visible: root.rightRuns.length === 0 && root.rightTitle.length > 0
+        visible: root.rightRuns.length === 0 && root.rightFits
         x: (root.offDev + (root.cols - (root.boxed ? 2 : 0)) * root.tm.cwDev) / root.tm.dpr - width
         value: root.rightTitle
         cells: Math.max(0, Math.floor(root.cols / 2) - 2)

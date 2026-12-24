@@ -65,12 +65,10 @@ Rectangle {
 
     readonly property string dimText: {
         if (root.change >= 2) {
-            return i18ndc(root.domain, "Legend: weather is dimming the displays", "Dim") + " "
-                + i18ndc(root.domain, "Percent points removed", "−%1%", root.change);
+            return i18ndc(root.domain, "Weather is dimming the displays by so many points", "Dim −%1%", root.change);
         }
         if (root.change <= -2) {
-            return i18ndc(root.domain, "Legend: weather is brightening the displays", "Boost") + " "
-                + i18ndc(root.domain, "Percent points added", "+%1%", -root.change);
+            return i18ndc(root.domain, "Weather is brightening the displays by so many points", "Boost +%1%", -root.change);
         }
         return i18ndc(root.domain, "Legend: weather has no effect now", "No effect");
     }
@@ -88,7 +86,7 @@ Rectangle {
                   ? i18ndc(root.domain, "Percentage", "%1%", Math.round(d.humidityPercent)) : none },
             { k: i18ndc(root.domain, "Short legend: wind speed", "WIND"),
               v: d.windSpeedMps !== undefined
-                  ? i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", d.windSpeedMps.toFixed(1)) : none },
+                  ? i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) : none },
             { k: i18ndc(root.domain, "Short legend: US EPA air quality index", "AQI"),
               v: d.airQualityIndex !== undefined ? String(Math.round(d.airQualityIndex)) : none },
         ];
@@ -127,7 +125,7 @@ Rectangle {
                 theme: root.theme
                 size: root.style.snap(root.style.unit * 3.0)
                 condition: root.reading ? root.client.weatherCondition : ""
-                night: root.reading && root.client.weatherIsNight
+                night: root.client.weatherIsNight
 
                 NothingIcon {
                     anchors.centerIn: parent
@@ -136,7 +134,7 @@ Rectangle {
                     ink: root.style.ink
                     size: root.style.snap(root.style.unit * 3.0)
                     condition: root.reading ? root.client.weatherCondition : ""
-                    night: root.reading && root.client.weatherIsNight
+                    night: root.client.weatherIsNight
                 }
             }
 

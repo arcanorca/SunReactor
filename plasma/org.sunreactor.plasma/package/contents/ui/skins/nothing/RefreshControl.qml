@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
+import "../../Format.js" as Format
 import "../../components"
 
 QQC2.AbstractButton {
@@ -36,7 +37,7 @@ QQC2.AbstractButton {
     Accessible.description: root.tip
 
     QQC2.ToolTip.visible: root.hovered && root.tip.length > 0
-    QQC2.ToolTip.text: root.tip
+    QQC2.ToolTip.text: Format.literal(root.tip)
     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
     onClicked: root.footer.client.runOnce(true)

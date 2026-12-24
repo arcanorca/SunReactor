@@ -99,12 +99,12 @@ ColumnLayout {
                             theme: root.theme
                             size: Math.round(root.style.unit * 1.0)
                             condition: column.modelData.condition
-                            night: column.modelData.isNight === true
+                            night: column.modelData.isNight
                             Layout.alignment: Qt.AlignVCenter
                             WeatherGlyph {
                                 anchors.centerIn: parent
                                 condition: column.modelData.condition
-                                night: column.modelData.isNight === true
+                                night: column.modelData.isNight
                                 glyphStyle: "line"
                                 inks: root.glyphColours
                                 size: Math.round(root.style.unit * 1.0)
@@ -140,6 +140,7 @@ ColumnLayout {
                         style: root.style
                         cells: 5
                         value: column.pct
+                        accessibleName: i18ndc(root.domain, "Share of the sky covered by cloud", "Cloud")
                         litColor: root.style.cyan
                     }
                     Bracket {

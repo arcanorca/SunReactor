@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
+import "../Format.js" as Format
 import "../engine"
 
 Loader {
@@ -28,7 +29,7 @@ Loader {
 
         Item {
             QQC2.ToolTip.visible: true
-            QQC2.ToolTip.text: root.text
+            QQC2.ToolTip.text: Format.literal(root.text)
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
     }

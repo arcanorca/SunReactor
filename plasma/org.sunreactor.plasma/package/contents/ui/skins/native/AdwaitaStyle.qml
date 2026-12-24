@@ -25,6 +25,8 @@ NativeStyle {
     handleSize: Math.round(20 * theme.scaleFactor)
     cardPadding: Math.round(6 * theme.scaleFactor)
     controlWeight: Font.Bold
+    // AdwViewSwitcher, wide: the view's icon beside its name.
+    tabIcons: true
     modeSpacing: 0
     rowSeparators: true
     symbolicWeather: true
@@ -57,6 +59,9 @@ NativeStyle {
         readonly property int segment: host !== null ? host.segment : 0
         readonly property bool first: segment === 0
         readonly property bool last: host !== null && segment === host.segments - 1
+        // Which end of the drawn row this is: mirrored, the first is on the right.
+        readonly property bool atLeft: adwaita.theme.rightToLeft ? last : first
+        readonly property bool atRight: adwaita.theme.rightToLeft ? first : last
         readonly property real pad: Math.round(3 * adwaita.theme.scaleFactor)
 
         implicitHeight: adwaita.buttonHeight
@@ -64,9 +69,9 @@ NativeStyle {
         // Only the outer corners of the bar are round.
         Rectangle {
             anchors.fill: parent
-            topLeftRadius: toggle.first ? adwaita.radius : 0
+            topLeftRadius: toggle.atLeft ? adwaita.radius : 0
             bottomLeftRadius: topLeftRadius
-            topRightRadius: toggle.last ? adwaita.radius : 0
+            topRightRadius: toggle.atRight ? adwaita.radius : 0
             bottomRightRadius: topRightRadius
             color: adwaita.tint(0.1)
         }

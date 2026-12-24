@@ -80,7 +80,7 @@ Item {
                 }
 
                 QQC2.ToolTip.visible: stateHover.hovered && root.entry.notice.length > 0
-                QQC2.ToolTip.text: root.entry.notice
+                QQC2.ToolTip.text: Format.literal(root.entry.notice)
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
@@ -161,7 +161,7 @@ Item {
                     enabled: root.entry.controllable && root.entry.hasLimits
                     percent: root.entry.maxPct
                     from: Math.round(nightMin.value)
-                    onRequested: p => root.entry.setLimits(Math.round(nightMin.value), p)
+                    onRequested: p => root.entry.setMax(p)
                     Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                 }
                 Text {
@@ -195,7 +195,7 @@ Item {
                     enabled: root.entry.controllable && root.entry.hasLimits
                     percent: root.entry.minPct
                     to: Math.round(dayMax.value)
-                    onRequested: p => root.entry.setLimits(p, Math.round(dayMax.value))
+                    onRequested: p => root.entry.setMin(p)
                     Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                 }
                 Text {

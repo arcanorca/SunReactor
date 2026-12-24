@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../Format.js" as Format
 import "../../engine"
 import "../../modules/Modules.js" as Modules
 
@@ -32,6 +33,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
+    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))
@@ -57,7 +59,8 @@ FocusScope {
                     readonly property bool selected: modelData.id === root.current
                     readonly property bool hovered: mouse.containsMouse
 
-                    readonly property real spineClear: Math.round(root.style.gap2 * 1.45)
+                    // Clear of the blade's coloured cap, which the image draws 17 px wide.
+                    readonly property real spineClear: Math.max(19, Math.round(root.style.gap2 * 1.45))
                     readonly property real rightPad: Math.round(root.style.gap2 * 1.15)
 
                     implicitWidth: labelRow.implicitWidth + spineClear + rightPad
@@ -147,9 +150,9 @@ FocusScope {
             Accessible.onPressAction: toggleMode()
 
             QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.text: root.style.isDark
+            QQC2.ToolTip.text: Format.literal(root.style.isDark
                 ? i18nd(root.domain, "Switch to Light Blades")
-                : i18nd(root.domain, "Switch to Carbon Dark Blades")
+                : i18nd(root.domain, "Switch to Carbon Dark Blades"))
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             function toggleMode(): void {

@@ -58,7 +58,7 @@ Item {
     }
     function cellText(value, column) {
         const w = widths[column];
-        return columns[column].right ? Term.padStart(value, w) : Term.padEnd(value, w);
+        return Term.ltr(columns[column].right ? Term.padStart(value, w) : Term.padEnd(value, w));
     }
 
     implicitHeight: tm.cy(2 + rows.length)

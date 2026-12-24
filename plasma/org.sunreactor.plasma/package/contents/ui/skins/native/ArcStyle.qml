@@ -64,6 +64,9 @@ NativeStyle {
         readonly property int segment: host !== null ? host.segment : 0
         readonly property bool first: segment === 0
         readonly property bool last: host !== null && segment === host.segments - 1
+        // Which end of the drawn row this is: mirrored, the first is on the right.
+        readonly property bool atLeft: arc.theme.rightToLeft ? last : first
+        readonly property bool atRight: arc.theme.rightToLeft ? first : last
         readonly property bool active: host !== null && (host.down || host.checked)
 
         implicitHeight: arc.buttonHeight
@@ -71,9 +74,9 @@ NativeStyle {
         Rectangle {
             anchors.fill: parent
             anchors.leftMargin: linked.first ? 0 : -1
-            topLeftRadius: linked.first ? arc.radius : 0
+            topLeftRadius: linked.atLeft ? arc.radius : 0
             bottomLeftRadius: topLeftRadius
-            topRightRadius: linked.last ? arc.radius : 0
+            topRightRadius: linked.atRight ? arc.radius : 0
             bottomRightRadius: topRightRadius
             color: linked.active ? arc.fill
                 : linked.host !== null && linked.host.hovered ? arc.hover

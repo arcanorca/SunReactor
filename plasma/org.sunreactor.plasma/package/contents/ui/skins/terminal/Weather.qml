@@ -54,16 +54,6 @@ Item {
         column is used (the labels are fixed, so they are shortened, never cut). */
     readonly property var effectForms: weatherText.effectForms(client, false)
 
-    /*! The sun is down: the solar elevation when the daemon sent it, else the sun times. */
-    readonly property bool night: {
-        if (client.hasSolarElevation) {
-            return client.solarElevation < 0;
-        }
-        const now = client.nowEpochS;
-        return client.sunriseEpochS > 0 && client.sunsetEpochS > 0
-            && (now < client.sunriseEpochS || now > client.sunsetEpochS);
-    }
-
     /*! [label, value] pairs the daemon actually reported, short labels. */
     readonly property var readings: {
         const d = client.weatherDetails;
@@ -75,7 +65,7 @@ Item {
             out.push([i18ndc(domain, "Short label: relative humidity", "RH"), Format.percent(Math.round(d.humidityPercent))]);
         }
         if (d.windSpeedMps !== undefined) {
-            out.push([i18ndc(domain, "Wind speed", "Wind"), d.windSpeedMps.toFixed(1) + "m/s"]);
+            out.push([i18ndc(domain, "Wind speed", "Wind"), i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
         }
         if (d.airQualityIndex !== undefined) {
             out.push([i18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);
@@ -109,7 +99,7 @@ Item {
     readonly property string temperatureText: client.hasTemperature ? Format.tempText(client.temperatureC, client.isFahrenheit, 1) : ""
     readonly property var numerals: Art.bigText(temperatureText)
     readonly property var numeralsSmall: Art.smallText(temperatureText)
-    readonly property var sky: Art.weatherArt(client.hasWeatherReading ? client.weatherCondition : "", night)
+    readonly property var sky: Art.weatherArt(client.hasWeatherReading ? client.weatherCondition : "", client.weatherIsNight)
     readonly property int artCols: Math.max(...sky.rows.map(row => Array.from(row).length))
     /*! Columns right of the picture: the numerals and the effect. */
     readonly property int textCols: Math.max(0, frame.innerCols - artCols - 2)
@@ -152,14 +142,14 @@ Item {
             y: term.cy(0)
             theme: root.theme
             condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-            night: root.night
+            night: root.client.weatherIsNight
             size: Math.min(term.cy(7) - term.cy(0), term.cx(root.artCols))
 
             TerminalIcon {
                 anchors.fill: parent
                 theme: root.theme
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.night
+                night: root.client.weatherIsNight
                 size: parent.width
             }
         }

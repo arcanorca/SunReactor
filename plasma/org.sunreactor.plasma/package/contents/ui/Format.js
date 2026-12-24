@@ -31,6 +31,11 @@ function timeShortText(epochSeconds) {
     return Qt.formatTime(new Date(epochSeconds * 1000), "HH:mm");
 }
 
+/// A measured number with `decimals` places, as the locale writes it (3,4).
+function number(value, decimals) {
+    return Number(value).toLocaleString(Qt.locale(), "f", decimals);
+}
+
 /// Convert a temperature in Celsius to the daemon's active unit.
 function tempValue(celsius, isFahrenheit) {
     return isFahrenheit ? (celsius * 9.0 / 5.0 + 32.0) : celsius;
@@ -55,6 +60,15 @@ function tempUnit(isFahrenheit) {
 /// Formatted temperature string (e.g. "15°C" or "59°F").
 function tempText(celsius, isFahrenheit, decimals) {
     const v = tempValue(celsius, isFahrenheit);
-    const n = decimals > 0 ? v.toFixed(decimals) : String(Math.round(v));
+    const n = decimals > 0 ? number(v, decimals) : String(Math.round(v));
     return isolate(n + tempUnit(isFahrenheit));
+}
+
+/*!
+ * For a tooltip, whose text format cannot be set: daemon, theme and network text
+ * must not be read as markup.
+ */
+function literal(text) {
+    return "<qt>" + String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>") + "</qt>";
 }

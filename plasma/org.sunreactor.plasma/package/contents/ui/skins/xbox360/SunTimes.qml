@@ -124,7 +124,7 @@ ColumnLayout {
                 Layout.fillWidth: true
 
                 Text {
-                    text: i18ndc(root.domain, "Sunrise, compact", "Rise") + " " + Format.timeText(root.client.sunriseEpochS)
+                    text: i18ndc(root.domain, "Sun times: sunrise, then the time", "Rise %1", Format.timeText(root.client.sunriseEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
                     color: root.style.ink
@@ -132,14 +132,14 @@ ColumnLayout {
                 Item { Layout.fillWidth: true }
                 Text {
                     visible: root.client.solarNoonEpochS > 0
-                    text: i18ndc(root.domain, "Solar noon, compact", "Noon") + " " + Format.timeText(root.client.solarNoonEpochS)
+                    text: i18ndc(root.domain, "Sun times: solar noon, then the time", "Noon %1", Format.timeText(root.client.solarNoonEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionFont
                     color: root.style.muted
                 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: i18ndc(root.domain, "Sunset, compact", "Set") + " " + Format.timeText(root.client.sunsetEpochS)
+                    text: i18ndc(root.domain, "Sun times: sunset, then the time", "Set %1", Format.timeText(root.client.sunsetEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
                     color: root.style.ink

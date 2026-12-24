@@ -176,9 +176,9 @@ Rectangle {
             visible: root.showElevation
             text: (root.client.solarElevation >= 0
                 ? i18ndc(root.domain, "Placeholder is an angle in degrees",
-                         "Sun %1° above the horizon", root.client.solarElevation.toFixed(1))
+                         "Sun %1° above the horizon", Format.number(root.client.solarElevation, 1))
                 : i18ndc(root.domain, "Placeholder is an angle in degrees",
-                         "Sun %1° below the horizon", (-root.client.solarElevation).toFixed(1))).toLocaleLowerCase()
+                         "Sun %1° below the horizon", Format.number(-root.client.solarElevation, 1))).toLocaleLowerCase()
             textFormat: Text.PlainText
             font: root.style.sentence
             color: root.style.muted

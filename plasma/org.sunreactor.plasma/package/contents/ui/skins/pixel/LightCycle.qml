@@ -129,8 +129,8 @@ Item {
                             choice: true
                             checked: root.selected === value
                             text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
-                                        : DayCurve.shortName(root.curves[index].monitorId)
-                            accessibleName: isAll ? text : root.curves[index].monitorId
+                                        : DayCurve.shortName(root.curves[index]?.monitorId ?? "")
+                            accessibleName: isAll ? text : root.curves[index]?.monitorId ?? ""
                             onClicked: root.selected = value
                             Keys.onLeftPressed: root.moveTab(-1)
                             Keys.onRightPressed: root.moveTab(1)

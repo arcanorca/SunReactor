@@ -16,9 +16,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
 import "Geometry.js" as G
-import "../../components"
 
 ColumnLayout {
     id: root
@@ -33,10 +31,11 @@ ColumnLayout {
         theme: root.theme
     }
 
-    readonly property string stateText: stateWords.label(client.mode)
+    readonly property string stateText: status.stateText
 
-    StateText {
-        id: stateWords
+    TelemetryLine {
+        id: status
+        client: root.client
     }
     /*! Override and offline are the red warnings; paused is the yellow alert. */
     readonly property color stateColor: {
@@ -57,7 +56,7 @@ ColumnLayout {
         for (const monitor of client.monitors) {
             out.push({
                 label: i18ndc(root.domain, "HUD readout label: luminance of display %1, very short", "%1.LUM",
-                             DayCurve.shortName(monitor.logicalId)),
+                             status.name(monitor.logicalId)),
                 value: monitor.appliedPercent >= 0 ? String(monitor.appliedPercent) : "--"
             });
         }

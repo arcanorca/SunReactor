@@ -79,7 +79,7 @@ ColumnLayout {
         }
         if (d.windSpeedMps !== undefined) {
             out.push({ k: i18ndc(domain, "Weather tile: wind speed", "Wind"),
-                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", d.windSpeedMps.toFixed(1)),
+                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)),
                        warn: false });
         }
         out.push({ k: i18ndc(domain, "Weather tile: how much the weather dims the displays", "Dimming"),

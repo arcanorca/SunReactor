@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""No settings text may be read as markup: theme files, the daemon and the
+"""No text of the settings or the widget may be read as markup: theme files, the daemon and the
 network supply some of them, and Qt's rich text loads remote images."""
 import pathlib
 import re
 import sys
 
-CONFIG = pathlib.Path(__file__).resolve().parent.parent / "package/contents/ui/config"
+UI = pathlib.Path(__file__).resolve().parent.parent / "package/contents/ui"
+FOLDERS = ("config", "components", "modules", "skins")
 ELEMENT = re.compile(r"^(\s*)(?:[\w.]+:\s*)?(?:\w+\.)?(Text|Label|SelectableLabel|InlineMessage)\s*\{\s*$")
-# A tooltip cannot be told the format: only catalogued words may go there.
+# A tooltip cannot be told the format: catalogued words, or escaped text.
 TOOLTIP = re.compile(r"ToolTip\.text:(.*)")
 
 problems = []
-for path in sorted(CONFIG.glob("*.qml")):
+for path in sorted(p for folder in FOLDERS for p in (UI / folder).rglob("*.qml")):
     lines = path.read_text().splitlines()
     for number, line in enumerate(lines):
-        where = f"{path.name}:{number + 1}"
+        where = f"{path.relative_to(UI)}:{number + 1}"
         tip = TOOLTIP.search(line)
-        if tip and not (tip[1].strip() == "text" or tip[1].strip().startswith("i18nd(")):
+        if tip and not (tip[1].strip() == "text" or tip[1].strip().startswith(("i18nd(", "Format.literal(", "root.literal("))):
             problems.append(f"{where}: a tooltip with text that is not from the catalog")
         element = ELEMENT.match(line)
         if not element:

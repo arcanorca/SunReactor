@@ -102,9 +102,8 @@ QtObject {
 
     readonly property color panel: theme.available ? theme.bg : Kirigami.Theme.backgroundColor
     readonly property color ink: theme.fg
-    readonly property color inkMuted: theme.textMuted
-    /*! Scale numerals and secondary legends: between muted text and the rules. */
-    readonly property color inkFaint: theme.mix(panel, theme.textMuted, 0.72)
+    // Lifted toward the ink: 11 px strokes render darker than the colour they are given.
+    readonly property color inkMuted: theme.mix(theme.textMuted, theme.fg, 0.3)
     readonly property color accent: theme.accent
     readonly property color accent2: theme.secondaryAccent
     readonly property color rule: theme.line

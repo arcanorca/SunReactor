@@ -43,6 +43,9 @@ PlasmaExtras.Representation {
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     readonly property Theme theme: engine.theme
 
+    LayoutMirroring.enabled: theme.rightToLeft
+    LayoutMirroring.childrenInherit: true
+
     readonly property var plasmoidCfg: Plasmoid.configuration // qmllint disable missing-property
 
     PlasmoidEngine {

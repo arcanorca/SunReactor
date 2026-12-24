@@ -87,7 +87,7 @@ Item {
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                 }
 
                 RowLayout {
@@ -113,11 +113,7 @@ Item {
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap * 1.2)
                     color: root.style.ink
-                    elide: Text.ElideRight
-
-                    ElideTip {
-                        theme: root.theme
-                    }
+                    wrapMode: Text.Wrap
                 }
             }
 

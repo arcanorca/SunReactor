@@ -252,8 +252,9 @@ Item {
         tm: term
         theme: root.theme
         visible: root.tabs
+        accessibleName: i18nd(root.domain, "Displays")
         width: term.cx(term.cols(root.width))
-        labels: day.curves.map(c => Term.shortName(c.monitorId))
+        labels: day.curves.map(c => DayCurve.shortName(c.monitorId))
             .concat([i18ndc(root.domain, "Show the curves of every display", "All")])
         current: Math.min(root.selected, day.curves.length)
         onActivated: index => root.selected = index
@@ -446,7 +447,7 @@ Item {
                 tm: term
                 readonly property bool free: root.columns.every(d => d.topRow > 1)
                 readonly property string label: " " + i18ndc(root.domain, "The current time on the chart", "NOW %1",
-                                                              root.shortTime(day.now)) + " "
+                                                              "\u2068" + root.shortTime(day.now) + "\u2069") + " "
                 visible: day.nowInDay && !day.showAll && free && term.len(label) + 2 < root.plotCols
                 x: root.plotX + term.cx(Math.max(0, Math.min(root.plotCols - term.len(label), root.nowCol - Math.floor(term.len(label) / 2))))
                 y: term.cy(2)

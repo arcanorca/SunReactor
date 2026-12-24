@@ -80,7 +80,7 @@ Item {
     activeFocusOnTab: live
     focus: false
 
-    Accessible.role: Accessible.Slider
+    Accessible.role: interactive ? Accessible.Slider : Accessible.ProgressBar
     Accessible.name: accessibleName
     Accessible.description: valueText
     Accessible.focusable: live

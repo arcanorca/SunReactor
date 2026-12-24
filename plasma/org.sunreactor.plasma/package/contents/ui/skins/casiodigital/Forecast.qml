@@ -126,7 +126,7 @@ Item {
                             theme: root.theme
                             size: root.iconSize
                             condition: slot.modelData.condition
-                            night: slot.modelData.isNight === true
+                            night: slot.modelData.isNight
                             surface: root.style.glass
                             ink: root.style.ink
                             Layout.alignment: Qt.AlignHCenter
@@ -134,7 +134,7 @@ Item {
                                 anchors.centerIn: parent
                                 size: root.iconSize
                                 condition: slot.modelData.condition
-                                night: slot.modelData.isNight === true
+                                night: slot.modelData.isNight
                                 glyphStyle: "line"
                                 inks: root.style.glyphPalette
                             }

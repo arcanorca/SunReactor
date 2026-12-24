@@ -41,6 +41,12 @@ public:
     int slowMs = 0;
     /*! Refuse every write with an error. */
     bool refuse = false;
+    /*! The daemon's day or night, for now and for every forecast slot. */
+    QString dayPhase = QStringLiteral("day");
+    /*! The sky everywhere; false for the polar days without sunrise or sunset. */
+    QString condition = QStringLiteral("cloudy");
+    bool sunTimes = true;
+    int forecastFromHours = 1;
 
     explicit FakeDaemon(const QString &path)
     {
@@ -166,20 +172,23 @@ private:
                  QJsonArray{monitor(QStringLiteral("DP-1"), slowMs > 0 ? 40 : 30 + statuses % 20),
                             monitor(QStringLiteral("DP-3"), 50)}}};
         QJsonArray forecast;
-        for (int h = 1; h < 9; ++h) {
+        for (int h = forecastFromHours; h < forecastFromHours + 8; ++h) {
             forecast.append(QJsonObject{{QStringLiteral("dt_epoch_s"), 1700046000 + h * 3600},
                                         {QStringLiteral("temperature"), 15 - h},
-                                        {QStringLiteral("condition"), QStringLiteral("cloudy")},
-                                        {QStringLiteral("day_phase"), QStringLiteral("day")}});
+                                        {QStringLiteral("condition"), condition},
+                                        {QStringLiteral("day_phase"), dayPhase}});
         }
         out[QStringLiteral("weather")] = QJsonObject{{QStringLiteral("enabled"), true},
                                                      {QStringLiteral("state"), QStringLiteral("ready")},
                                                      {QStringLiteral("temperature"), 15},
-                                                     {QStringLiteral("condition"), QStringLiteral("cloudy")},
+                                                     {QStringLiteral("condition"), condition},
+                                                     {QStringLiteral("day_phase"), dayPhase},
                                                      {QStringLiteral("cloud_cover_percent"), 40},
                                                      {QStringLiteral("forecast"), forecast}};
-        out[QStringLiteral("sunrise_epoch_s")] = 1700024400;
-        out[QStringLiteral("sunset_epoch_s")] = 1700067600;
+        if (sunTimes) {
+            out[QStringLiteral("sunrise_epoch_s")] = 1700024400;
+            out[QStringLiteral("sunset_epoch_s")] = 1700067600;
+        }
         if (m_global >= 0) {
             out[QStringLiteral("global_override_percent")] = m_global;
             out[QStringLiteral("manual_override_active")] = true;
@@ -199,6 +208,7 @@ struct Stage {
     QObject *client = nullptr;
     QQuickItem *module = nullptr;
 
+    /*! Loads a skin's module; without a file, the theme's tab bar. */
     bool load(const QString &skin, const QString &file, const QString &themeId, const QString &renderer)
     {
         daemon.themeId = themeId;
@@ -208,13 +218,16 @@ struct Stage {
         view.rootContext()->setContextProperty(QStringLiteral("testSocket"),
                                                dir.filePath(QStringLiteral("control.sock")));
         view.rootContext()->setContextProperty(QStringLiteral("moduleUrl"),
-                                               QStringLiteral("skins/%1/%2").arg(skin, file));
+                                               file.isEmpty() ? QString() : QStringLiteral("skins/%1/%2").arg(skin, file));
+        view.rootContext()->setContextProperty(QStringLiteral("testThemeId"), themeId);
+        view.rootContext()->setContextProperty(QStringLiteral("testRenderer"), renderer);
         auto *component = new QQmlComponent(view.engine(), &view);
         component->setData(R"(
             import QtQuick
             import org.sunreactor.plasma
             import "engine"
             import "modules"
+            import "modules/Modules.js" as Modules
 
             Item {
                 id: root
@@ -229,8 +242,13 @@ struct Stage {
                 Loader {
                     id: loader
                     width: parent.width
-                    Component.onCompleted: setSource(Qt.resolvedUrl(moduleUrl),
-                                                     { theme: theme, client: client, settings: settings })
+                    Component.onCompleted: moduleUrl.length > 0
+                        ? setSource(Qt.resolvedUrl(moduleUrl), { theme: theme, client: client, settings: settings })
+                        : setSource(Qt.resolvedUrl(Modules.tabBarSource(testThemeId, testRenderer)), { theme: theme })
+                    onLoaded: if (moduleUrl.length === 0) {
+                        item.tabs = [{ id: "brightness", text: "Brightness" }, { id: "weather", text: "Weather" }];
+                        item.current = "brightness";
+                    }
                 }
             }
         )", QUrl::fromLocalFile(QStringLiteral(PLASMA_UI_DIR "/SkinStage.qml")));
@@ -540,6 +558,40 @@ void capsAudit(QQuickItem *item, QStringList &out)
     }
 }
 
+/*! Whatever Tab stops at, and every slider, tab bar, tab and table, that a
+    screen reader would announce without a name. */
+void unnamed(QQuickItem *item, QStringList &out)
+{
+    if (!item->isVisible() || !item->isEnabled() || item->opacity() == 0) {
+        return;
+    }
+    QAccessibleInterface *face = QAccessible::queryAccessibleInterface(item);
+    const QAccessible::Role role = face ? face->role() : QAccessible::NoRole;
+    const bool control = item->activeFocusOnTab() || role == QAccessible::Slider || role == QAccessible::PageTabList
+        || role == QAccessible::PageTab || role == QAccessible::Table || role == QAccessible::List;
+    if (control && item->width() > 0 && (!face || face->text(QAccessible::Name).trimmed().isEmpty())) {
+        out.append(QStringLiteral("%1 %2x%3 role %4")
+                       .arg(QString::fromLatin1(item->metaObject()->className()).section(u'_', 0, 0))
+                       .arg(qRound(item->width())).arg(qRound(item->height())).arg(int(role)));
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        unnamed(child, out);
+    }
+}
+
+/*! Every weather drawing under `item`: whatever takes a condition and a night. */
+void skies(QQuickItem *item, QList<bool> &nights)
+{
+    if (item->property("night").isValid() && !item->property("condition").toString().isEmpty()) {
+        nights.append(item->property("night").toBool());
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        skies(child, nights);
+    }
+}
+
 } // namespace
 
 const char *const moduleFiles[] = {"Displays.qml", "LightCycle.qml", "Automation.qml", "Weather.qml",
@@ -568,9 +620,51 @@ private:
     }
 
 private Q_SLOTS:
+    // As with a screen reader running: only then do buttons name themselves.
+    void initTestCase() { QAccessible::setActive(true); }
+
     void init()
     {
         QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
+    }
+
+    /*! Day or night of now and of a forecast slot is the daemon's word, also
+        for tomorrow's daytime and where the sun neither rises nor sets. */
+    void skyFollowsTheDaemon_data() { skinRows(); }
+    void skyFollowsTheDaemon()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        const QString skin = QString::fromLatin1(QTest::currentDataTag());
+        struct Case {
+            const char *name;
+            const char *phase;
+            bool sunTimes;
+            int fromHours;
+        };
+        for (const Case &c : {Case{"tomorrow's daytime", "day", true, 20}, Case{"polar night", "night", false, 1},
+                              Case{"polar day", "day", false, 12}}) {
+            for (const char *file : {"Weather.qml", "Forecast.qml"}) {
+                if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                    continue;
+                }
+                Stage stage;
+                stage.daemon.dayPhase = QString::fromLatin1(c.phase);
+                stage.daemon.condition = QStringLiteral("clear");
+                stage.daemon.sunTimes = c.sunTimes;
+                stage.daemon.forecastFromHours = c.fromHours;
+                QVERIFY2(stage.load(skin, QString::fromLatin1(file), themeId, renderer), file);
+                QTest::qWait(200);
+                QList<bool> nights;
+                skies(stage.module, nights);
+                QVERIFY2(!nights.isEmpty(), qPrintable(QStringLiteral("no sky in %1").arg(QString::fromLatin1(file))));
+                const bool wanted = qstrcmp(c.phase, "night") == 0;
+                QVERIFY2(!nights.contains(!wanted),
+                         qPrintable(QStringLiteral("%1, %2: drawn as %3")
+                                        .arg(QString::fromLatin1(file), QString::fromLatin1(c.name),
+                                             wanted ? QStringLiteral("day") : QStringLiteral("night"))));
+            }
+        }
     }
 
     void curveScrubs_data() { skinRows(); }
@@ -634,6 +728,37 @@ private Q_SLOTS:
             audit(stage.module, stage.module, found);
             for (const QString &one : std::as_const(found)) {
                 wrong.append(QString::fromLatin1(file) + QStringLiteral(": ") + one);
+            }
+        }
+        wrong.removeDuplicates();
+        QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("\n") + wrong.join(u'\n')));
+    }
+
+    void focusableControlsAreNamed_data() { skinRows(); }
+    void focusableControlsAreNamed()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        const QString skin = QString::fromLatin1(QTest::currentDataTag());
+        QStringList wrong;
+        QStringList files{QString()};
+        for (const char *file : moduleFiles) {
+            if (QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                files.append(QString::fromLatin1(file));
+            }
+        }
+        for (const QString &file : std::as_const(files)) {
+            const QString label = file.isEmpty() ? QStringLiteral("tab bar") : file;
+            Stage stage;
+            QVERIFY2(stage.load(skin, file, themeId, renderer), qPrintable(label));
+            if (file == QLatin1String("Displays.qml")) {
+                openLimits(stage.module);
+            }
+            QTest::qWait(200);
+            QStringList found;
+            unnamed(stage.module, found);
+            for (const QString &one : std::as_const(found)) {
+                wrong.append(label + QStringLiteral(": ") + one);
             }
         }
         wrong.removeDuplicates();

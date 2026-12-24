@@ -176,7 +176,7 @@ ColumnLayout {
             }
             Text {
                 id: elevation
-                text: i18ndc(root.domain, "Angle in degrees", "%1°", root.client.solarElevation.toFixed(1))
+                text: i18ndc(root.domain, "Angle in degrees", "%1°", Format.number(root.client.solarElevation, 1))
                 textFormat: Text.PlainText
                 font: root.style.dataFont
                 color: root.style.ink

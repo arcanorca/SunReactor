@@ -61,15 +61,18 @@ NativeStyle {
         readonly property int segment: host !== null ? host.segment : 0
         readonly property bool first: segment === 0
         readonly property bool last: host !== null && segment === host.segments - 1
+        // Which end of the drawn row this is: mirrored, the first is on the right.
+        readonly property bool atLeft: cosmic.theme.rightToLeft ? last : first
+        readonly property bool atRight: cosmic.theme.rightToLeft ? first : last
         readonly property bool active: host !== null && (host.down || host.checked)
 
         implicitHeight: cosmic.buttonHeight
 
         Rectangle {
             anchors.fill: parent
-            topLeftRadius: linked.first ? cosmic.pill : 0
+            topLeftRadius: linked.atLeft ? cosmic.pill : 0
             bottomLeftRadius: topLeftRadius
-            topRightRadius: linked.last ? cosmic.pill : 0
+            topRightRadius: linked.atRight ? cosmic.pill : 0
             bottomRightRadius: topRightRadius
             color: linked.active ? cosmic.either("#e6e6e6", "#3d3d3d")
                 : linked.host !== null && linked.host.hovered ? cosmic.either("#ececec", "#373737")

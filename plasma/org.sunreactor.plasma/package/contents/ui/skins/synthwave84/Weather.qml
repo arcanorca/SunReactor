@@ -49,7 +49,7 @@ ColumnLayout {
         }
         if (d.windSpeedMps !== undefined) {
             out.push({ k: i18ndc(domain, "Short legend: wind speed", "Wind"),
-                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", d.windSpeedMps.toFixed(1)) });
+                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) });
         }
         if (d.airQualityIndex !== undefined) {
             out.push({ k: i18ndc(domain, "Short legend: US EPA air quality index", "AQI"),
@@ -95,13 +95,13 @@ ColumnLayout {
                 theme: root.theme
                 size: root.style.snap(root.style.unit * 2.0)
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.client.hasWeatherReading && root.client.weatherIsNight
+                night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignVCenter
                 WeatherGlyph {
                     anchors.centerIn: parent
                     size: root.style.snap(root.style.unit * 2.0)
                     condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                    night: root.client.hasWeatherReading && root.client.weatherIsNight
+                    night: root.client.weatherIsNight
                     glyphStyle: "line"
                     inks: root.style.glyphPalette
                 }

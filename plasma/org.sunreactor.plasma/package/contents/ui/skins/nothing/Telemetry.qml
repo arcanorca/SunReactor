@@ -17,8 +17,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
-import "../../components"
 
 Item {
     id: root
@@ -34,10 +32,11 @@ Item {
     }
 
     readonly property bool offline: client.mode === SunReactorClient.Offline
-    readonly property string stateText: stateWords.label(client.mode)
+    readonly property string stateText: status.stateText
 
-    StateText {
-        id: stateWords
+    TelemetryLine {
+        id: status
+        client: root.client
     }
 
     /*! Temperature and the daemon's clock, one string: "15° 2:30 PM" (or "15° 14:30"). */
@@ -52,18 +51,7 @@ Item {
     implicitHeight: row.implicitHeight + inset
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: {
-        const parts = [stateText];
-        for (const monitor of client.monitors) {
-            parts.push(DayCurve.shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
-        }
-        if (client.hasTemperature) {
-            parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
-        }
-        parts.push(Format.timeText(client.nowEpochS));
-        return parts.join(", ");
-    }
+    Accessible.name: status.text
 
     RowLayout {
         id: row
@@ -103,7 +91,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.leftMargin: root.style.gap * 0.5
                     Layout.minimumWidth: implicitWidth
-                    text: (DayCurve.shortName(channel.modelData.logicalId)).toLocaleUpperCase()
+                    text: status.name(channel.modelData.logicalId).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted

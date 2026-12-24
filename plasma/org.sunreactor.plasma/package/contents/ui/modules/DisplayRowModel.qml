@@ -142,6 +142,12 @@ QtObject {
     function setMax(percent) {
         setLimits(minPct, Math.max(percent, minPct));
     }
+    function nudgeMin(percent) {
+        nudgeLimits(Math.min(percent, maxPct), maxPct);
+    }
+    function nudgeMax(percent) {
+        nudgeLimits(minPct, Math.max(percent, minPct));
+    }
 
     /*! The state in a word, "" while it simply follows the curve; the short form
         is for narrow drawings. One vocabulary for every skin. */

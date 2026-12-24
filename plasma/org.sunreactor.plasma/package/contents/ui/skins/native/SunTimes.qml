@@ -28,11 +28,24 @@ NativeCard {
 
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
+    readonly property var longLabels: [i18nd(domain, "Sunrise"), i18nd(domain, "Solar noon"), i18nd(domain, "Sunset")]
+    // Three columns: the short words when a long one does not fit its third.
+    readonly property bool shortLabels: longLabels.some(
+        label => labelMetrics.advanceWidth(label) > (width - 2 * theme.gridUnit) / 3)
     readonly property var entries: [
-        { label: i18nd(root.domain, "Sunrise"), epoch: client.sunriseEpochS },
-        { label: i18nd(root.domain, "Solar noon"), epoch: client.solarNoonEpochS },
-        { label: i18nd(root.domain, "Sunset"), epoch: client.sunsetEpochS },
+        { label: shortLabels ? i18ndc(domain, "Short legend: sunrise", "Rise") : longLabels[0],
+          epoch: client.sunriseEpochS },
+        { label: shortLabels ? i18ndc(domain, "Short legend: solar noon", "Noon") : longLabels[1],
+          epoch: client.solarNoonEpochS },
+        { label: shortLabels ? i18ndc(domain, "Short legend: sunset", "Set") : longLabels[2],
+          epoch: client.sunsetEpochS },
     ]
+
+    FontMetrics {
+        id: labelMetrics
+        font.family: root.theme.bodyFont
+        font.pixelSize: root.theme.fontSizeSmall
+    }
     /*! Epoch of the next event still ahead today, or 0 once the day is done. */
     readonly property real nextEpoch: {
         for (const entry of entries) {
@@ -84,12 +97,10 @@ NativeCard {
                         Layout.fillWidth: true
                         text: entry.modelData.label
                         textFormat: Text.PlainText
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
+                        wrapMode: Text.Wrap
                         font.family: root.theme.bodyFont
                         font.pixelSize: root.theme.fontSizeSmall
                         color: root.theme.nativeStyle.secondaryText
-                        elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
                     }
 
@@ -125,6 +136,7 @@ NativeCard {
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
+                x: root.theme.rightToLeft ? parent.width - width : 0
                 width: parent.width * root.dayProgress
                 height: root.theme.lineWidth * 2
                 radius: root.theme.isVector ? height / 2 : 0
@@ -134,7 +146,7 @@ NativeCard {
             WeatherIcon {
                 // The sprite's native 16 px, on a whole logical pixel.
                 size: Math.round(16 * root.theme.scaleFactor)
-                x: Math.round(root.dayProgress * (track.width - width))
+                x: Math.round((root.theme.rightToLeft ? 1 - root.dayProgress : root.dayProgress) * (track.width - width))
                 anchors.verticalCenter: parent.verticalCenter
                 theme: root.theme
                 condition: "clear"
@@ -156,9 +168,9 @@ NativeCard {
             color: root.theme.nativeStyle.secondaryText
             text: root.client.solarElevation >= 0
                 ? i18ndc(root.domain, "Placeholder is an angle in degrees",
-                         "Sun %1° above the horizon", root.client.solarElevation.toFixed(1))
+                         "Sun %1° above the horizon", Format.number(root.client.solarElevation, 1))
                 : i18ndc(root.domain, "Placeholder is an angle in degrees",
-                         "Sun %1° below the horizon", (-root.client.solarElevation).toFixed(1))
+                         "Sun %1° below the horizon", Format.number(-root.client.solarElevation, 1))
         }
     }
 }
