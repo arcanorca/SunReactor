@@ -367,7 +367,9 @@ impl TrayApp {
                 }
             }
             MENU_QUIT => {
+                self.close_panel();
                 self.remove_tray_icon();
+                super::system::stop_daemon_cleanly();
                 unsafe {
                     PostQuitMessage(0);
                 }

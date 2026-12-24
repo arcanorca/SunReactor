@@ -236,6 +236,91 @@ pub(super) fn spawn_sibling(file_name: &str, args: &[&str], no_window: bool) -> 
     cmd.spawn().is_ok()
 }
 
+pub(super) fn stop_daemon_cleanly() {
+    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
+    use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
+    use windows_sys::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, OpenProcessToken, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
+        PROCESS_SYNCHRONIZE,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
+    };
+
+    const DAEMON_STOP_TIMEOUT_MS: u32 = 3_000;
+
+    fn process_user_sid(pid: u32) -> Option<String> {
+        unsafe {
+            let proc_handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if proc_handle.is_null() {
+                return None;
+            }
+            let mut token: HANDLE = null_mut();
+            let ok = OpenProcessToken(proc_handle, TOKEN_QUERY, &raw mut token) != 0;
+            CloseHandle(proc_handle);
+            if !ok || token.is_null() {
+                return None;
+            }
+            let mut len = 0u32;
+            let _ = GetTokenInformation(token, TokenUser, null_mut(), 0, &raw mut len);
+            if len == 0 {
+                CloseHandle(token);
+                return None;
+            }
+            let mut buf = vec![0u64; (len as usize).div_ceil(8)];
+            let got =
+                GetTokenInformation(token, TokenUser, buf.as_mut_ptr().cast(), len, &raw mut len)
+                    != 0;
+            CloseHandle(token);
+            if !got {
+                return None;
+            }
+            let token_user = &*buf.as_ptr().cast::<TOKEN_USER>();
+            let mut sid_ptr: *mut u16 = null_mut();
+            if ConvertSidToStringSidW(token_user.User.Sid, &raw mut sid_ptr) == 0 || sid_ptr.is_null()
+            {
+                return None;
+            }
+            let mut n = 0usize;
+            while *sid_ptr.add(n) != 0 {
+                n += 1;
+            }
+            let sid = String::from_utf16_lossy(std::slice::from_raw_parts(sid_ptr, n));
+            LocalFree(sid_ptr.cast());
+            Some(sid)
+        }
+    }
+
+    let Ok(my_sid) = sunreactor::platform::windows::security::get_current_user_sid() else {
+        return;
+    };
+    let class = to_wide_null("SunReactorEventWindow");
+    let title = to_wide_null("SunReactor Events");
+    // SAFETY: finds the daemon's hidden event window and verifies same user SID
+    // before sending WM_CLOSE; waits up to 3 s, never calls TerminateProcess.
+    unsafe {
+        let hwnd = FindWindowW(class.as_ptr(), title.as_ptr());
+        if hwnd.is_null() {
+            return;
+        }
+        let mut pid: u32 = 0;
+        let _ = GetWindowThreadProcessId(hwnd, &raw mut pid);
+        if pid == 0 {
+            return;
+        }
+        if process_user_sid(pid).as_deref() != Some(my_sid.as_str()) {
+            return;
+        }
+        let wait_handle = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        let _ = PostMessageW(hwnd, WM_CLOSE, 0, 0);
+        if !wait_handle.is_null() {
+            let _ = WaitForSingleObject(wait_handle, DAEMON_STOP_TIMEOUT_MS);
+            CloseHandle(wait_handle);
+        }
+    }
+}
+
 pub(super) fn maybe_start_daemon() {
     if std::env::var_os("SUNREACTOR_TRAY_NO_AUTOSTART").is_some() {
         return;
