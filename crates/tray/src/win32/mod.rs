@@ -29,6 +29,8 @@ use windows_sys::Win32::System::SystemServices::{
     GUID_CONSOLE_DISPLAY_STATE, GUID_MONITOR_POWER_ON,
 };
 use windows_sys::Win32::System::Threading::CreateMutexW;
+#[cfg(feature = "test-hooks")]
+use windows_sys::Win32::UI::WindowsAndMessaging::SetTimer;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowW, GetMessageW,
     KillTimer, LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassW, RegisterWindowMessageW,
@@ -39,20 +41,18 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
     WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
 };
-#[cfg(feature = "test-hooks")]
-use windows_sys::Win32::UI::WindowsAndMessaging::SetTimer;
 
 use crate::click::{map_tray_message, ClickTracker, ToggleAction, TrayIconAction};
 use crate::icon::IconState;
 use crate::pending::{PendingEvent, PendingQueue};
 use crate::pipe_client::{PipeClient, PipeEvent, WindowsPipeBackend};
 use paint::DibSurface;
+#[cfg(feature = "test-hooks")]
+use system::write_bmp_bgra;
 use system::{
     enable_per_monitor_dpi_v2, icon_pixel_size, maybe_start_daemon, system_dark_taskbar,
     theme_pref_path, to_wide_null,
 };
-#[cfg(feature = "test-hooks")]
-use system::write_bmp_bgra;
 
 const HOST_CLASS: &str = "SunReactorTrayHost";
 const POPUP_CLASS: &str = "SunReactorTrayPopup";

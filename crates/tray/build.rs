@@ -82,7 +82,10 @@ fn main() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
     fs::write(out_dir.join("symbol_icon.rs"), out).expect("write symbol_icon.rs");
 
-    generate_tray_catalogs(&manifest.join("../../plasma/org.sunreactor.plasma/po"), &out_dir);
+    generate_tray_catalogs(
+        &manifest.join("../../plasma/org.sunreactor.plasma/po"),
+        &out_dir,
+    );
 }
 
 const TRAY_MSGIDS: &[&str] = &[
@@ -172,7 +175,10 @@ fn generate_tray_catalogs(po_dir: &std::path::Path, out_dir: &std::path::Path) {
             }
             let has_no_ctx = ctx.is_empty();
             // Prefer entries without msgctxt over contextual variants.
-            if table.get(&id).is_none_or(|(prev_no_ctx, _)| !prev_no_ctx && has_no_ctx) {
+            if table
+                .get(&id)
+                .is_none_or(|(prev_no_ctx, _)| !prev_no_ctx && has_no_ctx)
+            {
                 table.insert(id, (has_no_ctx, text));
             }
         }

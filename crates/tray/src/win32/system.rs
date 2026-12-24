@@ -280,7 +280,8 @@ pub(super) fn stop_daemon_cleanly() {
             }
             let token_user = &*buf.as_ptr().cast::<TOKEN_USER>();
             let mut sid_ptr: *mut u16 = null_mut();
-            if ConvertSidToStringSidW(token_user.User.Sid, &raw mut sid_ptr) == 0 || sid_ptr.is_null()
+            if ConvertSidToStringSidW(token_user.User.Sid, &raw mut sid_ptr) == 0
+                || sid_ptr.is_null()
             {
                 return None;
             }

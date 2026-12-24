@@ -142,6 +142,7 @@ impl TrayApp {
     }
 
     pub(super) fn close_panel(&mut self) {
+        let was_open = self.panel.is_some() || self.surface.is_some();
         self.hide_tooltip();
         unsafe {
             ShowWindow(self.popup_hwnd, SW_HIDE);
@@ -152,6 +153,9 @@ impl TrayApp {
         // Drop the panel AND its backing DIB surface so all open-panel memory is freed.
         self.panel = None;
         self.surface = None;
+        if was_open {
+            trim_process_memory();
+        }
     }
 
     fn ensure_tooltip_window(&mut self) -> bool {
@@ -399,5 +403,22 @@ impl TrayApp {
                 ULW_ALPHA,
             );
         }
+    }
+}
+
+/// Asks Windows to coalesce free heap blocks and trim unused working-set pages
+/// once after the popup closes.
+fn trim_process_memory() {
+    use windows_sys::Win32::System::Memory::{GetProcessHeap, HeapCompact};
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
+
+    // SAFETY: valid process and default-heap handles; (-1, -1) asks the OS to
+    // trim the working set without enforcing a hard cap.
+    unsafe {
+        let heap = GetProcessHeap();
+        if !heap.is_null() {
+            let _ = HeapCompact(heap, 0);
+        }
+        let _ = SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
     }
 }

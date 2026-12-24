@@ -26,7 +26,10 @@ pub fn map_windows_locale(tag: &str) -> &'static str {
     let rest: Vec<String> = parts[1..].iter().map(|p| p.to_ascii_lowercase()).collect();
 
     if lang == "zh" {
-        if rest.iter().any(|p| p == "hant" || p == "tw" || p == "hk" || p == "mo") {
+        if rest
+            .iter()
+            .any(|p| p == "hant" || p == "tw" || p == "hk" || p == "mo")
+        {
             return available("zh_TW").unwrap_or("en");
         }
         return available("zh_CN").unwrap_or("en");
@@ -34,7 +37,7 @@ pub fn map_windows_locale(tag: &str) -> &'static str {
     if lang == "no" || lang == "nb" {
         return available("nb").unwrap_or("en");
     }
-    if rest.len() >= 1 {
+    if !rest.is_empty() {
         let region = rest.last().map(String::as_str).unwrap_or("");
         let candidate = format!("{lang}_{}", region.to_ascii_uppercase());
         if let Some(found) = available(&candidate) {

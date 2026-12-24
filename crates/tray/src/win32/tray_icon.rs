@@ -239,6 +239,7 @@ impl TrayApp {
         let (icon_rect, work, mon, _hmon) = self.anchor_and_monitor_handle();
         (icon_rect, work, mon)
     }
+}
 
 /// Snapshot of everything `TrackPopupMenu` needs so the modal loop runs
 /// completely outside `with_app`.
