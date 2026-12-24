@@ -1306,3 +1306,6 @@ fn systemd_accepts_the_rendered_unit() {
         "{complaints}"
     );
 }
+
+#[path = "grade_tests.rs"]
+mod grade;

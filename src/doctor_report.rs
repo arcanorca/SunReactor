@@ -945,3 +945,6 @@ mod tests {
         assert!(matches!(probe, DaemonProbe::Unreachable(_)), "{probe:?}");
     }
 }
+
+#[cfg(test)]
+mod grade_tests;
