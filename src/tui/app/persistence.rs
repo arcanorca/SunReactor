@@ -407,13 +407,15 @@ impl Model {
     }
 }
 
-/// An edit not yet on disk.
+/// An edit not yet on disk. Only the Unix hangup guard holds one.
+#[cfg_attr(not(unix), allow(dead_code))]
 pub(crate) struct PendingSave {
     saved: Config,
     candidate: Config,
     path: std::path::PathBuf,
 }
 
+#[cfg_attr(not(unix), allow(dead_code))]
 impl PendingSave {
     pub(crate) fn write(&self) {
         if let Err(error) =
