@@ -53,6 +53,8 @@ public:
     bool unknownBrightness = false;
     /*! No access to any display. */
     bool denied = false;
+    /*! Something is set by hand. */
+    bool manual = false;
 
     explicit FakeDaemon(const QString &path)
     {
@@ -103,7 +105,7 @@ private:
             resp[QStringLiteral("response")] = name;
             resp[QStringLiteral("day_curve")] = dayCurve();
         } else {
-            if (name.startsWith(QLatin1String("set_"))) {
+            if (name.startsWith(QLatin1String("set_")) || name == QLatin1String("clear_override")) {
                 writes.append(req);
             }
             resp[QStringLiteral("response")] = QStringLiteral("ack");
@@ -212,6 +214,9 @@ private:
         if (sunTimes) {
             out[QStringLiteral("sunrise_epoch_s")] = 1700024400;
             out[QStringLiteral("sunset_epoch_s")] = 1700067600;
+        }
+        if (manual) {
+            out[QStringLiteral("manual_override_active")] = true;
         }
         if (m_global >= 0) {
             out[QStringLiteral("global_override_percent")] = m_global;
@@ -640,10 +645,42 @@ void texts(QQuickItem *item, QStringList &drawn, QStringList &said)
     }
 }
 
+/*! The row model behind a display's row, found through the drawn items. */
+QObject *rowModel(QQuickItem *item, const QString &logicalId)
+{
+    QObject *entry = item->property("problemEntry").value<QObject *>();
+    if (entry && entry->property("logicalId").toString() == logicalId) {
+        return entry;
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        if (QObject *found = rowModel(child, logicalId)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
 } // namespace
 
 const char *const moduleFiles[] = {"Displays.qml", "LightCycle.qml", "Automation.qml", "Weather.qml",
                                    "Forecast.qml", "SunTimes.qml", "Telemetry.qml"};
+
+/*! One row per skin: the skin, a theme that selects it and its renderer. ctest
+    runs each skin as its own test (SUNREACTOR_SKIN), and the rest as "common". */
+struct Skin {
+    const char *name;
+    const char *themeId;
+    const char *renderer;
+};
+const Skin skins[] = {
+    {"native", "breeze", "native"},   {"pixel", "handheld", "pixel"},     {"instrument", "braun", "vector"},
+    {"terminal", "dracula", "terminal"}, {"casiodigital", "casiodigital", "vector"},
+    {"cyberpunk", "cyberpunk", "vector"}, {"hackergreen", "hackergreen", "vector"}, {"macos", "macos", "vector"},
+    {"nds", "nds", "vector"},         {"nothing", "nothing", "vector"},   {"ps3", "ps3", "vector"},
+    {"synthwave84", "synthwave84", "vector"}, {"wii", "wii", "vector"},   {"winxp", "winxp", "vector"},
+    {"xbox360", "xbox360", "vector"},
+};
 
 class TestSkins : public QObject
 {
@@ -654,16 +691,8 @@ private:
     {
         QTest::addColumn<QString>("themeId");
         QTest::addColumn<QString>("renderer");
-        const auto row = [](const char *skin, const char *themeId, const char *renderer) {
-            QTest::newRow(skin) << QString::fromLatin1(themeId) << QString::fromLatin1(renderer);
-        };
-        row("native", "breeze", "native");
-        row("pixel", "handheld", "pixel");
-        row("instrument", "braun", "vector");
-        row("terminal", "dracula", "terminal");
-        for (const char *name : {"casiodigital", "cyberpunk", "hackergreen", "macos", "nds", "nothing",
-                                 "ps3", "synthwave84", "wii", "winxp", "xbox360"}) {
-            row(name, name, "vector");
+        for (const Skin &skin : skins) {
+            QTest::newRow(skin.name) << QString::fromLatin1(skin.themeId) << QString::fromLatin1(skin.renderer);
         }
     }
 
@@ -673,7 +702,29 @@ private Q_SLOTS:
 
     void init()
     {
+        const QByteArray wanted = qgetenv("SUNREACTOR_SKIN");
+        const char *tag = QTest::currentDataTag();
+        const bool skinRow = tag && std::any_of(std::begin(skins), std::end(skins), [tag](const Skin &skin) {
+            return qstrcmp(skin.name, tag) == 0;
+        });
+        if (!wanted.isEmpty() && (wanted == "common" ? skinRow : !skinRow || wanted != tag)) {
+            QSKIP("run by another test of the split");
+        }
         QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
+    }
+
+    /*! Every skin has its ctest entry (CMakeLists passes the list it split by). */
+    void everySkinIsRun()
+    {
+        const QByteArray listed = qgetenv("SUNREACTOR_SKIN_LIST");
+        if (listed.isEmpty()) {
+            QSKIP("not run by ctest");
+        }
+        QByteArrayList names;
+        for (const Skin &skin : skins) {
+            names.append(skin.name);
+        }
+        QCOMPARE(listed.split(','), names);
     }
 
     /*! A full queue is told in the user's language, and says which change went. */
@@ -820,6 +871,49 @@ private Q_SLOTS:
         if (twelve) {
             QVERIFY2(all.contains(wanted.toUpper(period)), qPrintable(period + u" not in " + all));
         }
+    }
+
+    /*! The row model's limits never cross, whatever is asked of one of them. */
+    void limitsNeverCross()
+    {
+        Stage stage;
+        QVERIFY(stage.load(QStringLiteral("native"), QStringLiteral("Displays.qml"), QStringLiteral("breeze"),
+                           QStringLiteral("native")));
+        QVERIFY(stage.refresh());
+        QObject *row = rowModel(stage.module, QStringLiteral("DP-3"));
+        QVERIFY(row);
+        QMetaObject::invokeMethod(row, "dragLimits", Q_ARG(QVariant, 50), Q_ARG(QVariant, 30));
+        QCOMPARE(row->property("maxPct").toInt(), 50);
+        QMetaObject::invokeMethod(row, "release");
+        stage.daemon.writes.clear();
+        QMetaObject::invokeMethod(row, "setMin", Q_ARG(QVariant, 95));
+        QTRY_VERIFY(!stage.daemon.writesOf(QStringLiteral("set_monitor_limits")).isEmpty());
+        const QJsonObject write = stage.daemon.writesOf(QStringLiteral("set_monitor_limits")).last();
+        QCOMPARE(write.value(QLatin1String("max_pct")).toInt(), 50);
+        QCOMPARE(write.value(QLatin1String("min_pct")).toInt(), 50);
+    }
+
+    /*! Back to automatic drops every value set by hand, also per display. */
+    void automaticDropsEveryManualValue()
+    {
+        Stage stage;
+        stage.daemon.manual = true;
+        QVERIFY(stage.load(QStringLiteral("native"), QStringLiteral("Automation.qml"), QStringLiteral("breeze"),
+                           QStringLiteral("native")));
+        QObject *control = nullptr;
+        const auto children = stage.module->findChildren<QObject *>();
+        for (QObject *child : children) {
+            if (child->property("choice").isValid()) {
+                control = child;
+            }
+        }
+        QVERIFY(control);
+        QTRY_COMPARE(control->property("choice").toString(), QStringLiteral("manual"));
+        QMetaObject::invokeMethod(control, "pick", Q_ARG(QVariant, QStringLiteral("automatic")), Q_ARG(QVariant, {}));
+        QTRY_VERIFY(!stage.daemon.writesOf(QStringLiteral("clear_override")).isEmpty());
+        const QJsonObject write = stage.daemon.writesOf(QStringLiteral("clear_override")).first();
+        QVERIFY(write.value(QLatin1String("monitor_id")).isNull());
+        QVERIFY(!write.value(QLatin1String("global")).toBool());
     }
 
     void curveScrubs_data() { skinRows(); }

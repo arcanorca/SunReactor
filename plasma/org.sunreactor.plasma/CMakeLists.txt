@@ -381,9 +381,15 @@ if (BUILD_TESTING)
         Qt6::Test
     )
 
-    add_test(NAME test_skins COMMAND test_skins)
-    set_tests_properties(test_skins PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+    # One test per skin, so each stays short and they run side by side.
+    set(SUNREACTOR_SKINS native pixel instrument terminal casiodigital cyberpunk hackergreen macos
+        nds nothing ps3 synthwave84 wii winxp xbox360)
+    string(REPLACE ";" "," SUNREACTOR_SKIN_LIST "${SUNREACTOR_SKINS}")
+    foreach(skin IN ITEMS common ${SUNREACTOR_SKINS})
+        add_test(NAME test_skins_${skin} COMMAND test_skins)
+        set_tests_properties(test_skins_${skin} PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test;SUNREACTOR_SKIN=${skin};SUNREACTOR_SKIN_LIST=${SUNREACTOR_SKIN_LIST}")
+    endforeach()
 
     find_file(SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR
         NAMES qmldir
