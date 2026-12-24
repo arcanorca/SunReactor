@@ -291,6 +291,20 @@ pub enum ErrorCode {
     InternalError,
     /// The daemon is held up by a hardware call; the request was not taken.
     Busy,
+    /// A code sent by a newer daemon.
+    #[serde(other)]
+    Unknown,
+}
+
+/// For an optional field of a reply: a value this version does not know is
+/// read as absent, so that a newer daemon stays readable.
+pub(crate) fn known_or_none<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(value.and_then(|value| serde_json::from_value(value).ok()))
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -316,7 +330,7 @@ pub struct StatusResponse {
     pub sunset_epoch_s: Option<u64>,
     /// Current lunar phase calculated offline from the synodic cycle.
     /// `None` only when the daemon predates this field (backward compat).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "known_or_none")]
     pub lunar_phase: Option<LunarPhase>,
     /// Active TUI theme and palette hex codes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -327,7 +341,11 @@ pub struct StatusResponse {
     pub theme_warning: Option<String>,
     /// Preferred weather temperature unit (`"celsius"` or `"fahrenheit"`).
     /// `None` only when an older daemon predates this field.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "known_or_none"
+    )]
     pub temperature_unit: Option<TemperatureUnit>,
     /// Optional configured city display name (`location.city`).
     /// Omitted when empty or not configured.
@@ -605,7 +623,9 @@ impl DayCurveResponse {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MonitorStatus {
     pub logical_id: String,
-    pub backend: BackendKind,
+    /// `None` for a kind of display path only a newer daemon knows.
+    #[serde(default, deserialize_with = "known_or_none")]
+    pub backend: Option<BackendKind>,
     pub enabled: bool,
     pub override_percent: Option<u8>,
     /// When this display's own override ends; absent without one or with no
@@ -779,7 +799,7 @@ pub struct WeatherStatus {
     pub condition: crate::weather::WeatherCondition,
     #[serde(default)]
     pub condition_description: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "known_or_none")]
     pub day_phase: Option<crate::weather::WeatherDayPhase>,
     pub forecast: Vec<crate::state::ForecastPoint>,
     pub multiplier: Option<f64>,
@@ -900,7 +920,7 @@ mod tests {
             monitors: vec![MonitorStatus {
                 problem: None,
                 logical_id: String::from("desk"),
-                backend: crate::backends::BackendKind::Ddc,
+                backend: Some(crate::backends::BackendKind::Ddc),
                 enabled: true,
                 override_percent: None,
                 override_until_epoch_s: None,
@@ -1038,6 +1058,45 @@ mod tests {
             Response::DayCurve { .. } => 6,
             Response::Error { .. } => 7,
         }
+    }
+
+    /// docs/PROTOCOL.md: fields and codes are only added, and an older client
+    /// still reads the reply.
+    #[test]
+    fn a_newer_daemons_codes_and_values_still_parse() {
+        let reply = r#"{"version":1,"response":"error","code":"rate_limited","message":"m"}"#;
+        let parsed: ResponseEnvelope = serde_json::from_str(reply).expect("parses");
+        assert!(matches!(
+            parsed.response,
+            Response::Error {
+                code: ErrorCode::Unknown,
+                ..
+            }
+        ));
+
+        let weather: WeatherStatus = serde_json::from_str(
+            r#"{"enabled":true,"state":"new","active":true,"stale":false,"provider":null,
+                "fetched_at_epoch_s":null,"valid_at_epoch_s":null,"source_kind":"new",
+                "last_refresh_attempt_epoch_s":null,"next_refresh_at_epoch_s":null,
+                "consecutive_failures":0,"last_error":null,"cloud_cover_percent":null,
+                "temperature":null,"condition":"new","day_phase":"new",
+                "forecast":[{"dt_epoch_s":1,"cloud_cover_percent":2,"temperature":3.0,
+                             "condition":"new","day_phase":"new"}],
+                "multiplier":null,"details":{}}"#,
+        )
+        .expect("unknown weather values parse");
+        assert_eq!(weather.state, crate::weather::WeatherState::Unknown);
+        assert_eq!(weather.condition, crate::weather::WeatherCondition::Unknown);
+        assert_eq!(weather.day_phase, None);
+        assert_eq!(weather.forecast[0].day_phase, None);
+
+        let monitor: MonitorStatus = serde_json::from_str(
+            r#"{"logical_id":"a","backend":"new","enabled":true,"override_percent":null,
+                "last_applied_percent":null,"last_applied_at_epoch_s":null,
+                "backoff_until_epoch_s":null}"#,
+        )
+        .expect("unknown backend parses");
+        assert_eq!(monitor.backend, None);
     }
 
     #[test]

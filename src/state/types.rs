@@ -174,7 +174,7 @@ pub struct ForecastPoint {
     pub temperature: f32,
     #[serde(default)]
     pub condition: crate::weather::WeatherCondition,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::ipc::protocol::known_or_none")]
     pub day_phase: Option<crate::weather::WeatherDayPhase>,
     /// Probability of precipitation for the interval.
     #[serde(default)]

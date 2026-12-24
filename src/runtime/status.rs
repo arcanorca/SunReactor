@@ -144,7 +144,7 @@ impl DaemonRuntime {
         let contested_until = self.state.health.contested_until(id, now_epoch_s);
         let mut status = ipc::MonitorStatus {
             logical_id: id.clone(),
-            backend: monitor.backend,
+            backend: Some(monitor.backend),
             enabled: monitor.enabled,
             override_percent,
             override_until_epoch_s: None,

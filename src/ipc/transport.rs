@@ -1,4 +1,6 @@
-use super::protocol::{ErrorCode, IpcError, RequestEnvelope, ResponseEnvelope};
+use super::protocol::{
+    ErrorCode, IpcError, Request, RequestEnvelope, ResponseEnvelope, PROTOCOL_VERSION,
+};
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::thread;
@@ -29,7 +31,23 @@ pub(crate) fn read_request<S: IpcStream>(
     stream: &mut S,
     target: &str,
 ) -> Result<RequestEnvelope, IpcError> {
-    read_json_message(stream, target, SERVER_IO_TIMEOUT)
+    let bytes = read_bounded_message(stream, target, SERVER_IO_TIMEOUT)?;
+    serde_json::from_slice(&bytes).or_else(|source| {
+        // A newer client may send a request we cannot parse. Its version is
+        // the thing to tell it, and `validate` refuses it before the
+        // placeholder request is looked at.
+        #[derive(Deserialize)]
+        struct Versioned {
+            version: u32,
+        }
+        match serde_json::from_slice::<Versioned>(&bytes) {
+            Ok(Versioned { version }) if version != PROTOCOL_VERSION => Ok(RequestEnvelope {
+                version,
+                request: Request::Ping,
+            }),
+            _ => Err(IpcError::Json { source }),
+        }
+    })
 }
 
 pub(crate) fn write_response<S: IpcStream>(
@@ -382,6 +400,25 @@ mod tests {
         assert!(serde_json::to_string(&reply)
             .expect("json")
             .contains("65536"));
+    }
+
+    #[test]
+    fn a_newer_clients_unknown_request_is_told_about_the_version() {
+        let (mut writer, mut reader) = UnixStream::pair().expect("stream pair should work");
+        writer
+            .write_all(b"{\"version\":2,\"request\":\"teleport\"}\n")
+            .expect("write");
+        let refusal = read_request(&mut reader, "/tmp/control.sock")
+            .expect("readable far enough")
+            .validate()
+            .expect_err("refused");
+        let text = serde_json::to_string(&*refusal).expect("json");
+        assert!(text.contains("unsupported_version"), "{text}");
+
+        writer
+            .write_all(b"{\"version\":1,\"request\":\"teleport\"}\n")
+            .expect("write");
+        assert!(read_request(&mut reader, "/tmp/control.sock").is_err());
     }
 
     #[test]

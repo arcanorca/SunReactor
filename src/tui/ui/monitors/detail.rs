@@ -236,7 +236,12 @@ pub(crate) fn render_monitor_detail(
             styles,
         ),
         vec![
-            Span::styled(monitor.backend.display_label(), styles.text_muted),
+            Span::styled(
+                monitor
+                    .backend
+                    .map_or("Unknown", crate::backends::BackendKind::display_label),
+                styles.text_muted,
+            ),
             Span::styled(kit::SEPARATOR, styles.border_normal),
             Span::styled(format!("{glyph} {state_text}"), state_style),
         ],

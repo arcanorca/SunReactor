@@ -301,7 +301,7 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
             lines.push(format!(
                 "  - logical_id={} backend={} enabled={} topology={} override_percent={}{until} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={} state={}{hold}{contested}{manual_cap}{writes}{path}{note}",
                 monitor.logical_id,
-                backend_name(monitor.backend),
+                monitor.backend.map_or("unknown", backend_name),
                 monitor.enabled,
                 optional_text(monitor.topology.as_deref()),
                 optional_u8(monitor.override_percent),
@@ -563,7 +563,7 @@ mod tests {
             monitors: vec![MonitorStatus {
                 problem: None,
                 logical_id: String::from("desk"),
-                backend: BackendKind::Ddc,
+                backend: Some(BackendKind::Ddc),
                 enabled: true,
                 override_percent: None,
                 override_until_epoch_s: None,
@@ -653,7 +653,7 @@ mod tests {
             monitors: vec![MonitorStatus {
                 problem: None,
                 logical_id: String::from("desk"),
-                backend: BackendKind::Ddc,
+                backend: Some(BackendKind::Ddc),
                 enabled: true,
                 override_percent: None,
                 override_until_epoch_s: None,

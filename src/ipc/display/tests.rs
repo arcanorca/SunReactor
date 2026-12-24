@@ -10,7 +10,7 @@ const NOW: u64 = 1_000;
 fn monitor() -> MonitorStatus {
     MonitorStatus {
         logical_id: String::from("DP-1"),
-        backend: BackendKind::Ddc,
+        backend: Some(BackendKind::Ddc),
         enabled: true,
         override_percent: None,
         override_until_epoch_s: None,

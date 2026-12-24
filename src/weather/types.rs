@@ -8,8 +8,6 @@ use std::time::Duration;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum WeatherCondition {
-    #[default]
-    Unknown,
     Clear,
     PartlyCloudy,
     Cloudy,
@@ -21,6 +19,10 @@ pub enum WeatherCondition {
     Mist,
     Fog,
     Atmospheric,
+    /// Also a value sent by a newer daemon.
+    #[default]
+    #[serde(other)]
+    Unknown,
 }
 
 impl WeatherCondition {
@@ -71,10 +73,12 @@ pub struct WeatherSnapshot {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum WeatherSourceKind {
-    #[default]
-    Unknown,
     CurrentObservation,
     Forecast,
+    /// Also a value sent by a newer daemon.
+    #[default]
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -110,6 +114,9 @@ pub enum WeatherState {
     NetworkError,
     ProviderError,
     ParseError,
+    /// A state sent by a newer daemon.
+    #[serde(other)]
+    Unknown,
 }
 
 impl WeatherState {
