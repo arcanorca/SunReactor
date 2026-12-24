@@ -1,7 +1,7 @@
 //! Theme registry: embedded built-ins + user directory, alias resolution and
 //! nearest-match suggestions.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -15,6 +15,8 @@ use super::{Theme, ThemeSource};
 
 /// Bound on how many user theme files are considered.
 const MAX_USER_THEME_FILES: usize = 256;
+/// Directory entries looked at; a theme directory has no business being larger.
+const MAX_DIR_ENTRIES: usize = 4096;
 /// Bound on `extends` chain length.
 const MAX_EXTENDS_DEPTH: usize = 8;
 const MAX_SUGGESTIONS: usize = 3;
@@ -114,6 +116,7 @@ impl Registry {
         }
 
         // Parse user files; a parse/read failure removes the file from play.
+        let mut broken: BTreeSet<String> = BTreeSet::new();
         let mut user_raw: BTreeMap<String, (PathBuf, RawTheme)> = BTreeMap::new();
         let mut user_paths: HashMap<String, PathBuf> = HashMap::new();
         for source in sources {
@@ -123,11 +126,14 @@ impl Registry {
                     user_paths.insert(source.stem.clone(), source.path.clone());
                     user_raw.insert(source.stem, (source.path, raw));
                 }
-                Err(error) => diagnostics.push(ThemeFileError {
-                    path: Some(source.path),
-                    stem: source.stem,
-                    errors: vec![error],
-                }),
+                Err(error) => {
+                    broken.insert(source.stem.clone());
+                    diagnostics.push(ThemeFileError {
+                        path: Some(source.path),
+                        stem: source.stem,
+                        errors: vec![error],
+                    });
+                }
             }
         }
 
@@ -135,6 +141,7 @@ impl Registry {
             builtin: &builtin_raw,
             builtin_aliases: &aliases,
             user: &user_raw,
+            broken: &broken,
         };
         let mut user_themes: Vec<Arc<Theme>> = Vec::new();
         for (stem, (path, raw)) in &user_raw {
@@ -341,6 +348,8 @@ struct RawLookup<'a> {
     builtin: &'a BTreeMap<String, RawTheme>,
     builtin_aliases: &'a BTreeMap<String, String>,
     user: &'a BTreeMap<String, (PathBuf, RawTheme)>,
+    /// User files that could not be read or parsed.
+    broken: &'a BTreeSet<String>,
 }
 
 impl RawLookup<'_> {
@@ -373,6 +382,10 @@ impl RawLookup<'_> {
             chain.push(key.clone());
             let base = self.flatten(&key, base_raw, chain)?;
             return Ok(raw.clone().merged_over(&base));
+        }
+        // The built-in of the same name is not what the file asked for.
+        if key != stem && self.broken.contains(&key) {
+            return Err(vec![ThemeError::BrokenBase { base: key }]);
         }
         let builtin_id = if self.builtin.contains_key(&key) {
             Some(key.as_str())
@@ -409,6 +422,13 @@ pub fn validate_file(path: &Path, user_dir: Option<&Path>) -> Result<Theme, Them
         .and_then(|stem| stem.to_str())
         .unwrap_or_default()
         .to_owned();
+    if let Some(error) = miscased_extension(path) {
+        return Err(ThemeFileError {
+            path: Some(path.to_path_buf()),
+            stem,
+            errors: vec![error],
+        });
+    }
     if !is_valid_id(&stem) {
         return Err(ThemeFileError {
             path: Some(path.to_path_buf()),
@@ -478,6 +498,19 @@ fn closest<'a>(key: &str, names: impl Iterator<Item = (&'a str, &'a str)>) -> Ve
     out
 }
 
+/// What is wrong with a file named like a theme but for the case of `.toml`:
+/// the loader does not take it.
+fn miscased_extension(path: &Path) -> Option<ThemeError> {
+    let extension = path.extension()?.to_str()?;
+    (extension != "toml" && extension.eq_ignore_ascii_case("toml")).then(|| {
+        ThemeError::InvalidValue {
+            field: String::from("file extension"),
+            value: extension.to_owned(),
+            expected: String::from("`.toml` in lower case; the file is ignored"),
+        }
+    })
+}
+
 /// The `*.toml` files of the user theme directory, and what could not be read
 /// of it. A directory that does not exist holds no themes.
 fn read_user_dir(dir: &Path) -> (Vec<UserThemeSource>, Vec<ThemeFileError>) {
@@ -500,11 +533,27 @@ fn read_user_dir(dir: &Path) -> (Vec<UserThemeSource>, Vec<ThemeFileError>) {
             return (sources, diagnostics);
         }
     };
-    let mut paths: Vec<PathBuf> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "toml"))
-        .collect();
+    let mut paths = Vec::new();
+    for (index, entry) in entries.enumerate() {
+        if index == MAX_DIR_ENTRIES {
+            let error = ThemeError::InvalidValue {
+                field: String::from("theme directory"),
+                value: format!("more than {MAX_DIR_ENTRIES} entries"),
+                expected: format!("at most {MAX_DIR_ENTRIES}; the rest are not looked at"),
+            };
+            diagnostics.push(problem(dir, "", error));
+            break;
+        }
+        let Ok(path) = entry.map(|entry| entry.path()) else {
+            continue;
+        };
+        if path.extension().is_some_and(|ext| ext == "toml") {
+            paths.push(path);
+        } else if let Some(error) = miscased_extension(&path) {
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            diagnostics.push(problem(&path, &stem, error));
+        }
+    }
     paths.sort();
     if paths.len() > MAX_USER_THEME_FILES {
         let error = ThemeError::InvalidValue {

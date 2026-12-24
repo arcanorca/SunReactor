@@ -235,6 +235,9 @@ void DotField::setGhostColor(const QColor &v)
 
 void DotField::setCell(int col, int row, int cell)
 {
+    if (col < 0 || row < 0 || col >= m_cols || row >= m_rows) {
+        return;
+    }
     put(col, row, cell);
     markGeometry();
 }
@@ -447,17 +450,6 @@ int DotText::rowsPerGlyph() const
     return (tiny() ? 5 : 7) * m_size;
 }
 
-int DotText::descentRows() const
-{
-    if (tiny()) {
-        return 0;
-    }
-    if (!covers(m_text)) {
-        return std::max(0, rows() - rowsPerGlyph());
-    }
-    return hasDescent(GlyphTables::smallFace(), codePoints(m_text)) ? 2 * m_size : 0;
-}
-
 void DotText::setText(const QString &v)
 {
     const QString bounded = boundedText(v);
@@ -465,8 +457,7 @@ void DotText::setText(const QString &v)
         return;
     }
     m_text = bounded;
-    Q_EMIT textChanged();
-    refresh();
+    rebuild();
 }
 
 void DotText::setSize(int v)
@@ -476,8 +467,7 @@ void DotText::setSize(int v)
         return;
     }
     m_size = v;
-    Q_EMIT textChanged();
-    refresh();
+    rebuild();
 }
 
 void DotText::setFace(const QString &v)
@@ -487,8 +477,7 @@ void DotText::setFace(const QString &v)
         return;
     }
     m_face = face;
-    Q_EMIT textChanged();
-    refresh();
+    rebuild();
 }
 
 void DotText::setLetterSpacing(int v)
@@ -498,8 +487,7 @@ void DotText::setLetterSpacing(int v)
         return;
     }
     m_spacing = v;
-    Q_EMIT textChanged();
-    refresh();
+    rebuild();
 }
 
 void DotText::setAccentIndex(int v)
@@ -508,8 +496,13 @@ void DotText::setAccentIndex(int v)
         return;
     }
     m_accent = v;
-    Q_EMIT textChanged();
+    rebuild();
+}
+
+void DotText::rebuild()
+{
     refresh();
+    Q_EMIT textChanged();
 }
 
 bool DotText::covers(const QString &text) const
@@ -549,6 +542,7 @@ void DotText::refill()
         widthPx += g->width;
     }
     const int boxRows = hasDescent(face, chars) ? capRows + 2 : capRows;
+    m_descent = (boxRows - capRows) * m_size;
     const bool marked = std::any_of(glyphs.cbegin(), glyphs.cend(), [](const Glyph *g) {
         return g->mark[0] || g->mark[1];
     });
@@ -590,8 +584,18 @@ void DotText::refillFromFont()
     const int capRows = tiny() ? 5 : 7;
     const QString pixel = PixelFallback::familyFor(m_text);
     const QFont font = PixelFallback::pixelFont(pixel.isEmpty() ? QFont().family() : pixel, PixelFallback::kDesignSize);
-    const QImage image = PixelFallback::trimmed(PixelFallback::draw(font, m_text, Qt::white, 0),
-                                                QFontMetrics(font).ascent(), capRows);
+    const auto draw = [&](int maximumWidth) {
+        return PixelFallback::trimmed(PixelFallback::draw(font, m_text, Qt::white, maximumWidth),
+                                      QFontMetrics(font).ascent(), capRows);
+    };
+    QImage image = draw(0);
+    // What the grid can hold at this height; a longer label ends in an ellipsis.
+    const int rows = std::max(1, image.height() * m_size);
+    const int fit = static_cast<int>(std::min<qsizetype>(kMaxGridDimension, kMaxGridCells / rows)) / m_size;
+    if (image.width() > fit) {
+        image = draw(std::max(1, fit));
+    }
+    m_descent = std::max(0, image.height() - capRows) * m_size;
     setGrid(image.width() * m_size, image.height() * m_size, Blank);
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {

@@ -21,9 +21,24 @@ const MAX_SHOWN_ERRORS: usize = 12;
 /// Longest piece of a file's own text repeated in a message.
 const MAX_SHOWN_CHARS: usize = 200;
 
+/// Characters that print nothing but change what is read around them: control
+/// characters, bidirectional overrides and the other format characters, and the
+/// line and paragraph separators. The two joiners (U+200C, U+200D) are not
+/// here: Persian and Indic names and emoji are spelled with them.
+fn is_unprintable(ch: char) -> bool {
+    ch.is_control()
+        || matches!(ch,
+            '\u{ad}' | '\u{34f}' | '\u{600}'..='\u{605}' | '\u{61c}' | '\u{6dd}' | '\u{70f}'
+            | '\u{890}'..='\u{891}' | '\u{8e2}' | '\u{180e}' | '\u{200b}' | '\u{200e}'..='\u{200f}'
+            | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}'
+            | '\u{feff}' | '\u{fff9}'..='\u{fffb}' | '\u{110bd}' | '\u{110cd}'
+            | '\u{13430}'..='\u{1343f}' | '\u{1bca0}'..='\u{1bca3}' | '\u{1d173}'..='\u{1d17a}'
+            | '\u{e0000}'..='\u{e007f}')
+}
+
 /// Text that came from outside (a theme file, a file name, a theme name) made
-/// safe to print: bounded, and with control characters spelled out so that a
-/// file cannot drive the terminal it is reported in.
+/// safe to print: bounded, and with invisible characters spelled out so that a
+/// file cannot drive the terminal it is reported in or reorder the message.
 pub(super) fn shown(text: &str) -> String {
     let mut out = String::new();
     for (index, ch) in text.chars().enumerate() {
@@ -31,7 +46,7 @@ pub(super) fn shown(text: &str) -> String {
             out.push('…');
             break;
         }
-        if ch.is_control() {
+        if is_unprintable(ch) {
             out.extend(ch.escape_unicode());
         } else {
             out.push(ch);
@@ -72,6 +87,8 @@ pub enum ThemeError {
         extends: String,
         suggestions: Vec<String>,
     },
+    /// `extends` names a user theme whose file could not be loaded.
+    BrokenBase { base: String },
     /// `extends` chain loops or is too deep.
     ExtendsCycle { chain: Vec<String> },
     /// An alias is already used by another theme's id or alias.
@@ -126,6 +143,10 @@ impl fmt::Display for ThemeError {
                 write!(f, "extends: unknown theme `{}`", shown(extends))?;
                 write_suggestions(f, suggestions)
             }
+            Self::BrokenBase { base } => write!(
+                f,
+                "extends: the user theme `{base}` cannot be loaded; fix that file first"
+            ),
             Self::ExtendsCycle { chain } => {
                 write!(
                     f,
@@ -234,8 +255,15 @@ pub(super) struct RawWidget {
 
 impl RawTheme {
     pub(super) fn parse(text: &str) -> Result<Self, ThemeError> {
-        toml::from_str(text).map_err(|error| ThemeError::Parse {
-            message: error.message().trim().to_owned(),
+        toml::from_str(text).map_err(|error| {
+            // The crate's message can have two lines; ours is one.
+            let lines: Vec<&str> = error.message().trim().lines().map(str::trim).collect();
+            let mut message = lines.join("; ");
+            if let Some(span) = error.span() {
+                let head = text.get(..span.start).unwrap_or(text);
+                message = format!("line {}: {message}", head.matches('\n').count() + 1);
+            }
+            ThemeError::Parse { message }
         })
     }
 
@@ -382,7 +410,7 @@ pub(super) fn resolve(
         Some(name)
             if name.is_empty()
                 || name.chars().count() > MAX_NAME_CHARS
-                || name.chars().any(char::is_control) =>
+                || name.chars().any(is_unprintable) =>
         {
             errors.push(ThemeError::InvalidValue {
                 field: String::from("name"),

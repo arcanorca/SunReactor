@@ -30,7 +30,7 @@ error = "#d71921"
 [tui]
 glyph_style = "rounded"
 
-# Flagship dot-matrix skin for the Plasma widget (DESIGN.md section 2, BRAND.md):
+# Flagship dot-matrix skin for the Plasma widget (DESIGN.md section 2, docs/NOTHING_BRAND.md):
 # an instrument family with its own skin, not pixel art.
 [widget]
 renderer = "vector"

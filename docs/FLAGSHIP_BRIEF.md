@@ -1,5 +1,7 @@
 # Flagship skin brief (shared by casiodigital, cyberpunk, synthwave84, hackergreen)
 
+`skins/`, `modules/` and `components/` paths are relative to `plasma/org.sunreactor.plasma/package/contents/ui/`.
+
 Problem: these four themes were in the pixel family and all shared the generic 5x7 pixel
 font and neon chrome, so they did not look like what they are named after. Each now gets
 its own skin folder `skins/<theme id>/` that looks authentically like its subject.

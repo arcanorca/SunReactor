@@ -14,6 +14,8 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <limits>
+#include <QElapsedTimer>
 #include <QTimer>
 
 #include <cmath>
@@ -256,6 +258,27 @@ private Q_SLOTS:
     void pageGutterFollowsWhetherThePageFits();
 };
 
+// The layout tests wait for what they are about to check, not for a time: on a
+// loaded machine everything arrives late. The limit is only there to fail.
+constexpr int kPatienceMs = 30000;
+
+// True once `value` has stayed the same for a quarter of a second.
+template<typename Value>
+static bool settles(const Value &value)
+{
+    QElapsedTimer still;
+    qreal last = std::numeric_limits<qreal>::quiet_NaN();
+    return QTest::qWaitFor([&]() {
+        const qreal now = value();
+        if (now != last) {
+            last = now;
+            still.start();
+            return false;
+        }
+        return still.elapsed() >= 250;
+    }, kPatienceMs);
+}
+
 void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
 {
     QGuiApplication::setFont(QFont(QStringLiteral("Inter"), 12));
@@ -361,9 +384,18 @@ void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
     QQuickItem *desktopRep = rootObj->property("desktopRep").value<QQuickItem *>();
     QVERIFY(client && layoutItem && container && desktopRep);
 
-    QTRY_VERIFY_WITH_TIMEOUT(client->property("isConnected").toBool(), 3000);
-    QTRY_VERIFY_WITH_TIMEOUT(desktopRep->property("shownPage").toString() == QStringLiteral("brightness"), 2000);
-    QTest::qWait(350);
+    QTRY_VERIFY_WITH_TIMEOUT(client->property("isConnected").toBool(), kPatienceMs);
+    QTRY_VERIFY_WITH_TIMEOUT(desktopRep->property("shownPage").toString() == QStringLiteral("brightness"), kPatienceMs);
+
+    // The host follows the popup's height a moment later.
+    const auto follows = [container, desktopRep]() {
+        const auto fits = [container, desktopRep]() {
+            const qreal popupH = desktopRep->property("popupHeight").toReal();
+            return container->height() >= std::floor(popupH) && container->height() - popupH < 16.0;
+        };
+        return QTest::qWaitFor(fits, kPatienceMs) && settles([container]() { return container->height(); }) && fits();
+    };
+    QVERIFY(follows());
 
     // 1. Brightness page fits container height with zero bottom gap and 1:1 scale.
     QQuickItem *fullChild = nullptr;
@@ -377,8 +409,6 @@ void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
     QCOMPARE(fullChild->scale(), 1.0);
     QVERIFY(!desktopRep->property("isCompact").toBool());
 
-    // The container follows the popup's height a moment later on a busy machine.
-    QTRY_VERIFY_WITH_TIMEOUT(container->height() >= std::floor(desktopRep->property("popupHeight").toReal()), 3000);
     const qreal brightnessPopupH = desktopRep->property("popupHeight").toReal();
     const qreal brightnessContainerH = container->height();
     const qreal initialWidth = container->width();
@@ -387,9 +417,9 @@ void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
 
     // 2. Switch to Weather tab: desktop container auto-fits Weather while keeping width.
     QMetaObject::invokeMethod(desktopRep, "showPage", Q_ARG(QString, QStringLiteral("weather")));
-    QTRY_COMPARE_WITH_TIMEOUT(desktopRep->property("shownPage").toString(), QStringLiteral("weather"), 1000);
-    QTRY_VERIFY_WITH_TIMEOUT(container->height() != brightnessContainerH, 2000);
-    QTest::qWait(250);
+    QTRY_COMPARE_WITH_TIMEOUT(desktopRep->property("shownPage").toString(), QStringLiteral("weather"), kPatienceMs);
+    QTRY_VERIFY_WITH_TIMEOUT(container->height() != brightnessContainerH, kPatienceMs);
+    QVERIFY(follows());
 
     const qreal weatherPopupH = desktopRep->property("popupHeight").toReal();
     const qreal weatherContainerH = container->height();
@@ -399,42 +429,40 @@ void TestDesktopLayout::tabSwitchAutoFitsContainerAndManualAndTinyModesBehave()
 
     // 3. Switch back to Brightness: container grows back to Brightness height with zero gap.
     QMetaObject::invokeMethod(desktopRep, "showPage", Q_ARG(QString, QStringLiteral("brightness")));
-    QTRY_COMPARE_WITH_TIMEOUT(desktopRep->property("shownPage").toString(), QStringLiteral("brightness"), 1000);
-    QTRY_VERIFY_WITH_TIMEOUT(std::abs(container->height() - brightnessContainerH) <= 16.0, 2000);
+    QTRY_COMPARE_WITH_TIMEOUT(desktopRep->property("shownPage").toString(), QStringLiteral("brightness"), kPatienceMs);
+    QTRY_VERIFY_WITH_TIMEOUT(std::abs(container->height() - brightnessContainerH) <= 16.0, kPatienceMs);
 
     // 3b. Compact Brightness (1 monitor) -> Weather: container auto-grows upwards in height!
     daemon.setCompactBrightness(true);
     QMetaObject::invokeMethod(client, "runOnce", Q_ARG(bool, false));
-    QTRY_VERIFY_WITH_TIMEOUT(container->height() < weatherContainerH, 2000);
-    QTest::qWait(200);
+    QTRY_VERIFY_WITH_TIMEOUT(container->height() < weatherContainerH, kPatienceMs);
+    QVERIFY(follows());
     const qreal compactBrightnessH = container->height();
     QMetaObject::invokeMethod(desktopRep, "showPage", Q_ARG(QString, QStringLiteral("weather")));
-    QTRY_COMPARE_WITH_TIMEOUT(desktopRep->property("shownPage").toString(), QStringLiteral("weather"), 1000);
-    QTRY_VERIFY_WITH_TIMEOUT(container->height() > compactBrightnessH, 2000);
-    QTest::qWait(200);
-    QVERIFY(container->height() >= std::floor(desktopRep->property("popupHeight").toReal()));
-    QVERIFY(container->height() - desktopRep->property("popupHeight").toReal() < 16.0);
+    QTRY_COMPARE_WITH_TIMEOUT(desktopRep->property("shownPage").toString(), QStringLiteral("weather"), kPatienceMs);
+    QTRY_VERIFY_WITH_TIMEOUT(container->height() > compactBrightnessH, kPatienceMs);
+    QVERIFY(follows());
 
     // 4. Manual resize: wider + shorter scrollable box keeps 1:1 scale and resists background updates.
     QMetaObject::invokeMethod(rootObj, "resizeContainer", Q_ARG(double, 560.0), Q_ARG(double, 256.0));
-    QTest::qWait(100);
+    QTRY_COMPARE_WITH_TIMEOUT(fullChild->width(), 560.0, kPatienceMs);
+    QTRY_COMPARE_WITH_TIMEOUT(fullChild->height(), 256.0, kPatienceMs);
     QVERIFY(!desktopRep->property("isCompact").toBool());
     QCOMPARE(fullChild->scale(), 1.0);
-    QCOMPARE(fullChild->width(), 560.0);
-    QCOMPARE(fullChild->height(), 256.0);
     QVERIFY(desktopRep->property("userCustomHeight").toBool());
 
     daemon.setM1Percent(72);
+    QSignalSpy updates(client, SIGNAL(monitorsChanged()));
     QMetaObject::invokeMethod(client, "runOnce", Q_ARG(bool, false));
-    QTest::qWait(200);
+    QTRY_VERIFY_WITH_TIMEOUT(!updates.isEmpty(), kPatienceMs);
+    QVERIFY(settles([container]() { return container->height(); }));
     QCOMPARE(container->height(), 256.0);
 
     // 5. Tiny resize: collapses cleanly to DesktopCompactTile and deactivates FullRepresentation.
     QMetaObject::invokeMethod(rootObj, "resizeContainer", Q_ARG(double, 80.0), Q_ARG(double, 80.0));
-    QTest::qWait(100);
-    QVERIFY(desktopRep->property("isCompact").toBool());
+    QTRY_VERIFY_WITH_TIMEOUT(desktopRep->property("isCompact").toBool(), kPatienceMs);
+    QTRY_VERIFY_WITH_TIMEOUT(!fullChild->isVisible(), kPatienceMs);
     QVERIFY(fullChild->property("desktopCompact").toBool());
-    QVERIFY(!fullChild->isVisible());
     QCOMPARE(container->width(), 80.0);
     QCOMPARE(container->height(), 80.0);
 }
@@ -515,9 +543,8 @@ void TestDesktopLayout::pageGutterFollowsWhetherThePageFits()
     QObject *client = rootObj->property("client").value<QObject *>();
     QQuickItem *popup = rootObj->property("popup").value<QQuickItem *>();
     QVERIFY(client && popup);
-    QTRY_VERIFY_WITH_TIMEOUT(client->property("isConnected").toBool(), 3000);
+    QTRY_VERIFY_WITH_TIMEOUT(client->property("isConnected").toBool(), kPatienceMs);
     popup->setProperty("currentPage", page);
-    QTest::qWait(700);
 
     QQuickItem *column = findItem(popup, QStringLiteral("pageColumn-") + page);
     QVERIFY(column != nullptr);
@@ -529,18 +556,19 @@ void TestDesktopLayout::pageGutterFollowsWhetherThePageFits()
             + popup->property("chromeHeight").toReal();
     };
 
+    QVERIFY(settles(needed));
     const qreal fits = std::ceil(needed()) + 40;
 
     // 1. The page fits.
     popup->setHeight(fits);
-    QTest::qWait(500);
-    QCOMPARE(gutter(), 0.0);
-    QCOMPARE(right(), left());
+    QVERIFY(settles(needed));
+    QTRY_COMPARE_WITH_TIMEOUT(gutter(), 0.0, kPatienceMs);
+    QTRY_COMPARE_WITH_TIMEOUT(right(), left(), kPatienceMs);
 
     // 2. The page scrolls.
     popup->setHeight(fits - 190);
-    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, 3000);
-    QTRY_COMPARE_WITH_TIMEOUT(right(), left() + gutter(), 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, kPatienceMs);
+    QTRY_COMPARE_WITH_TIMEOUT(right(), left() + gutter(), kPatienceMs);
 
     // 3. The popup was short long enough to ask for the gutter, then grew.
     for (qreal h = fits - 150; h < fits; h += 40) {
@@ -548,14 +576,15 @@ void TestDesktopLayout::pageGutterFollowsWhetherThePageFits()
         QTest::qWait(30);
     }
     popup->setHeight(fits);
-    QTRY_COMPARE_WITH_TIMEOUT(gutter(), 0.0, 3000);
-    QTRY_COMPARE_WITH_TIMEOUT(right(), left(), 1000);
+    QTRY_COMPARE_WITH_TIMEOUT(gutter(), 0.0, kPatienceMs);
+    QTRY_COMPARE_WITH_TIMEOUT(right(), left(), kPatienceMs);
 
     // 4. Around the height that just fits, the answer settles and stays.
     const QMetaProperty property = popup->metaObject()->property(popup->metaObject()->indexOfProperty("gutter"));
     for (const qreal offset : {-56.0, -41.0, -40.0, -39.0, -30.0}) {
         popup->setHeight(fits + offset);
-        QTest::qWait(700);
+        QVERIFY(settles(gutter));
+        // Nothing to wait for here: the check is that nothing happens.
         QSignalSpy changes(popup, property.notifySignal());
         QTest::qWait(700);
         QVERIFY2(changes.isEmpty(), qPrintable(QStringLiteral("the gutter alternates at offset %1").arg(offset)));
@@ -563,26 +592,27 @@ void TestDesktopLayout::pageGutterFollowsWhetherThePageFits()
 
     // 5. A status update while the page scrolls.
     popup->setHeight(fits - 190);
-    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, 3000);
-    QTest::qWait(500);
+    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, kPatienceMs);
+    QVERIFY(settles(gutter));
     {
         QSignalSpy changes(popup, property.notifySignal());
-        QSignalSpy statuses(client, SIGNAL(statusChanged()));
+        QSignalSpy statuses(client, SIGNAL(monitorsChanged()));
         for (const int percent : {41, 42, 43}) {
+            const qsizetype seen = statuses.size();
             daemon.setM1Percent(percent);
             QMetaObject::invokeMethod(client, "queryStatus");
-            QTest::qWait(300);
+            QTRY_VERIFY_WITH_TIMEOUT(statuses.size() > seen, kPatienceMs);
         }
-        QVERIFY(!statuses.isEmpty());
+        QVERIFY(settles(needed));
         QVERIFY2(changes.isEmpty(), "a status update reset the gutter");
     }
 
     // 6. One pixel short.
     popup->setHeight(fits);
-    QTRY_COMPARE_WITH_TIMEOUT(gutter(), 0.0, 3000);
-    QTest::qWait(500);
+    QTRY_COMPARE_WITH_TIMEOUT(gutter(), 0.0, kPatienceMs);
+    QVERIFY(settles(needed));
     popup->setHeight(needed() - 1);
-    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, 3000);
+    QTRY_VERIFY_WITH_TIMEOUT(gutter() > 0.0, kPatienceMs);
 }
 
 QTEST_MAIN(TestDesktopLayout)
