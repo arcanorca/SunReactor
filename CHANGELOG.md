@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A broken theme file is named in the error, not the theme that extends it, and a theme with unreadable text colours is warned about.
 - Theme names and warnings are shown as plain text in the widget settings.
 - Widget: a display whose brightness is not known says so in every theme instead of showing -1.
+- Widget: the terminal themes no longer show 13,6°C as 136°C in languages with a decimal comma, and draw the F of °F.
 - Widget: times follow the locale's digits and day periods (they are no longer read back out of formatted text), and long day periods such as the Greek ones no longer overlap.
 - Widget: the panel form reads on light, dark and mid-grey panels with every theme, and faint popup text in several themes is darker.
 - Widget: a command retried because the daemon was busy no longer overtakes a newer one, and clearing the value for all displays keeps the values set per display.

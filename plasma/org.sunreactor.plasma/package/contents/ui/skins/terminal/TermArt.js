@@ -2,7 +2,7 @@
 
 /*
  * Pictures for the weather panel, as { rows, roles } for TermPicture:
- *   - bigText(): the temperature in a 5-row block numeral font (0-9 . - ° C);
+ *   - bigText(): the temperature in a 5-row block numeral font (0-9 . , - ° C F);
  *   - weatherArt(): a 7-row sky picture per condition, day and night;
  *   - weatherIcon(): a one-row symbol for a forecast column.
  * Roles: o sun/accent, h secondary (rain, moon), c cloud/fg, m muted (fog,
@@ -24,9 +24,11 @@ const DIGITS = {
     "8": ["███", "█ █", "███", "█ █", "███"],
     "9": ["███", "█ █", "███", "  █", "███"],
     ".": [" ", " ", " ", " ", "█"],
+    ",": ["  ", "  ", "  ", " █", "█ "],
     "-": ["  ", "  ", "██", "  ", "  "],
     "°": ["▄▄", "▀▀", "  ", "  ", "  "],
     "C": ["███", "█  ", "█  ", "█  ", "███"],
+    "F": ["███", "█  ", "███", "█  ", "█  "],
 };
 
 /*! 3-row numerals, for a row too narrow for the 5-row set (the same glyphs,
@@ -43,20 +45,28 @@ const SMALL_DIGITS = {
     "8": ["█▀█", "█▀█", "█▄█"],
     "9": ["█▀█", "▀▀█", "▄▄█"],
     ".": [" ", " ", "▄"],
+    ",": [" ", " ", "▟"],
     "-": ["  ", "██", "  "],
     "°": ["°", " ", " "],
     "C": ["█▀▀", "█  ", "█▄▄"],
+    "F": ["█▀▀", "█▀▀", "█  "],
 };
 
-/*! 3-row numerals of a string, glyphs side by side with no gap: { rows, roles }. */
+/*! The characters of a number as `glyphs` has them, or [] when one has no
+    glyph: a number is drawn whole or not at all ("13,6" is never "136").
+    A locale may write its own minus, and marks the direction of the text. */
+function drawable(text, glyphs) {
+    const chars = Array.from(String(text).replace(/[\u2066-\u2069\u200e\u200f\u061c]/g, "").replace(/\u2212/g, "-"));
+    return chars.every(ch => glyphs[ch] !== undefined) ? chars : [];
+}
+
+/*! 3-row numerals of a string, glyphs side by side with no gap: { rows, roles },
+    empty when the string cannot be drawn. */
 function smallText(text) {
     const rows = ["", "", ""];
     const roles = ["", "", ""];
-    for (const ch of Array.from(String(text))) {
+    for (const ch of drawable(text, SMALL_DIGITS)) {
         const glyph = SMALL_DIGITS[ch];
-        if (!glyph) {
-            continue;
-        }
         const width = Math.max(...glyph.map(row => Array.from(row).length));
         for (let r = 0; r < 3; ++r) {
             const row = (glyph[r] !== undefined ? glyph[r] : "").padEnd(width, " ");
@@ -67,16 +77,13 @@ function smallText(text) {
     return { rows: rows, roles: roles };
 }
 
-/*! Rows of one numeral string, one glyph gap between glyphs. */
+/*! Rows of one numeral string, one glyph gap between glyphs; empty when it cannot be drawn. */
 function bigText(text) {
     const rows = ["", "", "", "", ""];
     const roles = ["", "", "", "", ""];
-    const chars = Array.from(String(text));
+    const chars = drawable(text, DIGITS);
     chars.forEach((ch, i) => {
         const glyph = DIGITS[ch];
-        if (!glyph) {
-            return;
-        }
         const width = Math.max(...glyph.map(row => Array.from(row).length));
         for (let r = 0; r < 5; ++r) {
             rows[r] += Array.from(glyph[r].padEnd(width, " ")).join("");

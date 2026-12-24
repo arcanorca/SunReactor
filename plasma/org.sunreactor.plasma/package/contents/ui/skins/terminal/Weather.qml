@@ -105,7 +105,7 @@ Item {
     readonly property int textCols: Math.max(0, frame.innerCols - artCols - 2)
     /*! The temperature drawn in the largest numerals that fit the text column:
         "big" (5 rows), "small" (3 rows), or "" for the words. */
-    readonly property string numeralSet: !(client.hasWeatherReading && client.hasTemperature) ? ""
+    readonly property string numeralSet: !(client.hasWeatherReading && client.hasTemperature) || numerals.rows[0] === "" ? ""
         : numerals.rows[0].length <= textCols ? "big"
         : numeralsSmall.rows[0].length <= textCols ? "small" : ""
     readonly property bool bigNumerals: numeralSet !== ""

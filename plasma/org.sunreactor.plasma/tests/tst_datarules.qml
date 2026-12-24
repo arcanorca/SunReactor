@@ -19,6 +19,7 @@ import "../package/contents/ui/modules/ForecastRules.js" as ForecastRules
 import "../package/contents/ui/modules/Monitors.js" as Monitors
 import "../package/contents/ui/Format.js" as Format
 import "../package/contents/ui/skins/terminal"
+import "../package/contents/ui/skins/terminal/TermArt.js" as TermArt
 import "../package/contents/ui/skins/nds/NdsStatusRules.js" as NdsStatus
 import "../package/contents/ui/skins/hackergreen/Hg.js" as Hg
 import "../package/contents/ui/components/weathericons"
@@ -285,6 +286,19 @@ Item {
             "cloudy", "drizzle", "rain", "heavy_rain", "thunderstorm",
             "snow", "mist", "fog", "atmospheric", "unknown"
         ]
+
+        /*! A character without a glyph used to be left out: 13,6 read as 136. */
+        function test_a_drawn_number_is_whole_or_not_there() {
+            const width = text => TermArt.bigText(text).rows[0].length;
+            const small = text => TermArt.smallText(text).rows[0].length;
+            for (const drawn of [width, small]) {
+                verify(drawn("13,6°C") > drawn("136°C"));
+                verify(drawn("59.4°F") > drawn("59.4°"));
+                compare(drawn("\u22123,5°C"), drawn("-3,5°C"));
+                compare(drawn("\u2066-3,5°C\u2069"), drawn("-3,5°C"));
+                compare(drawn("١٣٫٦°C"), 0);
+            }
+        }
 
         function test_hgArtUniformDimensions() {
             for (const key of allTokens) {
