@@ -1,18 +1,23 @@
 mod access;
 
+#[cfg(not(target_os = "windows"))]
 use std::fs;
+#[cfg(not(target_os = "windows"))]
 use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
 
+#[cfg(not(target_os = "windows"))]
 use crate::backends::BackendKind;
+#[cfg(not(target_os = "windows"))]
 use crate::config::{MonitorConfig, MonitorSelector};
+#[cfg(not(target_os = "windows"))]
 use crate::diagnosis::System;
 use crate::discovery::{self, BackendStatusKind, DiscoveryReport};
-use crate::ipc::{
-    ControlSocket, ProblemCode, Request, RequestEnvelope, Response, ResponseEnvelope,
-};
+use crate::ipc::{ControlSocket, Request, RequestEnvelope, Response};
+#[cfg(not(target_os = "windows"))]
+use crate::ipc::{ProblemCode, ResponseEnvelope};
 use crate::process::{CommandError, ProcessRunner, RealProcessRunner};
 
 pub use access::{BacklightAccessState, I2cAccessState};
@@ -49,28 +54,217 @@ pub enum CheckStatus {
 }
 
 pub fn run_diagnostics() -> DoctorReport {
-    #[cfg(target_os = "linux")]
-    crate::backends::desktop::connect();
+    #[cfg(target_os = "windows")]
+    {
+        windows_diagnostics(&discovery::discover())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        #[cfg(target_os = "linux")]
+        crate::backends::desktop::connect();
+        let runner = RealProcessRunner;
+        let discovery = discovery::discover();
+        let system = System::detect();
+        let etc_group = fs::read_to_string("/etc/group").unwrap_or_default();
+        let user = std::env::var("USER").unwrap_or_default();
+        let roots = Roots {
+            dev: Path::new("/dev"),
+            i2c_sysfs: Path::new("/sys/class/i2c-dev"),
+            drm: Path::new("/sys/class/drm"),
+            etc_group: &etc_group,
+            user: &user,
+        };
+        let mut hardware = hardware_checks(&runner, &discovery, &roots, system);
+        hardware.checks.extend(session_checks(&runner, system));
+        summarize(hardware)
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn windows_diagnostics(discovery: &DiscoveryReport) -> DoctorReport {
+    let mut checks = windows_display_checks(discovery);
+
+    let config = crate::config::load();
+    checks.push(match &config {
+        Ok(report) => CheckResult::pass(
+            "SR-CONFIG-OK",
+            format!(
+                "Configuration is valid at {} ({} monitor(s)).",
+                report.path.display(),
+                report.config.monitors.len()
+            ),
+        ),
+        Err(error) => CheckResult::error(
+            "SR-CONFIG-ERR",
+            error.to_string(),
+            "loading the Windows configuration file",
+            r"Fix what the message names in %LOCALAPPDATA%\SunReactor\config.toml",
+        ),
+    });
+
+    checks.extend(theme_checks(
+        &crate::theme::registry(),
+        config.as_ref().ok().map(|report| &report.config.tui.theme),
+    ));
+
     let runner = RealProcessRunner;
-    let discovery = discovery::discover();
-    let system = System::detect();
-    let etc_group = fs::read_to_string("/etc/group").unwrap_or_default();
-    let user = std::env::var("USER").unwrap_or_default();
-    let roots = Roots {
-        dev: Path::new("/dev"),
-        i2c_sysfs: Path::new("/sys/class/i2c-dev"),
-        drm: Path::new("/sys/class/drm"),
-        etc_group: &etc_group,
-        user: &user,
+    checks.push(daemon_check(&runner, &daemon_executable()));
+    checks.push(windows_ipc_check());
+    checks.push(windows_autostart_check());
+
+    let i2c_access = if discovery.ddc_monitors.is_empty() {
+        I2cAccessState::NotNeeded
+    } else if discovery.ddc_monitors.iter().any(|m| m.backend_viable) {
+        I2cAccessState::AccessGrantedByUaccess
+    } else {
+        I2cAccessState::DdcCiDisabledOrUnavailable
     };
-    let mut hardware = hardware_checks(&runner, &discovery, &roots, system);
-    hardware.checks.extend(session_checks(&runner, system));
-    summarize(hardware)
+    let backlight_access = if discovery.backlight_devices.is_empty() {
+        BacklightAccessState::NoInternalPanel
+    } else if discovery.backends.brightnessctl.status == BackendStatusKind::Ok {
+        BacklightAccessState::SysfsWritable
+    } else {
+        BacklightAccessState::NoBacklightDevice
+    };
+
+    summarize(Hardware {
+        checks,
+        i2c_access,
+        backlight_access,
+    })
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn windows_display_checks(discovery: &DiscoveryReport) -> Vec<CheckResult> {
+    let mut checks = Vec::new();
+    let mirrored: Vec<_> = discovery
+        .windows_displays
+        .iter()
+        .filter(|d| d.physical_monitors_count > 1)
+        .collect();
+    for disp in &mirrored {
+        let label = disp
+            .name
+            .as_deref()
+            .or(disp.display_label.as_deref())
+            .unwrap_or("Display");
+        checks.push(CheckResult::warn(
+            "SR-WIN-MIRRORED",
+            format!(
+                "{label} has {} physical monitor handles behind one HMONITOR (mirrored screens); \
+                 brightness control stays closed to avoid writing the wrong screen.",
+                disp.physical_monitors_count
+            ),
+            "enumerating DXVA2 physical monitors per HMONITOR",
+            "Switch Windows Display Settings from Duplicate to Extend these displays",
+        ));
+    }
+
+    let viable_ext = discovery
+        .ddc_monitors
+        .iter()
+        .filter(|m| m.backend_viable)
+        .count();
+    if discovery.ddc_monitors.is_empty() {
+        checks.push(CheckResult::pass(
+            "SR-DXVA2-NONE",
+            "No external monitor detected.",
+        ));
+    } else if viable_ext > 0 {
+        checks.push(CheckResult::pass(
+            "SR-DXVA2-OK",
+            format!(
+                "{viable_ext} of {} external monitor(s) support DXVA2 brightness control.",
+                discovery.ddc_monitors.len()
+            ),
+        ));
+    } else if mirrored.is_empty() {
+        checks.push(CheckResult::warn(
+            "SR-DXVA2-UNAVAILABLE",
+            "External monitor(s) found, but none report DXVA2 brightness support.",
+            "probing DXVA2 GetMonitorCapabilities and GetMonitorBrightness",
+            "Enable DDC/CI in the monitor's on-screen menu and avoid passive adapters",
+        ));
+    }
+
+    if discovery.backlight_devices.is_empty() {
+        checks.push(CheckResult::pass(
+            "SR-WMI-NONE",
+            "No internal laptop panel detected.",
+        ));
+    } else if discovery.backends.brightnessctl.status == BackendStatusKind::Ok {
+        checks.push(CheckResult::pass(
+            "SR-WMI-OK",
+            discovery.backends.brightnessctl.message.clone(),
+        ));
+    } else {
+        checks.push(CheckResult::warn(
+            "SR-WMI-UNAVAILABLE",
+            discovery.backends.brightnessctl.message.clone(),
+            "querying ROOT\\WMI WmiMonitorBrightness",
+            "Update the laptop graphics/display driver or verify Windows brightness slider works",
+        ));
+    }
+    checks
+}
+
+#[cfg(target_os = "windows")]
+fn windows_ipc_check() -> CheckResult {
+    let socket = match ControlSocket::from_runtime() {
+        Ok(socket) => socket,
+        Err(error) => {
+            return CheckResult::error(
+                "SR-IPC-PATH-ERR",
+                error.to_string(),
+                "resolving the Windows named pipe path",
+                "Check that your Windows user SID can be queried",
+            );
+        }
+    };
+    match socket.send_request(&RequestEnvelope::new(Request::Ping)) {
+        Ok(envelope) if matches!(envelope.response, Response::Pong { .. }) => {
+            CheckResult::pass("SR-IPC-OK", "Daemon named pipe responded to ping.")
+        }
+        Ok(response) => CheckResult::error(
+            "SR-IPC-PROTOCOL-ERR",
+            format!("Unexpected IPC response: {}.", response.kind_name()),
+            "pinging the daemon's named pipe",
+            "Restart sunreactord.exe",
+        ),
+        Err(error) => CheckResult::error(
+            "SR-IPC-ERR",
+            error.to_string(),
+            "pinging the daemon's named pipe",
+            "Start sunreactord.exe",
+        ),
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn windows_autostart_check() -> CheckResult {
+    use crate::platform::windows::autostart::{is_autostart_enabled, AUTOSTART_VALUE_NAME};
+    match is_autostart_enabled(AUTOSTART_VALUE_NAME) {
+        Ok(true) => CheckResult::pass(
+            "SR-AUTOSTART-OK",
+            r"Per-user login autostart is registered in HKCU\Software\Microsoft\Windows\CurrentVersion\Run.",
+        ),
+        Ok(false) => CheckResult::pass(
+            "SR-AUTOSTART-OFF",
+            "Per-user login autostart is not enabled (no admin rights needed when enabled).",
+        ),
+        Err(err) => CheckResult::warn(
+            "SR-AUTOSTART-WARN",
+            err.to_string(),
+            r"reading HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+            "Check registry permissions for the current user account",
+        ),
+    }
 }
 
 /// Which brightness path each enabled monitor would use from this session, why
 /// a better one is passed over, and whether KDE is kept in step. Nothing is
 /// written.
+#[cfg(not(target_os = "windows"))]
 fn path_checks<R: ProcessRunner>(
     runner: &R,
     monitors: &[crate::config::MonitorConfig],
@@ -99,6 +293,7 @@ fn path_checks<R: ProcessRunner>(
     checks
 }
 
+#[cfg(not(target_os = "windows"))]
 fn desktop_check<R: ProcessRunner>(
     runner: &R,
     monitor: &crate::config::MonitorConfig,
@@ -124,6 +319,7 @@ fn desktop_check<R: ProcessRunner>(
 }
 
 /// Where the hardware checks look.
+#[cfg(not(target_os = "windows"))]
 struct Roots<'a> {
     dev: &'a Path,
     i2c_sysfs: &'a Path,
@@ -139,6 +335,7 @@ struct Hardware {
 }
 
 /// Whether the monitors and the panel can be reached.
+#[cfg(not(target_os = "windows"))]
 fn hardware_checks<R: ProcessRunner>(
     runner: &R,
     discovery: &DiscoveryReport,
@@ -210,6 +407,7 @@ fn hardware_checks<R: ProcessRunner>(
 
 /// Errors about the user's own files and daemon are only warnings to root, who
 /// has neither.
+#[cfg(not(target_os = "windows"))]
 fn as_seen_by(system: System, mut check: CheckResult) -> CheckResult {
     if system.root && check.status == CheckStatus::Error {
         check.status = CheckStatus::Warn;
@@ -218,6 +416,7 @@ fn as_seen_by(system: System, mut check: CheckResult) -> CheckResult {
 }
 
 /// The configuration, what it drives, and the daemon.
+#[cfg(not(target_os = "windows"))]
 fn session_checks<R: ProcessRunner>(runner: &R, system: System) -> Vec<CheckResult> {
     let mut checks = Vec::new();
     let config = crate::config::load();
@@ -295,6 +494,7 @@ fn daemon_check<R: ProcessRunner>(runner: &R, program: &str) -> CheckResult {
 }
 
 /// External monitors need ddcutil; without one connected nothing does.
+#[cfg(not(target_os = "windows"))]
 fn ddcutil_check(
     discovery: &DiscoveryReport,
     external: Option<bool>,
@@ -321,22 +521,29 @@ fn ddcutil_check(
                 CheckResult::warn(code, message, how, fix)
             }
         }
-        BackendStatusKind::Timeout | BackendStatusKind::Error => CheckResult::warn(
-            "SR-DDCUTIL-WARN",
-            status.message.clone(),
-            how,
-            discovery
+        BackendStatusKind::Timeout | BackendStatusKind::Error => {
+            let fix = discovery
                 .ddc_problem
                 .and_then(|code| system.fix_command(code))
                 .unwrap_or_else(|| {
                     String::from(
                         "Check the monitor's DDC/CI setting and cable, then run `ddcutil detect`",
                     )
-                }),
-        ),
+                });
+            let message = status.message.clone();
+            // A refusal that left no monitor at all means nothing can be set.
+            if discovery.ddc_problem == Some(ProblemCode::I2cPermissionDenied)
+                && discovery.ddc_monitors.is_empty()
+            {
+                CheckResult::error("SR-DDCUTIL-DENIED", message, how, fix)
+            } else {
+                CheckResult::warn("SR-DDCUTIL-WARN", message, how, fix)
+            }
+        }
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 fn sysfs_check(discovery: &DiscoveryReport) -> Option<CheckResult> {
     let status = &discovery.backends.sysfs;
     match status.status {
@@ -392,12 +599,17 @@ fn theme_checks(
 }
 
 fn daemon_executable() -> String {
+    let exe_name = if cfg!(windows) {
+        "sunreactord.exe"
+    } else {
+        "sunreactord"
+    };
     std::env::current_exe()
         .ok()
-        .and_then(|executable| executable.parent().map(|parent| parent.join("sunreactord")))
+        .and_then(|executable| executable.parent().map(|parent| parent.join(exe_name)))
         .filter(|candidate| candidate.is_file())
         .map_or_else(
-            || String::from("sunreactord"),
+            || String::from(exe_name),
             |candidate| candidate.to_string_lossy().into_owned(),
         )
 }
@@ -440,6 +652,7 @@ impl CheckResult {
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 fn check_ipc(system: System) -> CheckResult {
     let socket = match ControlSocket::from_runtime() {
         Ok(socket) => socket,
@@ -458,6 +671,7 @@ fn check_ipc(system: System) -> CheckResult {
     ping_check(system, reply)
 }
 
+#[cfg(not(target_os = "windows"))]
 fn ping_check(system: System, reply: Result<ResponseEnvelope, String>) -> CheckResult {
     let how = "pinging the daemon's control socket";
     let start = system.start_daemon_command();
@@ -480,6 +694,7 @@ fn ping_check(system: System, reply: Result<ResponseEnvelope, String>) -> CheckR
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 fn current_group_names<R: ProcessRunner>(runner: &R) -> Option<Vec<String>> {
     let output = runner
         .run("id", &[String::from("-nG")], Duration::from_secs(2))
@@ -493,5 +708,104 @@ fn current_group_names<R: ProcessRunner>(runner: &R) -> Option<Vec<String>> {
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests;
+
+#[cfg(all(test, target_os = "windows"))]
+mod windows_tests {
+    use super::*;
+
+    #[test]
+    fn windows_doctor_reports_mirrored_screens_and_wmi_panel() {
+        let report = DiscoveryReport {
+            summary: discovery::DiscoverySummary {
+                ddc_monitors: 1,
+                backlight_devices: 1,
+                viable_targets: 1,
+            },
+            backends: discovery::DiscoveryBackends {
+                ddcutil: discovery::BackendStatus {
+                    backend: String::from("DXVA2 / DDC"),
+                    status: BackendStatusKind::Ok,
+                    available: true,
+                    message: String::from("ok"),
+                    guidance: None,
+                },
+                brightnessctl: discovery::BackendStatus {
+                    backend: String::from("WMI"),
+                    status: BackendStatusKind::Ok,
+                    available: true,
+                    message: String::from("WMI WmiMonitorBrightness active (1 panel(s))"),
+                    guidance: None,
+                },
+                sysfs: discovery::BackendStatus {
+                    backend: String::from("CCD / SetupAPI"),
+                    status: BackendStatusKind::Ok,
+                    available: true,
+                    message: String::from("ok"),
+                    guidance: None,
+                },
+            },
+            ddc_observation_complete: false,
+            ddc_problem: Some(crate::ipc::ProblemCode::PhysicalMonitorAmbiguous),
+            ddc_monitors: Vec::new(),
+            backlight_devices: vec![discovery::BacklightDeviceDiscovery {
+                stable_id: String::from("win-panel"),
+                device_name: String::from("Internal"),
+                class: String::from("internal_panel"),
+                max_brightness: Some(100),
+                backlight_type: Some(String::from("eDP/WMI")),
+                probe_source: String::from("WMI"),
+                sysfs_path: String::from(r"DISPLAY\PANEL\0"),
+                ddcci_connector: None,
+                backend_viable: true,
+                note: None,
+            }],
+            windows_displays: vec![discovery::model::WindowsDisplayDiscovery {
+                display_number: 1,
+                canonical_id: Some(String::from("win-del-4198-test")),
+                display_label: Some(String::from("win-del-4198")),
+                stable_id: Some(String::from("win-del-4198-test")),
+                identity_quality: String::from("Strong"),
+                mutation_eligibility: String::from("AutomaticEligible"),
+                name: Some(String::from("Dell U2720Q")),
+                kind: String::from("ExternalMonitor"),
+                active: true,
+                target_available: true,
+                is_primary: true,
+                output_technology: String::from("HDMI"),
+                gdi_device_name: Some(String::from(r"\\.\DISPLAY1")),
+                adapter_luid: String::from("1000_0"),
+                source_id: 0,
+                target_id: 1,
+                connector_instance: 0,
+                container_id: None,
+                device_instance_id: None,
+                hardware_ids: Vec::new(),
+                edid_manufacturer: Some(String::from("DEL")),
+                edid_product_code: Some(0x4198),
+                physical_monitors_count: 2,
+                physical_monitor_description: None,
+                desktop_rect: None,
+                note: None,
+                brightness_capable: Some(false),
+                native_min: None,
+                native_current: None,
+                native_max: None,
+                normalized_current_percent: None,
+                capability_note: None,
+            }],
+            notes: Vec::new(),
+            config_snippet: String::new(),
+        };
+
+        let checks = windows_display_checks(&report);
+        let mirrored = checks
+            .iter()
+            .find(|c| c.code == "SR-WIN-MIRRORED")
+            .expect("mirrored screen warning");
+        assert_eq!(mirrored.status, CheckStatus::Warn);
+        assert!(mirrored.message.contains("2 physical monitor handles"));
+        assert!(checks.iter().any(|c| c.code == "SR-WMI-OK"));
+    }
+}

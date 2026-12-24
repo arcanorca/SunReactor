@@ -136,6 +136,14 @@ fn denied_detect_reaches_ipc_and_cli() {
     // The exact command depends on the machine the test runs on.
     assert!(fix.contains("i2c"), "{fix}");
     assert_eq!(status["display_problem"]["code"], "i2c_permission_denied");
+    // The verdicts the widget draws from, decided by the daemon.
+    assert_eq!(status["blocking_problem"]["code"], "i2c_permission_denied");
+    assert_eq!(status["monitors"][0]["state"], "unavailable");
+    assert_eq!(status["monitors"][0]["drivable"], false);
+    assert!(
+        status["monitors"][0]["target_percent"].is_u64(),
+        "{status:#}"
+    );
 
     let output = sandbox
         .command(env!("CARGO_BIN_EXE_sunreactorctl"))
@@ -147,6 +155,7 @@ fn denied_detect_reaches_ipc_and_cli() {
         text.contains("    problem: i2c_permission_denied: Permission denied"),
         "{text}"
     );
+    assert!(text.contains(" state=unavailable"), "{text}");
     assert!(text.contains(&format!("    fix: {fix}")), "{text}");
 }
 

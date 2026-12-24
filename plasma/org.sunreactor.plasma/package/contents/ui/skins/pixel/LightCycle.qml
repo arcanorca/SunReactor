@@ -16,6 +16,7 @@ import "../../engine"
 import "../../modules"
 import "PixelFormat.js" as PixelFormat
 import "../../modules/DayCurve.js" as DayCurve
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -149,7 +150,7 @@ Item {
                         theme: root.theme
                         style: pstyle
                         pitch: 2
-                        text: root.shownPct >= 0 ? Math.round(root.shownPct) + "%" : "--%"
+                        text: root.shownPct >= 0 ? Format.percent(Math.round(root.shownPct)) : Format.percent("--")
                         color: pstyle.hot
                     }
 

@@ -53,6 +53,48 @@ impl Distro {
             .unwrap_or(Self::Other)
     }
 
+    /// The family whose package manager `path` holds.
+    fn from_programs(path: &OsStr) -> Self {
+        [
+            ("pacman", Self::Arch),
+            ("apt-get", Self::Debian),
+            ("dnf", Self::Fedora),
+            ("zypper", Self::OpenSuse),
+            ("xbps-install", Self::Void),
+            ("apk", Self::Alpine),
+            ("emerge", Self::Gentoo),
+            ("nix", Self::NixOs),
+        ]
+        .into_iter()
+        .find(|(program, _)| std::env::split_paths(path).any(|dir| dir.join(program).is_file()))
+        .map_or(Self::Other, |(_, distro)| distro)
+    }
+
+    #[cfg(target_os = "linux")]
+    /// The package command that installs what the Plasma widget is built with,
+    /// without the root helper.
+    fn install_widget_build(self) -> Option<&'static str> {
+        match self {
+            Self::Arch => Some(
+                "pacman -S --needed base-devel cmake extra-cmake-modules gettext qt6-base \
+                 qt6-declarative",
+            ),
+            Self::Debian => Some(
+                "apt install cmake extra-cmake-modules g++ gettext make qt6-base-dev \
+                 qt6-declarative-dev",
+            ),
+            Self::Fedora => Some(
+                "dnf install cmake extra-cmake-modules gcc-c++ gettext make qt6-qtbase-devel \
+                 qt6-qtdeclarative-devel",
+            ),
+            Self::OpenSuse => Some(
+                "zypper install cmake kf6-extra-cmake-modules gcc-c++ gettext-tools make \
+                 qt6-core-devel qt6-gui-devel qt6-network-devel qt6-qml-devel qt6-quick-devel",
+            ),
+            _ => None,
+        }
+    }
+
     /// The package command that installs ddcutil, without the root helper.
     fn install_ddcutil(self) -> Option<&'static str> {
         match self {
@@ -107,7 +149,7 @@ impl System {
     }
 
     /// What the filesystem under `top` says.
-    fn detect_in(top: &Path, path: &OsStr, container_env: bool, root: bool) -> Self {
+    pub(crate) fn detect_in(top: &Path, path: &OsStr, container_env: bool, root: bool) -> Self {
         let exists = |names: &[&str]| names.iter().any(|name| top.join(name).exists());
         let ddcutil_rules = [
             "usr/lib/udev/rules.d",
@@ -119,10 +161,15 @@ impl System {
         .flatten()
         .flatten()
         .any(|entry| entry.file_name().to_string_lossy().contains("ddcutil-i2c"));
+        let mut distro = fs::read_to_string(top.join("etc/os-release"))
+            .or_else(|_| fs::read_to_string(top.join("usr/lib/os-release")))
+            .map_or(Distro::Other, |content| Distro::from_os_release(&content));
+        // A derivative nobody listed still says what its package manager is.
+        if distro == Distro::Other {
+            distro = Distro::from_programs(path);
+        }
         Self {
-            distro: fs::read_to_string(top.join("etc/os-release"))
-                .or_else(|_| fs::read_to_string(top.join("usr/lib/os-release")))
-                .map_or(Distro::Other, |content| Distro::from_os_release(&content)),
+            distro,
             systemd: exists(&["run/systemd/system"]),
             root,
             container: container_env || exists(&[".dockerenv", "run/.containerenv"]),
@@ -161,8 +208,15 @@ impl System {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    /// The command that installs what building the widget needs, where known.
+    pub(crate) fn widget_build_command(self) -> Option<String> {
+        let install = self.distro.install_widget_build()?;
+        Some(format!("{}{install}", self.sudo()))
+    }
+
     /// What has to come before anything that writes or reloads udev rules.
-    fn udev_first(self) -> String {
+    pub(crate) fn udev_first(self) -> String {
         if self.distro == Distro::Alpine && !self.udev {
             format!("{}setup-devd udev && ", self.sudo())
         } else {
@@ -170,7 +224,7 @@ impl System {
         }
     }
 
-    fn reload_udev(self) -> String {
+    pub(crate) fn reload_udev(self) -> String {
         let sudo = self.sudo();
         format!("{sudo}udevadm control --reload && {sudo}udevadm trigger --subsystem-match=i2c-dev")
     }
@@ -306,6 +360,9 @@ impl System {
             | ProblemCode::DisplayNotAnswering
             | ProblemCode::DisplayWaking
             | ProblemCode::Unknown => None,
+            ProblemCode::PhysicalMonitorAmbiguous => Some(String::from(
+                "Switch Windows Display Settings from Duplicate to Extend these displays",
+            )),
         }
     }
 }
@@ -330,6 +387,9 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
             ProblemCode::DisplayOff => "The display is off.",
             ProblemCode::DisplayNotAnswering => "Waiting for the display.",
             ProblemCode::DisplayWaking => "The display is waking.",
+            ProblemCode::PhysicalMonitorAmbiguous => {
+                "Mirrored displays share one desktop output; brightness control stays off to avoid writing the wrong screen."
+            }
             ProblemCode::Unknown => "This display cannot be driven.",
         }),
         fix: System::detect().fix_command(code),
@@ -390,6 +450,10 @@ pub fn classify_write_error(backend: BackendKind, error: &BackendError) -> Probl
         ProblemCode::DisplayNotFound
     } else if ddc && text.contains("communication") {
         ProblemCode::DdcNotResponding
+    } else if ddc
+        && (text.contains("ambiguous physical mapping") || text.contains("physical monitors (>1)"))
+    {
+        ProblemCode::PhysicalMonitorAmbiguous
     } else {
         ProblemCode::WriteFailed
     }

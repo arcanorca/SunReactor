@@ -125,24 +125,18 @@ constexpr GlyphSource kSmall[] = {
     {0x00D7, ".....|#...#|.#.#.|..#..|.#.#.|#...#|....."}, // multiplication
     {0x25B6, "#...|##..|###.|####|###.|##..|#..."},       // play triangle
     {0x25B8, "....|#...|##..|###.|##..|#...|...."},       // small triangle
-    // Turkish and German. Capitals with marks are squashed to five rows.
+    // Turkish and German; accented capitals are composed (withAccents).
     {0x00C7, ".###.|#...#|#....|#....|#....|#...#|.###.|..#..|.#..."}, // Ç
     {0x00E7, "....|....|.###|#...|#...|#...|.###|..#.|.#.."},          // ç
     {0x015E, ".####|#....|#....|.###.|....#|....#|####.|..#..|.#..."}, // Ş
     {0x015F, "....|....|.###|#...|.##.|...#|###.|.#..|#..."},          // ş
-    {0x011E, ".###.|.....|.####|#....|#.###|#...#|.###."},             // Ğ
     {0x011F, ".##.|....|.###|#..#|#..#|#..#|.###|...#|.##."},          // ğ
-    {0x0130, ".#.|...|###|.#.|.#.|.#.|###"},                           // İ
     {0x0131, ".|.|#|#|#|#|#"},                                         // ı
-    {0x00D6, ".#.#.|.....|.###.|#...#|#...#|#...#|.###."},             // Ö
     {0x00F6, "#..#|....|.##.|#..#|#..#|#..#|.##."},                    // ö
-    {0x00DC, ".#.#.|.....|#...#|#...#|#...#|#...#|.###."},             // Ü
     {0x00FC, "#..#|....|#..#|#..#|#..#|#..#|.###"},                    // ü
-    {0x00C4, ".#.#.|.....|.###.|#...#|#####|#...#|#...#"},             // Ä
     {0x00E4, "#..#|....|.###|...#|.###|#..#|.###"},                    // ä
     {0x00DF, ".##..|#..#.|#.#..|#..#.|#...#|#...#|#.##."},             // ß
     {0x00E9, "..#.|.#..|.##.|#..#|####|#...|.###"},                    // é
-    {0x00C9, "...#.|..#..|#####|#....|####.|#....|#####"},             // É
 };
 
 // 3x5 capitals and digits for axis labels and dense readouts.
@@ -208,10 +202,6 @@ constexpr GlyphSource kTiny[] = {
     {U'Z', "###|..#|.#.|#..|###"},
     {0x00C7, ".##|#..|#..|.##|.#."},
     {0x015E, ".##|#..|.#.|.##|.#."},
-    {0x011E, "###|...|.##|#.#|.##"},
-    {0x0130, ".#.|...|###|.#.|###"},
-    {0x00D6, "#.#|...|###|#.#|###"},
-    {0x00DC, "#.#|...|#.#|#.#|###"},
 };
 
 // Seven-segment cells: bit 0 a (top), 1 b, 2 c, 3 d, 4 e, 5 f, 6 g (middle).
@@ -274,7 +264,7 @@ constexpr GlyphSource kChicago[] = {
     {U'i', "##|..|##|##|##|##|##|##|##"},
     {U'j', "..##|....|..##|..##|..##|..##|..##|..##|..##|..##|..##|###."},
     {U'k', "##....|##....|##..##|##.##.|####..|###...|####..|##.##.|##..##"},
-    {U'l', "##|##|##|##|##|##|##|##|##"},
+    {U'l', "##.|##.|##.|##.|##.|##.|##.|##.|.##"}, // a foot, or it is the I
     {U'm', "..........|..........|#########.|##..##..##|##..##..##|##..##..##|##..##..##|##..##..##|##..##..##"},
     {U'n', "......|......|#####.|##..##|##..##|##..##|##..##|##..##|##..##"},
     {U'o', "......|......|.####.|##..##|##..##|##..##|##..##|##..##|.####."},
@@ -575,7 +565,6 @@ constexpr GlyphSource kTile[] = {
     {0x2014, "........|........|........|########|........|........|........|........"},
     {0x2019, "...##...|...#....|........|........|........|........|........|........"},
     {0x0131, "........|........|..##....|...#....|...#....|...#....|..###...|........"},
-    {0x0130, "...#....|........|..###...|...#....|...#....|...#....|..###...|........"},
     {0x00DF, "..###...|.#...#..|.#..#...|.#.#....|.#..#...|.#...#..|.#.##...|........"},
 };
 
@@ -607,12 +596,17 @@ Face buildFace(const GlyphSource *begin, const GlyphSource *end)
         glyph.rows = y;
         face.insert(g->code, glyph);
     }
+    // The no-break space of "39 %": drawn as a space, never broken at.
+    if (face.contains(U' ')) {
+        face.insert(0x00A0, face.value(U' '));
+    }
     return face;
 }
 
 // Accented Latin letters are composed from the base letter and a two-row mark,
-// so city and display names stay in the face. A capital loses two body rows
-// to make room; a lower-case letter has it (rows 0..1) already.
+// so city and display names stay in the face. A lower-case letter has the room
+// for it (rows 0..1); a capital keeps its height and carries the mark above,
+// or it would read as the small letter (İ as i).
 Face withAccents(Face face, int capRows, int xTop)
 {
     struct Mark {
@@ -639,31 +633,37 @@ Face withAccents(Face face, int capRows, int xTop)
             continue;
         }
         Glyph g = *base;
-        const bool below = mark->combining == 0x0327 || mark->combining == 0x0328;
-        const bool capital = QChar(parts.at(0)).isUpper();
-        const int shift = std::max(0, (g.width - 4) / 2);
-        const auto row = [&g, shift](const char *art) {
+        // The mark is centred on the letter's ink; over a three-column letter
+        // its two middle columns become one.
+        uint ink = 0;
+        for (const quint16 bits : g.bits) {
+            ink |= bits;
+        }
+        int left = 0;
+        while (left < g.width && !(ink & (1u << (g.width - 1 - left)))) {
+            ++left;
+        }
+        int right = g.width;
+        while (right > left && !(ink & (1u << (g.width - right)))) {
+            --right;
+        }
+        const bool narrow = right - left == 3;
+        const int shift = left + std::max(0, (right - left - 4) / 2);
+        const auto row = [&g, narrow, shift](const char *art) {
             quint16 bits = 0;
-            for (int x = 0; x < 4 && x + shift < g.width; ++x) {
-                if (art[x] == '#') {
-                    bits |= quint16(1u << (g.width - 1 - x - shift));
+            for (int x = 0; x < 4; ++x) {
+                const int column = shift + (narrow ? x - x / 2 : x);
+                if (art[x] == '#' && column < g.width) {
+                    bits |= quint16(1u << (g.width - 1 - column));
                 }
             }
             return bits;
         };
-        if (below) {
+        if (mark->combining == 0x0327 || mark->combining == 0x0328) {
             g.bits[static_cast<size_t>(capRows)] |= row(mark->bottom);
             g.rows = std::max(g.rows, capRows + 1);
-        } else if (capital) {
-            // Drop the second row and the one before the middle, shift down two.
-            int to = capRows - 1;
-            for (int from = capRows - 1; from >= 0; --from) {
-                if (from != 1 && from != capRows - 3) {
-                    g.bits[static_cast<size_t>(to--)] = g.bits[static_cast<size_t>(from)];
-                }
-            }
-            g.bits[0] = row(mark->top);
-            g.bits[1] = row(mark->bottom);
+        } else if (QChar(parts.at(0)).isUpper()) {
+            g.mark = {row(mark->top), row(mark->bottom)};
         } else {
             const int top = std::max(0, xTop - 2);
             g.bits[static_cast<size_t>(top)] = row(mark->top);
@@ -680,13 +680,13 @@ namespace GlyphTables {
 
 const Face &smallFace()
 {
-    static const Face face = buildFace(std::begin(kSmall), std::end(kSmall));
+    static const Face face = withAccents(buildFace(std::begin(kSmall), std::end(kSmall)), 7, 2);
     return face;
 }
 
 const Face &tinyFace()
 {
-    static const Face face = buildFace(std::begin(kTiny), std::end(kTiny));
+    static const Face face = withAccents(buildFace(std::begin(kTiny), std::end(kTiny)), 5, 2);
     return face;
 }
 

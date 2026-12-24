@@ -27,6 +27,7 @@ import "../../engine"
 import "../../modules"
 import "Term.js" as Term
 import "../../modules/DayCurve.js" as DayCurve
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -54,7 +55,7 @@ Item {
     // --- layout in cells -------------------------------------------------------
     readonly property bool tabs: day.curves.length > 1
     readonly property int chartRows: term.comfortable ? 6 : 3
-    readonly property int gutter: frame.innerCols >= 34 ? 5 : 0
+    readonly property int gutter: frame.innerCols >= 34 ? Term.len(Format.percent(100)) + 1 : 0
     readonly property int plotCols: Math.max(8, frame.innerCols - gutter - (gutter > 0 ? 1 : 0))
     readonly property int plotHDev: chartRows * term.chDev
     /*! Gutter labels and grid lines: the quarters when there are rows for them. */
@@ -143,11 +144,15 @@ Item {
 
         // Legend: target now, or under the pointer; what the weather costs on the left.
         TermRuns {
+            id: cost
+
+            readonly property string label: i18ndc(root.domain, "Brightness the weather is taking away right now",
+                                                   "Weather −%1%", Math.round(root.costNow))
+            readonly property bool shown: !day.showAll && root.costNow >= 1 && !scrub.containsMouse
+
             tm: term
-            visible: !day.showAll && root.costNow >= 1 && !scrub.containsMouse
-            runs: [{ t: "▼ ", c: root.theme.warning },
-                   { t: i18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
-                               Math.round(root.costNow)), c: root.theme.textMuted }]
+            visible: shown
+            runs: [{ t: "▼ ", c: root.theme.warning }, { t: label, c: root.theme.textMuted }]
             cells: Math.max(0, frame.innerCols - legend.usedCells - 2)
         }
 
@@ -158,6 +163,8 @@ Item {
             x: term.cx(frame.innerCols - usedCells)
             cells: frame.innerCols
             runs: {
+                const word = i18ndc(root.domain, "Brightness the curve targets at the time under the pointer",
+                                    "target");
                 if (day.showAll) {
                     const colors = [root.theme.accent, root.theme.secondaryAccent, root.theme.textMuted];
                     let out = [];
@@ -172,14 +179,18 @@ Item {
                     const pct = DayCurve.valueAt(day.current.samples, t, "pct");
                     return [{ t: "━ ", c: root.theme.accent },
                             { t: root.shortTime(t) + " ", c: root.theme.textMuted },
-                            { t: i18ndc(root.domain, "Brightness the curve targets at the time under the pointer",
-                                        "target"), c: root.theme.textMuted },
-                            { t: " " + Math.round(pct) + "%", c: root.theme.fg, b: true }];
+                            { t: word, c: root.theme.textMuted },
+                            { t: " " + Format.percent(Math.round(pct)), c: root.theme.fg, b: true }];
                 }
+                const value = day.targetNow >= 0 ? " " + Format.percent(Math.round(day.targetNow)) : "";
+                // The short word where the long one would cut the weather off.
+                const full = i18nd(root.domain, "Brightness target");
+                const left = cost.shown ? 2 + Term.len(cost.label) + 2 : 0;
                 const out = [{ t: "━ ", c: root.theme.accent },
-                             { t: i18nd(root.domain, "Brightness target"), c: root.theme.textMuted }];
-                if (day.targetNow >= 0) {
-                    out.push({ t: " " + Math.round(day.targetNow) + "%", c: root.theme.fg, b: true });
+                             { t: left + 2 + Term.len(full + value) > frame.innerCols ? word : full,
+                               c: root.theme.textMuted }];
+                if (value) {
+                    out.push({ t: value, c: root.theme.fg, b: true });
                 }
                 return out;
             }
@@ -199,7 +210,7 @@ Item {
                 // A label whose row a higher label already took is skipped.
                 visible: index === 0 || root.rowOf(root.labelPcts[index - 1]) !== row
                 y: term.cy(1 + row)
-                value: Term.padStart(modelData + "%", 4)
+                value: Term.padStart(Format.percent(modelData), root.gutter - 1)
                 color: root.theme.textMuted
             }
         }

@@ -43,7 +43,7 @@ Item {
     readonly property string title: day.showAll
         ? i18ndc(domain, "Show the curves of every display", "All")
         : (day.current ? String(day.current.monitorId) : "")
-    readonly property string heroText: heroValue >= 0 ? Math.round(heroValue) + "%" : "--%"
+    readonly property string heroText: heroValue >= 0 ? Format.percent(Math.round(heroValue)) : Format.percent("--")
 
     // Glass layout, in grid units from the top of the glass.
     readonly property real gu: style.gu
@@ -197,7 +197,7 @@ Item {
 
             x: root.pad
             y: root.topBarH + Math.round(root.gu * 1.45)
-            text: day.showAll ? "--%" : root.heroText
+            text: day.showAll ? Format.percent("--") : root.heroText
             font.family: root.style.family
             font.weight: Font.Bold
             font.pixelSize: Math.round(root.gu * 1.65)
@@ -273,12 +273,11 @@ Item {
             color: root.style.alpha(root.style.ink, 0.07)
         }
 
-        Shape {
+        CurveShape {
             x: 0
             y: 0
             width: root.glassW
             height: root.glassH
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: "transparent"

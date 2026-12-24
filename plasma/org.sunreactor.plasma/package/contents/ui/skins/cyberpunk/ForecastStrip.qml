@@ -127,6 +127,11 @@ ColumnLayout {
                         font: root.style.tinyFont
                         color: root.style.ink
                         elide: Text.ElideRight
+
+                        ElideTip {
+                            theme: root.theme
+                            text: weatherText.conditionLabel(column.modelData.condition).toLocaleUpperCase()
+                        }
                     }
                     CellBar {
                         Layout.fillWidth: true

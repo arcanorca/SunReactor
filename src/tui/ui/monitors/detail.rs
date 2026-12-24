@@ -18,7 +18,7 @@ use ratatui::{
 use super::super::kit::{self, FieldKind, FieldState};
 use super::super::truncate;
 use super::layout::display_name;
-use crate::ipc::{DisplayProblem, MonitorStatus, ProblemCode};
+use crate::ipc::{DisplayProblem, DisplayState, MonitorStatus, ProblemCode};
 use crate::tui::model::OperationalMode;
 use crate::tui::motion::TransientKind;
 use crate::tui::theme::SemanticStyles;
@@ -39,80 +39,43 @@ pub(crate) fn monitor_state(
             styles.text_muted,
         );
     };
-    if !monitor.enabled {
-        return (kit::HOLLOW, String::from("Disabled"), styles.text_muted);
-    }
-    if let Some(problem) = &monitor.problem {
-        let tag = String::from(problem_tag(problem.code));
-        return if problem.code.is_waiting() {
-            (kit::HOLLOW, tag, styles.text_muted)
-        } else {
-            (kit::WARN, tag, styles.status_warning)
-        };
-    }
-    if let Some(until) = monitor
-        .backoff_until_epoch_s
-        .filter(|until| *until > now_epoch_s)
-    {
-        return (
-            kit::WARN,
-            format!("Retrying in {}s", until - now_epoch_s),
-            styles.status_warning,
-        );
-    }
-    if monitor.contested {
-        let label = match monitor
-            .contested_until_epoch_s
-            .filter(|until| *until > now_epoch_s)
-        {
-            Some(until) => format!(
-                "Contested · {}m",
-                (until - now_epoch_s).saturating_add(59) / 60
-            ),
-            None => String::from("Contested"),
-        };
-        return (kit::WARN, label, styles.status_warning);
-    }
-    if let Some(until) = monitor
-        .manual_deferred_until_epoch_s
-        .filter(|until| *until > now_epoch_s)
-    {
-        return (
-            kit::WARN,
-            format!("Manual cap · {}s", until - now_epoch_s),
-            styles.status_warning,
-        );
-    }
-    if monitor.writes.as_ref().is_some_and(|w| w.deferred) {
-        return (
-            kit::WARN,
-            String::from("Write budget deferred"),
-            styles.status_warning,
-        );
-    }
-    match monitor.topology.as_deref() {
-        Some("present") | None => (kit::DOT, String::from("Ready"), styles.status_success),
-        Some("temporarily_unavailable") => (
-            kit::WARN,
-            String::from("Unavailable"),
-            styles.status_warning,
+    // Where each word comes from the daemon's verdict; this only says it.
+    let remaining = |until: Option<u64>| until.and_then(|until| until.checked_sub(now_epoch_s));
+    let warn = |label: String| (kit::WARN, label, styles.status_warning);
+    let quiet = |label: &str| (kit::HOLLOW, String::from(label), styles.text_muted);
+    match (monitor.display_state(now_epoch_s), &monitor.problem) {
+        (DisplayState::Off, _) => quiet("Disabled"),
+        (DisplayState::Waiting, Some(problem)) => quiet(problem_tag(problem.code)),
+        (_, Some(problem)) => warn(String::from(problem_tag(problem.code))),
+        (DisplayState::Unavailable, None) => warn(
+            match remaining(monitor.backoff_until_epoch_s).filter(|seconds| *seconds > 0) {
+                Some(seconds) => format!("Retrying in {seconds}s"),
+                None => String::from("Unavailable"),
+            },
         ),
-        Some("suppressed_proven_alias") => (
-            kit::HOLLOW,
-            String::from("Duplicate of another display"),
-            styles.text_muted,
+        (DisplayState::Contested, None) => warn(
+            match remaining(monitor.contested_until_epoch_s).filter(|seconds| *seconds > 0) {
+                Some(seconds) => format!("Contested · {}m", seconds.saturating_add(59) / 60),
+                None => String::from("Contested"),
+            },
         ),
-        Some("ambiguous_or_unsafe") => (
+        (DisplayState::Deferred, None) => warn(
+            match remaining(monitor.manual_deferred_until_epoch_s).filter(|seconds| *seconds > 0) {
+                Some(seconds) => format!("Manual cap · {seconds}s"),
+                None => String::from("Write budget deferred"),
+            },
+        ),
+        (DisplayState::Duplicate, None) => quiet("Duplicate of another display"),
+        (DisplayState::Ambiguous, None) => (
             kit::WARN,
             String::from("Needs selector review"),
             styles.status_error,
         ),
-        Some("topology_retargeting_disabled") => (
-            kit::WARN,
-            String::from("Connector changed"),
-            styles.status_warning,
-        ),
-        Some(_) => (kit::HOLLOW, String::from("Checking"), styles.text_muted),
+        (DisplayState::Retargeted, None) => warn(String::from("Connector changed")),
+        _ => match monitor.topology.as_deref() {
+            Some("present") | None => (kit::DOT, String::from("Ready"), styles.status_success),
+            Some(_) => quiet("Checking"),
+        },
     }
 }
 
@@ -131,6 +94,7 @@ fn problem_tag(code: ProblemCode) -> &'static str {
         ProblemCode::DisplayOff => "Display off",
         ProblemCode::DisplayNotAnswering => "Waiting",
         ProblemCode::DisplayWaking => "Waking",
+        ProblemCode::PhysicalMonitorAmbiguous => "Mirrored",
         ProblemCode::Unknown => "Unavailable",
     }
 }

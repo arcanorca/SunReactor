@@ -15,11 +15,15 @@
 namespace GlyphTables {
 
 constexpr int kMaxRows = 12;
+/*! Rows of a mark that stands above a capital. */
+constexpr int kMarkRows = 2;
 
 struct Glyph {
     int width = 0;
     int rows = 0;
     std::array<quint16, kMaxRows> bits{};
+    /*! Drawn above the glyph's top row, so an accented capital keeps its height. */
+    std::array<quint16, kMarkRows> mark{};
 };
 
 using Face = QHash<char32_t, Glyph>;

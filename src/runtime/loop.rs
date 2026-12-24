@@ -1,8 +1,6 @@
 use chrono::{DateTime, Utc};
 #[cfg(target_os = "linux")]
 use std::os::fd::AsRawFd;
-#[cfg(not(target_os = "linux"))]
-use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -29,8 +27,8 @@ struct IpcDrainOutcome {
 }
 
 const DEFERRED_KICK_MIN_GAP: Duration = Duration::from_secs(5);
-/// Where nothing can end a sleep early (not Linux), the longest one.
-#[cfg(not(target_os = "linux"))]
+/// Where nothing can end a sleep early (neither Linux nor Windows), the longest one.
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 const SHUTDOWN_SLEEP_SLICE: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,7 +105,7 @@ impl LoopCadence {
         if let Some(deadline) = extra_deadline {
             remaining = remaining.min(deadline.saturating_duration_since(Instant::now()));
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let remaining = remaining.min(SHUTDOWN_SLEEP_SLICE);
         remaining
     }
@@ -437,7 +435,7 @@ impl DaemonRuntime {
             .as_ref()
             .map(DisplayEventSources::session)
             .unwrap_or_default();
-        session.screens_off = desktop_idle.screens_off();
+        session.screens_off |= desktop_idle.screens_off();
         self.observe_presence(
             session,
             desktop_idle.user_idle(),

@@ -138,6 +138,10 @@ ColumnLayout {
             font: root.style.bodyFont
             color: root.client.hasWeatherReading ? root.style.ink : root.style.inkMuted
             elide: Text.ElideRight
+
+            ElideTip {
+                theme: root.theme
+            }
         }
 
         // Effect on the targets: micro-bar plus the change in percent.

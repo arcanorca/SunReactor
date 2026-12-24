@@ -36,3 +36,22 @@ bash scripts/qmllint.sh
 The lint script checks the built QML plugin and system Plasma imports, prints
 the diagnostic count, and fails if it exceeds `scripts/qmllint.baseline`.
 The baseline currently includes KDE's context-provided translation functions.
+
+## Translations
+
+The widget's texts are in `plasma/org.sunreactor.plasma/po/<language>/*.po`.
+They started as machine-made first versions and await native readers. To
+correct one, edit the `msgstr` lines in that file (keep `%1`-style
+placeholders) and open a pull request. `tools/check_translations.py` (also part
+of `ctest`) checks the files. After adding or changing a message in QML, run
+`sh plasma/org.sunreactor.plasma/Messages.sh` and translate it in every
+language.
+
+In Arabic, Persian and Hebrew, put every number with its unit, and every range,
+between U+2066 and U+2069 (with a U+200E before the dash of a range), or bidi
+reordering tears it apart. The check names the ones that are not.
+
+In Japanese, Chinese, Korean or Vietnamese also run
+`tools/build_pixel_fonts.py` (needs fontTools and, the first time, the network):
+the pixel skins' fonts hold only the characters the translations use. The
+translation check fails when one is missing.

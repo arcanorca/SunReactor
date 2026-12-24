@@ -302,6 +302,7 @@ mod tests {
             connector: connector.map(str::to_owned),
             brightness_vcp_supported: Some(viable),
             backend_viable: viable,
+            problem: None,
             note: None,
         }
     }
@@ -325,6 +326,7 @@ mod tests {
             connector: Some(connector.to_owned()),
             brightness_vcp_supported: Some(viable),
             backend_viable: viable,
+            problem: None,
             note: None,
         }
     }

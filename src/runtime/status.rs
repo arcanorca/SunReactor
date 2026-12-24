@@ -43,11 +43,17 @@ impl DaemonRuntime {
             ReconcileAction::TemporarilyUnavailable => Some(match monitor.backend {
                 BackendKind::Backlight => ProblemCode::DisplayNotFound,
                 BackendKind::Ddc => observed.ddc_problem.unwrap_or_else(|| {
-                    let listed = observed.ddc_present.iter().any(|display| {
-                        crate::backends::ddc::selector_matches_discovery(&monitor.selector, display)
+                    let matched = observed.ddc_present.iter().find(|display| {
+                        display.stable_id == monitor.logical_id
+                            || crate::backends::ddc::selector_matches_discovery(
+                                &monitor.selector,
+                                display,
+                            )
                             .unwrap_or(false)
                     });
-                    if listed || observed.ddc_unanswered {
+                    if let Some(problem) = matched.and_then(|display| display.problem) {
+                        problem
+                    } else if matched.is_some() || observed.ddc_unanswered {
                         ProblemCode::DdcNotResponding
                     } else {
                         ProblemCode::DisplayNotFound
@@ -126,6 +132,7 @@ impl DaemonRuntime {
         monitor: &MonitorConfig,
         action: Option<ReconcileAction>,
         override_percent: Option<u8>,
+        target_percent: Option<u8>,
         now_epoch_s: u64,
     ) -> ipc::MonitorStatus {
         let id = &monitor.logical_id;
@@ -135,7 +142,7 @@ impl DaemonRuntime {
             .as_ref()
             .is_some_and(|problem| problem.code.is_waiting());
         let contested_until = self.state.health.contested_until(id, now_epoch_s);
-        ipc::MonitorStatus {
+        let mut status = ipc::MonitorStatus {
             logical_id: id.clone(),
             backend: monitor.backend,
             enabled: monitor.enabled,
@@ -159,6 +166,8 @@ impl DaemonRuntime {
                 .map(|hold| ipc::ExternalHoldStatus {
                     remaining_s: hold.until_epoch_s.saturating_sub(now_epoch_s),
                     observed_percent: hold.observed_percent,
+                    since_epoch_s: Some(hold.since_epoch_s),
+                    until_epoch_s: Some(hold.until_epoch_s),
                 }),
             writes: Some(self.write_budget_status(id, now_epoch_s)),
             contested: contested_until.is_some(),
@@ -167,7 +176,28 @@ impl DaemonRuntime {
             control_path_note: control_path_note(monitor),
             manual_deferred_until_epoch_s: self.state.health.deferred_manual_until(id, now_epoch_s),
             problem: self.config_problem(Some(id)).or(problem),
+            state: None,
+            drivable: None,
+            target_percent,
+        };
+        status.state = Some(status.derive_state(now_epoch_s));
+        status.drivable = Some(status.is_drivable(now_epoch_s));
+        status
+    }
+
+    /// The curve's value for every monitor at this instant, weather included.
+    fn targets_now(
+        &self,
+        now_utc: chrono::DateTime<chrono::Utc>,
+        weather_multiplier: Option<f64>,
+    ) -> Vec<crate::policy::PerMonitorTarget> {
+        crate::policy::preview::PreviewInputs {
+            location: &self.config.location,
+            config: &self.config.solar,
+            monitors: &self.config.monitors,
         }
+        .targets_at(now_utc, weather_multiplier)
+        .unwrap_or_default()
     }
 
     /// Today's sunrise and sunset at the configured place; a polar day has
@@ -192,7 +222,12 @@ impl DaemonRuntime {
             .last_capabilities
             .as_ref()
             .map(|capabilities| topology::reconcile(&self.config.monitors, capabilities));
-        let monitors = self
+        let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
+        let targets = self.targets_now(
+            now_utc,
+            weather.as_ref().and_then(|weather| weather.multiplier),
+        );
+        let monitors: Vec<_> = self
             .config
             .monitors
             .iter()
@@ -203,11 +238,15 @@ impl DaemonRuntime {
                     .and_then(|actions| actions.get(index))
                     .copied();
                 let override_percent = control.monitor_override_percent(&monitor.logical_id);
-                self.monitor_status(monitor, action, override_percent, now_epoch_s)
+                let target = targets
+                    .iter()
+                    .find(|target| target.logical_id == monitor.logical_id)
+                    .map(|target| target.percent);
+                self.monitor_status(monitor, action, override_percent, target, now_epoch_s)
             })
             .collect();
 
-        let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
+        let blocking_problem = ipc::blocking_problem(&monitors).cloned();
         let (sunrise_epoch_s, sunset_epoch_s) = self.sun_times(now_utc);
 
         ipc::StatusResponse {
@@ -239,6 +278,7 @@ impl DaemonRuntime {
                 .config_problem(None)
                 .or_else(|| self.display_problem().map(crate::diagnosis::problem)),
             location_approximate: self.config.location_approximate,
+            blocking_problem,
         }
     }
 
@@ -472,5 +512,64 @@ fn control_path_note(monitor: &crate::config::MonitorConfig) -> Option<String> {
     {
         let _ = monitor;
         None
+    }
+}
+
+#[cfg(test)]
+mod status_problem_tests {
+    use super::*;
+    use crate::runtime::topology::CapabilitySnapshot;
+
+    #[test]
+    fn mirrored_display_problem_surfaces_in_status_reason() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut config = crate::config::Config::default();
+        config.monitors.push(crate::config::MonitorConfig {
+            logical_id: String::from("win-del-4198-00000000-0000-0000-0000-000000000001"),
+            backend: BackendKind::Ddc,
+            enabled: true,
+            selector: crate::config::MonitorSelector {
+                serial: Some(String::from("SN1")),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        let report = crate::config::ConfigReport {
+            path: dir.path().join("config.toml"),
+            source: crate::config::ConfigSource::Defaults,
+            config,
+            warnings: Vec::new(),
+        };
+        let mut runtime = DaemonRuntime::bootstrap_with_paths(
+            report,
+            dir.path().join("state.json"),
+            dir.path().join("control.sock"),
+        )
+        .expect("bootstrap");
+        runtime.last_capabilities = Some(CapabilitySnapshot {
+            ddc_present: vec![crate::discovery::DdcMonitorDiscovery {
+                occurrence_id: String::from("win-disp-1"),
+                stable_id: String::from("win-del-4198-00000000-0000-0000-0000-000000000001"),
+                identity_status: crate::discovery::PhysicalIdentityStatus::Unique,
+                manufacturer: Some(String::from("DEL")),
+                model: Some(String::from("Dell")),
+                serial: Some(String::from("SN1")),
+                display_number: 1,
+                bus_number: None,
+                connector: Some(String::from("HDMI")),
+                brightness_vcp_supported: Some(false),
+                backend_viable: false,
+                problem: Some(ProblemCode::PhysicalMonitorAmbiguous),
+                note: None,
+            }],
+            backlights_present: Vec::new(),
+            ddc_problem: None,
+            ddc_unanswered: false,
+        });
+        let status = runtime.status_response(1_800_000_000);
+        assert_eq!(
+            status.monitors[0].problem.as_ref().map(|p| p.code),
+            Some(ProblemCode::PhysicalMonitorAmbiguous)
+        );
     }
 }

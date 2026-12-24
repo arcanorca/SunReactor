@@ -23,6 +23,7 @@ import "../../modules"
 import "../../Format.js" as Format
 import "../../modules/DayCurve.js" as DayCurve
 import "Plot.js" as Plot
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -126,7 +127,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignRight
-                text: day.appliedNow >= 0 ? day.appliedNow + "%" : "—"
+                text: day.appliedNow >= 0 ? Format.percent(day.appliedNow) : "—"
                 textFormat: Text.PlainText
                 font: root.style.valueFont
                 color: root.style.ink
@@ -190,9 +191,8 @@ ColumnLayout {
                 Plot.points(day.samples, day.t0, root.span, width, height), height)
 
             // The area under the curve: a soft fade from white to nothing.
-            Shape {
+            CurveShape {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeColor: "transparent"
@@ -209,9 +209,8 @@ ColumnLayout {
             }
 
             // The curve: a wide soft under-stroke for the glow, then the crisp line.
-            Shape {
+            CurveShape {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     fillColor: "transparent"

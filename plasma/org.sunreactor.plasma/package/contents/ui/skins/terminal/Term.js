@@ -2,14 +2,26 @@
 
 /*
  * Cell-string helpers for the terminal skins. Every string drawn on the grid
- * is measured in cells (one code point = one cell; the skins only use
- * single-width glyphs), so columns line up exactly like the TUI's
+ * is measured in cells (East Asian wide characters take two, combining marks
+ * none, as in a terminal), so columns line up exactly like the TUI's
  * pad_to / pad_left / truncate (src/tui/ui/kit.rs).
  */
 
+var wide = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/;
+// Combining marks and the bidi controls of right-to-left strings.
+var combining = /[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed\u200e\u200f\u2066-\u2069]/;
+
+function charCells(c) {
+    return wide.test(c) ? 2 : (combining.test(c) ? 0 : 1);
+}
+
 /*! Width of `text` in cells. */
 function len(text) {
-    return Array.from(String(text)).length;
+    let cells = 0;
+    for (const c of String(text)) {
+        cells += charCells(c);
+    }
+    return cells;
 }
 
 /*! `text` cut to `cells`, ending in "…" when it had to be shortened. */
@@ -18,10 +30,16 @@ function fit(text, cells) {
     if (cells <= 0) {
         return "";
     }
-    if (chars.length <= cells) {
+    if (len(text) <= cells) {
         return chars.join("");
     }
-    return chars.slice(0, Math.max(0, cells - 1)).join("") + "…";
+    let used = 1;
+    let end = 0;
+    while (end < chars.length && used + charCells(chars[end]) <= cells) {
+        used += charCells(chars[end]);
+        ++end;
+    }
+    return chars.slice(0, end).join("") + "…";
 }
 
 /*! The first of `forms` (longest first) that fits `cells`; the last one when
@@ -82,7 +100,7 @@ function repeat(glyph, count) {
     uses the first word of the display name ("mi-monitor" -> "Mi"). */
 function shortName(logicalId) {
     const head = String(logicalId).split(/[-_ .]/)[0] || String(logicalId);
-    return head.charAt(0).toLocaleUpperCase() + head.slice(1, 8);
+    return head.charAt(0).toUpperCase() + head.slice(1, 8);
 }
 
 function smoothstep(t) {

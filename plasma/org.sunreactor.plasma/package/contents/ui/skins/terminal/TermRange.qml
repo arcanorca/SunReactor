@@ -14,6 +14,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../../engine"
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -35,7 +36,7 @@ Item {
     property string accessibleName: ""
     Accessible.role: Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.description: minPct + "–" + maxPct + "%"
+    Accessible.description: Format.percent(minPct) + "–" + Format.percent(maxPct)
 
     readonly property int track: Math.max(4, cells - 6)
     function pos(p) {

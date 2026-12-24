@@ -1,4 +1,5 @@
 #include "pixelitems.h"
+#include "pixelfallback.h"
 
 #include <QFont>
 #include <QFontMetrics>
@@ -178,7 +179,7 @@ void PixelRaster::rerender()
     m_image = render();
     m_textureDirty = true;
     if (sizesToContent()) {
-        setImplicitSize(m_image.width() * m_artScale, m_image.height() * m_artScale);
+        setImplicitSize(m_image.width() * m_artScale, artHeight() * m_artScale);
     }
     if (m_image.size() != before) {
         Q_EMIT rasterChanged();
@@ -215,7 +216,7 @@ QSGNode *PixelRaster::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
         m_textureDirty = false;
     }
     node->setSourceRect(QRectF(0, 0, m_image.width(), m_image.height()));
-    node->setRect(QRectF(0, 0, m_image.width() * m_artScale, m_image.height() * m_artScale));
+    node->setRect(QRectF(0, -m_rise * m_artScale, m_image.width() * m_artScale, m_image.height() * m_artScale));
     return node;
 }
 
@@ -299,37 +300,38 @@ void PixelText::setLetterSpacing(int spacing)
 
 QImage PixelText::render() const
 {
+    m_boxHeight = 0;
+    m_rise = 0;
     if (m_text.isEmpty()) {
         return {};
     }
-    QFont font(m_fontFamily);
-    font.setPixelSize(m_pixelSize);
-    font.setStyleStrategy(static_cast<QFont::StyleStrategy>(QFont::NoAntialias | QFont::NoSubpixelAntialias));
-    font.setHintingPreference(QFont::PreferFullHinting);
-    font.setKerning(false);
-    if (m_letterSpacing != 0) {
+    QString family = m_fontFamily;
+    int pixelSize = m_pixelSize;
+    const bool fallback = !PixelFallback::draws(family, pixelSize, m_text);
+    const int box = pixelSize;
+    if (fallback) {
+        const QString pixel = PixelFallback::familyFor(m_text);
+        if (!pixel.isEmpty()) {
+            family = pixel;
+            pixelSize = PixelFallback::kDesignSize * std::max(1, pixelSize / PixelFallback::kDesignSize);
+        } else {
+            // The system's font needs a quarter more to be read without smoothing.
+            family = QFont().family();
+            pixelSize += pixelSize / 4;
+        }
+    }
+    QFont font = PixelFallback::pixelFont(family, pixelSize);
+    // Spacing would pull apart the joined letters of a cursive script.
+    if (m_letterSpacing != 0 && !m_text.isRightToLeft()) {
         font.setLetterSpacing(QFont::AbsoluteSpacing, m_letterSpacing);
     }
-
-    // Metrics against an image (dpr 1), never against the screen.
-    QImage probe(1, 1, QImage::Format_ARGB32_Premultiplied);
-    const QFontMetrics metrics(font, &probe);
-    const QString shown = m_maximumArtWidth > 0
-        ? metrics.elidedText(m_text, Qt::ElideRight, m_maximumArtWidth)
-        : m_text;
-    const int width = std::clamp(metrics.horizontalAdvance(shown), 1, kMaxArtDimension);
-    const int height = std::clamp(metrics.height(), 1, kMaxArtDimension);
-
-    QImage image(width, height, QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::transparent);
-    QPainter painter(&image);
-    painter.setRenderHint(QPainter::Antialiasing, false);
-    painter.setRenderHint(QPainter::TextAntialiasing, false);
-    painter.setFont(font);
-    painter.setPen(m_color);
-    painter.drawText(0, metrics.ascent(), shown);
-    painter.end();
-    return image;
+    const QImage image = PixelFallback::draw(font, m_text, m_color, m_maximumArtWidth);
+    if (!fallback) {
+        return image;
+    }
+    // The label keeps the box of the skin's own font, on the same baseline.
+    m_boxHeight = box;
+    return PixelFallback::trimmed(image, QFontMetrics(font).ascent(), box * 7 / 8, &m_rise);
 }
 
 // --- PixelDither -------------------------------------------------------------

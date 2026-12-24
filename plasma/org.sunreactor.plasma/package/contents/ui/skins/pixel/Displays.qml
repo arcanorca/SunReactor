@@ -19,6 +19,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../modules/Monitors.js" as Monitors
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -58,8 +59,16 @@ Item {
         clipboard.copy();
     }
 
-    /*! Room for "100%" in the machine's type. */
-    readonly property int valueWidth: pstyle.mac ? 32 : (pstyle.kind === "plain" ? 26 : 32)
+    /*! Room for "100%" in the machine's type, or for "100 %" where that is wider. */
+    readonly property int valueWidth: Math.max(pstyle.kind === "plain" ? 26 : 32,
+                                               widestValue.measure(Format.percent(100)))
+
+    PixelLabel {
+        id: widestValue
+        visible: false
+        theme: root.theme
+        style: pstyle
+    }
 
     implicitHeight: surface.implicitHeight
 
@@ -127,7 +136,8 @@ Item {
                                 theme: root.theme
                                 style: pstyle
                                 y: head.wrapped ? 0 : Math.floor((head.height - height) / 2)
-                                text: row.entry.name
+                                // A display id takes no language's casing rules.
+                                text: capitals && !row.entry.master ? row.entry.name.toUpperCase() : row.entry.name
                                 maximumArtWidth: head.wrapped || actions.width === 0 ? row.width : row.width - actions.width - 8
                                 maximumLines: 2
                             }
@@ -241,7 +251,7 @@ Item {
                                 style: pstyle
                                 x: row.width - artWidth
                                 y: Math.floor((slider.height - capHeight) / 2)
-                                text: slider.known ? slider.shown + "%" : "--"
+                                text: slider.known ? Format.percent(slider.shown) : "--"
                                 color: pstyle.hot
                             }
                         }
@@ -288,7 +298,7 @@ Item {
                                     style: pstyle
                                     x: row.width - artWidth
                                     y: limitSlider.y + Math.floor((limitSlider.height - capHeight) / 2)
-                                    text: limitSlider.shown + "%"
+                                    text: Format.percent(limitSlider.shown)
                                 }
                             }
                         }

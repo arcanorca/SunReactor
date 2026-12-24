@@ -13,6 +13,7 @@ import QtQuick.Shapes
 
 import "../../Format.js" as Format
 import "../../modules/DayCurve.js" as DayCurve
+import "../../components"
 
 Item {
     id: root
@@ -79,10 +80,9 @@ Item {
     }
 
 
-    Shape {
+    CurveShape {
         width: root.width
         height: root.plotHeight
-        preferredRendererType: Shape.CurveRenderer
 
         // Soft hairlines at a quarter, half and three quarters of the scale.
         GridLine { fraction: 0.25 }
@@ -118,10 +118,9 @@ Item {
         }
     }
 
-    Shape {
+    CurveShape {
         width: root.width
         height: root.plotHeight
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.style.accent
@@ -212,7 +211,7 @@ Item {
             id: tipText
 
             anchors.centerIn: parent
-            text: Format.timeText(root.hoverTime) + "  " + Math.round(root.hoverValue) + "%"
+            text: Format.timeText(root.hoverTime) + "  " + Format.percent(Math.round(root.hoverValue))
             textFormat: Text.PlainText
             font: root.style.captionMedium
             color: root.style.ink

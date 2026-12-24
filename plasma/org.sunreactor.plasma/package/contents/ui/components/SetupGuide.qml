@@ -24,7 +24,8 @@ Item {
     property bool showInstallCommand: true
 
     readonly property string installCommand: "curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash"
-    readonly property string startCommand: "systemctl --user start sunreactord"
+    /*! From the plugin, which knows what starts services here. */
+    property string startCommand: ""
     readonly property string reloadCommand: "systemctl --user restart plasma-plasmashell.service"
 
     function tr(msg: string): string {
@@ -99,7 +100,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: !root.pluginMissing && root.showStartCommand
+                visible: !root.pluginMissing && root.showStartCommand && root.startCommand.length > 0
                 spacing: Kirigami.Units.smallSpacing / 2
 
                 PlasmaComponents3.Label {

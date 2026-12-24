@@ -5,12 +5,16 @@ use super::model::{
     self, BackendStatus, BackendStatusKind, BacklightDeviceDiscovery, DdcMonitorDiscovery,
     DiscoveryBackends, DiscoveryReport, DiscoverySummary, PhysicalIdentityStatus,
 };
+use crate::ipc::ProblemCode;
 use crate::platform::windows::brightness::{
     probe_external_capability_with_api, ExternalBrightnessCapability, Win32MonitorConfigApi,
 };
 use crate::platform::windows::display::WindowsDisplayKind;
 use crate::platform::windows::topology::{
     capture_topology_snapshot, IdentityQuality, WindowsMonitorObservation,
+};
+use crate::platform::windows::wmi_panel::{
+    PanelBrightnessApi, Win32WmiPanelApi, DEFAULT_PANEL_MAX_PCT, DEFAULT_PANEL_MIN_PCT,
 };
 
 #[must_use]
@@ -23,6 +27,7 @@ pub fn windows_discover_report() -> DiscoveryReport {
     let mut ddc_monitors = Vec::new();
     let mut backlight_devices = Vec::new();
     let mut windows_displays = Vec::new();
+    let wmi_panels = Win32WmiPanelApi.list_panels();
 
     for mon in &snapshot.monitors {
         let brightness = BrightnessView::probe(mon);
@@ -30,7 +35,7 @@ pub fn windows_discover_report() -> DiscoveryReport {
         if mon.kind == WindowsDisplayKind::ExternalMonitor {
             ddc_monitors.push(external_monitor_discovery(mon, brightness));
         } else if mon.kind == WindowsDisplayKind::InternalPanel {
-            backlight_devices.push(internal_panel_discovery(mon));
+            backlight_devices.push(internal_panel_discovery(mon, wmi_panels.as_ref().ok()));
         }
     }
 
@@ -44,17 +49,19 @@ pub fn windows_discover_report() -> DiscoveryReport {
                 .count(),
     };
 
+    let ddc_problem = ddc_monitors.iter().find_map(|m| m.problem);
     let mut notes = snapshot.notes;
     notes.push(String::from(
-        "SunReactor Windows W2: Read-only display topology & stable identity qualification active.",
+        "Windows discovery: CCD/SetupAPI topology, DXVA2 external monitors, and WMI internal panel.",
     ));
 
     let config_snippet = generate_candidate_windows_config(&snapshot.monitors);
 
     DiscoveryReport {
         summary,
-        backends: active_backends(),
-        ddc_observation_complete: true,
+        backends: active_backends(&wmi_panels),
+        ddc_observation_complete: ddc_problem.is_none(),
+        ddc_problem,
         ddc_monitors,
         backlight_devices,
         windows_displays,
@@ -81,10 +88,12 @@ fn topology_error_report(e: &impl std::fmt::Display) -> DiscoveryReport {
                 guidance: None,
             },
             brightnessctl: BackendStatus {
-                backend: String::from("WMI / WinRT"),
+                backend: String::from("WMI"),
                 available: false,
                 status: BackendStatusKind::Unavailable,
-                message: String::from("Internal panel brightness deferred to W3"),
+                message: String::from(
+                    "Internal panel brightness unavailable without display topology",
+                ),
                 guidance: None,
             },
             sysfs: BackendStatus {
@@ -98,30 +107,54 @@ fn topology_error_report(e: &impl std::fmt::Display) -> DiscoveryReport {
         ddc_monitors: Vec::new(),
         backlight_devices: Vec::new(),
         ddc_observation_complete: false,
+        ddc_problem: None,
         windows_displays: Vec::new(),
         notes: vec![format!("Error discovering Windows display topology: {e}")],
         config_snippet: String::new(),
     }
 }
 
-fn active_backends() -> DiscoveryBackends {
+fn active_backends(
+    wmi_panels: &Result<
+        Vec<crate::platform::windows::wmi_panel::PanelBrightnessState>,
+        crate::platform::windows::wmi_panel::WmiPanelError,
+    >,
+) -> DiscoveryBackends {
+    let brightnessctl = match wmi_panels {
+        Ok(panels) if panels.iter().any(|p| p.active) => BackendStatus {
+            backend: String::from("WMI"),
+            available: true,
+            status: BackendStatusKind::Ok,
+            message: format!(
+                "WMI WmiMonitorBrightness active ({} panel(s))",
+                panels.iter().filter(|p| p.active).count()
+            ),
+            guidance: None,
+        },
+        Ok(_) => BackendStatus {
+            backend: String::from("WMI"),
+            available: false,
+            status: BackendStatusKind::Unavailable,
+            message: String::from("No active internal panel reported by WMI"),
+            guidance: None,
+        },
+        Err(err) => BackendStatus {
+            backend: String::from("WMI"),
+            available: false,
+            status: BackendStatusKind::Unavailable,
+            message: err.to_string(),
+            guidance: None,
+        },
+    };
     DiscoveryBackends {
         ddcutil: BackendStatus {
             backend: String::from("DXVA2 / DDC"),
             available: true,
             status: BackendStatusKind::Ok,
-            message: String::from(
-                "Native Windows physical monitor enumeration active (mutation deferred to W3)",
-            ),
+            message: String::from("Native Windows DXVA2 external monitor brightness active"),
             guidance: None,
         },
-        brightnessctl: BackendStatus {
-            backend: String::from("WMI / WinRT"),
-            available: false,
-            status: BackendStatusKind::Unavailable,
-            message: String::from("Internal backlight control deferred to W3"),
-            guidance: None,
-        },
+        brightnessctl,
         sysfs: BackendStatus {
             backend: String::from("CCD / SetupAPI"),
             available: true,
@@ -139,6 +172,7 @@ struct BrightnessView {
     native_current: Option<u32>,
     native_max: Option<u32>,
     normalized_pct: Option<u8>,
+    problem: Option<ProblemCode>,
     note: String,
 }
 
@@ -150,6 +184,7 @@ impl BrightnessView {
             native_current: None,
             native_max: None,
             normalized_pct: None,
+            problem: None,
             note,
         }
     }
@@ -164,9 +199,9 @@ impl BrightnessView {
                 )),
                 None => Self::unsupported(String::from("No canonical ID")),
             },
-            WindowsDisplayKind::InternalPanel => {
-                Self::unsupported(String::from("Internal panel brightness deferred to W3B"))
-            }
+            WindowsDisplayKind::InternalPanel => Self::unsupported(String::from(
+                "Internal panel controlled via WMI (WmiMonitorBrightness)",
+            )),
             _ => Self::unsupported(format!("{} display (DDC unsupported)", mon.kind)),
         }
     }
@@ -182,6 +217,7 @@ impl BrightnessView {
                 native_current: Some(range.current),
                 native_max: Some(range.max),
                 normalized_pct: Some(normalized_current_pct),
+                problem: None,
                 note: String::from("DXVA2 High-Level API / Unique physical mapping"),
             },
             ExternalBrightnessCapability::Unsupported { reason }
@@ -194,9 +230,12 @@ impl BrightnessView {
                 native_max: Some(max),
                 ..Self::unsupported(String::from("Invalid native brightness range"))
             },
-            ExternalBrightnessCapability::AmbiguousPhysicalMapping { count } => {
-                Self::unsupported(format!("Ambiguous physical mapping: {count} handles"))
-            }
+            ExternalBrightnessCapability::AmbiguousPhysicalMapping { count } => Self {
+                problem: Some(ProblemCode::PhysicalMonitorAmbiguous),
+                ..Self::unsupported(format!(
+                    "Mirrored displays: {count} physical monitor handles share one HMONITOR; staying closed"
+                ))
+            },
             ExternalBrightnessCapability::IdentityNotMutationEligible { quality } => {
                 Self::unsupported(format!("Identity not mutation eligible ({quality})"))
             }
@@ -262,6 +301,9 @@ fn external_monitor_discovery(
         IdentityQuality::PortBound => PhysicalIdentityStatus::TopologyBound,
         _ => PhysicalIdentityStatus::Insufficient,
     };
+    let problem = brightness.problem.or_else(|| {
+        (mon.physical_monitors_count > 1).then_some(ProblemCode::PhysicalMonitorAmbiguous)
+    });
     DdcMonitorDiscovery {
         occurrence_id: format!("win-disp-{}", mon.display_number),
         stable_id: mon
@@ -276,14 +318,26 @@ fn external_monitor_discovery(
         bus_number: None,
         connector: Some(mon.output_technology.clone()),
         brightness_vcp_supported: Some(brightness.capable),
-        backend_viable: brightness.capable && mon.active && mon.target_available,
+        backend_viable: brightness.capable
+            && problem.is_none()
+            && mon.active
+            && mon.target_available,
+        problem,
         // The capability note is always present, so it always wins over the
         // topology note.
         note: Some(brightness.note),
     }
 }
 
-fn internal_panel_discovery(mon: &WindowsMonitorObservation) -> BacklightDeviceDiscovery {
+fn internal_panel_discovery(
+    mon: &WindowsMonitorObservation,
+    wmi_panels: Option<&Vec<crate::platform::windows::wmi_panel::PanelBrightnessState>>,
+) -> BacklightDeviceDiscovery {
+    let active_wmi = wmi_panels.map_or(0, |panels| panels.iter().filter(|p| p.active).count());
+    let instance_name = wmi_panels
+        .filter(|_| active_wmi == 1)
+        .and_then(|panels| panels.iter().find(|p| p.active))
+        .map(|p| p.instance_name.clone());
     BacklightDeviceDiscovery {
         stable_id: mon
             .stable_id
@@ -294,12 +348,14 @@ fn internal_panel_discovery(mon: &WindowsMonitorObservation) -> BacklightDeviceD
             .clone()
             .unwrap_or_else(|| format!("Internal Panel {}", mon.display_number)),
         class: String::from("internal_panel"),
-        max_brightness: None,
-        backlight_type: Some(String::from("eDP")),
-        probe_source: String::from("CCD"),
-        sysfs_path: mon.gdi_device_name.clone().unwrap_or_default(),
+        max_brightness: Some(100),
+        backlight_type: Some(String::from("eDP/WMI")),
+        probe_source: String::from("WMI"),
+        sysfs_path: instance_name
+            .or_else(|| mon.gdi_device_name.clone())
+            .unwrap_or_default(),
         ddcci_connector: Some(mon.output_technology.clone()),
-        backend_viable: mon.active && mon.target_available,
+        backend_viable: mon.active && mon.target_available && active_wmi > 0,
         note: mon.note.clone(),
     }
 }
@@ -311,15 +367,36 @@ fn generate_candidate_windows_config(
     let mut snippet = String::from(
         "# Candidate Windows monitor configuration generated by sunreactorctl discover\n",
     );
+    let defaults = crate::config::MonitorConfig::default();
     let mut candidate_count = 0;
     for mon in monitors {
+        if mon.kind == WindowsDisplayKind::InternalPanel {
+            let id = mon.canonical_id.as_deref().unwrap_or("internal");
+            let label = mon.name.as_deref().unwrap_or("Internal Panel");
+            let _ = writeln!(
+                snippet,
+                "\n# [[monitors]]\n# id = \"{id}\"\n# backend = \"backlight\"\n# name = \"{label}\"\n# min_pct = {DEFAULT_PANEL_MIN_PCT}\n# max_pct = {DEFAULT_PANEL_MAX_PCT}"
+            );
+            candidate_count += 1;
+            continue;
+        }
+        if mon.physical_monitors_count > 1 {
+            let label = mon.name.as_deref().unwrap_or("Display");
+            let _ = writeln!(
+                snippet,
+                "\n# Skipped {label}: {} physical monitor handles share one HMONITOR (mirrored screens).",
+                mon.physical_monitors_count
+            );
+            continue;
+        }
         match mon.identity_quality {
             crate::platform::windows::topology::IdentityQuality::Strong => {
                 if let Some(ref id) = mon.canonical_id {
                     let label = mon.name.as_deref().unwrap_or("Display");
                     let _ = writeln!(
                         snippet,
-                        "\n# [[monitors]]\n# id = \"{id}\"\n# name = \"{label}\"\n# min_brightness = 10\n# max_brightness = 100"
+                        "\n# [[monitors]]\n# id = \"{id}\"\n# name = \"{label}\"\n# min_pct = {}\n# max_pct = {}",
+                        defaults.min_pct, defaults.max_pct
                     );
                     candidate_count += 1;
                 }
@@ -329,7 +406,8 @@ fn generate_candidate_windows_config(
                     let label = mon.name.as_deref().unwrap_or("Display");
                     let _ = writeln!(
                         snippet,
-                        "\n# Qualified device-bound candidate (port independence unverified):\n# [[monitors]]\n# id = \"{id}\"\n# name = \"{label}\"\n# min_brightness = 10\n# max_brightness = 100"
+                        "\n# Unique device-bound candidate (accepted when only one attached monitor matches):\n# [[monitors]]\n# id = \"{id}\"\n# name = \"{label}\"\n# min_pct = {}\n# max_pct = {}",
+                        defaults.min_pct, defaults.max_pct
                     );
                     candidate_count += 1;
                 }
@@ -343,4 +421,97 @@ fn generate_candidate_windows_config(
         );
     }
     snippet
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::platform::windows::topology::W3MutationEligibility;
+
+    fn sample_monitor(
+        display_number: u32,
+        canonical_id: &str,
+        name: &str,
+        kind: WindowsDisplayKind,
+        identity_quality: IdentityQuality,
+    ) -> WindowsMonitorObservation {
+        WindowsMonitorObservation {
+            display_number,
+            canonical_id: Some(canonical_id.to_owned()),
+            display_label: Some(name.to_owned()),
+            stable_id: Some(canonical_id.to_owned()),
+            identity_quality,
+            mutation_eligibility: W3MutationEligibility::AutomaticEligible,
+            name: Some(name.to_owned()),
+            kind,
+            active: true,
+            target_available: true,
+            is_primary: display_number == 1,
+            output_technology: String::from("DisplayPort"),
+            gdi_device_name: Some(format!(r"\\.\DISPLAY{display_number}")),
+            adapter_luid: (1, 0),
+            source_id: display_number,
+            target_id: display_number,
+            connector_instance: 0,
+            container_id: None,
+            device_instance_id: None,
+            hardware_ids: Vec::new(),
+            edid_manufacturer: None,
+            edid_product_code: None,
+            physical_monitors_count: 1,
+            physical_monitor_description: None,
+            desktop_rect: None,
+            note: None,
+        }
+    }
+
+    #[test]
+    fn candidate_config_uses_config_defaults_for_external_and_panel_limits() {
+        let defaults = crate::config::MonitorConfig::default();
+        let monitors = vec![
+            sample_monitor(
+                1,
+                "panel-1",
+                "Built-in Panel",
+                WindowsDisplayKind::InternalPanel,
+                IdentityQuality::Strong,
+            ),
+            sample_monitor(
+                2,
+                "ext-strong",
+                "Desk Strong",
+                WindowsDisplayKind::ExternalMonitor,
+                IdentityQuality::Strong,
+            ),
+            sample_monitor(
+                3,
+                "ext-stable",
+                "Desk Stable",
+                WindowsDisplayKind::ExternalMonitor,
+                IdentityQuality::StableDevice,
+            ),
+        ];
+
+        let snippet = generate_candidate_windows_config(&monitors);
+
+        let panel_block = snippet
+            .split("\n\n")
+            .find(|b| b.contains("id = \"panel-1\""))
+            .expect("panel block");
+        assert!(panel_block.contains(&format!("min_pct = {DEFAULT_PANEL_MIN_PCT}")));
+        assert!(panel_block.contains(&format!("max_pct = {DEFAULT_PANEL_MAX_PCT}")));
+        assert_eq!((DEFAULT_PANEL_MIN_PCT, DEFAULT_PANEL_MAX_PCT), (15, 80));
+
+        for id in ["ext-strong", "ext-stable"] {
+            let block = snippet
+                .split("\n\n")
+                .find(|b| b.contains(&format!("id = \"{id}\"")))
+                .expect("external block");
+            assert!(block.contains(&format!("min_pct = {}", defaults.min_pct)));
+            assert!(block.contains(&format!("max_pct = {}", defaults.max_pct)));
+            assert!(!block.contains("min_pct = 10"));
+            assert!(!block.contains("max_pct = 100"));
+        }
+        assert_eq!((defaults.min_pct, defaults.max_pct), (15, 50));
+    }
 }

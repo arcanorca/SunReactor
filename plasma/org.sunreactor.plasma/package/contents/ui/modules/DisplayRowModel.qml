@@ -29,16 +29,17 @@ QtObject {
     readonly property int percent: askedPercent >= 0 ? askedPercent : reportedPercent
     readonly property int applied: _number("appliedPercent")
     /*! Where the automatic curve wants the display now, or -1. */
-    readonly property real target: monitor
-        ? DayCurve.targetAt(displays.client.dayCurve, logicalId, displays.client.nowEpochS) : -1
+    readonly property real target: !monitor ? -1
+        : monitor.targetPercent >= 0 ? monitor.targetPercent
+        : DayCurve.targetAt(displays.client.dayCurve, logicalId, displays.client.nowEpochS)
     readonly property int minPct: askedMin >= 0 ? askedMin : reportedMin
     readonly property int maxPct: askedMax >= 0 ? askedMax : reportedMax
     readonly property bool hasLimits: monitor !== null && Monitors.hasValidLimits(monitor)
     readonly property bool limitsOpen: monitor !== null && Monitors.isExpanded(displays.expandedLimits, logicalId)
 
-    readonly property bool off: monitor !== null && monitor.enabled !== true
-    readonly property bool unavailable: monitor !== null && Monitors.unavailable(monitor)
-    readonly property bool controllable: displays.client.isConnected && (master || (monitor !== null && !off && !unavailable))
+    readonly property bool off: monitor !== null && monitor.state === "off"
+    readonly property bool unavailable: monitor !== null && monitor.state === "unavailable"
+    readonly property bool controllable: displays.client.isConnected && (master || (monitor !== null && monitor.drivable === true))
 
     /*! Set by hand. */
     readonly property bool manual: master ? displays.client.isOverrideActive

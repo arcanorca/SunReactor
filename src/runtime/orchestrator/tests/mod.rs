@@ -102,7 +102,7 @@ impl RecordingRunner {
         }
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     fn calls(&self) -> Vec<String> {
         self.calls.lock().unwrap().clone()
     }
@@ -219,6 +219,7 @@ pub(crate) fn ddc_runtime(state_path: PathBuf, socket_path: PathBuf) -> DaemonRu
             connector: None,
             brightness_vcp_supported: Some(true),
             backend_viable: true,
+            problem: None,
             note: None,
         });
     runtime.last_capabilities = Some(snapshot);
@@ -233,7 +234,6 @@ fn test_weather_config_report() -> ConfigReport {
     report
 }
 
-#[cfg(target_os = "linux")]
 fn test_capability_snapshot() -> CapabilitySnapshot {
     CapabilitySnapshot {
         ddc_problem: None,

@@ -20,6 +20,7 @@ import "../../components"
 import "../../engine"
 import "../../modules"
 import "Casio.js" as Casio
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -66,7 +67,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.entry.name.toLocaleUpperCase()
+                text: channel.entry.master ? channel.entry.name.toLocaleUpperCase() : channel.entry.name.toUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap * 1.15)
                 color: root.style.ink
@@ -132,7 +133,7 @@ Item {
                 style: root.style
                 size: root.style.digitMedium
                 text: Casio.numberText(channel.entry.percent, 3)
-                Accessible.name: channel.entry.name + ": " + (channel.entry.percent >= 0 ? channel.entry.percent + "%" : "")
+                Accessible.name: channel.entry.name + ": " + (channel.entry.percent >= 0 ? Format.percent(channel.entry.percent) : "")
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
@@ -186,7 +187,7 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
                     horizontalAlignment: Text.AlignRight
-                    text: (minBar.shown + "%").toLocaleUpperCase()
+                    text: Format.percent(minBar.shown).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.ink
@@ -219,7 +220,7 @@ Item {
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
                     horizontalAlignment: Text.AlignRight
-                    text: (maxBar.shown + "%").toLocaleUpperCase()
+                    text: Format.percent(maxBar.shown).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.ink

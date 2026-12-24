@@ -65,7 +65,7 @@ pub(crate) enum CliCommand {
     Theme(ThemeCommand),
     Weather(WeatherCommand),
     Hold(HoldCommand),
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     Doctor {
         json: bool,
         report: Option<DoctorReportDest>,
@@ -75,7 +75,7 @@ pub(crate) enum CliCommand {
 }
 
 /// Where `doctor --report` writes its Markdown bundle.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DoctorReportDest {
     Stdout,
@@ -112,7 +112,7 @@ pub(crate) fn parse_command(args: &[String]) -> anyhow::Result<CliCommand> {
         Some("theme" | "themes") => parse_theme_command(&args[1..]),
         Some("weather") => parse_weather_command(&args[1..]),
         Some("hold") => parse_hold_command(&args[1..]),
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         Some("doctor") => parse_doctor_command(&args[1..]),
         #[cfg(feature = "tui")]
         Some("tui") => Ok(CliCommand::Tui),
@@ -241,7 +241,7 @@ pub(crate) fn parse_discover_command(args: &[String]) -> anyhow::Result<CliComma
     Ok(CliCommand::Discover { json, apply })
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) fn parse_doctor_command(args: &[String]) -> anyhow::Result<CliCommand> {
     const USAGE: &str = "usage: sunreactorctl doctor [--json | --report [PATH]]";
     let mut json = false;
@@ -404,7 +404,7 @@ mod tests {
         assert!(parse(&["status", "--jsn"]).is_err());
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     #[test]
     fn parses_doctor_flags() {
         use super::DoctorReportDest::{File, Stdout};

@@ -334,6 +334,11 @@ Item {
     FontLoader { id: plexSans; source: Qt.resolvedUrl("../../fonts/IBMPlexSans-Regular.ttf") }
     FontLoader { id: plexMono; source: Qt.resolvedUrl("../../fonts/IBMPlexMono-Regular.ttf") }
     FontLoader { id: orbitron; source: Qt.resolvedUrl("../../fonts/Orbitron-Variable.ttf") }
+    // What the pixel renderers use for scripts their glyphs lack (pixelfallback.h).
+    FontLoader { source: Qt.resolvedUrl("../../fonts/pixel-ja.ttf") }
+    FontLoader { source: Qt.resolvedUrl("../../fonts/pixel-zh-cn.ttf") }
+    FontLoader { source: Qt.resolvedUrl("../../fonts/pixel-zh-tw.ttf") }
+    FontLoader { source: Qt.resolvedUrl("../../fonts/pixel-ko-vi.ttf") }
 
     /*! Family for BitmapText, "" when the theme has no bitmap font or it
         failed to load (BitmapText then falls back to vector mono). */

@@ -14,6 +14,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../../components"
+import "../../Format.js" as Format
 
 Item {
     id: root
@@ -55,7 +56,7 @@ Item {
 
     Accessible.role: Accessible.Slider
     Accessible.name: accessibleName
-    Accessible.description: known ? value + "%" : ""
+    Accessible.description: known ? Format.percent(value) : ""
     Accessible.focusable: live
     Accessible.onIncreaseAction: nudge(1)
     Accessible.onDecreaseAction: nudge(-1)

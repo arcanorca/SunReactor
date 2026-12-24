@@ -1,0 +1,42 @@
+# Control socket protocol
+
+One JSON request per line on the daemon's control socket, one JSON answer per
+line back. The exact shapes are the types in `src/ipc/protocol.rs`.
+
+```json
+{"version":1,"request":"status"}
+```
+
+## Compatibility
+
+`version` stays 1: fields and codes are only added. A client treats a missing
+field as "the daemon does not say" and an unknown code as `unknown`; the daemon
+ignores request fields it does not know.
+
+## What `status` decides
+
+The daemon judges each display once; clients pick the words and draw. No field
+here is a sentence.
+
+| Field | Meaning |
+| --- | --- |
+| `monitors[].state` | The one thing to say about the display, see below |
+| `monitors[].drivable` | A control for it may write |
+| `monitors[].target_percent` | Where the automatic curve wants it now |
+| `monitors[].external_hold` | `since_epoch_s`, `until_epoch_s` (and `remaining_s`) of a hold on an outside change |
+| `blocking_problem` | Present when every enabled display is blocked until the user acts |
+
+`state`, in order of precedence: `off`, `waiting`, `unavailable`, `failing`,
+`contested`, `deferred`, `duplicate`, `ambiguous`, `retargeted`, `manual`,
+`held`, `following`. A display left alone because of a config error is
+`failing`, though it is disabled. The rules are in `src/ipc/display.rs`;
+`MonitorStatus::display_state` applies them to the answer of a daemon that
+sends no `state`.
+
+## Problem codes
+
+`ProblemCode` values are serialized in `snake_case`:
+
+| Code | Meaning |
+| --- | --- |
+| `physical_monitor_ambiguous` | Windows: more than one physical monitor handle shares one `HMONITOR` (mirrored/duplicated screens), so SunReactor stays fail-closed until the display is extended or separated. |

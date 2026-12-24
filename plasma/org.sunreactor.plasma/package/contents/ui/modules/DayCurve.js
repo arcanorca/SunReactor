@@ -53,9 +53,10 @@ function appliedFor(monitors, logicalId) {
     return -1;
 }
 
-/*! Short caps channel name: "len-p24h-20" -> "LEN". */
+/*! Short caps channel name: "len-p24h-20" -> "LEN". An id is not a word of the
+    interface's language: Turkish rules would make "mi" "Mİ". */
 function shortName(id) {
     var text = String(id);
     var head = text.split(/[-_ .]/)[0] || text;
-    return head.slice(0, 4).toLocaleUpperCase();
+    return head.slice(0, 4).toUpperCase();
 }

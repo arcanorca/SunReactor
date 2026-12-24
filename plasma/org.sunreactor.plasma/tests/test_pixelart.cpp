@@ -22,6 +22,7 @@ private Q_SLOTS:
     void hostileInputsStayBounded();
     void pixelTextOversizedInputsStayBounded();
     void tileLettersHaveThinStrokes();
+    void accentedCapitalsKeepTheCapitalBelowTheMark();
     void everyFaceHasTheTurkishLetters();
 };
 
@@ -252,6 +253,21 @@ void TestPixelArt::everyFaceHasTheTurkishLetters()
                      qPrintable(QString::fromLatin1(face) + u' ' + letter));
         }
     }
+}
+
+/*! A capital with a mark keeps its height, or İ reads as i. */
+void TestPixelArt::accentedCapitalsKeepTheCapitalBelowTheMark()
+{
+    for (const GlyphTables::Face *face : {&GlyphTables::smallFace(), &GlyphTables::tinyFace(), &GlyphTables::chicagoFace(),
+                                          &GlyphTables::rom8Face(), &GlyphTables::tileFace()}) {
+        for (const auto &[accented, plain] : {std::pair{U'\u0130', U'I'}, std::pair{U'\u00d6', U'O'},
+                                              std::pair{U'\u00dc', U'U'}, std::pair{U'\u011e', U'G'}}) {
+            const GlyphTables::Glyph glyph = face->value(accented);
+            QVERIFY(glyph.bits == face->value(plain).bits);
+            QVERIFY(glyph.mark[0] != 0);
+        }
+    }
+    QVERIFY(GlyphTables::chicagoFace().value(U'I').bits != GlyphTables::chicagoFace().value(U'l').bits);
 }
 
 void TestPixelArt::tileLettersHaveThinStrokes()

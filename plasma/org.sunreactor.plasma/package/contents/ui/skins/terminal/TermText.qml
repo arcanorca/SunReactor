@@ -31,14 +31,17 @@ Text {
     text: cells >= 0 ? tm.fit(value, cells) : value
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap
-    width: tm.cx(usedCells)
+    /*! Joined letters: the font, not the grid, decides their width. */
+    readonly property bool cursive: /[\u0590-\u08ff]/.test(text)
+    width: cursive ? Math.max(tm.cx(usedCells), implicitWidth) : tm.cx(usedCells)
     height: tm.ch
     topPadding: tm.textTop
     verticalAlignment: Text.AlignTop
 
     font.family: tm.family
     font.pixelSize: tm.pixelSize
-    font.letterSpacing: tm.letterSpacing
+    // Spacing would pull apart the joined letters of a cursive script.
+    font.letterSpacing: cursive ? 0 : tm.letterSpacing
     font.bold: strong
     font.kerning: false
     // Terminals draw every character on its own; no programming ligatures.

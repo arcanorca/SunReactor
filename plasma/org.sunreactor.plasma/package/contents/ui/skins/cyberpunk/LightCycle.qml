@@ -27,6 +27,7 @@ import "../../Format.js" as Format
 import "../instrument" as Instrument
 import "../../modules/DayCurve.js" as DayCurve
 import "Geometry.js" as G
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -412,10 +413,9 @@ ColumnLayout {
 
                 // What the weather costs: the cyan band between the clear-sky curve and the target,
                 // and the clear-sky curve as a dashed line.
-                Shape {
+                CurveShape {
                     anchors.fill: parent
                     visible: !day.showAll && day.current !== null
-                    preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
                         strokeWidth: -1
@@ -451,7 +451,7 @@ ColumnLayout {
                     Repeater {
                         model: day.showAll ? day.curves : (day.current ? [day.current] : [])
 
-                        delegate: Shape {
+                        delegate: CurveShape {
                             id: trace
 
                             required property var modelData
@@ -482,7 +482,6 @@ ColumnLayout {
                             }
 
                             anchors.fill: parent
-                            preferredRendererType: Shape.CurveRenderer
                             onWidthChanged: rebuildPath()
                             onHeightChanged: rebuildPath()
                             onModelDataChanged: rebuildPath()
@@ -571,9 +570,8 @@ ColumnLayout {
                 }
 
                 // Corner brackets of the plot.
-                Shape {
+                CurveShape {
                     anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeColor: root.style.yellow
                         strokeWidth: root.style.outline

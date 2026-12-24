@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Shapes
 
 import "Casio.js" as Casio
+import "../../components"
 
 Item {
     id: root
@@ -31,9 +32,8 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: text.trim()
 
-    Shape {
+    CurveShape {
         anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeWidth: -1

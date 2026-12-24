@@ -1,9 +1,15 @@
 use super::super::probe::ProbeSummary;
 use super::super::*;
+#[cfg(target_os = "linux")]
 use super::support::apply_policy_with_runner_monitors_external;
-use super::support::{fast_settings, probe_panel, test_monitor, test_policy, FakePanel};
+#[cfg(target_os = "linux")]
+use super::support::{fast_settings, test_monitor};
+use super::support::{probe_panel, test_policy, FakePanel};
+#[cfg(target_os = "linux")]
 use crate::apply::types::ApplyStatus;
-use crate::backends::{testutil::FakeRunner, BackendKind};
+#[cfg(target_os = "linux")]
+use crate::backends::testutil::FakeRunner;
+use crate::backends::BackendKind;
 use crate::config::MonitorConfig;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -91,6 +97,7 @@ fn external_change_within_recovery_window_is_corrected() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
 fn external_hold_expiry_starts_fade_from_current_readback() {
     let monitors = vec![test_monitor("panel", BackendKind::Ddc)];
     let policy = test_policy(vec![("panel", 80)]);

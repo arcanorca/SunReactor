@@ -1,7 +1,8 @@
 /*
  * The data rules the modules and skins share (qmltestrunner, offscreen): the
- * day-curve lookups (modules/DayCurve.js), what a display's state means for its
- * controls (modules/Monitors.js), and the terminal family's Displays control
+ * day-curve lookups (modules/DayCurve.js), the words and open drawers of a
+ * display (modules/Monitors.js; its state is judged by the daemon, tested in
+ * src/ipc/display/tests.rs), and the terminal family's Displays control
  * (skins/terminal/DisplaysControl.qml: cursor, pending values, keys). The client
  * is an offline SunReactorClient; nothing reaches a daemon.
  */
@@ -143,21 +144,6 @@ Item {
             compare(Format.tempText(15.2, false), "15°C");
             compare(Format.tempText(15.2, true), "59°F");
             compare(Format.tempText(15.2, true, 1), "59.4°F");
-        }
-    }
-
-    TestCase {
-        name: "Monitors"
-
-        function test_unavailable_and_controllable() {
-            verify(!Monitors.unavailable({ unreachable: false, topology: "present" }));
-            verify(!Monitors.unavailable({ topology: "present" }), "unreachable missing counts as reachable");
-            verify(Monitors.unavailable({ unreachable: true, topology: "present" }));
-            verify(Monitors.unavailable({ unreachable: false, topology: "temporarily_unavailable" }));
-            verify(Monitors.controllable({ enabled: true, unreachable: false, topology: "present" }));
-            verify(!Monitors.controllable({ enabled: false, unreachable: false, topology: "present" }));
-            verify(!Monitors.controllable({ enabled: true, unreachable: true, topology: "present" }));
-            verify(!Monitors.controllable({ enabled: true, topology: "temporarily_unavailable" }));
         }
     }
 
@@ -420,34 +406,20 @@ Item {
             verify(Monitors.hasValidLimits({ minPct: 15, maxPct: 60 }));
 
             compare(Monitors.monitorNotice(null, words), "");
-            compare(Monitors.monitorNotice({ contested: false, writesDeferred: false }, words), "");
-            compare(Monitors.monitorNotice({ contested: true, writesDeferred: true }, words), "P");
-            compare(Monitors.monitorNotice({ contested: false, writesDeferred: true }, words), "Q");
+            compare(Monitors.monitorNotice({ state: "following" }, words), "");
+            compare(Monitors.monitorNotice({ state: "contested" }, words), "P");
+            compare(Monitors.monitorNotice({ state: "deferred" }, words), "Q");
             compare(Monitors.monitorNotice({ pathNote: "N" }, words), "N");
-            compare(Monitors.monitorNotice({ contested: true, pathNote: "N" }, words), "P");
+            compare(Monitors.monitorNotice({ state: "contested", pathNote: "N" }, words), "P");
             compare(Monitors.monitorTag({ pathNote: "N" }, words), "Not synced");
             compare(Monitors.monitorTag({ pathNote: "N", hasOverride: true }, words), "");
-            compare(Monitors.monitorTag({ contested: true, writesDeferred: false }, words), "Paused");
-            const denied = { enabled: true, problemCode: "i2c_permission_denied", problemText: "No.", problemFix: "x" };
-            const off = { enabled: false, problemCode: "" };
-            compare(Monitors.blockingProblem([denied, off]).fix, "x");
-            compare(Monitors.blockingProblem([denied, { enabled: true, problemCode: "" }]), null);
-            compare(Monitors.blockingProblem([{ enabled: true, problemCode: "ddc_timeout" }]), null);
-            compare(Monitors.blockingProblem([{ enabled: true, problemCode: "ddc_not_responding" }]), null);
-            compare(Monitors.blockingProblem([{ enabled: true, unreachable: true }]), null);
-            compare(Monitors.blockingProblem([off]), null);
-            const broken = { contested: true, problemCode: "i2c_permission_denied", problemText: "Why." };
+            compare(Monitors.monitorTag({ state: "contested" }, words), "Paused");
+            const broken = { state: "contested", problemCode: "i2c_permission_denied", problemText: "Why." };
             compare(Monitors.monitorTag(broken, words), "No access");
             compare(Monitors.monitorNotice(broken, words), "Why.");
-            compare(Monitors.monitorTag({ contested: false, writesDeferred: true }, words), "Queued");
+            compare(Monitors.monitorTag({ state: "deferred" }, words), "Queued");
 
-            // A sleeping display is waiting: not unavailable, not blocking.
-            const asleep = { enabled: true, problemCode: "display_off", problemText: "The display is off.",
-                             problemFix: "", topology: "temporarily_unavailable" };
-            compare(Monitors.monitorTag(asleep, words), "Display off");
-            verify(!Monitors.unavailable(asleep));
-            verify(Monitors.controllable(asleep));
-            compare(Monitors.blockingProblem([asleep]), null);
+            compare(Monitors.monitorTag({ problemCode: "display_off", state: "waiting" }, words), "Display off");
             compare(Monitors.monitorTag({ problemCode: "display_waking" }, words), "Waking");
             compare(Monitors.monitorTag({ problemCode: "display_not_answering" }, words), "Waiting");
 
