@@ -7,6 +7,7 @@ The documents below go deeper.
 
 | Document | What it covers |
 |---|---|
+| [CONFIGURATION.md](CONFIGURATION.md) | `config.toml`, two identical monitors, the brightness formula and day, bug reports |
 | [THEMES.md](THEMES.md) | Theme file format, user themes, `sunreactorctl theme`, and how the Plasma widget follows, pins and overrides a theme |
 | [PLASMA.md](PLASMA.md) | Plasma widget: install, settings, popup size, troubleshooting |
 | [systemd-user-unit.md](systemd-user-unit.md) | The user service template, how its paths are rendered, and why each directive is there |
