@@ -150,7 +150,8 @@ installation() {
     for path in .config/systemd/user/sunreactord.service .config/autostart/sunreactord.desktop \
         .config/sunreactor/config.toml .config/environment.d/sunreactor-plasma.conf \
         .local/share/plasma/plasmoids/org.sunreactor.plasma/metadata.json \
-        .local/lib/libsunreactorplugin.so .local/share/sunreactor-backups/old/file; do
+        .local/lib/libsunreactorplugin.so .local/lib/x86_64-linux-gnu/qt6/qml/org/sunreactor/plasma/qmldir \
+        .local/share/sunreactor-backups/old/file; do
         mkdir -p "$home/$(dirname "$path")"
         touch "$home/$path"
     done
@@ -180,6 +181,7 @@ test_removal_without_a_program() {
         if [[ $script == uninstall.sh* ]]; then
             [[ ! -e "$home/.local/share/plasma/plasmoids/org.sunreactor.plasma" &&
                 ! -e "$home/.local/lib/libsunreactorplugin.so" &&
+                ! -e "$home/.local/lib/x86_64-linux-gnu/qt6/qml/org/sunreactor/plasma" &&
                 ! -e "$home/.config/environment.d/sunreactor-plasma.conf" ]] || fail "widget left"
         fi
     done

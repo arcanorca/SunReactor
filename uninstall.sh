@@ -51,8 +51,10 @@ remove_known_files() {
     rm -rf "$data/plasma/plasmoids/org.sunreactor.plasma" \
         "$HOME/.local/lib/qt6/qml/org/sunreactor/plasma" \
         "$HOME/.local/lib64/qt6/qml/org/sunreactor/plasma" \
+        "$HOME"/.local/lib/*/qt6/qml/org/sunreactor/plasma \
         "$cache/plasmashell/qmlcache"
     rm -f "$HOME/.local/lib/libsunreactorplugin.so" "$HOME/.local/lib64/libsunreactorplugin.so" \
+        "$HOME"/.local/lib/*/libsunreactorplugin.so \
         "$data/icons/hicolor/scalable/apps/org.sunreactor.plasma.svg" \
         "$data/icons/hicolor/scalable/apps/org.sunreactor.plasma-symbolic.svg" \
         "$config/environment.d/sunreactor-plasma.conf" \
