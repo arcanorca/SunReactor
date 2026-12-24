@@ -220,9 +220,7 @@ fn find_ascii_ci(haystack: &str, needle_lower: &str) -> Option<usize> {
         if end > haystack.len() {
             break;
         }
-        if haystack.is_char_boundary(end)
-            && haystack[idx..end].eq_ignore_ascii_case(needle_lower)
-        {
+        if haystack.is_char_boundary(end) && haystack[idx..end].eq_ignore_ascii_case(needle_lower) {
             return Some(idx);
         }
     }

@@ -565,7 +565,10 @@ mod tests {
         while !flag.load(Ordering::SeqCst) && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }
-        assert!(flag.load(Ordering::SeqCst), "WM_CLOSE did not set shutdown flag");
+        assert!(
+            flag.load(Ordering::SeqCst),
+            "WM_CLOSE did not set shutdown flag"
+        );
         drop(sources);
     }
 }
