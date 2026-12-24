@@ -47,7 +47,7 @@ pub(crate) fn load_for_daemon(path: &Path) -> (ConfigReport, Option<LoadProblem>
 }
 
 fn without_invalid_monitors(path: &Path) -> Option<(Config, Vec<String>, LoadProblem)> {
-    let raw = fs::read_to_string(path).ok()?;
+    let raw = read_config_text(path).ok()?;
     super::compat::reject_removed_legacy_fields(&raw).ok()?;
     let mut config: Config = toml::from_str(&raw).ok()?;
     let warnings = config.normalize();
@@ -124,12 +124,35 @@ pub fn config_exists(path: &Path) -> Result<bool, ConfigError> {
         })
 }
 
+/// Reads a config file as UTF-8, reporting UTF-16/UTF-32 (e.g. Notepad) and
+/// other non-UTF-8 encodings with an actionable message.
+pub(crate) fn read_config_text(path: &Path) -> Result<String, ConfigError> {
+    let bytes = fs::read(path).map_err(|source| ConfigError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    let encoding_error = |message: &str| ConfigError::Io {
+        path: path.to_path_buf(),
+        source: std::io::Error::new(std::io::ErrorKind::InvalidData, message),
+    };
+    if bytes.starts_with(&[0xFF, 0xFE, 0x00, 0x00]) || bytes.starts_with(&[0x00, 0x00, 0xFE, 0xFF])
+    {
+        return Err(encoding_error(
+            "file is encoded as UTF-32; please save as UTF-8",
+        ));
+    }
+    if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
+        return Err(encoding_error(
+            "file is encoded as UTF-16; please save as UTF-8",
+        ));
+    }
+    String::from_utf8(bytes)
+        .map_err(|_| encoding_error("file is not valid UTF-8; please save as UTF-8"))
+}
+
 pub(crate) fn load_from_path(path: &Path) -> Result<ConfigReport, ConfigError> {
     if config_exists(path)? {
-        let raw = fs::read_to_string(path).map_err(|source| ConfigError::Io {
-            path: path.to_path_buf(),
-            source,
-        })?;
+        let raw = read_config_text(path)?;
         let (config, warnings) = parse_str_with_warnings(&raw, path)?;
 
         Ok(ConfigReport {

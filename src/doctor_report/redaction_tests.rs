@@ -282,3 +282,40 @@ fn the_report_does_not_say_where_it_was_written() {
         }
     }
 }
+
+#[test]
+fn turkish_names_with_spaces_case_and_decomposition_are_redacted() {
+    let tr_ctx = RedactionContext {
+        home: Some(String::from(r"C:\Users\Şükrü Iğdır")),
+        username: Some(String::from("Şükrü Iğdır")),
+        computer_name: Some(String::from("İZMİR-PC")),
+        ..RedactionContext::default()
+    };
+    let nfd_name = "S\u{0327}u\u{0308}kru\u{0308} Ig\u{0306}di\u{0307}r";
+    let samples = [
+        r"C:\Users\Şükrü Iğdır\AppData\Local\SunReactor\config.toml",
+        r"c:/users/şükrü iğdır/AppData/Local/SunReactor/config.toml",
+        r"C:\Users\ŞÜKRÜ IĞDIR\AppData\Local\SunReactor\state",
+        &format!(r"C:\Users\{nfd_name}\AppData\Local\SunReactor\config.toml"),
+        &format!("user={nfd_name} host=izmir-pc"),
+        "user=şükrü iğdır host=IZMIR-PC",
+    ];
+    for sample in samples {
+        let out = redact_text(sample, &tr_ctx);
+        let check = out.to_lowercase();
+        for forbidden in [
+            "şükrü",
+            "iğdır",
+            "sukru",
+            "igdir",
+            "i\u{0307}zmir-pc",
+            "izmir-pc",
+            "s\u{0327}u\u{0308}kru\u{0308}",
+        ] {
+            assert!(
+                !check.contains(forbidden),
+                "sample={sample:?} leaked {forbidden:?} in {out:?}"
+            );
+        }
+    }
+}

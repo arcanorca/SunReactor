@@ -120,7 +120,7 @@ ColumnLayout {
                 spacing: root.style.gap
 
                 Text {
-                    text: status.name(readout.modelData.logicalId).toLocaleUpperCase()
+                    text: status.name(readout.modelData.logicalId).toUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.cyan

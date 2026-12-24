@@ -65,7 +65,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Layout.preferredWidth: 0
-            text: root.entry.name.toLocaleUpperCase()
+            text: root.master ? root.entry.name.toLocaleUpperCase() : root.entry.name.toUpperCase()
             textFormat: Text.PlainText
             font: root.style.headFont
             color: root.style.ink

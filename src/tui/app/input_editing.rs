@@ -60,10 +60,7 @@ impl Model {
 
     pub(crate) fn coordinates_changed(&self) -> bool {
         let differs = |input: &tui_input::Input, value: f64| {
-            input
-                .value()
-                .trim()
-                .parse::<f64>()
+            crate::tui::form::parse_decimal(input.value())
                 .is_ok_and(|typed| (typed - value).abs() > 1e-9)
         };
         differs(&self.form.lat_input, self.config.location.latitude)

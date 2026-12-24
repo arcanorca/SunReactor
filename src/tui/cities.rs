@@ -152,4 +152,30 @@ mod tests {
             .any(|index| get_cities()[*index].name == "New York City"));
         assert!(search_cities("").is_empty());
     }
+
+    #[test]
+    fn turkish_case_and_decomposed_queries_find_their_city() {
+        for (query, expected) in [
+            ("istanbul", "Istanbul"),
+            ("İSTANBUL", "Istanbul"),
+            ("ISTANBUL", "Istanbul"),
+            ("ıstanbul", "Istanbul"),
+            ("I\u{0307}stanbul", "Istanbul"),
+            ("Izmir", "İzmir"),
+            ("İzmir", "İzmir"),
+            ("Iğdır", "Iğdır"),
+            ("Ig\u{0306}dir", "Iğdır"),
+            ("sanliurfa", "Şanlıurfa"),
+            ("S\u{0327}anliurfa", "Şanlıurfa"),
+        ] {
+            let matches: Vec<&str> = search_cities(query)
+                .into_iter()
+                .map(|index| get_cities()[index].name.as_str())
+                .collect();
+            assert!(
+                matches.contains(&expected),
+                "query {query:?} did not find {expected}: {matches:?}"
+            );
+        }
+    }
 }

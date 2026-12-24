@@ -135,9 +135,24 @@ pub(super) fn environment_script(qml_dir: &str) -> String {
     script
 }
 
+/// Quotes a value for systemd `environment.d(5)` double-quoted assignments.
+fn double_quote_env(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for c in value.chars() {
+        if matches!(c, '\\' | '"' | '$' | '`') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('"');
+    out
+}
+
 /// The login-manager drop-in setup writes when the user has none.
 pub(super) fn environment_conf(qml_dir: &str) -> String {
-    format!("QML2_IMPORT_PATH=\"{qml_dir}\"\nQML_IMPORT_PATH=\"{qml_dir}\"\n")
+    let quoted = double_quote_env(qml_dir);
+    format!("QML2_IMPORT_PATH={quoted}\nQML_IMPORT_PATH={quoted}\n")
 }
 
 /// Records the QML directory for the next Plasma session and the running one.
@@ -218,5 +233,14 @@ mod tests {
         assert_eq!(super::prepend("/a", ""), "/a");
         assert_eq!(super::prepend("/a", "/b:/a"), "/b:/a");
         assert_eq!(super::prepend("/a", "/b"), "/a:/b");
+    }
+
+    #[test]
+    fn environment_conf_escapes_special_characters() {
+        let conf = super::environment_conf("/home/O'Brien & Söhne 100%/$x/\"q\"/\\b");
+        assert!(
+            conf.contains(r#"QML_IMPORT_PATH="/home/O'Brien & Söhne 100%/\$x/\"q\"/\\b""#),
+            "{conf}"
+        );
     }
 }

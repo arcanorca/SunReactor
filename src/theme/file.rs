@@ -5,6 +5,7 @@ use std::fmt;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+use unicode_normalization::UnicodeNormalization;
 
 use super::{
     derived_shades, Border, Density, Dither, Family, Font, GlyphStyle, Group, Module, Palette,
@@ -419,7 +420,7 @@ pub(super) fn resolve(
             });
             None
         }
-        Some(name) => Some(name.to_owned()),
+        Some(name) => Some(name.nfc().collect()),
     };
 
     let aliases = resolve_aliases(

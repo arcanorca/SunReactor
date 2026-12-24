@@ -842,3 +842,49 @@ fn a_misspelt_key_in_a_monitor_table_is_refused() {
     let error = super::parse_text(raw, Path::new("c.toml")).expect_err("unknown key");
     assert!(error.to_string().contains("max_ptc"), "{error}");
 }
+
+#[test]
+fn notepad_utf16_config_asks_for_utf8() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    for (name, bom, be) in [
+        ("utf16le.toml", [0xFFu8, 0xFE], false),
+        ("utf16be.toml", [0xFEu8, 0xFF], true),
+    ] {
+        let path = dir.path().join(name);
+        let text = "[daemon]\ntick_seconds = 60\n";
+        let mut bytes = bom.to_vec();
+        for unit in text.encode_utf16() {
+            bytes.extend_from_slice(&if be {
+                unit.to_be_bytes()
+            } else {
+                unit.to_le_bytes()
+            });
+        }
+        fs::write(&path, bytes).expect("write utf16");
+        let error = load_from_path(&path)
+            .expect_err("utf16 must be rejected")
+            .to_string();
+        assert!(
+            error.contains("save as UTF-8"),
+            "{name} should tell user to save as UTF-8, got: {error}"
+        );
+    }
+}
+
+#[test]
+fn bom_and_crlf_survive_config_edit() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("config.toml");
+    let raw = "\u{feff}# notepad\r\n[daemon]\r\ntick_seconds = 60\r\n";
+    fs::write(&path, raw).expect("write bom crlf");
+    let report = load_from_path(&path).expect("bom crlf loads");
+    let mut after = report.config.clone();
+    after.daemon.tick_seconds = 90;
+    super::save_changes_to_path(&report.config, &after, &path).expect("save edits");
+    let saved = fs::read_to_string(&path).expect("read back");
+    assert!(saved.starts_with('\u{feff}'), "BOM was lost: {saved:?}");
+    assert!(
+        saved.contains("tick_seconds = 90\r\n"),
+        "CRLF was lost: {saved:?}"
+    );
+}

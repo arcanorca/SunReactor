@@ -183,20 +183,12 @@ impl FormState {
     }
 
     pub(crate) fn validate_values(&self, config: &Config) -> Result<(), String> {
-        let latitude = self
-            .lat_input
-            .value()
-            .trim()
-            .parse::<f64>()
+        let latitude = parse_decimal(self.lat_input.value())
             .map_err(|_| String::from("latitude must be a decimal number"))?;
         if !(-90.0..=90.0).contains(&latitude) {
             return Err(String::from("latitude must be between -90 and 90"));
         }
-        let longitude = self
-            .lon_input
-            .value()
-            .trim()
-            .parse::<f64>()
+        let longitude = parse_decimal(self.lon_input.value())
             .map_err(|_| String::from("longitude must be a decimal number"))?;
         if !(-180.0..=180.0).contains(&longitude) {
             return Err(String::from("longitude must be between -180 and 180"));
@@ -256,10 +248,7 @@ impl FormState {
             }
         }
         for (index, curve_input) in self.monitor_curve_inputs.iter().enumerate() {
-            let val = curve_input
-                .value()
-                .trim()
-                .parse::<f64>()
+            let val = parse_decimal(curve_input.value())
                 .map_err(|_| format!("monitor {} gamma must be a valid number", index + 1))?;
             if !val.is_finite() || val <= 0.0 || val > crate::config::MAX_TRANSITION_GAMMA {
                 return Err(format!(
@@ -335,6 +324,16 @@ fn parse_suspend_duration_minutes(raw: &str) -> Result<Option<u64>, String> {
     Ok(Some(minutes))
 }
 
+/// Parses a decimal number typed by a user, accepting either `.` or `,` as the
+/// decimal separator (e.g. `41.0082` or `41,0082`).
+pub(crate) fn parse_decimal(raw: &str) -> Result<f64, std::num::ParseFloatError> {
+    let trimmed = raw.trim();
+    if trimmed.contains(',') && !trimmed.contains('.') && trimmed.matches(',').count() == 1 {
+        return trimmed.replace(',', ".").parse::<f64>();
+    }
+    trimmed.parse::<f64>()
+}
+
 fn apply_form_values_to_config(
     config: &mut Config,
     city: &str,
@@ -347,10 +346,10 @@ fn apply_form_values_to_config(
     monitor_curves: &[String],
 ) {
     config.location.city = city.trim().to_string();
-    if let Ok(lat) = latitude.trim().parse::<f64>() {
+    if let Ok(lat) = parse_decimal(latitude) {
         config.location.latitude = lat;
     }
-    if let Ok(lon) = longitude.trim().parse::<f64>() {
+    if let Ok(lon) = parse_decimal(longitude) {
         config.location.longitude = lon;
     }
     let tz = timezone.trim();
@@ -393,7 +392,7 @@ fn apply_form_values_to_config(
             if curve.trim() == format!("{:.2}", monitor.transition_gamma) {
                 continue;
             }
-            if let Ok(val) = curve.trim().parse::<f64>() {
+            if let Ok(val) = parse_decimal(curve) {
                 if val.is_finite() && val > 0.0 && val <= crate::config::MAX_TRANSITION_GAMMA {
                     monitor.transition_gamma = (val * 100.0).round() / 100.0;
                 }
@@ -650,5 +649,18 @@ mod tests {
             parse_suspend_duration_minutes("0"),
             Err(String::from("suspend duration must be greater than zero"))
         );
+    }
+
+    #[test]
+    fn decimal_inputs_accept_both_dot_and_comma() {
+        let mut config = Config::default();
+        let mut form = super::FormState::new(&config);
+        form.lat_input = tui_input::Input::default().with_value(String::from("41,0082"));
+        form.lon_input = tui_input::Input::default().with_value(String::from("28,9784"));
+        form.validate_values(&config)
+            .expect("comma decimals validate");
+        form.apply_to_config(&mut config);
+        assert!((config.location.latitude - 41.0082).abs() < 1e-6);
+        assert!((config.location.longitude - 28.9784).abs() < 1e-6);
     }
 }

@@ -49,6 +49,8 @@ jobs:
         run: cargo test --workspace --all-targets --all-features
       - name: Test without default features
         run: cargo test --workspace --no-default-features
+      - name: Linux locale and Unicode path smoke test
+        run: bash tests/turkey_test.sh
 
   audit:
     name: Dependency advisories

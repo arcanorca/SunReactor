@@ -124,10 +124,14 @@ pub struct RedactionContext {
 impl RedactionContext {
     #[must_use]
     pub fn from_environment() -> Self {
+        let home = if cfg!(windows) {
+            std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME"))
+        } else {
+            std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE"))
+        }
+        .ok();
         Self {
-            home: std::env::var("HOME")
-                .or_else(|_| std::env::var("USERPROFILE"))
-                .ok(),
+            home,
             username: std::env::var("USER")
                 .or_else(|_| std::env::var("LOGNAME"))
                 .or_else(|_| std::env::var("USERNAME"))
@@ -461,56 +465,103 @@ fn status_view(json: &str) -> String {
     }
 }
 
+fn is_combining_mark(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0300}'..='\u{036f}'
+            | '\u{1ab0}'..='\u{1aff}'
+            | '\u{1dc0}'..='\u{1dff}'
+            | '\u{20d0}'..='\u{20ff}'
+            | '\u{fe20}'..='\u{fe2f}'
+    )
+}
+
+/// Groups a string into `(byte_start, byte_end, folded_key)` clusters so case-
+/// and NFC/NFD-insensitive matching keeps exact byte offsets in the original text.
+fn folded_clusters(s: &str, fold_sep: bool) -> Vec<(usize, usize, String)> {
+    use unicode_normalization::UnicodeNormalization;
+
+    let mut out: Vec<(usize, usize, String)> = Vec::new();
+    let mut indices = s.char_indices().peekable();
+    while let Some((start, _)) = indices.next() {
+        while let Some(&(_, next_c)) = indices.peek() {
+            if is_combining_mark(next_c) {
+                indices.next();
+            } else {
+                break;
+            }
+        }
+        let end = indices.peek().map_or(s.len(), |&(i, _)| i);
+        let mut folded = String::new();
+        for c in s[start..end].nfc() {
+            let c = if fold_sep && c == '\\' { '/' } else { c };
+            // Rust/Unicode leave combining dot above after lowercase `i`
+            // (e.g. from decomposed `I\u{0307}` or `i\u{0307}`); collapse all
+            // Turkish i-forms (`i`, `I`, `ı`, `İ`, `i̇`) to plain `i`.
+            if c == '\u{0307}' && folded.ends_with('i') {
+                continue;
+            }
+            if matches!(c, 'i' | 'I' | 'ı' | 'İ') {
+                folded.push('i');
+            } else {
+                folded.extend(c.to_lowercase());
+            }
+        }
+        out.push((start, end, folded));
+    }
+    out
+}
+
+fn find_folded_range(
+    haystack: &str,
+    needle: &str,
+    fold_sep: bool,
+) -> Option<std::ops::Range<usize>> {
+    if needle.is_empty() {
+        return None;
+    }
+    let needle_key: Vec<String> = folded_clusters(needle, fold_sep)
+        .into_iter()
+        .map(|(_, _, key)| key)
+        .collect();
+    let hay = folded_clusters(haystack, fold_sep);
+    if hay.len() < needle_key.len() {
+        return None;
+    }
+    for i in 0..=hay.len() - needle_key.len() {
+        if (0..needle_key.len()).all(|k| hay[i + k].2 == needle_key[k]) {
+            return Some(hay[i].0..hay[i + needle_key.len() - 1].1);
+        }
+    }
+    None
+}
+
 fn replace_path_prefix(text: &str, prefix: &str, with: &str) -> String {
     if prefix.is_empty() {
         return text.to_owned();
     }
-    let prefix_lower = prefix.to_ascii_lowercase();
     let is_windows_prefix = prefix.len() >= 2 && prefix.as_bytes()[1] == b':';
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(index) = if is_windows_prefix {
-        find_ascii_ci(rest, &prefix_lower)
+    while let Some(range) = if is_windows_prefix {
+        find_folded_range(rest, prefix, true)
     } else {
-        rest.find(prefix)
+        rest.find(prefix).map(|i| i..i + prefix.len())
     } {
-        let matched_len = if is_windows_prefix {
-            prefix_lower.len()
-        } else {
-            prefix.len()
-        };
-        let after = &rest[index + matched_len..];
-        let boundary_ok = after
-            .chars()
-            .next()
-            .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '-' || c == '.'));
-        out.push_str(&rest[..index]);
+        let after = &rest[range.end..];
+        let boundary_ok = after.chars().next().is_none_or(|c| {
+            !(c.is_alphanumeric() || is_combining_mark(c) || c == '_' || c == '-' || c == '.')
+        });
+        out.push_str(&rest[..range.start]);
         out.push_str(if boundary_ok {
             with
         } else {
-            &rest[index..index + matched_len]
+            &rest[range.clone()]
         });
         rest = after;
     }
     out.push_str(rest);
     out
-}
-
-fn find_ascii_ci(haystack: &str, needle_lower: &str) -> Option<usize> {
-    if needle_lower.is_empty() || haystack.len() < needle_lower.len() {
-        return None;
-    }
-    let nlen = needle_lower.len();
-    for (idx, _) in haystack.char_indices() {
-        let end = idx + nlen;
-        if end > haystack.len() {
-            break;
-        }
-        if haystack.is_char_boundary(end) && haystack[idx..end].eq_ignore_ascii_case(needle_lower) {
-            return Some(idx);
-        }
-    }
-    None
 }
 
 /// `/home/<name>`, `/Users/<name>`, `<drive>:\Users\<name>`, `<drive>:/Users/<name>`
@@ -581,13 +632,13 @@ fn find_windows_users_prefix(s: &str) -> Option<usize> {
     None
 }
 
-/// Replaces `word` where it stands alone, in any case and any script.
+/// Replaces `word` where it stands alone, in any case, script, or NFC/NFD form.
 fn replace_word_ci(text: &str, word: &str, with: &str) -> String {
-    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let is_word = |c: char| c.is_alphanumeric() || is_combining_mark(c) || c == '_';
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     let mut prev: Option<char> = None;
-    while let Some(found) = find_word_ci(rest, word) {
+    while let Some(found) = find_folded_range(rest, word, false) {
         let matched = &rest[found.clone()];
         let before = rest[..found.start].chars().next_back().or(prev);
         let after = rest[found.end..].chars().next();
@@ -602,26 +653,6 @@ fn replace_word_ci(text: &str, word: &str, with: &str) -> String {
     }
     out.push_str(rest);
     out
-}
-
-/// Where `word` first stands in `text`, ignoring case. Compared letter by
-/// letter: lower case can be longer than upper case (`İ`), so positions in a
-/// lowered copy are not positions in the text.
-fn find_word_ci(text: &str, word: &str) -> Option<std::ops::Range<usize>> {
-    // Turkish pairs i with İ and ı with I; for hiding a name all four are one.
-    let is_i = |c: char| matches!(c, 'i' | 'I' | 'ı' | 'İ');
-    let same_letter =
-        |a: char, b: char| a == b || (is_i(a) && is_i(b)) || a.to_lowercase().eq(b.to_lowercase());
-    if word.is_empty() {
-        return None;
-    }
-    text.char_indices().find_map(|(start, _)| {
-        let mut rest = text[start..].chars();
-        let same = word
-            .chars()
-            .all(|expected| rest.next().is_some_and(|c| same_letter(c, expected)));
-        same.then(|| start..text.len() - rest.as_str().len())
-    })
 }
 
 fn url_authority_end(s: &str) -> usize {
