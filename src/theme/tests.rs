@@ -1102,6 +1102,24 @@ fn validating_a_file_sees_its_neighbours_but_reports_only_itself() {
     assert_eq!(error.stem, "broken");
 }
 
+#[test]
+fn a_typo_is_reported_on_one_line_with_its_line_number() {
+    let registry = Registry::with_user_sources(vec![user("typo", "id = \"typo\"\nname = = 3\n")]);
+    let errors = errors_for(&registry, "typo");
+    let [error @ ThemeError::Parse { .. }] = errors else {
+        panic!("{errors:?}");
+    };
+    let message = error.to_string();
+    assert!(
+        message.starts_with("invalid TOML: line 2: ") && message.contains("; expected"),
+        "{message}"
+    );
+    assert!(
+        !message.contains('\n') && !message.contains("\\u{"),
+        "{message}"
+    );
+}
+
 /// A base the user wrote and broke is not quietly replaced by the built-in.
 #[test]
 fn extending_a_broken_user_theme_says_so() {

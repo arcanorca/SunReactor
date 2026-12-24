@@ -255,8 +255,15 @@ pub(super) struct RawWidget {
 
 impl RawTheme {
     pub(super) fn parse(text: &str) -> Result<Self, ThemeError> {
-        toml::from_str(text).map_err(|error| ThemeError::Parse {
-            message: error.message().trim().to_owned(),
+        toml::from_str(text).map_err(|error| {
+            // The crate's message can have two lines; ours is one.
+            let lines: Vec<&str> = error.message().trim().lines().map(str::trim).collect();
+            let mut message = lines.join("; ");
+            if let Some(span) = error.span() {
+                let head = text.get(..span.start).unwrap_or(text);
+                message = format!("line {}: {message}", head.matches('\n').count() + 1);
+            }
+            ThemeError::Parse { message }
         })
     }
 
