@@ -82,6 +82,7 @@ const STATUS_FIELDS: &[&str] = &[
     "monitors.backend",
     "monitors.enabled",
     "monitors.topology",
+    "monitors.connected",
     "monitors.min_pct",
     "monitors.max_pct",
     "monitors.contested",

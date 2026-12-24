@@ -144,6 +144,7 @@ Commands:
   run-once [--force]        Trigger one immediate daemon tick
   discover                  Probe brightness-capable devices locally
   discover --apply          Add viable devices transactionally and reload
+  forget <id>               Forget a saved display that is not connected
   doctor [--json]           Diagnose Linux brightness access and runtime health
   doctor --report [PATH]    Write a redacted Markdown bug-report bundle (stdout if no PATH)
   weather cloud-dimming     Show maximum cloud dimming

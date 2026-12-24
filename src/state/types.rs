@@ -1,4 +1,5 @@
 use crate::backends::{BackendKind, FailureKind};
+use crate::config::{MonitorConfig, MonitorSelector};
 use crate::paths::PathError;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -31,9 +32,31 @@ pub struct RuntimeState {
     /// Where automatic display adoption stands; absent until monitors exist.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first_run: Option<FirstRun>,
+    /// Every display the daemon has known. One of these that is not in the
+    /// config was removed by the user and stays out; absent until the first
+    /// complete observation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seen: Option<Vec<SeenDisplay>>,
     /// What has been observed of each monitor since the daemon started.
     #[serde(skip)]
     pub(crate) health: super::health::Health,
+}
+
+/// How a display was told apart when it was last known.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeenDisplay {
+    pub backend: BackendKind,
+    pub selector: MonitorSelector,
+}
+
+impl SeenDisplay {
+    #[must_use]
+    pub fn of(monitor: &MonitorConfig) -> Self {
+        Self {
+            backend: monitor.backend,
+            selector: monitor.selector.clone(),
+        }
+    }
 }
 
 /// See `runtime::first_run` for the rule.
@@ -80,6 +103,7 @@ impl Default for RuntimeState {
             weather: None,
             external_holds: BTreeMap::new(),
             first_run: None,
+            seen: None,
             health: super::health::Health::default(),
         }
     }
@@ -97,6 +121,9 @@ pub struct MonitorRuntimeState {
     /// another connector is no proof that the monitor moved.
     #[serde(default)]
     pub look_alike_seen: bool,
+    /// It has been observed or read at least once, so silence means off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub worked: bool,
     #[serde(default)]
     pub last_integrity_check_at_epoch_s: Option<u64>,
     pub backoff: Option<FailureBackoffState>,

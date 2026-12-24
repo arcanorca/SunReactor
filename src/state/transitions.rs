@@ -525,7 +525,8 @@ impl RuntimeState {
                     .collect(),
                 ..WriteLedger::default()
             };
-            monitor.last_applied_percent.is_some()
+            monitor.worked
+                || monitor.last_applied_percent.is_some()
                 || monitor.last_applied_at_epoch_s.is_some()
                 || monitor.last_integrity_check_at_epoch_s.is_some()
                 || monitor.backoff.is_some()

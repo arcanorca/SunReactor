@@ -45,6 +45,7 @@ pub(crate) fn monitor_state(
     let quiet = |label: &str| (kit::HOLLOW, String::from(label), styles.text_muted);
     match (monitor.display_state(now_epoch_s), &monitor.problem) {
         (DisplayState::Off, _) => quiet("Disabled"),
+        (DisplayState::Waiting, _) if monitor.connected == Some(false) => quiet("Not connected"),
         (DisplayState::Waiting, Some(problem)) => quiet(problem_tag(problem.code)),
         (_, Some(problem)) => warn(String::from(problem_tag(problem.code))),
         (DisplayState::Unavailable, None) => warn(
@@ -272,6 +273,9 @@ pub(crate) fn render_monitor_detail(
     let mut brightness = vec![kit::heading("Brightness", width, styles)];
     if let Some(problem) = &monitor.problem {
         brightness.extend(problem_lines(problem, width, styles));
+    }
+    if app.can_forget(&monitor.logical_id) {
+        brightness.extend(wrapped("f  Forget this display", width, styles.text_muted));
     }
     let problem_rows = brightness.len() - 1;
     brightness.push(kit::data_line(

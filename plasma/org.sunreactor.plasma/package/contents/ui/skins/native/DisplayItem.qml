@@ -287,7 +287,8 @@ PlasmaComponents3.ItemDelegate {
                         textFormat: Text.PlainText
                         font.family: root.theme.bodyFont
                         font.pixelSize: root.theme.fontSizeSmall
-                        color: root.notice.length > 0 ? root.theme.warning : root.style.secondaryText
+                        color: root.notice.length > 0 && !(root.problemEntry !== null && root.problemEntry.waiting === true)
+                            ? root.theme.warning : root.style.secondaryText
                         visible: root.hint.length > 0 && (!root.hasOverride || root.notice.length > 0)
 
                         HoverHandler {

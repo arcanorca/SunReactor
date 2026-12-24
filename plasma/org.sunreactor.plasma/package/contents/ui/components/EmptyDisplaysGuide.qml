@@ -25,6 +25,9 @@ Item {
     /*! The SunReactorClient; var so the guide also renders without the plugin. */
     property var client: null
     readonly property bool configured: root.client !== null && root.client.monitors.length > 0
+    /*! Displays are saved, but none of them is plugged in: nothing to set up. */
+    readonly property bool allAway: !root.configured && root.client !== null
+        && root.client.savedMonitors !== undefined && root.client.savedMonitors.length > 0
     /*! Shown with nothing configured, or when no configured display can be driven. */
     readonly property bool wanted: !root.configured || root.client.blockingProblem.code !== undefined
     /*! { code, message, fix }; empty when nothing is wrong. */
@@ -114,7 +117,8 @@ Item {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
-                        text: root.configured ? root.tr("Displays cannot be controlled")
+                        text: root.allAway ? root.tr("No display is connected. Settings are kept.")
+                            : root.configured ? root.tr("Displays cannot be controlled")
                             : root.blocked ? root.tr("Your displays can't be reached yet")
                             : root.tr("No displays configured yet")
                         textFormat: Text.PlainText
@@ -125,6 +129,7 @@ Item {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
+                        visible: !root.allAway
                         text: root.blocked ? words.problemText(root.problem.code, root.problem.message || "")
                             : root.tr("SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:")
                         textFormat: Text.PlainText
@@ -138,7 +143,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: root.blocked && (root.problem.fix || "").length > 0
+                visible: !root.allAway && root.blocked && (root.problem.fix || "").length > 0
                 spacing: Kirigami.Units.smallSpacing / 2
 
                 PlasmaComponents3.Label {
@@ -164,7 +169,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: !root.configured
+                visible: !root.configured && !root.allAway
                 spacing: Kirigami.Units.smallSpacing / 2
 
                 PlasmaComponents3.Label {
@@ -191,7 +196,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: !root.blocked
+                visible: !root.blocked && !root.allAway
                 spacing: Kirigami.Units.smallSpacing / 2
 
                 PlasmaComponents3.Label {
@@ -217,7 +222,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                visible: root.client !== null
+                visible: root.client !== null && !root.allAway
                 spacing: Kirigami.Units.smallSpacing
 
                 PlasmaComponents3.Label {

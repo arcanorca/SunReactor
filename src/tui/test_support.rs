@@ -32,6 +32,7 @@ pub(crate) fn dummy_status(monitor_count: usize) -> StatusResponse {
             max_pct: Some(60),
             external_hold: None,
             writes: None,
+            connected: None,
             contested: false,
             contested_until_epoch_s: None,
             control_path: None,

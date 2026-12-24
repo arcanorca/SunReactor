@@ -5,6 +5,10 @@ use crate::runtime::orchestrator::DaemonRuntime;
 use crate::runtime::topology::{self, ReconcileAction};
 use crate::weather;
 
+/// How long a connected display that used to answer may stay silent, with the
+/// user there and the screens on, before DDC/CI advice appears.
+const SILENCE_BEFORE_ADVICE: std::time::Duration = std::time::Duration::from_mins(10);
+
 impl DaemonRuntime {
     fn write_budget_status(&self, logical_id: &str, now_epoch_s: u64) -> ipc::WriteBudgetStatus {
         use crate::apply::types::{MAX_WRITES_PER_WINDOW, WRITE_BUDGET_WINDOW_SECONDS};
@@ -78,7 +82,9 @@ impl DaemonRuntime {
 
     /// What status says about one monitor, with the last brightness it
     /// reported when that stands in for an unknown one. A display that is off,
-    /// silent or waking is only waiting, unless access to it is broken.
+    /// unplugged, silent or waking is only waiting, unless access to it is
+    /// broken. One that worked before is called silent only after
+    /// [`SILENCE_BEFORE_ADVICE`] in front of the user.
     fn status_reason(
         &self,
         monitor: &MonitorConfig,
@@ -88,16 +94,42 @@ impl DaemonRuntime {
             return (None, None);
         }
         let problem = self.monitor_problem(monitor, action);
-        match self.display_wait(&monitor.logical_id) {
-            (Some(wait), last_known)
-                if !problem.is_some_and(|code| code.is_access() || code.is_left_alone()) =>
-            {
-                (
-                    Some(crate::diagnosis::waiting(wait, last_known)),
-                    last_known,
-                )
-            }
-            _ => (problem.map(crate::diagnosis::problem), None),
+        let loud = problem.is_some_and(|code| code.is_access() || code.is_left_alone());
+        let report = || (problem.map(crate::diagnosis::problem), None);
+        if loud {
+            return report();
+        }
+        let id = &monitor.logical_id;
+        let connected = crate::apply::connection(monitor);
+        let (wait, last_known) = self.display_wait(id);
+        let absent = || (Some(crate::diagnosis::absent()), last_known);
+        if connected == Some(false) {
+            return absent();
+        }
+        let waiting = |wait| {
+            (
+                Some(crate::diagnosis::waiting(wait, last_known)),
+                last_known,
+            )
+        };
+        if let Some(wait) = wait {
+            return waiting(wait);
+        }
+        if action != Some(ReconcileAction::TemporarilyUnavailable) || !self.worked_before(id) {
+            return report();
+        }
+        let silent_long = self.silent_since.get(id).is_some_and(|since| {
+            super::clock::instant_now().saturating_duration_since(*since) >= SILENCE_BEFORE_ADVICE
+        });
+        if !silent_long {
+            waiting(crate::apply::DisplayWait::NotAnswering)
+        } else if problem != Some(ProblemCode::DisplayNotFound) {
+            report()
+        } else if connected == Some(true) {
+            let code = ProblemCode::DdcNotResponding;
+            (Some(crate::diagnosis::problem(code)), None)
+        } else {
+            absent()
         }
     }
 
@@ -184,6 +216,7 @@ impl DaemonRuntime {
                     until_epoch_s: Some(hold.until_epoch_s),
                 }),
             writes: Some(self.write_budget_status(id, now_epoch_s)),
+            connected: crate::apply::connection(monitor),
             contested: contested_until.is_some(),
             contested_until_epoch_s: contested_until,
             control_path: control_path_of(monitor),
@@ -197,7 +230,12 @@ impl DaemonRuntime {
             target_percent,
         };
         status.state = Some(status.derive_state(now_epoch_s));
-        status.drivable = Some(status.is_drivable(now_epoch_s));
+        // One that is off or unplugged is waited for, but there is nothing to
+        // set on it now.
+        status.drivable = Some(
+            status.is_drivable(now_epoch_s)
+                && action != Some(ReconcileAction::TemporarilyUnavailable),
+        );
         status
     }
 
@@ -329,18 +367,22 @@ impl DaemonRuntime {
     ) -> ipc::ResponseEnvelope {
         use crate::policy::preview::{day_curve, served_step_minutes, PreviewInputs};
 
-        let selected: Vec<crate::config::MonitorConfig> = match monitor_id {
-            Some(id) => match self.config.monitors.iter().find(|m| m.logical_id == id) {
-                Some(monitor) => vec![monitor.clone()],
-                None => {
-                    return ipc::ResponseEnvelope::error(
-                        ipc::ErrorCode::InvalidRequest,
-                        format!("unknown monitor logical_id `{id}`"),
-                    )
-                }
-            },
-            None => self.config.monitors.clone(),
-        };
+        let mut selected = self.config.monitors.clone();
+        if let Some(id) = monitor_id {
+            selected.retain(|monitor| monitor.logical_id == id);
+            if selected.is_empty() {
+                return ipc::ResponseEnvelope::error(
+                    ipc::ErrorCode::InvalidRequest,
+                    format!("unknown monitor logical_id `{id}`"),
+                );
+            }
+        } else {
+            // An unplugged display has no part in the curve.
+            let away = |monitor: &_| crate::apply::connection(monitor) == Some(false);
+            if !selected.iter().all(away) {
+                selected.retain(|monitor| !away(monitor));
+            }
+        }
         let now_epoch_s = now_utc.timestamp().max(0) as u64;
         let weather_multiplier = self
             .weather_status(now_epoch_s)

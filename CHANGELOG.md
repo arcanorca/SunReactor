@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- A display switched back on no longer stays "unavailable" for up to half an hour, and one that is off or unplugged is no longer reported as a fault; an unplugged one leaves the widget.
 - Two identical monitors (same model, no serial number) are two displays when their entries name their connectors: both follow ticks, fades and manual values, and `discover --apply` writes such pairs instead of leaving them out. An entry without a connector stays on its monitor when a twin is plugged in. A failed write to one of them reports its real error.
 - A display that is left alone (two that cannot be told apart, a bus-only entry, a duplicate entry, another program fighting over it) now says why and what to do, in `status`, the widget and the TUI; its slider is disabled instead of looking normal.
 - `edid` in a monitor entry never selected anything; it is now refused with the keys to use instead. A `model` beside `ddc_bus` is checked, so a bus that moved to another monitor is not written.
@@ -34,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.
 
 ### Added
+- A new monitor is added by itself. `sunreactorctl forget <id>` (also in the TUI and the widget settings) drops a saved one that is not connected; a removed one stays out.
 - A first run sets itself up: with no monitor configured, the daemon adds the displays it can safely drive, and estimates the location from the timezone (marked approximate) until you set your city.
 - When a display cannot be driven, the widget, the TUI and `sunreactorctl status` say why and give the command that fixes it for your distribution. `sunreactorctl doctor` does the same per check.
 - The widget installs without a compiler on x86_64 and aarch64 when your Qt is new enough; the installer ends by showing the displays it found, or why there are none.

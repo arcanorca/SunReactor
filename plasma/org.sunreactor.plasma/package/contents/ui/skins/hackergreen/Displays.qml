@@ -244,6 +244,8 @@ FocusScope {
                                 } else if (m.unreachable) {
                                     out.push({ t: i18ndc(root.domain, "Display is not answering; seconds until the next try",
                                                          "[ RETRY %1s ]", m.backoffRemainingS), c: t.warning, b: true });
+                                } else if (block.entry.waiting) {
+                                    out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.textMuted });
                                 } else if (block.unavailable || block.entry.reason.length > 0) {
                                     out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.error, b: true });
                                 } else if (notice.length > 0) {

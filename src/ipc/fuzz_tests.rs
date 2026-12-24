@@ -128,6 +128,10 @@ fn valid_requests() -> Vec<Request> {
             monitor: Some("DP-1".into()),
         },
         Request::ExternalBrightnessChange,
+        Request::Rescan,
+        Request::Forget {
+            monitor_id: String::from("desk"),
+        },
         Request::ListThemes,
         Request::GetTheme { id: "dark".into() },
         Request::DayCurve { monitor_id: None },

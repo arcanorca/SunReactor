@@ -88,7 +88,7 @@ ColumnLayout {
                 hasOverride: entry.manual || entry.held
                 overrideUntil: entry.overrideUntil
                 stateText: entry.stateShort
-                stateTone: entry.off ? root.style.inkMuted
+                stateTone: entry.off || entry.waiting ? root.style.inkMuted
                     : (entry.unavailable ? root.style.danger : root.style.warning)
             }
         }

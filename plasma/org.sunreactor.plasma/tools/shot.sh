@@ -3,7 +3,7 @@
 #
 #   tools/shot.sh --out DIR [--tag NAME] [--themes "handheld braun dracula"]
 #                 [--scales "1.0 1.35 2.0"] [--views "popup panel-h panel-v"]
-#                 [--scenario default|manual|paused|single|triple|longnames|twins|offline|unknown|noweather]
+#                 [--scenario default|off|unplugged|all-unplugged|manual|paused|single|triple|longnames|twins|offline|unknown|noweather]
 #                 [--old] [--scheme dark|light|mid] [--theme-warning TEXT]
 #                 [--config "panelMode=ring showTemperature=false"]
 #                 [--font-dpi N] [--units N] [--audit]

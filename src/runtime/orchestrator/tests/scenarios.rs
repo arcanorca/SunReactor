@@ -16,6 +16,7 @@ use std::fmt::Write as _;
 use std::sync::atomic::AtomicU64;
 use std::time::Instant;
 
+mod displays;
 mod random;
 mod seat;
 mod second_opinion;

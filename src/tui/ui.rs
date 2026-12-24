@@ -86,6 +86,10 @@ fn render_screen(f: &mut Frame, app: &mut Model, size: Rect, palette: &Palette) 
         chrome::render_help(f, app, palette);
     }
 
+    if let crate::tui::model::ActiveModal::Forget(ref id) = app.active_modal {
+        render_forget_modal(f, palette, id);
+    }
+
     let mut theme_state = None;
     if let crate::tui::model::ActiveModal::ThemeSelect(ref state, _) = app.active_modal {
         theme_state = Some(state.clone());
@@ -139,6 +143,30 @@ fn render_too_small(f: &mut Frame, area: Rect, palette: &Palette) {
             .alignment(Alignment::Center)
             .block(kit::panel("SunReactor", false, &styles)),
         inner,
+    );
+}
+
+fn render_forget_modal(f: &mut Frame, palette: &Palette, id: &str) {
+    use ratatui::text::Line;
+    use ratatui::widgets::{Borders, Clear, Paragraph, Wrap};
+
+    let styles = palette.styles();
+    let area = kit::centered(f.size(), 50.min(f.size().width), 6.min(f.size().height));
+    f.render_widget(Clear, area);
+    let lines = vec![
+        Line::from(format!("Forget `{id}`?")),
+        Line::from("Its settings are removed (the config is backed up)."),
+    ];
+    f.render_widget(
+        Paragraph::new(lines).wrap(Wrap { trim: true }).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .border_type(ratatui::widgets::BorderType::Rounded)
+                .border_style(Style::default().fg(palette.secondary_accent))
+                .style(styles.text_primary.bg(palette.bg))
+                .title(" Forget · Enter yes · Esc no "),
+        ),
+        area,
     );
 }
 

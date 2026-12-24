@@ -555,6 +555,19 @@ pub fn waiting(wait: DisplayWait, last_known_percent: Option<u8>) -> DisplayProb
     problem
 }
 
+/// A display that is switched off or unplugged. That is ordinary life: no
+/// fault, nothing to run.
+#[must_use]
+pub fn absent() -> DisplayProblem {
+    DisplayProblem {
+        code: ProblemCode::DisplayOff,
+        message: String::from(
+            "Off or not connected. Settings are kept; it continues when it is back.",
+        ),
+        fix: None,
+    }
+}
+
 /// Reads the access failures `ddcutil` reports, including on exit status 0.
 ///
 /// Matches errno names and device paths only, never translated prose.

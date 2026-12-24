@@ -1,19 +1,19 @@
-//! A first run must just work: with no monitor configured the daemon adds the
-//! displays discovery proves safe, through the same transaction as
+//! A new display must just work: the daemon adds every display it has never
+//! seen and discovery proves safe, through the same transaction as
 //! `sunreactorctl discover --apply`.
 //!
-//! The rule that protects a user's choices: the daemon only ever writes into a
-//! monitor list that has never had an entry, or that still holds exactly what
-//! it added itself while display access was incomplete. Removing, disabling or
-//! adding a monitor hands the list to the user for good (`first_run.done` in
-//! the state file).
+//! The rule that protects a user's choices: a display seen before and not in
+//! the config was removed by the user and stays out (see `known`). On the
+//! first run, while display access is incomplete, everything found is adopted
+//! until the user touches the list (`first_run.done` in the state file).
 
 use super::capabilities::{ACCESS_RETRY_INTERVAL, UNCONFIGURED_RETRY_INTERVAL};
+use super::known::{self, Standing};
 use super::orchestrator::DaemonRuntime;
 use crate::config;
 use crate::discovery::DiscoveryReport;
 use crate::ipc::ProblemCode;
-use crate::state::FirstRun;
+use crate::state::{FirstRun, SeenDisplay};
 
 impl DaemonRuntime {
     fn configured_ids(&self) -> Vec<String> {
@@ -55,12 +55,58 @@ impl DaemonRuntime {
             .map_or(self.config.monitors.is_empty(), |first_run| !first_run.done)
     }
 
+    /// Takes a display that is not connected out of the config and out of
+    /// everything remembered about it, so that it is new if it returns.
+    pub(super) fn forget_monitor(&mut self, logical_id: &str) -> Result<String, String> {
+        let Some(monitor) = self
+            .config
+            .monitors
+            .iter()
+            .find(|monitor| monitor.logical_id == logical_id)
+            .cloned()
+        else {
+            return Err(format!("no saved display `{logical_id}`"));
+        };
+        if self.config_problem.is_some() {
+            return Err(String::from("fix config.toml first; nothing was changed"));
+        }
+        let connected = crate::apply::connection(&monitor);
+        if connected == Some(true)
+            || connected.is_none() && self.present_monitors().iter().any(|id| id == logical_id)
+        {
+            return Err(format!(
+                "`{logical_id}` is connected now and would come straight back; \
+                 set enabled = false in its entry instead"
+            ));
+        }
+        let path = self.config.path.clone();
+        config::remove_monitor_transaction(&path, logical_id, || {
+            self.reload_config_with(|| config::load_from_path(&path))
+                .map_err(|error| error.to_string())
+        })
+        .map_err(|error| error.to_string())?;
+        if let Some(seen) = self.state.seen.as_mut() {
+            seen.retain(|known| !known::is_memory_of(known, &monitor));
+        }
+        self.state.monitors.remove(logical_id);
+        if let Some(manual) = self.state.manual_override.as_mut() {
+            manual.monitors.remove(logical_id);
+        }
+        self.external_holds.remove(logical_id);
+        self.state.external_holds.remove(logical_id);
+        self.silent_since.remove(logical_id);
+        self.persist_state_if_changed()
+            .map_err(|error| error.to_string())?;
+        tracing::info!(logical_id, "display_forgotten");
+        Ok(format!("forgot `{logical_id}`"))
+    }
+
     /// Adopts what a published observation found and sets the retry cadence.
     pub(super) fn finish_observation(&mut self, report: &DiscoveryReport) {
         self.note_configured_monitors();
         // Never write into a file that is waiting for the user to fix it.
-        if self.config_problem.is_none() && self.adoption_open() {
-            self.adopt_displays(report);
+        if self.config_problem.is_none() {
+            self.take_in_displays(report);
         }
         let blocked = matches!(
             report.ddc_problem,
@@ -79,7 +125,17 @@ impl DaemonRuntime {
                 .then_some(UNCONFIGURED_RETRY_INTERVAL)
                 .filter(|_| self.adoption_open())
         };
-        self.capability_refresh.set_retry(retry);
+        self.note_worked(&self.present_monitors());
+        self.track_silence();
+        if let Err(error) = self.persist_state_if_changed() {
+            tracing::warn!(error = %error, "display_state_not_saved");
+        }
+        let missing = self.missing_monitors();
+        let again = self.capability_refresh.note_missing(&missing);
+        // A blocked machine has its own retry, and no display to wait for.
+        let again = again.filter(|_| !blocked);
+        self.capability_refresh
+            .set_retry([retry, again].into_iter().flatten().min());
     }
 
     fn has_ddc_monitor(&self) -> bool {
@@ -89,9 +145,44 @@ impl DaemonRuntime {
             .any(|monitor| monitor.backend == crate::backends::BackendKind::Ddc)
     }
 
-    fn adopt_displays(&mut self, report: &DiscoveryReport) {
+    /// Adds the displays nobody has seen yet and remembers what is known.
+    fn take_in_displays(&mut self, report: &DiscoveryReport) {
+        let open = self.adoption_open();
+        if self.state.seen.is_none() && !open {
+            // An update starts keeping track: what is there now is not new.
+            if !report.ddc_observation_complete {
+                return;
+            }
+            self.remember(known::everything(report));
+        } else if open || report.ddc_observation_complete {
+            self.adopt_displays(report, open);
+        }
+        let configured: Vec<_> = self.config.monitors.iter().map(SeenDisplay::of).collect();
+        self.remember(configured);
+    }
+
+    fn remember(&mut self, displays: Vec<SeenDisplay>) {
+        let seen = self.state.seen.get_or_insert_with(Vec::new);
+        for display in displays {
+            if !seen.contains(&display) {
+                seen.push(display);
+            }
+        }
+    }
+
+    fn adopt_displays(&mut self, report: &DiscoveryReport, first_run: bool) {
+        let found = known::candidates(report);
+        let standings = known::standings(
+            &found,
+            &self.config.monitors,
+            self.state.seen.as_deref().unwrap_or_default(),
+        );
+        if !standings.contains(&Standing::New) {
+            return;
+        }
         let path = self.config.path.clone();
-        let result = config::apply_discovered_transaction(&path, report, || {
+        let new = |index: usize| standings.get(index) == Some(&Standing::New);
+        let result = config::apply_selected_transaction(&path, report, new, || {
             self.reload_config_with(|| config::load_from_path(&path))
                 .map_err(|error| error.to_string())
         });
@@ -103,22 +194,18 @@ impl DaemonRuntime {
             }
         };
         let ids = self.configured_ids();
-        if ids.is_empty() {
-            return;
-        }
-        // Complete observation: nothing is hidden, so this was the one time.
-        self.state.first_run = Some(FirstRun {
-            adopted: ids,
-            done: report.ddc_observation_complete,
-        });
-        if let Err(error) = self.persist_state_if_changed() {
-            tracing::warn!(error = %error, "first_run_state_not_saved");
+        if first_run && !ids.is_empty() {
+            // Complete observation: nothing is hidden, so this was the one time.
+            self.state.first_run = Some(FirstRun {
+                adopted: ids,
+                done: report.ddc_observation_complete,
+            });
         }
         if !added.is_empty() {
             tracing::info!(
                 monitors = %added.join(","),
                 config = %path.display(),
-                "first_run_displays_adopted"
+                "display_added"
             );
             self.mark_pending_apply(true, false);
         }
@@ -262,5 +349,94 @@ mod tests {
             fresh.has_pending_apply(),
             "the adopted display is set at once"
         );
+    }
+
+    /// A display as discovery reports it, with the entry it would add.
+    fn found(displays: &[(&str, &str, &str)]) -> DiscoveryReport {
+        let mut report = report(&[], true);
+        report.config_snippet = displays
+            .iter()
+            .enumerate()
+            .map(|(index, (model, serial, connector))| {
+                let serial = if serial.is_empty() {
+                    String::new()
+                } else {
+                    format!("serial = \"{serial}\"\n")
+                };
+                format!(
+                    "[[monitors]]\nlogical_id = \"{model}-{index}\"\nbackend = \"ddc\"\n\
+                     model = \"{model}\"\nconnector = \"{connector}\"\n{serial}"
+                )
+            })
+            .collect::<Vec<_>>()
+            .concat();
+        report
+    }
+
+    fn remove_all(runtime: &mut DaemonRuntime) {
+        edit_config(runtime, DEFAULT_CONFIG_TEMPLATE);
+    }
+
+    #[test]
+    fn a_new_display_is_added_and_a_removed_one_stays_out() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut daemon = runtime(dir.path());
+        daemon.finish_observation(&found(&[("Mi", "1", "card1-DP-1")]));
+        daemon.finish_observation(&found(&[
+            ("Mi", "1", "card1-DP-1"),
+            ("LEN", "2", "card1-DP-2"),
+        ]));
+        assert_eq!(ids(&daemon), ["Mi-0", "LEN-1"]);
+
+        remove_all(&mut daemon);
+        let both = found(&[("Mi", "1", "card1-DP-1"), ("LEN", "2", "card1-DP-2")]);
+        daemon.finish_observation(&both);
+        assert!(ids(&daemon).is_empty(), "removed stays removed");
+        // Behind a dock it is on another connector: still the removed one.
+        daemon.finish_observation(&found(&[("Mi", "1", "card1-DP-5")]));
+        assert!(ids(&daemon).is_empty());
+        daemon.finish_observation(&found(&[("DELL", "3", "card1-DP-1")]));
+        assert_eq!(ids(&daemon), ["DELL-0"], "another one in its place is new");
+    }
+
+    #[test]
+    fn without_a_serial_a_moved_display_is_not_guessed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut daemon = runtime(dir.path());
+        daemon.finish_observation(&found(&[("Twin", "", "card1-DP-1")]));
+        let moved = found(&[("Twin", "", "card1-DP-3")]);
+        daemon.finish_observation(&moved);
+        assert_eq!(ids(&daemon), ["Twin-0"]);
+        let said = crate::runtime::known::describe(
+            &moved,
+            &daemon.config.monitors,
+            daemon.state.seen.as_deref().unwrap_or_default(),
+        );
+        assert!(said.contains("not added"), "{said}");
+        // Both at once: the one on the new connector is a second display.
+        daemon.finish_observation(&found(&[
+            ("Twin", "", "card1-DP-1"),
+            ("Twin", "", "card1-DP-3"),
+        ]));
+        assert_eq!(ids(&daemon).len(), 2);
+    }
+
+    #[test]
+    fn an_update_brings_no_removed_monitor_back() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut daemon = runtime(dir.path());
+        daemon.finish_observation(&found(&[("Mi", "1", "card1-DP-1")]));
+        // As a daemon that did not keep track left it: the list is the user's.
+        daemon.state.seen = None;
+        remove_all(&mut daemon);
+        let old = found(&[("Mi", "1", "card1-DP-1"), ("LEN", "2", "card1-DP-2")]);
+        let mut incomplete = old.clone();
+        incomplete.ddc_observation_complete = false;
+        daemon.finish_observation(&incomplete);
+        daemon.finish_observation(&old);
+        daemon.finish_observation(&old);
+        assert!(ids(&daemon).is_empty());
+        daemon.finish_observation(&found(&[("DELL", "3", "card1-DP-3")]));
+        assert_eq!(ids(&daemon), ["DELL-0"]);
     }
 }

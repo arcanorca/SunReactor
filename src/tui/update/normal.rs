@@ -78,6 +78,11 @@ pub(super) fn dispatch_normal_action(action: UiAction, app: &mut Model) {
             Tab::Weather => app.retry_weather(),
             Tab::Limits | Tab::Location => {}
         },
+        UiAction::Forget => {
+            if matches!(app.active_tab, Tab::Monitors) {
+                app.ask_to_forget();
+            }
+        }
         UiAction::RetryWeather => {
             if matches!(app.active_tab, Tab::Weather) {
                 app.retry_weather();

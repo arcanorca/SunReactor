@@ -9,7 +9,7 @@ use crate::backends::BackendKind;
 use crate::discovery::DiscoveryReport;
 
 use super::{
-    config_exists, parse_text, save_raw_to_path, ConfigError, MonitorConfig,
+    config_exists, parse_text, save_changes_to_path, save_raw_to_path, ConfigError, MonitorConfig,
     DEFAULT_CONFIG_TEMPLATE,
 };
 
@@ -46,6 +46,20 @@ pub enum DiscoveredApplyError {
 pub fn apply_discovered_transaction<F>(
     path: &Path,
     report: &DiscoveryReport,
+    verify: F,
+) -> Result<DiscoveredApplyResult, DiscoveredApplyError>
+where
+    F: FnMut() -> Result<(), String>,
+{
+    apply_selected_transaction(path, report, |_| true, verify)
+}
+
+/// [`apply_discovered_transaction`] for the candidates `wanted` picks, by
+/// their position in the report's list.
+pub(crate) fn apply_selected_transaction<F>(
+    path: &Path,
+    report: &DiscoveryReport,
+    wanted: impl Fn(usize) -> bool,
     mut verify: F,
 ) -> Result<DiscoveredApplyResult, DiscoveredApplyError>
 where
@@ -71,7 +85,11 @@ where
     let mut selected: Vec<MonitorConfig> = Vec::new();
     let mut covered = BTreeMap::new();
 
-    for mut candidate in candidates {
+    for (_, mut candidate) in candidates
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| wanted(*index))
+    {
         let same = |other: &&MonitorConfig| may_be_the_same(other, &candidate);
         if let Some(monitor) = current.monitors.iter().find(same) {
             covered.insert(candidate.logical_id.clone(), monitor.logical_id.clone());
@@ -135,6 +153,37 @@ where
         covered,
         unchanged: false,
     })
+}
+
+/// Takes one monitor out of the file, keeping everything else as written,
+/// with the same backup and check as [`apply_discovered_transaction`].
+pub(crate) fn remove_monitor_transaction<F>(
+    path: &Path,
+    logical_id: &str,
+    mut verify: F,
+) -> Result<(), DiscoveredApplyError>
+where
+    F: FnMut() -> Result<(), String>,
+{
+    let original = fs::read_to_string(path).map_err(|source| DiscoveredApplyError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    let before = parse_text(&original, path)?;
+    let mut after = before.clone();
+    after
+        .monitors
+        .retain(|monitor| monitor.logical_id != logical_id);
+    let backup = backup_path(path);
+    rotate_backups(&backup)?;
+    save_raw_to_path(&original, &backup)?;
+    save_changes_to_path(&before, &after, path)?;
+    if let Err(message) = verify() {
+        save_raw_to_path(&original, path)?;
+        let _ = verify();
+        return Err(DiscoveredApplyError::Verification(message));
+    }
+    Ok(())
 }
 
 #[derive(Serialize)]
