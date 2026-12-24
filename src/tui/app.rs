@@ -12,6 +12,7 @@ mod input_editing;
 pub use input_editing::EditBufferPolicy;
 mod milestones;
 mod persistence;
+pub(crate) use persistence::PendingSave;
 mod preview;
 pub(crate) use preview::PreviewOutcome;
 

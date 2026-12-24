@@ -20,6 +20,9 @@ pub(crate) struct ModelEnvironment {
     /// Destination for saved configuration; `None` writes the user file.
     pub config_save_path: Option<PathBuf>,
     pub worker: WorkerTarget,
+    /// The directory the test saves into, removed with its last user.
+    #[cfg(test)]
+    pub scratch: std::sync::Arc<tempfile::TempDir>,
 }
 
 impl ModelEnvironment {
@@ -42,15 +45,8 @@ impl ModelEnvironment {
     /// directory, and a control endpoint that no daemon listens on.
     #[cfg(test)]
     pub(crate) fn isolated() -> Self {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let test_id = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!(
-            "sunreactor-tui-test-{}-{}",
-            std::process::id(),
-            test_id
-        ));
-        let _ = std::fs::create_dir_all(&dir);
+        let scratch = tempfile::tempdir().expect("a temporary directory");
+        let dir = scratch.path().to_path_buf();
         let socket_override = {
             #[cfg(target_os = "linux")]
             {
@@ -62,8 +58,8 @@ impl ModelEnvironment {
             {
                 crate::ipc::ControlSocket {
                     endpoint: crate::paths::IpcEndpoint::NamedPipe(format!(
-                        r"\\.\pipe\SunReactor\test-{}-{test_id}",
-                        std::process::id()
+                        r"\\.\pipe\SunReactor\{}",
+                        dir.file_name().unwrap_or_default().to_string_lossy()
                     )),
                 }
             }
@@ -76,6 +72,7 @@ impl ModelEnvironment {
                 hardware_discovery: false,
                 busy_retry: crate::tui::worker::BusyRetry::default(),
             },
+            scratch: std::sync::Arc::new(scratch),
         }
     }
 }
@@ -184,6 +181,8 @@ impl Model {
             preview_generation: 0,
             tabs_focused: false,
             monitor_selector_horizontal: false,
+            #[cfg(test)]
+            _scratch: environment.scratch,
         };
         app.refresh_monitor_milestones();
         app

@@ -141,9 +141,9 @@ pub(crate) fn problem_lines(
     lines
 }
 
-/// Fits the three sections into `height` rows. The problem and the range
-/// controls stay; the rest is cut from the bottom. Returns the lines and the
-/// row where the range section starts.
+/// Fits the three sections into `height` rows. The brightness value, the
+/// problem and the range controls stay; the rest is cut from the bottom.
+/// Returns the lines and the row where the range section starts.
 fn stack_sections(
     mut brightness: Vec<Line<'static>>,
     problem_rows: usize,
@@ -152,16 +152,20 @@ fn stack_sections(
     height: usize,
     range_focused: bool,
 ) -> (Vec<Line<'static>>, Option<usize>) {
-    // Heading plus the problem: what must not be lost.
-    let essential = (problem_rows + 1).min(brightness.len());
+    // Heading, problem and the applied value: what must not be lost.
+    let essential = (problem_rows + 2).min(brightness.len());
     let room = height.saturating_sub(range.len() + 1);
     // While the range is being changed it outranks the problem text.
     let keep = if range_focused {
         room.max(1)
     } else {
         room.max(essential)
-    };
-    brightness.truncate(keep);
+    }
+    .min(brightness.len());
+    // Cutting is for the range; where it cannot fit anyway, keep the rows.
+    if keep + 1 + range.len() <= height {
+        brightness.truncate(keep);
+    }
     let mut lines = brightness;
     let mut range_row = None;
     if lines.len() + 1 + range.len() <= height {

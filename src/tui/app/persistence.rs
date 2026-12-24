@@ -164,6 +164,27 @@ impl Model {
         }
     }
 
+    /// The unsaved edit, in a form another thread can write.
+    pub(crate) fn pending_save(&self) -> Option<PendingSave> {
+        if !self.config_dirty || self.form.validate_values(&self.config).is_err() {
+            return None;
+        }
+        let mut candidate = self.config.clone();
+        self.form.apply_to_config(&mut candidate);
+        Some(PendingSave {
+            saved: self.saved_config.clone(),
+            candidate,
+            path: self.save_path().ok()?,
+        })
+    }
+
+    fn save_path(&self) -> Result<std::path::PathBuf, ConfigError> {
+        match &self.config_save_path {
+            Some(path) => Ok(path.clone()),
+            None => crate::paths::config_file().map_err(ConfigError::from),
+        }
+    }
+
     pub fn save_config(&mut self) -> bool {
         if let Err(error) = self.form.validate_values(&self.config) {
             tracing::warn!(error = %error, "validation_failed");
@@ -187,10 +208,7 @@ impl Model {
 
     pub(crate) fn commit_config(&mut self, candidate: &Config, description: String) -> bool {
         tracing::info!("config_write_started");
-        let path = match &self.config_save_path {
-            Some(path) => Ok(path.clone()),
-            None => crate::paths::config_file().map_err(ConfigError::from),
-        };
+        let path = self.save_path();
         // Only the edited keys are written, onto the file as it is now.
         let saved = path.as_ref().map_or_else(
             |error| Err(error.to_string()),
@@ -357,8 +375,8 @@ impl Model {
                 .is_some_and(|status| status.daemon_alive)
         {
             let _ = self.config.weather.set_cloud_dimming_percent(percent);
-            self.config_dirty = false;
-            self.last_config_mutation = None;
+            // The daemon writes this one; other unsaved edits stay pending.
+            let _ = self.saved_config.weather.set_cloud_dimming_percent(percent);
             let command_id = self.send_command(
                 ActionKind::SetCloudDimming,
                 Request::SetCloudDimming { percent },
@@ -379,8 +397,29 @@ impl Model {
     pub(crate) fn rollback_cloud_dimming(&mut self) {
         if let Some((_, previous)) = self.pending_cloud_dimming.take() {
             let _ = self.config.weather.set_cloud_dimming_percent(previous);
+            let _ = self
+                .saved_config
+                .weather
+                .set_cloud_dimming_percent(previous);
             self.form.cloud_dimming_input =
                 tui_input::Input::default().with_value(previous.to_string());
+        }
+    }
+}
+
+/// An edit not yet on disk.
+pub(crate) struct PendingSave {
+    saved: Config,
+    candidate: Config,
+    path: std::path::PathBuf,
+}
+
+impl PendingSave {
+    pub(crate) fn write(&self) {
+        if let Err(error) =
+            app_config::save_changes_to_path(&self.saved, &self.candidate, &self.path)
+        {
+            tracing::error!(error = %error, "config_write_failed");
         }
     }
 }

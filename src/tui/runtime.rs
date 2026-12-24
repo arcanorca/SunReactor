@@ -17,6 +17,7 @@ use crossterm::{
 use ratatui::{backend::CrosstermBackend, Terminal};
 
 use super::model::ActionKind;
+use super::terminal_link::{self, TerminalLink, Unsaved};
 use super::worker::{IpcCommand, IpcEvent};
 use super::{ui, update, DaemonConnection, Model};
 
@@ -133,15 +134,27 @@ pub fn run() -> Result<String, Box<dyn Error>> {
     }));
 
     let signals = Signals::register()?;
+    let link = TerminalLink::open()?;
+    let unsaved = Unsaved::default();
+    link.guard(Arc::clone(&unsaved))?;
     let guard = TerminalGuard;
     enter_terminal()?;
     let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
 
     let mut app = Model::new();
     app.terminal_caps = super::caps::TerminalCaps::detect();
-    let result = run_app(&mut terminal, &mut app, &signals);
+    let result = run_app(&mut terminal, &mut app, &signals, &link, &unsaved);
 
-    let unloaded = stop_worker(&app);
+    if link.gone() {
+        // Nothing to restore and nobody to tell; `result` may well be the
+        // failed last write.
+        if app.config_dirty {
+            app.save_config();
+        }
+        stop_worker(&app, Duration::from_millis(300));
+        std::process::exit(0);
+    }
+    let unloaded = stop_worker(&app, Duration::from_secs(2));
     drop(guard);
     result?;
     if unloaded {
@@ -156,9 +169,9 @@ pub fn run() -> Result<String, Box<dyn Error>> {
 
 /// Waits briefly for queued commands to leave; `true` when a saved file is
 /// still unread by the daemon.
-fn stop_worker(app: &Model) -> bool {
+fn stop_worker(app: &Model, limit: Duration) -> bool {
     let _ = app.ipc_tx.try_send(IpcCommand::Shutdown);
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let deadline = Instant::now() + limit;
     let mut unloaded = app.reload_waiting;
     while let Ok(event) = app
         .ipc_rx
@@ -179,13 +192,19 @@ fn stop_worker(app: &Model) -> bool {
     unloaded
 }
 
-fn run_app(terminal: &mut Screen, app: &mut Model, signals: &Signals) -> io::Result<()> {
+fn run_app(
+    terminal: &mut Screen,
+    app: &mut Model,
+    signals: &Signals,
+    link: &TerminalLink,
+    unsaved: &Unsaved,
+) -> io::Result<()> {
     app.update_cell_metrics();
     let mut redraw_requested = true;
     let mut last_static_draw = Instant::now();
 
     loop {
-        if signals.quit.load(Ordering::SeqCst) {
+        if signals.quit.load(Ordering::SeqCst) || link.gone() {
             // A pending keyboard adjustment is still what the user asked for.
             if app.config_dirty {
                 app.save_config();
@@ -236,16 +255,20 @@ fn run_app(terminal: &mut Screen, app: &mut Model, signals: &Signals) -> io::Res
             Duration::from_millis(100)
         };
 
-        let mut wait = poll_timeout;
+        link.wait(poll_timeout)?;
         loop {
-            match event::poll(wait) {
+            terminal_link::keep(unsaved, app.pending_save());
+            // A closed terminal would never let `crossterm` return.
+            if link.gone() {
+                break;
+            }
+            match event::poll(Duration::ZERO) {
                 Ok(true) => {}
                 Ok(false) => break,
                 // A signal can interrupt the wait; the loop head handles it.
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => break,
                 Err(error) => return Err(error),
             }
-            wait = Duration::ZERO;
             let message = match event::read()? {
                 Event::Key(key) if key.kind == KeyEventKind::Release => continue,
                 Event::Key(key)
