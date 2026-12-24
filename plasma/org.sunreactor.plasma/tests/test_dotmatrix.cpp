@@ -6,6 +6,7 @@
 
 #include <QDir>
 #include <QFontDatabase>
+#include <QSet>
 #include <QTest>
 #include <QVariantMap>
 
@@ -26,6 +27,8 @@ private Q_SLOTS:
     void otherScriptsAreDrawnWholeFromAPixelFont();
     void bidiMarksNeitherShowNorSwitchFonts();
     void aMarkStandsAboveTheBox();
+    void aLongFontLabelEndsInAnEllipsis();
+    void descentRowsIsCurrentWhenTheTextSaysItChanged();
     void hostileInputsStayBounded();
 };
 
@@ -104,12 +107,67 @@ void TestDotMatrix::accentIndexMarksOneCharacter()
     QCOMPARE(text.cell(5, 0), static_cast<int>(DotField::Blank));
 }
 
-void TestDotMatrix::otherScriptsAreDrawnWholeFromAPixelFont()
+static void loadPixelFonts()
 {
     const QDir fonts(QStringLiteral(FONTS_DIR));
     for (const QString &name : fonts.entryList({QStringLiteral("pixel-*"), QStringLiteral("PressStart*")})) {
         QVERIFY(QFontDatabase::addApplicationFont(fonts.filePath(name)) >= 0);
     }
+}
+
+void TestDotMatrix::aLongFontLabelEndsInAnEllipsis()
+{
+    loadPixelFonts();
+    const QString character = QString::fromUtf8("亮");
+    for (const int size : {1, 4}) {
+        DotText one;
+        one.setSize(size);
+        one.setText(character);
+        DotText text;
+        text.setSize(size);
+        text.setText(character.repeated(300));
+        QVERIFY(text.cols() > 0 && text.cols() <= 512);
+        // Cut by the column bound, not by the cell bound: the bottom is whole.
+        QCOMPARE(text.rows(), one.rows());
+
+        // The label ends in the dots of an ellipsis, not in half a letter.
+        int right = -1;
+        for (int row = 0; row < text.rows(); ++row) {
+            for (int col = text.cols() - 1; col > right; --col) {
+                if (text.cell(col, row) == DotField::Lit) {
+                    right = col;
+                    break;
+                }
+            }
+        }
+        QSet<int> rows;
+        for (int row = 0; row < text.rows(); ++row) {
+            for (int col = right - 6 * size; col <= right; ++col) {
+                if (text.cell(col, row) == DotField::Lit) {
+                    rows.insert(row);
+                }
+            }
+        }
+        QVERIFY2(!rows.isEmpty() && rows.size() <= 2 * size, qPrintable(QString::number(rows.size())));
+    }
+}
+
+void TestDotMatrix::descentRowsIsCurrentWhenTheTextSaysItChanged()
+{
+    DotText text;
+    int seen = -1;
+    connect(&text, &DotText::textChanged, this, [&]() { seen = text.descentRows(); });
+    text.setText(QStringLiteral("g"));
+    QCOMPARE(seen, 2);
+    text.setSize(2);
+    QCOMPARE(seen, 4);
+    text.setText(QStringLiteral("A"));
+    QCOMPARE(seen, 0);
+}
+
+void TestDotMatrix::otherScriptsAreDrawnWholeFromAPixelFont()
+{
+    loadPixelFonts();
     // Russian, Japanese, Korean, Chinese: "brightness".
     for (const char *word : {"Яркость", "明るさ", "밝기", "亮度"}) {
         const QString string = QString::fromUtf8(word);

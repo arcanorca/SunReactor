@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pixelfallback.h"
+
 #include <QColor>
 #include <QImage>
 #include <QQuickItem>
@@ -123,8 +125,7 @@ protected:
     /*! Whether implicit size follows the rendered image (text) or not (fills). */
     [[nodiscard]] virtual bool sizesToContent() const { return true; }
     void invalidate();
-    /*! No art image is wider or taller than this. */
-    static constexpr int kMaxArtDimension = 4096;
+    static constexpr int kMaxArtDimension = PixelFallback::kMaxArtDimension;
     /*! Whole art px in a logical length, 0..kMaxArtDimension. */
     [[nodiscard]] int artCells(qreal logical) const;
     QSGNode *updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *data) override;
