@@ -1,0 +1,23 @@
+[package]
+name = "sunreactor-panel"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+description = "The widget's popup, painted on the CPU: no window, no toolkit"
+
+[dependencies]
+sunreactor = { path = "../..", default-features = false }
+chrono = "0.4"
+harfrust = "0.12"
+serde_json = "1.0"
+skrifa = "0.44"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+unicode-bidi = "0.3"
+
+[build-dependencies]
+png = "0.18"
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+png = "0.18"

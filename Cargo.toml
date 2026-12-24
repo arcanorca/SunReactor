@@ -83,3 +83,9 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+# The Windows tray's drawn half. The root package stays the only default member,
+# so the Linux build, its dependencies and the packages do not change.
+[workspace]
+members = ["crates/panel"]
+default-members = ["."]
