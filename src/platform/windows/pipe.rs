@@ -39,9 +39,10 @@ const MAX_IPC_MESSAGE_BYTES: usize = 64 * 1024;
 /// enforced via `FILE_FLAG_FIRST_PIPE_INSTANCE` on slot 0.
 const MAX_PIPE_INSTANCES: usize = 8;
 const CLIENT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-/// Upper bound for keeping a completed server pipe alive so a client can drain
-/// the response before `DisconnectNamedPipe` discards unread bytes.
-const DRAIN_GRACE: Duration = Duration::from_millis(200);
+/// Upper bound for keeping a completed server pipe alive when the pool has
+/// spare listening slots, so a client that the scheduler pauses briefly can
+/// still drain its response before `DisconnectNamedPipe` discards unread bytes.
+const DRAIN_GRACE: Duration = Duration::from_secs(2);
 /// Minimum grace when reclaiming a draining slot under full-pool pressure.
 const MIN_DRAIN_GRACE: Duration = Duration::from_millis(10);
 const NO_TIMEOUT_NANOS: u64 = u64::MAX;
@@ -576,10 +577,11 @@ impl BoundControlSocket {
         Ok(None)
     }
 
-    /// Bounded wait for an incoming IPC connection across all armed slots.
+    /// Bounded wait for an incoming IPC connection across all armed slots, or
+    /// for the daemon loop's wake event.
     pub fn wait_for_ipc_or_sleep(&self, duration: Duration) {
         let pipe_name = self.display_target();
-        let mut handles = [std::ptr::null_mut(); MAX_PIPE_INSTANCES];
+        let mut handles = [std::ptr::null_mut(); MAX_PIPE_INSTANCES + 1];
         let mut count = 0_usize;
 
         for slot in &self.slots {
@@ -598,7 +600,7 @@ impl BoundControlSocket {
             match inner.state {
                 SlotState::Connected => return,
                 SlotState::ConnectPending => {
-                    if count < handles.len() {
+                    if count < MAX_PIPE_INSTANCES {
                         handles[count] = slot.connect_event.0;
                         count += 1;
                     }
@@ -607,17 +609,27 @@ impl BoundControlSocket {
             }
         }
 
+        let wait_duration = if count == 0 {
+            duration.min(MIN_DRAIN_GRACE)
+        } else {
+            duration
+        };
+
+        if let Some(wake) = crate::runtime::waker::wake_event_handle() {
+            handles[count] = wake;
+            count += 1;
+        }
+
         if count == 0 {
-            let sleep_for = duration.min(MIN_DRAIN_GRACE);
-            if !sleep_for.is_zero() {
-                std::thread::sleep(sleep_for);
+            if !wait_duration.is_zero() {
+                std::thread::sleep(wait_duration);
             }
             return;
         }
 
-        let timeout_ms = timeout_to_ms(Some(duration));
-        // SAFETY: `handles[..count]` holds live manual-reset event handles owned
-        // by `Arc<PipeSlot>` values stored in `self.slots`.
+        let timeout_ms = timeout_to_ms(Some(wait_duration));
+        // SAFETY: `handles[..count]` holds live event handles owned by
+        // `Arc<PipeSlot>` values in `self.slots` and the global wake event.
         unsafe {
             WaitForMultipleObjects(count as u32, handles.as_ptr(), 0, timeout_ms);
         }
@@ -1180,5 +1192,60 @@ mod tests {
             ResponseEnvelope::pong()
         );
         server_thread.join().expect("server thread");
+    }
+
+    #[test]
+    fn draining_slot_stays_alive_past_200ms_without_pool_pressure() {
+        let pipe_name = unique_pipe("drain-grace");
+        let socket = ControlSocket {
+            endpoint: IpcEndpoint::NamedPipe(pipe_name.clone()),
+        };
+        let listener = socket.bind_listener().expect("bind listener");
+        let target = listener.display_target();
+
+        let mut client = open_raw_client(&pipe_name);
+        write_json_message(
+            &mut client,
+            &RequestEnvelope::new(Request::Ping),
+            &pipe_name,
+        )
+        .expect("client write");
+
+        let mut server = accept_within(&listener, Duration::from_secs(2));
+        let req = read_request(&mut server, &target).expect("read req");
+        assert_eq!(req.request, Request::Ping);
+        write_response(&mut server, &ResponseEnvelope::pong(), &target).expect("write resp");
+        // Enter `Draining` while the client is paused longer than the old 200 ms grace.
+        drop(server);
+
+        std::thread::sleep(Duration::from_millis(350));
+        // Poll the listener so maintenance runs without pool pressure.
+        assert!(listener.accept().expect("accept idle").is_none());
+
+        assert_eq!(
+            read_response(&mut client, &pipe_name).expect("delayed client must keep its answer"),
+            ResponseEnvelope::pong()
+        );
+    }
+
+    #[test]
+    fn wake_event_ends_wait_for_ipc_or_sleep_early() {
+        let pipe_name = unique_pipe("wake-wait");
+        let socket = ControlSocket {
+            endpoint: IpcEndpoint::NamedPipe(pipe_name),
+        };
+        let listener = socket.bind_listener().expect("bind listener");
+        let started = Instant::now();
+        let waker = std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_millis(50));
+            crate::runtime::waker::wake_loop();
+        });
+        listener.wait_for_ipc_or_sleep(Duration::from_secs(10));
+        waker.join().expect("waker thread");
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "wait_for_ipc_or_sleep did not wake: {:?}",
+            started.elapsed()
+        );
     }
 }

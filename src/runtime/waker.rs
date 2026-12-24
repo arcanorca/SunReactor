@@ -10,9 +10,94 @@
 pub(crate) use linux::{sleep_until_rung, wait_readable};
 #[cfg(target_os = "linux")]
 pub use linux::{wake_loop, wake_loop_on_signal};
+#[cfg(target_os = "windows")]
+pub(crate) use windows::wake_event_handle;
+#[cfg(target_os = "windows")]
+pub use windows::wake_loop;
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub fn wake_loop() {}
+
+#[cfg(target_os = "windows")]
+mod windows {
+    use std::sync::LazyLock;
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Threading::{CreateEventW, SetEvent};
+
+    struct WakeEvent(HANDLE);
+
+    // SAFETY: Win32 event kernel handles are thread-safe to share and signal.
+    unsafe impl Send for WakeEvent {}
+    unsafe impl Sync for WakeEvent {}
+
+    impl Drop for WakeEvent {
+        fn drop(&mut self) {
+            if !self.0.is_null() && self.0 != INVALID_HANDLE_VALUE {
+                // SAFETY: `self.0` is owned exclusively by this static.
+                unsafe {
+                    CloseHandle(self.0);
+                }
+            }
+        }
+    }
+
+    static WAKE_EVENT: LazyLock<Option<WakeEvent>> = LazyLock::new(|| {
+        // Auto-reset event (`bManualReset = 0`): `WaitForMultipleObjects`
+        // atomically consumes one wakeup without a ResetEvent race window.
+        // SAFETY: valid null pointers create an unnamed auto-reset event.
+        let handle = unsafe { CreateEventW(std::ptr::null_mut(), 0, 0, std::ptr::null()) };
+        if handle.is_null() || handle == INVALID_HANDLE_VALUE {
+            tracing::warn!("loop_wakeup_unavailable");
+            None
+        } else {
+            Some(WakeEvent(handle))
+        }
+    });
+
+    /// Has the daemon loop look again, now or at the start of its next sleep.
+    pub fn wake_loop() {
+        if let Some(event) = WAKE_EVENT.as_ref() {
+            // SAFETY: `event.0` is a live auto-reset event handle.
+            unsafe {
+                let _ = SetEvent(event.0);
+            }
+        }
+    }
+
+    /// The daemon loop's wake event handle, waited on alongside the named pipe.
+    #[must_use]
+    pub(crate) fn wake_event_handle() -> Option<HANDLE> {
+        WAKE_EVENT.as_ref().map(|event| event.0)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::time::{Duration, Instant};
+        use windows_sys::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
+        use windows_sys::Win32::System::Threading::WaitForSingleObject;
+
+        #[test]
+        fn wake_event_wakes_waiter_once_and_auto_resets() {
+            let handle = wake_event_handle().expect("wake event handle");
+            // Clear any wakeup left by another test.
+            unsafe {
+                let _ = WaitForSingleObject(handle, 0);
+            }
+            let started = Instant::now();
+            let timed_out = unsafe { WaitForSingleObject(handle, 20) };
+            assert_eq!(timed_out, WAIT_TIMEOUT);
+            assert!(started.elapsed() >= Duration::from_millis(15));
+
+            wake_loop();
+            let signaled = unsafe { WaitForSingleObject(handle, 1000) };
+            assert_eq!(signaled, WAIT_OBJECT_0);
+            // Auto-reset leaves it non-signaled until the next wake_loop().
+            let second = unsafe { WaitForSingleObject(handle, 0) };
+            assert_eq!(second, WAIT_TIMEOUT);
+        }
+    }
+}
 
 #[cfg(target_os = "linux")]
 mod linux {
