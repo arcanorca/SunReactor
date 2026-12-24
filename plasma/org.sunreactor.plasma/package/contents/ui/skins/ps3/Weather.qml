@@ -118,7 +118,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignRight
                     font: root.style.legendFont
                     color: root.style.inkSoft
-                    elide: Text.ElideLeft
+                    wrapMode: Text.WordWrap
                 }
             }
 
@@ -133,7 +133,7 @@ ColumnLayout {
                 color: root.client.hasWeatherReading ? root.style.ink : root.style.inkSoft
                 style: Text.Raised
                 styleColor: root.style.textShadow
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
             }
 
             Text {
@@ -145,7 +145,7 @@ ColumnLayout {
                 color: root.style.inkSoft
                 style: Text.Raised
                 styleColor: root.style.textShadow
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
             }
         }
     }

@@ -92,7 +92,7 @@ ColumnLayout {
                 checkable: true
                 checked: root.selected === value
                 text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
-                            : root.curves[index].monitorId
+                            : (root.curves[index]?.monitorId ?? "")
                 font.family: root.theme.bodyFont
                 onClicked: root.selected = value
                 Accessible.name: text

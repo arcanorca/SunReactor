@@ -53,7 +53,7 @@ NativeCard {
         textFormat: Text.PlainText
         font.pixelSize: root.theme.fontSizeSmall
         color: root.style.secondaryText
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
     }
 
     component Reading: ColumnLayout {

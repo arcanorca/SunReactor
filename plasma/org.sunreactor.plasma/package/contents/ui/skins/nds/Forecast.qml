@@ -125,7 +125,9 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.max(0, parent.width - detailLabel.x - detailLabel.implicitWidth - Math.round(root.gu * 1.2))
                     horizontalAlignment: Text.AlignRight
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
+                    // Two lines sit in the row at its height.
+                    lineHeight: 0.85
                     text: detailRow.modelData.value
                     textFormat: Text.PlainText
                     font.family: root.style.family

@@ -60,7 +60,8 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: root.style.snap(root.style.unit * 1.6)
+                    // As wide as the word needs: "WSZYSTKIE".
+                    implicitWidth: Math.max(root.style.snap(root.style.unit * 1.6), badge.implicitWidth + 2 * root.style.gap)
                     implicitHeight: root.style.snap(root.style.unit * 1.15)
                     radius: height / 2
                     color: root.style.allBadgeFill
@@ -68,6 +69,8 @@ ColumnLayout {
                     border.color: root.style.allBadgeEdge
 
                     Text {
+                        id: badge
+
                         anchors.centerIn: parent
                         text: i18ndc(root.domain, "Channel badge for master brightness row", "ALL")
                         textFormat: Text.PlainText

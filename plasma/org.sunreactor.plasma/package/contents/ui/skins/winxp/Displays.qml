@@ -75,7 +75,11 @@ WinWindow {
                 textFormat: Text.PlainText
                 font: row.style.boldFont
                 color: row.entry.limitsOpen ? row.style.frame : row.style.ink
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: root.theme
+                }
 
                 KeyTarget {
                     anchors.fill: parent

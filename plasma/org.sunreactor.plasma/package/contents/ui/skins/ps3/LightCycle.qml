@@ -150,10 +150,10 @@ ColumnLayout {
                         required property int index
 
                         style: root.style
-                        text: DayCurve.shortName(day.curves[index].monitorId)
+                        text: DayCurve.shortName(day.curves[index]?.monitorId ?? "")
                         selected: root.selected === index
                         textFont: root.style.legendFont
-                        Accessible.name: day.curves[index].monitorId
+                        Accessible.name: day.curves[index]?.monitorId ?? ""
                         onActivated: root.selected = index
                         onMoved: delta => {
                             const count = day.curves.length;

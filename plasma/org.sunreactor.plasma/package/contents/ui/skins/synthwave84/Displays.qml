@@ -96,7 +96,11 @@ ColumnLayout {
             textFormat: Text.PlainText
             font: root.style.bodyStrongFont
             color: root.style.ink
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
+
+            ElideTip {
+                theme: root.theme
+            }
         }
         Pill {
             visible: head.stateText.length > 0

@@ -124,13 +124,7 @@ ColumnLayout {
                 textFormat: Text.PlainText
                 font: root.client.hasWeatherReading ? root.style.labelFont : root.style.bodyFont
                 color: root.client.hasWeatherReading ? root.style.ink : root.style.muted
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-
-                ElideTip {
-                    theme: root.theme
-                }
+                wrapMode: Text.Wrap
             }
 
             // The stale flag, or the effect on the targets: the legend and the change in percent.
