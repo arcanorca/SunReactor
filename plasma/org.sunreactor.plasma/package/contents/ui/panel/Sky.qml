@@ -70,7 +70,7 @@ Item {
             frame: Sprites.symbol("pause")
             frameWidth: 8
             frameHeight: 8
-            colors: { const c = Sprites.monoColors("pause", root.shades); c[8] = "transparent"; return c; }
+            colors: Sprites.monoColors("pause", root.shades)
             artScale: 2 * monoPause.artPx / monoPause.dpr
         }
     }

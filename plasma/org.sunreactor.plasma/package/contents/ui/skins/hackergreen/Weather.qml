@@ -1,15 +1,14 @@
 /*
- * hackergreen weather: the current conditions as an ASCII sky beside the
+ * hackergreen weather: the current conditions, the weather icon beside the
  * readings, the terminal skin's list in phosphor.
  *
  *   == WEATHER ============================================  [ OK ]
- *    \ | /   Partly cloudy  15.2°C
- *   -- O --  Effect   Dimming displays by 12%
- *    / | \   Feels    13.9°C     Humidity  62%
- *            Wind     3.4 m/s    Air AQI   42
+ *    (sky)    Partly cloudy  15.2°C
+ *    (icon)   Effect   Dimming displays by 12%
+ *             Feels    13.9°C     Humidity  62%
+ *             Wind     3.4 m/s    Air AQI   42
  *
- * Only readings the daemon sent are listed; nothing is invented. The art is
- * drawn from Hg.js, one token per condition, moon at night.
+ * Only readings the daemon sent are listed; nothing is invented.
  */
 
 pragma ComponentBehavior: Bound
@@ -70,18 +69,6 @@ Item {
         return out;
     }
 
-    readonly property var artRows: Hg.art(client.weatherCondition, client.weatherIsNight)
-    readonly property color artColor: {
-        const c = client.weatherCondition;
-        if (c === "clear") {
-            return root.theme.accent;
-        }
-        if (c === "mist" || c === "fog" || c === "atmospheric") {
-            return root.theme.textMuted;
-        }
-        return root.theme.fg;
-    }
-
     readonly property int artCells: 9
     readonly property int textX: 1 + artCells + 1
     readonly property int textCells: Math.max(0, term.cols(root.width) - textX - 1)
@@ -116,30 +103,14 @@ Item {
         bodyHeight: term.cy(Math.max(4, root.textRows))
         glowing: true
 
-        // The sky, four rows of nine cells, or the chosen Weather icons style in its place.
+        // The sky, in nine cells by four rows.
         ThemedWeatherIcon {
-            x: term.cx(1)
+            x: term.cx(1) + Math.round((term.cx(root.artCells) - size) / 2)
             y: term.cy(0)
             theme: root.theme
             condition: root.client.weatherCondition
             night: root.client.weatherIsNight
             size: Math.min(term.cy(4) - term.cy(0), term.cx(root.artCells))
-
-            Repeater {
-                model: root.artRows
-
-                delegate: TermText {
-                    required property string modelData
-                    required property int index
-
-                    tm: term
-                    x: 0
-                    y: term.cy(index) - term.cy(0)
-                    value: modelData
-                    strong: true
-                    color: root.artColor
-                }
-            }
         }
 
         TermRuns {

@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Widget: the panel shows the popup's own weather icon in every theme, on light, dark and grey panels; it no longer swaps in a generic line icon.
 - Themes: Cyberpunk and Hacker Green are listed under a new Sci-Fi group instead of Retro.
+- Hacker Green: the weather icons are clear line drawings in its phosphor, in the popup and the panel, instead of ASCII art.
 - Widget: the terminal themes draw the weather with the Weather Icons glyphs a terminal shows with a Nerd Font, sharp at every size, instead of pixel art; a readings row that does not fit drops its last reading instead of squeezing the separators.
 - Installing and removing is done by `sunreactorctl setup`; `install.sh` downloads, verifies and unpacks the release and hands over to it, and `uninstall.sh` calls `setup --remove --widget`. `install.sh` is POSIX shell and no longer needs Bash. After a package install, `sunreactorctl setup` does the per-user part and names an older per-user installation that would take precedence.
 - Updates keep only the two newest widget backups, and `--purge` removes them.
