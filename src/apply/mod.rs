@@ -6,7 +6,7 @@ pub mod dispatch;
 pub mod engine;
 pub mod types;
 
-pub(crate) use connector::connector_off;
+pub(crate) use connector::{connection, connector_off};
 pub(crate) use engine::*;
 pub use types::*;
 

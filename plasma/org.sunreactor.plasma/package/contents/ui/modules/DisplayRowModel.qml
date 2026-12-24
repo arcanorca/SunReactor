@@ -51,6 +51,8 @@ QtObject {
 
     readonly property bool off: monitor !== null && monitor.state === "off"
     readonly property bool unavailable: monitor !== null && monitor.state === "unavailable"
+    /*! Off or not answering yet: said calmly, not as a warning. */
+    readonly property bool waiting: monitor !== null && monitor.state === "waiting"
     readonly property bool controllable: displays.client.isConnected && (master || (monitor !== null && monitor.drivable === true))
 
     /*! Set by hand. */

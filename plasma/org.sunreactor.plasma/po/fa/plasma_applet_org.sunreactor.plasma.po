@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 16:30+0300\n"
+"POT-Creation-Date: 2026-12-24 20:49+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -21,8 +21,8 @@ msgstr "عمومی"
 #: package/contents/ui/components/WeatherText.qml:197
 #: package/contents/ui/skins/macos/LightCycle.qml:54
 #: package/contents/ui/skins/macos/Weather.qml:77
-#: package/contents/ui/skins/native/DisplayItem.qml:379
-#: package/contents/ui/skins/native/DisplayItem.qml:416
+#: package/contents/ui/skins/native/DisplayItem.qml:380
+#: package/contents/ui/skins/native/DisplayItem.qml:417
 #: package/contents/ui/skins/nothing/Weather.qml:86
 #: package/contents/ui/skins/synthwave84/Weather.qml:48
 #: package/contents/ui/skins/wii/Weather.qml:65
@@ -32,60 +32,56 @@ msgctxt "Percentage"
 msgid "%1%"
 msgstr "⁦%1%⁩"
 
-#: package/contents/ui/FullRepresentation.qml:266
-#: package/contents/ui/config/ConfigGeneral.qml:717
-msgid "Interface scale:"
-msgstr "مقیاس واسط:"
-
-#: package/contents/ui/FullRepresentation.qml:403
+#: package/contents/ui/FullRepresentation.qml:390
 msgctxt "Tab title: the weather page"
 msgid "Weather"
 msgstr "آب‌وهوا"
 
-#: package/contents/ui/FullRepresentation.qml:404
+#: package/contents/ui/FullRepresentation.qml:391
 msgctxt "Tab title: the brightness page"
 msgid "Brightness"
 msgstr "روشنایی"
 
-#: package/contents/ui/FullRepresentation.qml:481
+#: package/contents/ui/FullRepresentation.qml:468
 msgid "Permission denied"
 msgstr "اجازه داده نشد"
 
-#: package/contents/ui/FullRepresentation.qml:483
+#: package/contents/ui/FullRepresentation.qml:470
 msgid "Version mismatch"
 msgstr "نسخه‌ها همخوان نیستند"
 
-#: package/contents/ui/FullRepresentation.qml:485
+#: package/contents/ui/FullRepresentation.qml:472
 msgid "Connection timed out"
 msgstr "مهلت اتصال تمام شد"
 
-#: package/contents/ui/FullRepresentation.qml:487
+#: package/contents/ui/FullRepresentation.qml:474
 msgid "Protocol error"
 msgstr "خطای قرارداد"
 
-#: package/contents/ui/FullRepresentation.qml:489
+#: package/contents/ui/FullRepresentation.qml:476
 #: package/contents/ui/components/StatusLamp.qml:50
+#: package/contents/ui/config/ConfigGeneral.qml:957
 #: package/contents/ui/main.qml:183
 msgid "Not connected"
 msgstr "متصل نیست"
 
-#: package/contents/ui/FullRepresentation.qml:496
+#: package/contents/ui/FullRepresentation.qml:483
 msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
 msgstr "دسترسی به سوکت کنترل sunreactord ممکن نیست. مجوزهای سوکت و نشست کاربر را بررسی کنید."
 
-#: package/contents/ui/FullRepresentation.qml:499
+#: package/contents/ui/FullRepresentation.qml:486
 msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
 msgstr "ویجت و sunreactord نسخه‌های ناسازگار قرارداد دارند. هر دو را به‌روز کنید."
 
-#: package/contents/ui/FullRepresentation.qml:502
+#: package/contents/ui/FullRepresentation.qml:489
 msgid "sunreactord did not answer in time. Check its status or restart it with:"
 msgstr "‏sunreactord به‌موقع پاسخ نداد. وضعیتش را بررسی یا با این دستور دوباره راه‌اندازی کنید:"
 
-#: package/contents/ui/FullRepresentation.qml:505
+#: package/contents/ui/FullRepresentation.qml:492
 msgid "Received an unexpected or malformed response from sunreactord."
 msgstr "پاسخ نامنتظره یا خرابی از sunreactord رسید."
 
-#: package/contents/ui/FullRepresentation.qml:509
+#: package/contents/ui/FullRepresentation.qml:496
 msgid "The background service is not answering. Start it with:"
 msgstr "سرویس پس‌زمینه پاسخ نمی‌دهد. با این دستور اجرایش کنید:"
 
@@ -101,51 +97,56 @@ msgstr "رونوشت دستور"
 msgid "Copied"
 msgstr "رونوشت شد"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:115
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:120
+#: package/contents/ui/main.qml:207
+msgid "No display is connected. Settings are kept."
+msgstr "هیچ نمایشگری متصل نیست. تنظیمات نگه داشته می‌شوند."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:121
 msgid "Displays cannot be controlled"
 msgstr "نمایشگرها قابل کنترل نیستند"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:122
 msgid "Your displays can't be reached yet"
 msgstr "هنوز به نمایشگرهای شما دسترسی نیست"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:123
 msgid "No displays configured yet"
 msgstr "هنوز نمایشگری پیکربندی نشده"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:127
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:134
 msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
 msgstr "‏SunReactor نمایشگرهای قابل کنترل را خودش اضافه می‌کند. برای دیدن آنچه می‌یابد، انتخاب شهر و تنظیم حدود روشنایی، راه‌اندازی را باز کنید:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:143
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:151
 msgid "Run this; SunReactor retries by itself:"
 msgstr "این را اجرا کنید؛ SunReactor خودش دوباره تلاش می‌کند:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:168
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:177
 msgid "Interactive setup (displays, city & schedule):"
 msgstr "راه‌اندازی تعاملی (نمایشگرها، شهر و زمان‌بندی):"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:194
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:204
 msgid "Or auto-detect displays directly:"
 msgstr "یا نمایشگرها را مستقیم شناسایی کنید:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:221
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:232
 msgid "Reporting a problem? Copy a diagnosis to paste into it."
 msgstr "مشکلی را گزارش می‌دهید؟ عیب‌یابی را رونوشت و در گزارش بچسبانید."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:232
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:244
 msgid "Copy report"
 msgstr "رونوشت گزارش"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:235
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:247
 msgid "Collecting the report…"
 msgstr "در حال گردآوری گزارش…"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:247
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:259
 msgid "Report copied."
 msgstr "گزارش رونوشت شد."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:260
 msgid "Could not run it here; the command was copied."
 msgstr "اینجا اجرا نشد؛ دستور رونوشت شد."
 
@@ -169,35 +170,35 @@ msgctxt "@action:inmenu"
 msgid "Until I Resume"
 msgstr "تا وقتی ادامه دهم"
 
-#: package/contents/ui/components/SetupGuide.qml:82
+#: package/contents/ui/components/SetupGuide.qml:84
 msgid "Install SunReactor Service"
 msgstr "نصب سرویس SunReactor"
 
-#: package/contents/ui/components/SetupGuide.qml:92
+#: package/contents/ui/components/SetupGuide.qml:94
 msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
 msgstr "این بستهٔ KDE Store به سرویس SunReactor و افزونهٔ C++ پلاسما نیاز دارد. یک دستور همه را نصب می‌کند:"
 
-#: package/contents/ui/components/SetupGuide.qml:108
+#: package/contents/ui/components/SetupGuide.qml:111
 msgid "Start background service:"
 msgstr "اجرای سرویس پس‌زمینه:"
 
-#: package/contents/ui/components/SetupGuide.qml:130
+#: package/contents/ui/components/SetupGuide.qml:134
 msgid "1. Install daemon and native plugin:"
 msgstr "۱. نصب سرویس و افزونهٔ بومی:"
 
-#: package/contents/ui/components/SetupGuide.qml:131
+#: package/contents/ui/components/SetupGuide.qml:135
 msgid "Not installed yet? Single-shot setup:"
 msgstr "هنوز نصب نشده؟ راه‌اندازی یک‌مرحله‌ای:"
 
-#: package/contents/ui/components/SetupGuide.qml:152
+#: package/contents/ui/components/SetupGuide.qml:157
 msgid "2. Reload Plasma:"
 msgstr "۲. بارگذاری دوبارهٔ Plasma:"
 
-#: package/contents/ui/components/SetupGuide.qml:173
+#: package/contents/ui/components/SetupGuide.qml:179
 msgid "Still stuck? This report helps with a bug report:"
 msgstr "هنوز مشکل دارد؟ این گزارش به گزارش خطا کمک می‌کند:"
 
-#: package/contents/ui/components/SetupGuide.qml:194
+#: package/contents/ui/components/SetupGuide.qml:201
 msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
 msgstr "هر زمان با uninstall.sh حذف کنید (‏--purge پیکربندی را هم پاک می‌کند)."
 
@@ -234,23 +235,23 @@ msgid "LIVE"
 msgstr "فعال"
 
 #: package/contents/ui/components/StatusLamp.qml:52
-#: package/contents/ui/main.qml:217
+#: package/contents/ui/main.qml:222
 msgid "Paused"
 msgstr "مکث‌شده"
 
 #: package/contents/ui/components/StatusLamp.qml:54
-#: package/contents/ui/main.qml:220
+#: package/contents/ui/main.qml:225
 msgid "Set by hand"
 msgstr "دستی تنظیم شده"
 
 #: package/contents/ui/components/StatusLamp.qml:56
-#: package/contents/ui/main.qml:223
+#: package/contents/ui/main.qml:228
 #: package/contents/ui/modules/ModeControl.qml:80
 msgid "Dimmed while idle"
 msgstr "کم‌نور در بیکاری"
 
 #: package/contents/ui/components/StatusLamp.qml:58
-#: package/contents/ui/main.qml:226
+#: package/contents/ui/main.qml:231
 #: package/contents/ui/modules/ModeControl.qml:149
 msgid "Following the sun"
 msgstr "همراه خورشید"
@@ -291,31 +292,31 @@ msgid "Loading themes…"
 msgstr "بارگیری پوسته‌ها…"
 
 #: package/contents/ui/components/ThemePicker.qml:119
-#: package/contents/ui/config/ConfigGeneral.qml:141
+#: package/contents/ui/config/ConfigGeneral.qml:144
 msgctxt "Theme group"
 msgid "Desktop"
 msgstr "میزکار"
 
 #: package/contents/ui/components/ThemePicker.qml:121
-#: package/contents/ui/config/ConfigGeneral.qml:142
+#: package/contents/ui/config/ConfigGeneral.qml:145
 msgctxt "Theme group"
 msgid "Editor palettes"
 msgstr "جعبه‌رنگ ویرایشگرها"
 
 #: package/contents/ui/components/ThemePicker.qml:123
-#: package/contents/ui/config/ConfigGeneral.qml:144
+#: package/contents/ui/config/ConfigGeneral.qml:147
 msgctxt "Theme group"
 msgid "Sci-Fi"
 msgstr "علمی-تخیلی"
 
 #: package/contents/ui/components/ThemePicker.qml:125
-#: package/contents/ui/config/ConfigGeneral.qml:145
+#: package/contents/ui/config/ConfigGeneral.qml:148
 msgctxt "Theme group"
 msgid "Retro"
 msgstr "قدیمی"
 
 #: package/contents/ui/components/ThemePicker.qml:127
-#: package/contents/ui/config/ConfigGeneral.qml:143
+#: package/contents/ui/config/ConfigGeneral.qml:146
 msgctxt "Theme group"
 msgid "Hardware"
 msgstr "سخت‌افزار"
@@ -326,7 +327,7 @@ msgid "Follow SunReactor (%1)"
 msgstr "پیروی از SunReactor (‏%1)"
 
 #: package/contents/ui/components/ThemePicker.qml:374
-#: package/contents/ui/config/ConfigGeneral.qml:560
+#: package/contents/ui/config/ConfigGeneral.qml:563
 msgid "Follow SunReactor"
 msgstr "پیروی از SunReactor"
 
@@ -336,7 +337,7 @@ msgid "Terminal theme: %1"
 msgstr "پوستهٔ پایانه: %1"
 
 #: package/contents/ui/components/ThemePicker.qml:428
-#: package/contents/ui/config/ConfigGeneral.qml:653
+#: package/contents/ui/config/ConfigGeneral.qml:656
 msgid "Themes not shown because the list is full: %1"
 msgstr "پوسته‌هایی که به دلیل پر بودن فهرست نشان داده نمی‌شوند: %1"
 
@@ -639,27 +640,27 @@ msgstr "دمای حسی"
 
 #: package/contents/ui/components/WeatherText.qml:191
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:106
-#: package/contents/ui/skins/hackergreen/Forecast.qml:119
+#: package/contents/ui/skins/hackergreen/Forecast.qml:94
 #: package/contents/ui/skins/instrument/Forecast.qml:125
 #: package/contents/ui/skins/macos/Forecast.qml:93
 #: package/contents/ui/skins/macos/Weather.qml:72
 #: package/contents/ui/skins/macos/Weather.qml:122
 #: package/contents/ui/skins/native/Forecast.qml:80
 #: package/contents/ui/skins/nds/Forecast.qml:217
-#: package/contents/ui/skins/nothing/Forecast.qml:119
+#: package/contents/ui/skins/nothing/Forecast.qml:111
 #: package/contents/ui/skins/nothing/Telemetry.qml:44
 #: package/contents/ui/skins/nothing/Weather.qml:83
 #: package/contents/ui/skins/nothing/Weather.qml:150
-#: package/contents/ui/skins/pixel/Forecast.qml:65
-#: package/contents/ui/skins/ps3/Forecast.qml:109
+#: package/contents/ui/skins/pixel/Forecast.qml:68
+#: package/contents/ui/skins/ps3/Forecast.qml:102
 #: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
 #: package/contents/ui/skins/synthwave84/Weather.qml:44
-#: package/contents/ui/skins/terminal/Forecast.qml:162
+#: package/contents/ui/skins/terminal/Forecast.qml:154
 #: package/contents/ui/skins/wii/Forecast.qml:81
 #: package/contents/ui/skins/wii/Weather.qml:61
 #: package/contents/ui/skins/winxp/ForecastTable.qml:54
 #: package/contents/ui/skins/xbox360/Forecast.qml:52
-#: package/contents/ui/skins/xbox360/Forecast.qml:85
+#: package/contents/ui/skins/xbox360/Forecast.qml:78
 #: package/contents/ui/skins/xbox360/Weather.qml:50
 msgctxt "Temperature in degrees, compact"
 msgid "%1°"
@@ -699,7 +700,7 @@ msgid "Wind"
 msgstr "باد"
 
 #: package/contents/ui/components/WeatherText.qml:203
-#: package/contents/ui/skins/hackergreen/Weather.qml:65
+#: package/contents/ui/skins/hackergreen/Weather.qml:64
 #: package/contents/ui/skins/macos/Weather.qml:82
 #: package/contents/ui/skins/native/Weather.qml:125
 #: package/contents/ui/skins/nothing/Weather.qml:89
@@ -808,44 +809,44 @@ msgstr[1] "%1 ساعت"
 msgid "Until I undo it"
 msgstr "تا وقتی خودم لغو کنم"
 
-#: package/contents/ui/config/ConfigGeneral.qml:161
+#: package/contents/ui/config/ConfigGeneral.qml:164
 msgctxt "Popup section"
 msgid "Light cycle"
 msgstr "چرخهٔ نور"
 
-#: package/contents/ui/config/ConfigGeneral.qml:162
+#: package/contents/ui/config/ConfigGeneral.qml:165
 msgctxt "Popup section"
 msgid "Displays"
 msgstr "نمایشگرها"
 
-#: package/contents/ui/config/ConfigGeneral.qml:163
+#: package/contents/ui/config/ConfigGeneral.qml:166
 msgctxt "Popup section"
 msgid "Automation"
 msgstr "خودکارسازی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:164
+#: package/contents/ui/config/ConfigGeneral.qml:167
 msgctxt "Popup section"
 msgid "Weather"
 msgstr "آب‌وهوا"
 
-#: package/contents/ui/config/ConfigGeneral.qml:165
+#: package/contents/ui/config/ConfigGeneral.qml:168
 msgctxt "Popup section"
 msgid "Forecast"
 msgstr "پیش‌بینی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:166
+#: package/contents/ui/config/ConfigGeneral.qml:169
 msgctxt "Popup section"
 msgid "Sun times"
 msgstr "زمان‌های خورشید"
 
-#: package/contents/ui/config/ConfigGeneral.qml:315
+#: package/contents/ui/config/ConfigGeneral.qml:318
 #: package/contents/ui/panel/PanelLabels.qml:36
 msgctxt "Temperature in degrees, panel-sized"
 msgid "%1°"
 msgstr "⁦%1°⁩"
 
-#: package/contents/ui/config/ConfigGeneral.qml:317
-#: package/contents/ui/config/ConfigGeneral.qml:331
+#: package/contents/ui/config/ConfigGeneral.qml:320
+#: package/contents/ui/config/ConfigGeneral.qml:334
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:167
 #: package/contents/ui/skins/instrument/LightCycle.qml:183
 #: package/contents/ui/skins/instrument/Telemetry.qml:140
@@ -861,375 +862,387 @@ msgctxt "No value is known yet"
 msgid "—"
 msgstr "—"
 
-#: package/contents/ui/config/ConfigGeneral.qml:330
+#: package/contents/ui/config/ConfigGeneral.qml:333
 #: package/contents/ui/panel/PanelLabels.qml:38
 msgctxt "Sun height above the horizon, panel-sized"
 msgid "%1°"
 msgstr "⁦%1°⁩"
 
-#: package/contents/ui/config/ConfigGeneral.qml:344
+#: package/contents/ui/config/ConfigGeneral.qml:347
 msgid "How the widget looks in the panel right now"
 msgstr "ظاهر کنونی ویجت در تابلو"
 
-#: package/contents/ui/config/ConfigGeneral.qml:345
+#: package/contents/ui/config/ConfigGeneral.qml:348
 msgid "Preview — the background service is not answering"
 msgstr "پیش‌نمایش — سرویس پس‌زمینه پاسخ نمی‌دهد"
 
-#: package/contents/ui/config/ConfigGeneral.qml:358
+#: package/contents/ui/config/ConfigGeneral.qml:361
 msgid "In the panel"
 msgstr "در تابلو"
 
-#: package/contents/ui/config/ConfigGeneral.qml:362
+#: package/contents/ui/config/ConfigGeneral.qml:365
 msgid "Show:"
 msgstr "نمایش:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:365
+#: package/contents/ui/config/ConfigGeneral.qml:368
 msgctxt "Panel item"
 msgid "Weather picture"
 msgstr "تصویر هوا"
 
-#: package/contents/ui/config/ConfigGeneral.qml:366
+#: package/contents/ui/config/ConfigGeneral.qml:369
 msgctxt "Panel item"
 msgid "Brightness number"
 msgstr "عدد روشنایی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:367
+#: package/contents/ui/config/ConfigGeneral.qml:370
 msgctxt "Panel item"
 msgid "Today's brightness curve"
 msgstr "منحنی روشنایی امروز"
 
-#: package/contents/ui/config/ConfigGeneral.qml:368
+#: package/contents/ui/config/ConfigGeneral.qml:371
 msgctxt "Panel item"
 msgid "Brightness ring"
 msgstr "حلقهٔ روشنایی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:374
+#: package/contents/ui/config/ConfigGeneral.qml:377
 msgid "Display:"
 msgstr "نمایشگر:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:377
+#: package/contents/ui/config/ConfigGeneral.qml:380
 msgid "All displays together"
 msgstr "همهٔ نمایشگرها با هم"
 
-#: package/contents/ui/config/ConfigGeneral.qml:384
+#: package/contents/ui/config/ConfigGeneral.qml:387
 msgid "Also show:"
 msgstr "این هم نشان داده شود:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:385
+#: package/contents/ui/config/ConfigGeneral.qml:388
 msgid "The outside temperature"
 msgstr "دمای بیرون"
 
-#: package/contents/ui/config/ConfigGeneral.qml:390
+#: package/contents/ui/config/ConfigGeneral.qml:393
 msgid "How high the sun stands"
 msgstr "ارتفاع خورشید"
 
-#: package/contents/ui/config/ConfigGeneral.qml:395
+#: package/contents/ui/config/ConfigGeneral.qml:398
 msgid "How long your changes last"
 msgstr "مدت ماندن تغییرهای شما"
 
-#: package/contents/ui/config/ConfigGeneral.qml:400
+#: package/contents/ui/config/ConfigGeneral.qml:403
 msgid "Brightness you set by hand:"
 msgstr "روشنایی تنظیم‌شدهٔ دستی:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:411
+#: package/contents/ui/config/ConfigGeneral.qml:414
 msgid "When the time is up, brightness follows the sun again."
 msgstr "پس از پایان مدت، روشنایی دوباره همراه خورشید می‌شود."
 
-#: package/contents/ui/config/ConfigGeneral.qml:419
+#: package/contents/ui/config/ConfigGeneral.qml:422
 msgid "Pausing:"
 msgstr "مکث:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:430
+#: package/contents/ui/config/ConfigGeneral.qml:433
 msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
 msgstr "برای دکمهٔ مکث و کلیک میانی روی نماد. در پنجرهٔ بازشو می‌توان تا طلوع یا غروب هم مکث کرد."
 
-#: package/contents/ui/config/ConfigGeneral.qml:438
+#: package/contents/ui/config/ConfigGeneral.qml:441
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
 #: package/contents/ui/skins/nothing/Weather.qml:107
 msgid "Weather"
 msgstr "آب‌وهوا"
 
-#: package/contents/ui/config/ConfigGeneral.qml:442
-#: package/contents/ui/config/ConfigGeneral.qml:458
+#: package/contents/ui/config/ConfigGeneral.qml:445
+#: package/contents/ui/config/ConfigGeneral.qml:461
 msgid "Maximum cloud dimming:"
 msgstr "بیشترین کاهش نور با ابر:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:480
-#: package/contents/ui/config/ConfigGeneral.qml:490
+#: package/contents/ui/config/ConfigGeneral.qml:483
+#: package/contents/ui/config/ConfigGeneral.qml:493
 msgid "Daemon offline"
 msgstr "سرویس برون‌خط"
 
-#: package/contents/ui/config/ConfigGeneral.qml:489
+#: package/contents/ui/config/ConfigGeneral.qml:492
 msgid "Applied to the daemon immediately"
 msgstr "بی‌درنگ روی سرویس اعمال شد"
 
-#: package/contents/ui/config/ConfigGeneral.qml:498
+#: package/contents/ui/config/ConfigGeneral.qml:501
 msgid "Location and weather:"
 msgstr "مکان و آب‌وهوا:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:499
+#: package/contents/ui/config/ConfigGeneral.qml:502
 msgctxt "@action:button"
 msgid "Open in terminal"
 msgstr "باز کردن در پایانه"
 
-#: package/contents/ui/config/ConfigGeneral.qml:510
+#: package/contents/ui/config/ConfigGeneral.qml:513
 msgid "Set them on the Location and Weather tabs."
 msgstr "در زبانه‌های مکان و آب‌وهوا تنظیمشان کنید."
 
-#: package/contents/ui/config/ConfigGeneral.qml:543
+#: package/contents/ui/config/ConfigGeneral.qml:546
 msgid "Look"
 msgstr "ظاهر"
 
-#: package/contents/ui/config/ConfigGeneral.qml:558
+#: package/contents/ui/config/ConfigGeneral.qml:561
 msgid "Theme:"
 msgstr "پوسته:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:573
+#: package/contents/ui/config/ConfigGeneral.qml:576
 msgid "Pick one for this widget"
 msgstr "برای این ویجت انتخاب کنید"
 
-#: package/contents/ui/config/ConfigGeneral.qml:630
+#: package/contents/ui/config/ConfigGeneral.qml:633
 msgid "Selected"
 msgstr "انتخاب‌شده"
 
-#: package/contents/ui/config/ConfigGeneral.qml:664
+#: package/contents/ui/config/ConfigGeneral.qml:667
 msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
 msgstr "سرویس پس‌زمینه برای پوسته‌های دیگر قدیمی است؛ ویجت پوستهٔ پایانه را دنبال می‌کند."
 
-#: package/contents/ui/config/ConfigGeneral.qml:665
+#: package/contents/ui/config/ConfigGeneral.qml:668
 msgid "The theme list appears once the background service answers."
 msgstr "فهرست پوسته‌ها پس از پاسخ سرویس پدیدار می‌شود."
 
-#: package/contents/ui/config/ConfigGeneral.qml:672
+#: package/contents/ui/config/ConfigGeneral.qml:675
 msgid "Accent colour:"
 msgstr "رنگ تأکیدی:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:688
+#: package/contents/ui/config/ConfigGeneral.qml:691
 msgid "Theme default, or #rrggbb"
 msgstr "رنگ پوسته، یا ‎#rrggbb"
 
-#: package/contents/ui/config/ConfigGeneral.qml:695
+#: package/contents/ui/config/ConfigGeneral.qml:698
 msgid "Use the theme's accent"
 msgstr "رنگ تأکیدی پوسته"
 
-#: package/contents/ui/config/ConfigGeneral.qml:705
+#: package/contents/ui/config/ConfigGeneral.qml:708
 msgid "Density:"
 msgstr "فشردگی:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:708
-#: package/contents/ui/config/ConfigGeneral.qml:781
+#: package/contents/ui/config/ConfigGeneral.qml:711
+#: package/contents/ui/config/ConfigGeneral.qml:784
 msgid "Theme default"
 msgstr "مطابق پوسته"
 
-#: package/contents/ui/config/ConfigGeneral.qml:709
+#: package/contents/ui/config/ConfigGeneral.qml:712
 msgid "Compact"
 msgstr "فشرده"
 
-#: package/contents/ui/config/ConfigGeneral.qml:710
+#: package/contents/ui/config/ConfigGeneral.qml:713
 msgid "Comfortable"
 msgstr "راحت"
 
 #: package/contents/ui/config/ConfigGeneral.qml:720
+msgid "Interface scale:"
+msgstr "مقیاس واسط:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:723
 msgctxt "Scale option"
 msgid "Automatic (screen-based)"
 msgstr "خودکار (بر پایهٔ صفحه)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:722
+#: package/contents/ui/config/ConfigGeneral.qml:725
 #, kde-format
 msgctxt "Scale option"
 msgid "%1% (Standard)"
 msgstr "⁦%1%⁩ (استاندارد)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:734
-#: package/contents/ui/config/ConfigGeneral.qml:739
+#: package/contents/ui/config/ConfigGeneral.qml:737
+#: package/contents/ui/config/ConfigGeneral.qml:742
 msgid "Fine scale adjustment:"
 msgstr "تنظیم دقیق مقیاس:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:751
+#: package/contents/ui/config/ConfigGeneral.qml:754
 #, kde-format
 msgctxt "Scale status"
 msgid "Auto (%1%)"
 msgstr "خودکار (⁦%1%⁩)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:752
+#: package/contents/ui/config/ConfigGeneral.qml:755
 #, kde-format
 msgctxt "Percentage scale"
 msgid "%1%"
 msgstr "⁦%1%⁩"
 
-#: package/contents/ui/config/ConfigGeneral.qml:759
+#: package/contents/ui/config/ConfigGeneral.qml:762
 msgid "Reset to automatic scale"
 msgstr "بازگشت به مقیاس خودکار"
 
-#: package/contents/ui/config/ConfigGeneral.qml:771
+#: package/contents/ui/config/ConfigGeneral.qml:774
 msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
 msgstr "متن، نمادها و چیدمان همهٔ پوسته‌ها را مقیاس می‌کند. حالت خودکار اندازهٔ مناسب صفحهٔ شما را برمی‌گزیند."
 
-#: package/contents/ui/config/ConfigGeneral.qml:778
+#: package/contents/ui/config/ConfigGeneral.qml:781
 msgid "Drawing style:"
 msgstr "سبک ترسیم:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:782
+#: package/contents/ui/config/ConfigGeneral.qml:785
 msgctxt "Drawing style"
 msgid "Pixel art"
 msgstr "هنر پیکسلی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:783
+#: package/contents/ui/config/ConfigGeneral.qml:786
 msgctxt "Drawing style"
 msgid "Instrument panel"
 msgstr "صفحهٔ ابزارها"
 
-#: package/contents/ui/config/ConfigGeneral.qml:784
+#: package/contents/ui/config/ConfigGeneral.qml:787
 msgctxt "Drawing style"
 msgid "Terminal text"
 msgstr "متن پایانه"
 
-#: package/contents/ui/config/ConfigGeneral.qml:785
+#: package/contents/ui/config/ConfigGeneral.qml:788
 msgctxt "Drawing style"
 msgid "Normal desktop widget"
 msgstr "ویجت معمولی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:793
+#: package/contents/ui/config/ConfigGeneral.qml:796
 msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
 msgstr "«ویجت معمولی» رنگ‌های هر پوسته‌ای مانند Nord یا Dracula را با کنترل‌های معمولی و قلم سیستم نشان می‌دهد."
 
-#: package/contents/ui/config/ConfigGeneral.qml:800
+#: package/contents/ui/config/ConfigGeneral.qml:803
 msgid "Light or dark:"
 msgstr "روشن یا تیره:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:804
+#: package/contents/ui/config/ConfigGeneral.qml:807
 msgctxt "Colour mode"
 msgid "Follow the system colours"
 msgstr "پیروی از رنگ‌های سیستم"
 
-#: package/contents/ui/config/ConfigGeneral.qml:805
+#: package/contents/ui/config/ConfigGeneral.qml:808
 msgctxt "Colour mode"
 msgid "Always light"
 msgstr "همیشه روشن"
 
-#: package/contents/ui/config/ConfigGeneral.qml:806
+#: package/contents/ui/config/ConfigGeneral.qml:809
 msgctxt "Colour mode"
 msgid "Always dark"
 msgstr "همیشه تیره"
 
-#: package/contents/ui/config/ConfigGeneral.qml:807
+#: package/contents/ui/config/ConfigGeneral.qml:810
 msgctxt "Colour mode"
 msgid "Light by day, dark at night"
 msgstr "روزها روشن، شب‌ها تیره"
 
-#: package/contents/ui/config/ConfigGeneral.qml:816
+#: package/contents/ui/config/ConfigGeneral.qml:819
 msgid "This theme has a single palette."
 msgstr "این پوسته فقط یک جعبه‌رنگ دارد."
 
-#: package/contents/ui/config/ConfigGeneral.qml:823
+#: package/contents/ui/config/ConfigGeneral.qml:826
 msgid "Pixel size:"
 msgstr "اندازهٔ پیکسل:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:827
+#: package/contents/ui/config/ConfigGeneral.qml:830
 msgctxt "Pixel size chosen from the screen scale"
 msgid "Automatic"
 msgstr "خودکار"
 
-#: package/contents/ui/config/ConfigGeneral.qml:828
+#: package/contents/ui/config/ConfigGeneral.qml:831
 msgid "%1 pixel"
 msgid_plural "%1 pixels"
 msgstr[0] "%1 پیکسل"
 msgstr[1] "%1 پیکسل"
 
-#: package/contents/ui/config/ConfigGeneral.qml:836
+#: package/contents/ui/config/ConfigGeneral.qml:839
 msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
 msgstr "پوسته‌های پیکسلی هر نقطه را بلوک کاملی از پیکسل‌های صفحه می‌کشند و در هر مقیاسی تیز می‌مانند."
 
-#: package/contents/ui/config/ConfigGeneral.qml:843
+#: package/contents/ui/config/ConfigGeneral.qml:846
 msgid "Weather icons:"
 msgstr "نمادهای آب‌وهوا:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:846
+#: package/contents/ui/config/ConfigGeneral.qml:849
 msgctxt "Weather icon style"
 msgid "Match the theme"
 msgstr "هماهنگ با پوسته"
 
-#: package/contents/ui/config/ConfigGeneral.qml:847
+#: package/contents/ui/config/ConfigGeneral.qml:850
 msgctxt "Weather icon style"
 msgid "Modern (colour)"
 msgstr "نو (رنگی)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:848
+#: package/contents/ui/config/ConfigGeneral.qml:851
 msgctxt "Weather icon style"
 msgid "Outline"
 msgstr "خطی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:849
+#: package/contents/ui/config/ConfigGeneral.qml:852
 msgctxt "Weather icon style"
 msgid "Filled"
 msgstr "توپر"
 
-#: package/contents/ui/config/ConfigGeneral.qml:850
+#: package/contents/ui/config/ConfigGeneral.qml:853
 msgctxt "Weather icon style"
 msgid "Pixel art"
 msgstr "هنر پیکسلی"
 
-#: package/contents/ui/config/ConfigGeneral.qml:857
+#: package/contents/ui/config/ConfigGeneral.qml:860
 msgid "Popup sections"
 msgstr "بخش‌های پنجرهٔ بازشو"
 
-#: package/contents/ui/config/ConfigGeneral.qml:861
+#: package/contents/ui/config/ConfigGeneral.qml:864
 msgid "Status line:"
 msgstr "خط وضعیت:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:862
+#: package/contents/ui/config/ConfigGeneral.qml:865
 msgid "Show the status line at the top of the popup"
 msgstr "خط وضعیت بالای پنجره نشان داده شود"
 
-#: package/contents/ui/config/ConfigGeneral.qml:868
+#: package/contents/ui/config/ConfigGeneral.qml:871
 msgid "Show and arrange:"
 msgstr "نمایش و ترتیب:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:896
+#: package/contents/ui/config/ConfigGeneral.qml:899
 msgid "Move up"
 msgstr "بالا بردن"
 
-#: package/contents/ui/config/ConfigGeneral.qml:901
+#: package/contents/ui/config/ConfigGeneral.qml:904
 msgid "Move %1 up"
 msgstr "بالا بردن %1"
 
-#: package/contents/ui/config/ConfigGeneral.qml:908
+#: package/contents/ui/config/ConfigGeneral.qml:911
 msgid "Move down"
 msgstr "پایین بردن"
 
-#: package/contents/ui/config/ConfigGeneral.qml:913
+#: package/contents/ui/config/ConfigGeneral.qml:916
 msgid "Move %1 down"
 msgstr "پایین بردن %1"
 
-#: package/contents/ui/config/ConfigGeneral.qml:922
+#: package/contents/ui/config/ConfigGeneral.qml:925
 msgid "Use the theme's sections"
 msgstr "بخش‌های پوسته"
 
-#: package/contents/ui/config/ConfigGeneral.qml:928
+#: package/contents/ui/config/ConfigGeneral.qml:934
+msgid "Saved displays"
+msgstr "نمایشگرهای ذخیره‌شده"
+
+#: package/contents/ui/config/ConfigGeneral.qml:963
+msgid "Forget"
+msgstr "فراموش کن"
+
+#: package/contents/ui/config/ConfigGeneral.qml:971
 msgid "Your own themes"
 msgstr "پوسته‌های خودتان"
 
-#: package/contents/ui/config/ConfigGeneral.qml:934
+#: package/contents/ui/config/ConfigGeneral.qml:977
 msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
 msgstr "پوسته‌های شما پرونده‌های متنی در پوشه‌ای در خانه‌اند، هر پوسته یکی. پوسته‌ای آماده را آنجا رونوشت کنید و رنگ‌هایش را تغییر دهید؛ پس از بارگذاری دوبارهٔ تنظیمات سرویس در فهرست می‌آید."
 
-#: package/contents/ui/config/ConfigGeneral.qml:940
+#: package/contents/ui/config/ConfigGeneral.qml:983
 msgid "Open themes folder"
 msgstr "باز کردن پوشهٔ پوسته‌ها"
 
-#: package/contents/ui/config/ConfigGeneral.qml:942
+#: package/contents/ui/config/ConfigGeneral.qml:985
 msgid "The themes folder could not be opened."
 msgstr "پوشهٔ پوسته‌ها باز نشد."
 
-#: package/contents/ui/config/ConfigGeneral.qml:954
+#: package/contents/ui/config/ConfigGeneral.qml:997
 msgid "Advanced"
 msgstr "پیشرفته"
 
-#: package/contents/ui/config/ConfigGeneral.qml:959
+#: package/contents/ui/config/ConfigGeneral.qml:1002
 msgid "Service socket:"
 msgstr "سوکت سرویس:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:960
+#: package/contents/ui/config/ConfigGeneral.qml:1003
 msgid "Leave empty to use the default location"
 msgstr "برای مکان پیش‌فرض خالی بگذارید"
 
@@ -1257,57 +1270,57 @@ msgctxt "Placeholder is a display name"
 msgid "%1 is not known yet"
 msgstr "%1 هنوز معلوم نیست"
 
-#: package/contents/ui/main.qml:203
+#: package/contents/ui/main.qml:208
 msgid "No displays are configured"
 msgstr "نمایشگری پیکربندی نشده"
 
-#: package/contents/ui/main.qml:208
+#: package/contents/ui/main.qml:213
 msgid "Open the widget to copy the one-command installer"
 msgstr "برای رونوشت دستور نصب، ویجت را باز کنید"
 
-#: package/contents/ui/main.qml:211
+#: package/contents/ui/main.qml:216
 msgid "The background service is not answering"
 msgstr "سرویس پس‌زمینه پاسخ نمی‌دهد"
 
-#: package/contents/ui/main.qml:235
+#: package/contents/ui/main.qml:240
 msgid "Middle-click to resume"
 msgstr "کلیک میانی برای ادامه"
 
-#: package/contents/ui/main.qml:236
+#: package/contents/ui/main.qml:241
 msgid "Middle-click to pause"
 msgstr "کلیک میانی برای مکث"
 
-#: package/contents/ui/main.qml:244
+#: package/contents/ui/main.qml:249
 msgctxt "@action:inmenu"
 msgid "Resume Automatic Brightness"
 msgstr "ادامهٔ روشنایی خودکار"
 
-#: package/contents/ui/main.qml:245
+#: package/contents/ui/main.qml:250
 msgctxt "@action:inmenu"
 msgid "Pause Automatic Brightness"
 msgstr "مکث روشنایی خودکار"
 
-#: package/contents/ui/main.qml:262
+#: package/contents/ui/main.qml:267
 msgctxt "@action:inmenu"
 msgid "Switch Back to Automatic"
 msgstr "بازگشت به خودکار"
 
-#: package/contents/ui/main.qml:268
+#: package/contents/ui/main.qml:273
 msgctxt "@action:inmenu"
 msgid "Update Now"
 msgstr "اکنون به‌روز شود"
 
-#: package/contents/ui/main.qml:274
+#: package/contents/ui/main.qml:279
 msgctxt "@action:inmenu"
 msgid "Fetch Weather Again"
 msgstr "دریافت دوبارهٔ آب‌وهوا"
 
-#: package/contents/ui/main.qml:280
+#: package/contents/ui/main.qml:285
 msgctxt "@action:inmenu"
 msgid "Reload Service Configuration"
 msgstr "بارگذاری دوبارهٔ پیکربندی سرویس"
 
-#: package/contents/ui/main.qml:287
+#: package/contents/ui/main.qml:292
 msgctxt "@action:inmenu"
 msgid "Open in Terminal…"
 msgstr "باز کردن در پایانه…"
@@ -1317,43 +1330,43 @@ msgctxt "Display name, while its brightness is not known"
 msgid "%1, unknown brightness"
 msgstr "%1، روشنایی نامشخص"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:169
+#: package/contents/ui/modules/DisplayRowModel.qml:171
 msgctxt "Display state: excluded from automation"
 msgid "Off"
 msgstr "خاموش"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:172
+#: package/contents/ui/modules/DisplayRowModel.qml:174
 msgctxt "Display state: not answering"
 msgid "Unavailable"
 msgstr "در دسترس نیست"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:178
+#: package/contents/ui/modules/DisplayRowModel.qml:180
 #: package/contents/ui/skins/winxp/Displays.qml:115
 msgctxt "Display state: set by hand"
 msgid "Manual"
 msgstr "دستی"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:180
+#: package/contents/ui/modules/DisplayRowModel.qml:182
 msgctxt "Display state: changed outside SunReactor"
 msgid "Held · %1"
 msgstr "نگه‌داشته · %1"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:185
+#: package/contents/ui/modules/DisplayRowModel.qml:187
 msgctxt "Display state, short: excluded from automation"
 msgid "Off"
 msgstr "خاموش"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:188
+#: package/contents/ui/modules/DisplayRowModel.qml:190
 msgctxt "Display state, short: not answering"
 msgid "N/A"
 msgstr "N/A"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:194
+#: package/contents/ui/modules/DisplayRowModel.qml:196
 msgctxt "Display state, short: set by hand"
 msgid "Man"
 msgstr "دستی"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:196
+#: package/contents/ui/modules/DisplayRowModel.qml:198
 msgctxt "Display state, short: changed outside SunReactor"
 msgid "Held"
 msgstr "نگه‌داشته"
@@ -1728,19 +1741,19 @@ msgstr "%1 (خاموش)"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:97
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:96
-#: package/contents/ui/skins/hackergreen/Displays.qml:302
+#: package/contents/ui/skins/hackergreen/Displays.qml:304
 #: package/contents/ui/skins/pixel/Displays.qml:174
-#: package/contents/ui/skins/terminal/Displays.qml:349
+#: package/contents/ui/skins/terminal/Displays.qml:351
 msgctxt "@action:button"
 msgid "Automatic brightness for %1"
 msgstr "روشنایی خودکار برای %1"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:129
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:179
-#: package/contents/ui/skins/hackergreen/Displays.qml:284
+#: package/contents/ui/skins/hackergreen/Displays.qml:286
 #: package/contents/ui/skins/nds/Displays.qml:190
 #: package/contents/ui/skins/pixel/Displays.qml:183
-#: package/contents/ui/skins/terminal/Displays.qml:331
+#: package/contents/ui/skins/terminal/Displays.qml:333
 #: package/contents/ui/skins/winxp/Displays.qml:87
 msgctxt "@action:button"
 msgid "Limits for %1: %2%–%3%"
@@ -1757,8 +1770,8 @@ msgstr "کمینه"
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:216
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:314
 #: package/contents/ui/skins/macos/DisplayRow.qml:203
-#: package/contents/ui/skins/native/DisplayItem.qml:357
-#: package/contents/ui/skins/native/DisplayItem.qml:372
+#: package/contents/ui/skins/native/DisplayItem.qml:358
+#: package/contents/ui/skins/native/DisplayItem.qml:373
 #: package/contents/ui/skins/nds/Displays.qml:281
 #: package/contents/ui/skins/nothing/Displays.qml:202
 #: package/contents/ui/skins/pixel/Displays.qml:293
@@ -1782,8 +1795,8 @@ msgstr "بیشینه"
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:251
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:285
 #: package/contents/ui/skins/macos/DisplayRow.qml:169
-#: package/contents/ui/skins/native/DisplayItem.qml:394
-#: package/contents/ui/skins/native/DisplayItem.qml:409
+#: package/contents/ui/skins/native/DisplayItem.qml:395
+#: package/contents/ui/skins/native/DisplayItem.qml:410
 #: package/contents/ui/skins/nds/Displays.qml:282
 #: package/contents/ui/skins/nothing/Displays.qml:235
 #: package/contents/ui/skins/pixel/Displays.qml:294
@@ -1925,18 +1938,18 @@ msgstr "قدیمی"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:104
 #: package/contents/ui/skins/cyberpunk/Weather.qml:113
-#: package/contents/ui/skins/hackergreen/Weather.qml:162
+#: package/contents/ui/skins/hackergreen/Weather.qml:133
 #: package/contents/ui/skins/instrument/Weather.qml:135
 #: package/contents/ui/skins/native/Weather.qml:36
 #: package/contents/ui/skins/nds/Weather.qml:35
 #: package/contents/ui/skins/nothing/Weather.qml:56
 #: package/contents/ui/skins/pixel/Weather.qml:29
-#: package/contents/ui/skins/ps3/Weather.qml:129
+#: package/contents/ui/skins/ps3/Weather.qml:122
 #: package/contents/ui/skins/synthwave84/Weather.qml:126
 #: package/contents/ui/skins/terminal/Weather.qml:150
 #: package/contents/ui/skins/wii/Weather.qml:152
 #: package/contents/ui/skins/winxp/Weather.qml:115
-#: package/contents/ui/skins/xbox360/Weather.qml:147
+#: package/contents/ui/skins/xbox360/Weather.qml:140
 msgid "No weather reading"
 msgstr "دادهٔ هوا نیست"
 
@@ -1990,7 +2003,7 @@ msgid "%1 SLOTS"
 msgstr "%1 بازه"
 
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:134
-#: package/contents/ui/skins/hackergreen/Weather.qml:62
+#: package/contents/ui/skins/hackergreen/Weather.qml:61
 msgctxt "Share of the sky covered by cloud"
 msgid "Cloud"
 msgstr "ابر"
@@ -2186,54 +2199,54 @@ msgctxt "Display is not answering; seconds until the next try"
 msgid "[ RETRY %1s ]"
 msgstr "[ دوباره %1s ]"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:254
+#: package/contents/ui/skins/hackergreen/Displays.qml:256
 msgctxt "Brightness follows the automatic curve"
 msgid "AUTO"
 msgstr "خودکار"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:259
-#: package/contents/ui/skins/terminal/Displays.qml:307
+#: package/contents/ui/skins/hackergreen/Displays.qml:261
+#: package/contents/ui/skins/terminal/Displays.qml:309
 msgctxt "Brightness range limits"
 msgid "range %1–%2%"
 msgstr "بازهٔ ⁦%1‎–%2%⁩"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:266
+#: package/contents/ui/skins/hackergreen/Displays.qml:268
 #: package/contents/ui/skins/terminal/Displays.qml:123
 #: package/contents/ui/skins/terminal/Displays.qml:277
-#: package/contents/ui/skins/terminal/Displays.qml:320
+#: package/contents/ui/skins/terminal/Displays.qml:322
 msgctxt "Key hint: back to automatic brightness"
 msgid "auto"
 msgstr "خودکار"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:270
-#: package/contents/ui/skins/terminal/Displays.qml:314
+#: package/contents/ui/skins/hackergreen/Displays.qml:272
+#: package/contents/ui/skins/terminal/Displays.qml:316
 #, kde-format
 msgctxt "Placeholder is the brightness the curve targets now"
 msgid "target %1%"
 msgstr "هدف ⁦%1%⁩"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:336
-#: package/contents/ui/skins/terminal/Displays.qml:383
+#: package/contents/ui/skins/hackergreen/Displays.qml:338
+#: package/contents/ui/skins/terminal/Displays.qml:385
 msgctxt "@info accessible name"
 msgid "Brightness limits of %1"
 msgstr "حدود روشنایی %1"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:373
+#: package/contents/ui/skins/hackergreen/Displays.qml:375
 msgctxt "Night minimum boundary"
 msgid "minimum"
 msgstr "کمینه"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:374
+#: package/contents/ui/skins/hackergreen/Displays.qml:376
 msgctxt "Day maximum boundary"
 msgid "maximum"
 msgstr "بیشینه"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:54
+#: package/contents/ui/skins/hackergreen/Forecast.qml:46
 msgctxt "Section title of the forecast"
 msgid "FORECAST"
 msgstr "پیش‌بینی"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:56
+#: package/contents/ui/skins/hackergreen/Forecast.qml:48
 #: package/contents/ui/skins/terminal/Forecast.qml:91
 msgid "next hour"
 msgid_plural "next %1 h"
@@ -2381,44 +2394,44 @@ msgctxt "Brightness percentage"
 msgid "%1%"
 msgstr "⁦%1%⁩"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:56
+#: package/contents/ui/skins/hackergreen/Weather.qml:55
 msgctxt "Apparent temperature"
 msgid "Feels"
 msgstr "حسی"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:59
+#: package/contents/ui/skins/hackergreen/Weather.qml:58
 msgctxt "Relative humidity"
 msgid "Humidity"
 msgstr "رطوبت"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:65
+#: package/contents/ui/skins/hackergreen/Weather.qml:64
 #: package/contents/ui/skins/terminal/Weather.qml:66
 msgctxt "Wind speed"
 msgid "Wind"
 msgstr "باد"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:68
+#: package/contents/ui/skins/hackergreen/Weather.qml:67
 #: package/contents/ui/skins/terminal/Weather.qml:69
 msgctxt "US EPA air quality index"
 msgid "AQI"
 msgstr "AQI"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:105
+#: package/contents/ui/skins/hackergreen/Weather.qml:92
 msgctxt "Section title of the weather"
 msgid "WEATHER"
 msgstr "آب‌وهوا"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:109
+#: package/contents/ui/skins/hackergreen/Weather.qml:96
 msgctxt "Weather reading state"
 msgid "NO READING"
 msgstr "بدون داده"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:112
+#: package/contents/ui/skins/hackergreen/Weather.qml:99
 msgctxt "Weather reading state"
 msgid "STALE"
 msgstr "قدیمی"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:114
+#: package/contents/ui/skins/hackergreen/Weather.qml:101
 msgctxt "Weather reading state"
 msgid "OK"
 msgstr "OK"
@@ -2480,7 +2493,7 @@ msgid "Range %1–%2 %3"
 msgstr "بازهٔ ⁦%1‎–%2⁩ %3"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:253
-#: package/contents/ui/skins/native/DisplayItem.qml:308
+#: package/contents/ui/skins/native/DisplayItem.qml:309
 #, kde-format
 msgctxt "Range limits"
 msgid "%1%–%2%"
@@ -2957,8 +2970,8 @@ msgid "Out of date"
 msgstr "منقضی"
 
 #: package/contents/ui/skins/nds/Forecast.qml:65
-#: package/contents/ui/skins/pixel/Forecast.qml:37
-#: package/contents/ui/skins/pixel/Forecast.qml:54
+#: package/contents/ui/skins/pixel/Forecast.qml:40
+#: package/contents/ui/skins/pixel/Forecast.qml:57
 #: package/contents/ui/skins/xbox360/Forecast.qml:35
 msgctxt "Title of the forecast panel"
 msgid "Forecast"
@@ -3294,7 +3307,7 @@ msgid "range"
 msgstr "بازه"
 
 #: package/contents/ui/skins/terminal/Displays.qml:270
-#: package/contents/ui/skins/terminal/Displays.qml:302
+#: package/contents/ui/skins/terminal/Displays.qml:304
 msgctxt "Brightness follows the automatic curve"
 msgid "Auto"
 msgstr "خودکار"
@@ -3310,17 +3323,17 @@ msgctxt "Display is not answering; seconds until the next try"
 msgid "Retrying in %1s"
 msgstr "تلاش دوباره تا %1s"
 
-#: package/contents/ui/skins/terminal/Displays.qml:297
+#: package/contents/ui/skins/terminal/Displays.qml:299
 msgctxt "Placeholder is a time of day"
 msgid "until %1"
 msgstr "تا %1"
 
-#: package/contents/ui/skins/terminal/Displays.qml:415
+#: package/contents/ui/skins/terminal/Displays.qml:417
 msgctxt "Night minimum boundary"
 msgid "Minimum"
 msgstr "کمینه"
 
-#: package/contents/ui/skins/terminal/Displays.qml:416
+#: package/contents/ui/skins/terminal/Displays.qml:418
 msgctxt "Day maximum boundary"
 msgid "Maximum"
 msgstr "بیشینه"

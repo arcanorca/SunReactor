@@ -230,6 +230,13 @@ void SunReactorClient::clearExternalHold(const QString &monitorId)
     enqueueRequest(req);
 }
 
+void SunReactorClient::forgetMonitor(const QString &monitorId)
+{
+    QJsonObject req = request(QStringLiteral("forget"));
+    req[QStringLiteral("monitor_id")] = monitorId;
+    enqueueRequest(req);
+}
+
 void SunReactorClient::clearAllOverrides()
 {
     // The daemon reads an empty monitor id with `global` unset as "drop every

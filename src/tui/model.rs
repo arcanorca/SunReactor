@@ -27,6 +27,8 @@ pub enum ActiveModal {
     #[default]
     None,
     ThemeSelect(ratatui::widgets::ListState, crate::config::ThemeId),
+    /// Confirms forgetting the display of this id.
+    Forget(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -150,6 +152,7 @@ pub enum ActionKind {
     ReloadConfig,
     RefreshWeather,
     SetCloudDimming,
+    Forget,
 }
 
 impl ActionKind {
@@ -162,6 +165,7 @@ impl ActionKind {
             Self::ReloadConfig => "Reload config",
             Self::RefreshWeather => "Refresh weather",
             Self::SetCloudDimming => "Cloud dimming",
+            Self::Forget => "Forget display",
         }
     }
 }

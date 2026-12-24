@@ -103,6 +103,12 @@ pub enum Request {
         monitor: Option<String>,
     },
     ExternalBrightnessChange,
+    /// Look at the displays again (`sunreactorctl discover`).
+    Rescan,
+    /// Remove a display that is not connected from the config and the state.
+    Forget {
+        monitor_id: String,
+    },
     /// Summaries of every theme in the daemon's registry.
     ListThemes,
     /// One fully resolved theme (id or alias).
@@ -135,6 +141,8 @@ impl Request {
             Self::RunOnce { .. } => "run_once",
             Self::ClearExternalHold { .. } => "clear_external_hold",
             Self::ExternalBrightnessChange => "external_brightness_change",
+            Self::Rescan => "rescan",
+            Self::Forget { .. } => "forget",
             Self::ListThemes => "list_themes",
             Self::GetTheme { .. } => "get_theme",
             Self::DayCurve { .. } => "day_curve",
@@ -680,6 +688,10 @@ pub struct MonitorStatus {
     /// Hardware write accounting; omitted by older daemons.
     #[serde(default)]
     pub writes: Option<WriteBudgetStatus>,
+    /// `false` when the kernel sees nothing plugged in for this entry; absent
+    /// when it cannot tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connected: Option<bool>,
     /// Another controller keeps fighting this monitor; automatic writes are
     /// backed off. Omitted by older daemons.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -944,6 +956,10 @@ mod tests {
             Request::RunOnce { force: true },
             Request::ClearExternalHold { monitor: None },
             Request::ExternalBrightnessChange,
+            Request::Rescan,
+            Request::Forget {
+                monitor_id: String::from("desk"),
+            },
             Request::ListThemes,
             Request::GetTheme {
                 id: String::from("nord"),
@@ -999,6 +1015,7 @@ mod tests {
                     window_seconds: 600,
                     deferred: false,
                 }),
+                connected: None,
                 contested: false,
                 contested_until_epoch_s: None,
                 control_path: None,
@@ -1100,6 +1117,8 @@ mod tests {
             Request::ListThemes => 15,
             Request::GetTheme { .. } => 16,
             Request::DayCurve { .. } => 17,
+            Request::Rescan => 18,
+            Request::Forget { .. } => 19,
         }
     }
 
@@ -1175,13 +1194,15 @@ mod tests {
             r#"{"version":1,"request":"run_once","force":true}"#,
             r#"{"version":1,"request":"clear_external_hold","monitor":null}"#,
             r#"{"version":1,"request":"external_brightness_change"}"#,
+            r#"{"version":1,"request":"rescan"}"#,
+            r#"{"version":1,"request":"forget","monitor_id":"desk"}"#,
             r#"{"version":1,"request":"list_themes"}"#,
             r#"{"version":1,"request":"get_theme","id":"nord"}"#,
             r#"{"version":1,"request":"day_curve","monitor_id":"desk"}"#,
         ];
         let requests = every_request_variant();
         assert_eq!(requests.len(), expected.len());
-        let mut covered = [false; 18];
+        let mut covered = [false; 20];
         for (request, wire) in requests.into_iter().zip(expected) {
             covered[request_variant_index(&request)] = true;
             let envelope = RequestEnvelope::new(request);

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 #[cfg(not(all(target_os = "windows", not(test))))]
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -17,6 +18,16 @@ pub(super) const CAPABILITY_REFRESH_MIN_GAP: Duration = Duration::from_secs(10);
 pub(super) const ACCESS_RETRY_INTERVAL: Duration = Duration::from_secs(30);
 /// Re-observation while no display has been set up at all.
 pub(super) const UNCONFIGURED_RETRY_INTERVAL: Duration = Duration::from_mins(5);
+
+/// Gaps between looks at a connected display that does not answer; the last one
+/// repeats.
+const MISSING_RETRY: [Duration; 5] = [
+    Duration::from_secs(10),
+    Duration::from_secs(30),
+    Duration::from_mins(1),
+    Duration::from_mins(2),
+    Duration::from_mins(5),
+];
 
 #[derive(Debug)]
 enum CapabilityRefreshResult {
@@ -48,6 +59,10 @@ pub(super) struct CapabilityRefreshState {
     last_started: Option<Instant>,
     /// Shorter safety net while something is known to be missing.
     retry: Option<Duration>,
+    /// Observations in a row that missed a connected display.
+    misses: usize,
+    /// Missing displays that have answered a read and been asked about.
+    heard: BTreeSet<String>,
 }
 
 impl Default for CapabilityRefreshState {
@@ -63,6 +78,8 @@ impl Default for CapabilityRefreshState {
             requested: false,
             last_started: None,
             retry: None,
+            misses: 0,
+            heard: BTreeSet::new(),
         }
     }
 }
@@ -181,6 +198,33 @@ impl CapabilityRefreshState {
         self.retry = retry;
     }
 
+    /// Takes in which connected displays the latest observation missed and
+    /// returns when to look again for them.
+    pub(super) fn note_missing(&mut self, missing: &BTreeSet<String>) -> Option<Duration> {
+        self.heard.retain(|id| missing.contains(id));
+        if missing.is_empty() {
+            self.misses = 0;
+            return None;
+        }
+        let gap = MISSING_RETRY[self.misses.min(MISSING_RETRY.len() - 1)];
+        self.misses += 1;
+        Some(gap)
+    }
+
+    /// A display the latest observation missed answered a read: look at once,
+    /// but only once until an observation finds it.
+    pub(super) fn heard_from_missing(&mut self, logical_id: &str) {
+        if self.heard.insert(logical_id.to_owned()) {
+            self.requested = true;
+        }
+    }
+
+    /// Something changed, or the user asked: the gaps start over.
+    pub(super) fn restart_gaps(&mut self) {
+        self.misses = 0;
+        self.requested = true;
+    }
+
     pub(super) fn note_started(&mut self, now: Instant) {
         self.requested = false;
         self.last_started = Some(now);
@@ -297,6 +341,19 @@ mod tests {
         assert_eq!(state.next_due(true), None, "a result is still to be taken");
         assert!(state.take_pending());
         assert!(!state.take_pending() && !state.is_pending());
+    }
+
+    #[test]
+    fn a_missing_display_is_looked_at_again_with_growing_gaps() {
+        let mut state = CapabilityRefreshState::default();
+        let missing = BTreeSet::from([String::from("desk")]);
+        let gaps: Vec<u64> = (0..7)
+            .filter_map(|_| state.note_missing(&missing))
+            .map(|gap| gap.as_secs())
+            .collect();
+        assert_eq!(gaps, [10, 30, 60, 120, 300, 300, 300]);
+        assert_eq!(state.note_missing(&BTreeSet::new()), None);
+        assert_eq!(state.note_missing(&missing), Some(Duration::from_secs(10)));
     }
 
     #[test]

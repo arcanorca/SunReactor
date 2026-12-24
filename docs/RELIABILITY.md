@@ -43,6 +43,23 @@ sunreactor does not remove configured monitors when hardware disappears temporar
   fails and enters transient backoff
 - the daemon keeps evaluating solar/policy state and keeps applying healthy monitors
 - when the device returns, the next successful write clears backoff automatically
+- a display that answers again (probe or write) is observed at once; a connected one that does not
+  answer is looked at again after 10 s, 30 s, 1 min, 2 min and then every 5 minutes, and
+  `sunreactorctl discover` asks for a look now. Nothing is sent to a disconnected connector
+- a display that is off or unplugged is not a fault: no warning and no fix command. DDC/CI advice
+  appears only when a connected one stayed silent for 10 minutes with the session in use
+
+### Which Displays Are Saved
+
+- a display the daemon has never seen is added by itself, through the `discover --apply`
+  transaction with its defaults (15-50 %, a laptop panel 15-80 %)
+- the state file remembers every display it has known: one that was seen and is not in the config
+  was removed by you and stays out (`discover --apply` adds it back)
+- after an update, what is connected at the first complete look counts as seen
+- a display that moved to another connector (a dock) is the old one when its serial proves it; a
+  twin without a serial is not guessed, `discover` says so
+- nothing is forgotten by itself: `sunreactorctl forget <id>`, `f` in the TUI or the widget
+  settings remove a display that is not connected (the config is backed up)
 
 ### Readback That Stays Old
 

@@ -61,6 +61,18 @@ fn handle_key(key: KeyEvent, app: &mut Model) {
         return;
     }
 
+    if let ActiveModal::Forget(id) = app.active_modal.clone() {
+        match key.code {
+            KeyCode::Enter | KeyCode::Char('y') => {
+                app.active_modal = ActiveModal::None;
+                app.forget_display(id);
+            }
+            KeyCode::Esc | KeyCode::Char('n' | 'q') => app.active_modal = ActiveModal::None,
+            _ => {}
+        }
+        return;
+    }
+
     if !matches!(app.active_modal, ActiveModal::None) {
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => app.theme_modal_up(),
@@ -132,6 +144,30 @@ mod tests {
     use crate::tui::model::ActiveModal;
     use crate::tui::test_support::{dummy_status, key_event};
     use crate::tui::{InputMode, Model, Tab};
+
+    #[test]
+    fn a_display_that_is_not_connected_is_forgotten_only_after_a_yes() {
+        let mut model = two_monitor_model();
+        model.active_tab = Tab::Monitors;
+        let id = model.selected_monitor_logical_id().expect("one").to_owned();
+        press(&mut model, KeyCode::Char('f'), KeyModifiers::empty());
+        assert!(matches!(model.active_modal, ActiveModal::None), "connected");
+
+        model.status.as_mut().expect("status").monitors[0].connected = Some(false);
+        press(&mut model, KeyCode::Char('f'), KeyModifiers::empty());
+        assert!(matches!(&model.active_modal, ActiveModal::Forget(asked) if *asked == id));
+        press(&mut model, KeyCode::Esc, KeyModifiers::empty());
+        assert!(matches!(model.active_modal, ActiveModal::None));
+        press(&mut model, KeyCode::Char('f'), KeyModifiers::empty());
+        press(&mut model, KeyCode::Enter, KeyModifiers::empty());
+        assert!(matches!(
+            model.action_state,
+            crate::tui::model::ActionState::Pending {
+                action: crate::tui::model::ActionKind::Forget,
+                ..
+            }
+        ));
+    }
 
     #[test]
     fn test_help_modal_key_consumption() {

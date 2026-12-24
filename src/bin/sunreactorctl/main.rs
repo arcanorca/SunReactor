@@ -9,7 +9,9 @@ use std::{env, process};
 use sunreactor::{
     cli_help, config, discovery,
     ipc::{self, Request, RequestEnvelope, Response, ResponseEnvelope},
-    paths, version,
+    paths, runtime,
+    state::RuntimeState,
+    version,
 };
 
 mod parse;
@@ -85,6 +87,7 @@ fn run_command(command: CliCommand) -> anyhow::Result<String> {
         }
         CliCommand::ReloadConfig => run_ipc_command(Request::ReloadConfig),
         CliCommand::Ping => run_ipc_command(Request::Ping),
+        CliCommand::Forget { monitor_id } => run_ipc_command(Request::Forget { monitor_id }),
         CliCommand::RunOnce { force } => run_ipc_command(Request::RunOnce { force }),
         CliCommand::Discover { json, apply } => run_discover_command(json, apply),
         CliCommand::TestBrightness { monitor_id, json } => {
@@ -121,6 +124,7 @@ fn run_command(command: CliCommand) -> anyhow::Result<String> {
 
 fn run_discover_command(json: bool, apply: bool) -> anyhow::Result<String> {
     let report = discovery::discover();
+    ask_daemon_to_look_again();
     if apply {
         let path = paths::config_file()?;
         let result = config::apply_discovered_transaction(&path, &report, || {
@@ -156,7 +160,30 @@ fn run_discover_command(json: bool, apply: bool) -> anyhow::Result<String> {
     if json {
         Ok(report.render_json())
     } else {
-        Ok(report.render_human())
+        Ok(match displays_said(&report) {
+            Some(said) => format!("{}\n\n{said}", report.render_human()),
+            None => report.render_human(),
+        })
+    }
+}
+
+/// How each found display relates to the config and to what the daemon has
+/// seen. Silent when the config cannot be read.
+fn displays_said(report: &discovery::DiscoveryReport) -> Option<String> {
+    let config = config::load().ok()?.config;
+    let seen = paths::state_file()
+        .ok()
+        .and_then(|path| RuntimeState::load_from_path(&path).ok())
+        .and_then(|state| state.seen)
+        .unwrap_or_default();
+    Some(runtime::known::describe(report, &config.monitors, &seen))
+}
+
+/// What the daemon says about the displays should agree with what was just
+/// found. No daemon, or an older one, is no error.
+fn ask_daemon_to_look_again() {
+    if let Ok(socket) = ipc::ControlSocket::from_runtime() {
+        let _ = socket.send_request(&RequestEnvelope::new(Request::Rescan));
     }
 }
 

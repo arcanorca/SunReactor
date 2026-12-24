@@ -77,6 +77,7 @@ fn wake_probe_rewrites_only_monitors_that_answer_with_the_wrong_value() {
             unreachable: 1,
             reconnected: 0,
             silent: vec![String::from("asleep")],
+            heard: vec![String::from("right"), String::from("wrong")],
         }
     );
     assert_eq!(

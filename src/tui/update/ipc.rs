@@ -214,6 +214,7 @@ fn command_succeeded(model: &mut Model, command_id: u64, action: ActionKind, mes
         ActionKind::Resume => String::from("Writes resumed"),
         ActionKind::RefreshWeather => String::from("Weather refresh requested"),
         ActionKind::SetCloudDimming => String::from("Cloud dimming applied"),
+        ActionKind::Forget => String::from("Display forgotten"),
         ActionKind::SaveConfig | ActionKind::ReloadConfig => {
             String::from("Settings saved and applied")
         }
