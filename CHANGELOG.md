@@ -37,6 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- The bug report (`doctor --report`) no longer holds anything your location can be calculated from: no coordinates, city, timezone, sun times or brightness readings. A config that does not load shows unknown settings by name and type only.
+- A monitor with DDC/CI switched off is named by its connector with what to do, instead of "no monitor was found"; the report says what `ddcutil` saw.
+- `doctor` offers one fix per cause: after joining the `i2c` or `video` group, it only asks you to log in again.
+- Piping a command into `head` no longer crashes it. A backslash in the home folder's name no longer breaks the service. A damaged release manifest now says that the programs are installed and the widget is not.
+- The TUI shows why the daemon is offline now, not why it was offline first, and says plainly when the daemon's answer cannot be read.
+- The widget builds from a read-only source tree.
 - Closing the terminal window ends the TUI (it used to keep running at full CPU) and saves the last adjustment. A lost daemon is no longer shown as connected after Ctrl+Z, changing cloud dimming no longer forgets another unsaved edit, and the brightness value shows on the smallest screen.
 - `doctor` says so when no display can be driven, with the next step. On Fedora Atomic, Bazzite, SteamOS, Aeon and MicroOS it no longer suggests package commands that cannot work there.
 - The bug report hides the location however `config.toml` spells it, and shows monitor serials as `<serial-1>`, `<serial-2>`.
