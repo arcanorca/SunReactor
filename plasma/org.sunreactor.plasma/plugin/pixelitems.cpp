@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 // --- PixelGrid ---------------------------------------------------------------
 
@@ -63,7 +64,9 @@ qreal PixelGrid::snap(qreal logical) const
 
 int PixelGrid::cells(qreal logical) const
 {
-    return std::max(0, static_cast<int>(std::floor(logical / unit() + 1e-6)));
+    const qreal n = std::floor(logical / unit() + 1e-6);
+    // Not a number is no cells; the cast is only defined inside int.
+    return n > 0.0 ? static_cast<int>(std::min<qreal>(n, std::numeric_limits<int>::max())) : 0;
 }
 
 QVariantMap PixelGrid::deviceRect(QQuickItem *item) const

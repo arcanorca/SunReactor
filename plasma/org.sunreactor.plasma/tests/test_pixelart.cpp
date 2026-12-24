@@ -125,6 +125,11 @@ void TestPixelArt::ditherSurvivesHostileInputs()
     }
     QVERIFY(dither.colorAt(0.5, INT_MAX, INT_MIN).isValid());
 
+    PixelGrid grid;
+    QCOMPARE(grid.cells(nan), 0);
+    QCOMPARE(grid.cells(-1e300), 0);
+    QCOMPARE(grid.cells(1e300), INT_MAX);
+
     // Not a number is the bottom of the ramp.
     dither.setLevel(nan);
     QCOMPARE(dither.renderForTest().pixelColor(3, 3), QColor(Qt::black));
