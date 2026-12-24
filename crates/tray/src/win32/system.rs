@@ -4,7 +4,9 @@
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
-use std::path::{Path, PathBuf};
+#[cfg(feature = "test-hooks")]
+use std::path::Path;
+use std::path::PathBuf;
 use std::ptr::{null, null_mut};
 
 use sunreactor::ipc::Request;
@@ -322,6 +324,7 @@ pub(super) fn stop_daemon_cleanly() {
 }
 
 pub(super) fn maybe_start_daemon() {
+    #[cfg(feature = "test-hooks")]
     if std::env::var_os("SUNREACTOR_TRAY_NO_AUTOSTART").is_some() {
         return;
     }
@@ -362,6 +365,7 @@ pub(super) fn collect_doctor_report() -> Result<String, String> {
     }
 }
 
+#[cfg(feature = "test-hooks")]
 pub(super) fn write_bmp_bgra(
     path: &Path,
     bgra: &[u8],

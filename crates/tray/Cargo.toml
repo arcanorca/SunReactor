@@ -6,6 +6,11 @@ license = "GPL-3.0-or-later"
 publish = false
 description = "Windows notification-area icon and popup host for SunReactor"
 
+[features]
+default = []
+# Opt-in Wine/CI screenshot, memtest, and auto-open hooks (excluded from release builds).
+test-hooks = []
+
 [[bin]]
 name = "sunreactor-tray"
 path = "src/main.rs"

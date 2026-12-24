@@ -32,13 +32,15 @@ use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowW, GetMessageW,
     KillTimer, LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassW, RegisterWindowMessageW,
-    SetTimer, TranslateMessage, CW_USEDEFAULT, HICON, IDC_ARROW, MSG, PBT_APMRESUMEAUTOMATIC,
+    TranslateMessage, CW_USEDEFAULT, HICON, IDC_ARROW, MSG, PBT_APMRESUMEAUTOMATIC,
     PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, WA_INACTIVE, WM_ACTIVATE, WM_APP,
     WM_CREATE, WM_DESTROY, WM_DPICHANGED, WM_DWMCOLORIZATIONCOLORCHANGED, WM_NCCREATE,
     WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_THEMECHANGED, WM_TIMER, WM_WTSSESSION_CHANGE,
     WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
     WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
 };
+#[cfg(feature = "test-hooks")]
+use windows_sys::Win32::UI::WindowsAndMessaging::SetTimer;
 
 use crate::click::{map_tray_message, ClickTracker, ToggleAction, TrayIconAction};
 use crate::icon::IconState;
@@ -47,8 +49,10 @@ use crate::pipe_client::{PipeClient, PipeEvent, WindowsPipeBackend};
 use paint::DibSurface;
 use system::{
     enable_per_monitor_dpi_v2, icon_pixel_size, maybe_start_daemon, system_dark_taskbar,
-    theme_pref_path, to_wide_null, write_bmp_bgra,
+    theme_pref_path, to_wide_null,
 };
+#[cfg(feature = "test-hooks")]
+use system::write_bmp_bgra;
 
 const HOST_CLASS: &str = "SunReactorTrayHost";
 const POPUP_CLASS: &str = "SunReactorTrayPopup";
@@ -58,6 +62,7 @@ const WM_TRAY_ICON: u32 = WM_APP + 1;
 const WM_PIPE_EVENT: u32 = WM_APP + 2;
 const WM_DOCTOR_REPORT_DONE: u32 = WM_APP + 3;
 const TIMER_PANEL_FRAME: usize = 1;
+#[cfg(feature = "test-hooks")]
 const TIMER_TEST_HOOK: usize = 2;
 
 thread_local! {
@@ -134,7 +139,6 @@ pub(super) struct TrayApp {
     pub(super) surface: Option<DibSurface>,
     pub(super) last_status: Option<StatusResponse>,
     pub(super) last_offline: bool,
-    received_any_pipe_event: bool,
     pub(super) tracking_mouse_leave: bool,
     pub(super) pipe: PipeClient,
     pipe_rx: Receiver<PipeEvent>,
@@ -145,9 +149,15 @@ pub(super) struct TrayApp {
     power_monitor_handle: isize,
     pub(super) theme_path: PathBuf,
     pub(super) settings: Settings,
+    #[cfg(feature = "test-hooks")]
+    received_any_pipe_event: bool,
+    #[cfg(feature = "test-hooks")]
     screenshot_path: Option<PathBuf>,
+    #[cfg(feature = "test-hooks")]
     screenshot_done: bool,
+    #[cfg(feature = "test-hooks")]
     memtest_mode: bool,
+    #[cfg(feature = "test-hooks")]
     memtest_stage: u8,
 }
 
@@ -234,7 +244,10 @@ impl TrayApp {
         let mut panel_dirty = false;
 
         while let Ok(ev) = self.pipe_rx.try_recv() {
-            self.received_any_pipe_event = true;
+            #[cfg(feature = "test-hooks")]
+            {
+                self.received_any_pipe_event = true;
+            }
             match ev {
                 PipeEvent::Response { reply_to, response } => {
                     let response = *response;
@@ -274,9 +287,11 @@ impl TrayApp {
         if panel_dirty && self.panel.is_some() {
             self.present_panel(false);
         }
+        #[cfg(feature = "test-hooks")]
         self.maybe_run_test_hook();
     }
 
+    #[cfg(feature = "test-hooks")]
     fn maybe_run_test_hook(&mut self) {
         if self.screenshot_done || !self.received_any_pipe_event {
             return;
@@ -421,6 +436,7 @@ unsafe extern "system" fn host_wndproc(
                 }
                 handled = true;
             }
+            #[cfg(feature = "test-hooks")]
             WM_TIMER if wparam == TIMER_TEST_HOOK => {
                 KillTimer(hwnd, TIMER_TEST_HOOK);
                 if app.memtest_stage == 1 {
@@ -660,8 +676,11 @@ pub fn run() -> i32 {
             PostMessageW(notify_hwnd as HWND, WM_PIPE_EVENT, 0, 0);
         });
 
+        #[cfg(feature = "test-hooks")]
         let screenshot_path = std::env::var_os("SUNREACTOR_TRAY_SCREENSHOT").map(PathBuf::from);
+        #[cfg(feature = "test-hooks")]
         let memtest_mode = std::env::var_os("SUNREACTOR_TRAY_MEMTEST").is_some();
+        #[cfg(feature = "test-hooks")]
         let auto_open = std::env::var_os("SUNREACTOR_TRAY_AUTO_OPEN").is_some();
 
         let mut app = TrayApp {
@@ -683,7 +702,6 @@ pub fn run() -> i32 {
             surface: None,
             last_status: None,
             last_offline: false,
-            received_any_pipe_event: false,
             tracking_mouse_leave: false,
             pipe,
             pipe_rx: rx,
@@ -694,9 +712,15 @@ pub fn run() -> i32 {
             power_monitor_handle,
             theme_path: theme_pref_path(),
             settings: Settings::default(),
+            #[cfg(feature = "test-hooks")]
+            received_any_pipe_event: false,
+            #[cfg(feature = "test-hooks")]
             screenshot_path,
+            #[cfg(feature = "test-hooks")]
             screenshot_done: false,
+            #[cfg(feature = "test-hooks")]
             memtest_mode,
+            #[cfg(feature = "test-hooks")]
             memtest_stage: 0,
         };
         app.refresh_system_settings();
@@ -706,6 +730,7 @@ pub fn run() -> i32 {
         let _ = std::thread::Builder::new()
             .name(String::from("tray-start-daemon"))
             .spawn(maybe_start_daemon);
+        #[cfg(feature = "test-hooks")]
         if auto_open && app.click.on_external_open() == ToggleAction::Open {
             app.open_panel(false);
         }
