@@ -164,8 +164,10 @@ test_removal_without_a_program() {
     local script home ours other
     for script in "uninstall.sh --purge" "install.sh --uninstall --purge"; do
         home=$(installation "${script%% *}")
+        # shellcheck disable=SC2016
         "$home/.local/bin/sunreactord" -c 'read -rt 60 <>"$0"' "$home/never" &
         ours=$!
+        # shellcheck disable=SC2016
         "$home/elsewhere/sunreactord" -c 'read -rt 60 <>"$0"' "$home/never" &
         other=$!
         # A relative XDG value is ignored: nothing below the working directory goes.

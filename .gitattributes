@@ -1,0 +1,2 @@
+# The same bytes on every system: the build reads .po files and templates as text.
+* text=auto eol=lf
