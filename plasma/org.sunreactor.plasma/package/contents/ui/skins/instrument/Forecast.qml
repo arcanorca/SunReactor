@@ -38,18 +38,23 @@ ColumnLayout {
         theme: root.theme
     }
 
-    TextMetrics {
+    FontMetrics {
         id: rowMetrics
         font: root.style.legendFont
-        text: i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud").toLocaleUpperCase()
     }
+    /*! The four row legends; their column is as wide as the widest. */
+    readonly property var legends: [
+        i18ndc(root.domain, "Forecast row legend", "Time"), i18ndc(root.domain, "Forecast row legend", "Temp"),
+        i18ndc(root.domain, "Forecast row legend", "Sky"),
+        i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud")
+    ].map(word => word.toLocaleUpperCase())
     TextMetrics {
         id: timeMetrics
         font: root.style.dataSmallFont
         text: "00:00 PM"
     }
 
-    readonly property real labelWidth: style.snap(rowMetrics.width + style.gap2)
+    readonly property real labelWidth: style.snap(Math.max(...legends.map(word => rowMetrics.advanceWidth(word))) + style.gap2)
     /*! Columns that fit, 3..6. */
     readonly property int slots: Math.max(3, Math.min(6, Math.floor((width - labelWidth) / (timeMetrics.width + style.gap2 * 1.5))))
 
@@ -82,10 +87,7 @@ ColumnLayout {
         // Row: time
         Text {
             Layout.preferredWidth: root.labelWidth
-            // The column is as wide as "Cloud"; a longer word shrinks into it.
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 7
-            text: i18ndc(root.domain, "Forecast row legend", "Time").toLocaleUpperCase()
+            text: root.legends[0]
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -108,10 +110,7 @@ ColumnLayout {
         // Row: temperature (with a trace behind the numbers)
         Text {
             Layout.preferredWidth: root.labelWidth
-            // The column is as wide as "Cloud"; a longer word shrinks into it.
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 7
-            text: i18ndc(root.domain, "Forecast row legend", "Temp").toLocaleUpperCase()
+            text: root.legends[1]
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -180,10 +179,7 @@ ColumnLayout {
         // Row: sky
         Text {
             Layout.preferredWidth: root.labelWidth
-            // The column is as wide as "Cloud"; a longer word shrinks into it.
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 7
-            text: i18ndc(root.domain, "Forecast row legend", "Sky").toLocaleUpperCase()
+            text: root.legends[2]
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -226,10 +222,7 @@ ColumnLayout {
         // Row: cloud cover micro-bars (the input the policy uses)
         Text {
             Layout.preferredWidth: root.labelWidth
-            // The column is as wide as "Cloud"; a longer word shrinks into it.
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 7
-            text: i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud").toLocaleUpperCase()
+            text: root.legends[3]
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted

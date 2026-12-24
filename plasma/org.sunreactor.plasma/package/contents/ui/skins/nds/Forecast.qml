@@ -108,9 +108,21 @@ Item {
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.label + " " + modelData.value
 
+                // A sentence too long to sit beside its label stands alone: it says
+                // what it is about by itself.
+                readonly property bool alone: detailLabel.implicitWidth + valueWidth.advanceWidth
+                    > width - Math.round(root.gu * 2)
+
+                TextMetrics {
+                    id: valueWidth
+                    font: detailValue.font
+                    text: detailRow.modelData.value
+                }
+
                 Text {
                     id: detailLabel
 
+                    visible: !detailRow.alone
                     x: Math.round(root.gu * 0.8)
                     anchors.verticalCenter: parent.verticalCenter
                     text: detailRow.modelData.label
@@ -120,14 +132,15 @@ Item {
                     color: root.style.muted
                 }
                 Text {
+                    id: detailValue
+
                     anchors.right: parent.right
                     anchors.rightMargin: Math.round(root.gu * 0.8)
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(0, parent.width - detailLabel.x - detailLabel.implicitWidth - Math.round(root.gu * 1.2))
+                    width: Math.max(0, parent.width - (detailRow.alone ? Math.round(root.gu * 1.6)
+                        : detailLabel.x + detailLabel.implicitWidth + Math.round(root.gu * 1.2)))
                     horizontalAlignment: Text.AlignRight
                     wrapMode: Text.Wrap
-                    // Two lines sit in the row at its height.
-                    lineHeight: 0.85
                     text: detailRow.modelData.value
                     textFormat: Text.PlainText
                     font.family: root.style.family

@@ -25,17 +25,14 @@ Text {
     /*! Extra cells of inverse background on each side (capsule padding). */
     property int pad: 0
 
-    readonly property string shown: cells >= 0 ? tm.fit(value, cells) : value
     /*! Width of the drawn run in cells. */
-    readonly property int usedCells: tm.len(shown)
+    readonly property int usedCells: tm.len(text)
 
-    // A cursive run stays a left-to-right cell of the line: without the marks its
-    // trailing space jumps to the other side and the label touches its value.
-    text: cursive ? "\u200e" + shown + "\u200e" : shown
+    text: cells >= 0 ? tm.fit(value, cells) : value
     textFormat: Text.PlainText
     wrapMode: Text.NoWrap
     /*! Joined letters: the font, not the grid, decides their width. */
-    readonly property bool cursive: /[\u0590-\u08ff]/.test(shown)
+    readonly property bool cursive: /[\u0590-\u08ff]/.test(text)
     width: cursive ? Math.max(tm.cx(usedCells), implicitWidth) : tm.cx(usedCells)
     height: tm.ch
     topPadding: tm.textTop

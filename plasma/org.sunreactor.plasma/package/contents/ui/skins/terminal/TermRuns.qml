@@ -10,6 +10,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import "Term.js" as Term
+
 Item {
     id: root
 
@@ -71,7 +73,7 @@ Item {
 
             tm: root.tm
             x: root.tm.cx(modelData.at)
-            value: modelData.t
+            value: Term.ltr(modelData.t)
             color: modelData.c
             strong: modelData.b
             inverse: modelData.inv !== ""

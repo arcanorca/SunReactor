@@ -15,6 +15,15 @@ function charCells(c) {
     return wide.test(c) ? 2 : (combining.test(c) ? 0 : 1);
 }
 
+/*!
+ * `text` as a left-to-right cell of the line. Without the marks the trailing
+ * space of a right-to-left run jumps to its other end and a label touches its
+ * value. They take no cells.
+ */
+function ltr(text) {
+    return /[\u0590-\u08ff]/.test(text) ? "\u200e" + text + "\u200e" : String(text);
+}
+
 /*! Width of `text` in cells. */
 function len(text) {
     let cells = 0;

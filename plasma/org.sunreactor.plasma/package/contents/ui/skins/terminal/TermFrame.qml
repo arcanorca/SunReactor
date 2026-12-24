@@ -67,6 +67,7 @@ Item {
 
     // The title is the frame's name: the note on the right gives way to it.
     readonly property bool rightFits: rightTitle.length > 0 && tm.len(title) + tm.len(rightTitle) + 6 <= cols
+        && tm.len(rightTitle) <= Math.floor(cols / 2) - 2
     readonly property int titleCells: title.length > 0 ? tm.len(titleText.text) : 0
     readonly property int rightCells: rightRuns.length > 0 ? rightLine.usedCells
                                                             : (rightFits ? tm.len(rightText.text) : 0)
