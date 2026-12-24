@@ -1343,6 +1343,7 @@ fn fallback_resolution_never_fails_and_explains_why() {
 
 #[test]
 fn levenshtein_basics() {
+    assert_eq!(super::registry::levenshtein_for_tests("xxnord", "nord"), 2);
     use super::registry::levenshtein_for_tests as lev;
     assert_eq!(lev("nord", "nord"), 0);
     assert_eq!(lev("nrod", "nord"), 2);
@@ -1494,13 +1495,64 @@ fn deeply_nested_files_are_refused() {
 }
 
 #[test]
+fn a_theme_file_may_be_exactly_the_size_limit() {
+    let scratch = Scratch::new("size");
+    let path = scratch.0.join("full.toml");
+    // What matters is at the very end: a short read loses it.
+    let theme = "\nid=\"full\"\nname=\"Full\"\nextends=\"nord\"";
+    let limit = 64 * 1024;
+    let write = |size: usize| {
+        let padding = "#".repeat(size - theme.len());
+        std::fs::write(&path, format!("{padding}{theme}")).expect("write");
+    };
+    write(limit);
+    assert_eq!(validate_file(&path, None).expect("fits").name, "Full");
+    write(limit + 1);
+    let error = validate_file(&path, None).expect_err("one byte over");
+    assert!(error.to_string().contains("65537 bytes"), "{error}");
+}
+
+/// A file whose size the file system does not tell is still read to the limit
+/// and no further.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_that_hides_its_size_is_refused_at_the_limit() {
+    let error = super::registry::read_theme_file(std::path::Path::new("/proc/kallsyms"))
+        .expect_err("megabytes behind a size of zero");
+    assert!(
+        matches!(error, ThemeError::TooLarge { bytes: 65_537, .. }),
+        "{error}"
+    );
+}
+
+#[test]
+fn suggestions_are_few_distinct_and_only_for_name_sized_input() {
+    let builtin = Registry::builtin();
+    // Matched by its name and by an alias, still offered once.
+    assert_eq!(builtin.suggestions("handheld_gameboy"), ["handheld"]);
+    let dark = builtin.suggestions("dark");
+    assert_eq!(dark.len(), 3, "{dark:?}");
+    assert!(dark[0] != dark[1] && dark[1] != dark[2] && dark[0] != dark[2]);
+    // A long name may be further off: a third of its letters.
+    assert_eq!(builtin.suggestions("oscillosxxxx"), ["oscilloscope"]);
+    let padded = |length: usize| format!("dracula{}", "x".repeat(length - 7));
+    assert_eq!(builtin.suggestions(&padded(96)), ["dracula"]);
+    assert_eq!(builtin.suggestions(&padded(97)), Vec::<String>::new());
+}
+
+#[test]
 fn the_theme_directory_reports_what_it_leaves_out() {
     let scratch = Scratch::new("many");
     let theme = |id: &str| format!("id = \"{id}\"\nname = \"{id}\"\nextends = \"dracula\"\n");
-    for index in 0..300 {
-        let id = format!("t{index:03}");
-        std::fs::write(scratch.0.join(format!("{id}.toml")), theme(&id)).expect("write");
-    }
+    let add = |range: std::ops::Range<usize>| {
+        for index in range {
+            let id = format!("t{index:03}");
+            std::fs::write(scratch.0.join(format!("{id}.toml")), theme(&id)).expect("write");
+        }
+    };
+    add(0..256);
+    assert_eq!(Registry::load_dir(&scratch.0).diagnostics(), []);
+    add(256..300);
 
     let registry = Registry::load_dir(&scratch.0);
     assert!(registry.get("t255").is_some() && registry.get("t256").is_none());
