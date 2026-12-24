@@ -8,6 +8,34 @@ use windows_sys::Win32::Storage::FileSystem::{
     REPLACEFILE_WRITE_THROUGH,
 };
 
+const WINDOWS_MAX_PATH: usize = 260;
+
+/// Adds an actionable explanation when Windows rejects a path longer than 260
+/// UTF-16 code units (`MAX_PATH`) without long-path support enabled.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn with_long_path_context(path: &Path, err: io::Error) -> io::Error {
+    #[cfg(target_os = "windows")]
+    let utf16_len = {
+        use std::os::windows::ffi::OsStrExt;
+        path.as_os_str().encode_wide().count()
+    };
+    #[cfg(not(target_os = "windows"))]
+    let utf16_len = path.to_string_lossy().encode_utf16().count();
+
+    let raw = err.raw_os_error();
+    let is_path_error = err.kind() == io::ErrorKind::NotFound || matches!(raw, Some(3 | 206));
+    if utf16_len > WINDOWS_MAX_PATH && is_path_error {
+        return io::Error::new(
+            err.kind(),
+            format!(
+                "path is {utf16_len} characters long, exceeding Windows' 260-character limit; \
+                 use a shorter folder or enable Windows long paths ({err})"
+            ),
+        );
+    }
+    err
+}
+
 /// Atomically writes content to a file on Windows.
 ///
 /// Ensures durable, atomic replacement on NTFS/ReFS by:
@@ -20,13 +48,14 @@ use windows_sys::Win32::Storage::FileSystem::{
 pub fn atomic_write_file(path: &Path, content: &[u8]) -> io::Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     if !parent.exists() {
-        fs::create_dir_all(parent)?;
+        fs::create_dir_all(parent).map_err(|err| with_long_path_context(parent, err))?;
     }
 
     let temp_file = tempfile::Builder::new()
         .prefix("sunreactor_atomic_")
         .suffix(".tmp")
-        .tempfile_in(parent)?;
+        .tempfile_in(parent)
+        .map_err(|err| with_long_path_context(parent, err))?;
 
     let (mut file, temp_path) = temp_file.into_parts();
     file.write_all(content)?;
@@ -82,7 +111,10 @@ pub fn atomic_write_file(path: &Path, content: &[u8]) -> io::Result<()> {
     if res == 0 {
         let err = unsafe { GetLastError() };
         let _ = fs::remove_file(&temp_path);
-        return Err(io::Error::from_raw_os_error(err as i32));
+        return Err(with_long_path_context(
+            path,
+            io::Error::from_raw_os_error(err as i32),
+        ));
     }
 
     Ok(())
@@ -131,5 +163,12 @@ mod tests {
             fs::read_to_string(&target).expect("read unicode"),
             "test = true\n"
         );
+    }
+
+    #[test]
+    fn long_path_error_explains_260_char_limit() {
+        let long = Path::new(r"C:\Users\Şükrü Iğdır\").join("a".repeat(260));
+        let err = with_long_path_context(&long, io::Error::from_raw_os_error(206));
+        assert!(err.to_string().contains("260-character limit"), "{err}");
     }
 }

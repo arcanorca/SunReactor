@@ -20,6 +20,35 @@ pub fn autostart_command(exe_path: &Path) -> String {
     format!("\"{}\"", exe_path.to_string_lossy().trim_matches('"'))
 }
 
+/// Encodes the quoted Run-key command line directly as NUL-terminated UTF-16
+/// so Windows paths never go through a lossy UTF-8 conversion.
+#[cfg(any(target_os = "windows", test))]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub(crate) fn autostart_command_wide(exe_path: &Path) -> Vec<u16> {
+    #[cfg(target_os = "windows")]
+    let mut wide: Vec<u16> = {
+        use std::os::windows::ffi::OsStrExt;
+        exe_path.as_os_str().encode_wide().collect()
+    };
+    #[cfg(not(target_os = "windows"))]
+    let mut wide: Vec<u16> = exe_path.to_string_lossy().encode_utf16().collect();
+
+    let quote = u16::from(b'"');
+    while wide.first() == Some(&quote) {
+        wide.remove(0);
+    }
+    while wide.last() == Some(&quote) {
+        wide.pop();
+    }
+
+    let mut out = Vec::with_capacity(wide.len() + 3);
+    out.push(quote);
+    out.extend(wide);
+    out.push(quote);
+    out.push(0);
+    out
+}
+
 #[cfg(target_os = "windows")]
 pub use win32::{disable_autostart, enable_autostart, is_autostart_enabled, read_autostart};
 
@@ -36,7 +65,7 @@ mod win32 {
         HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ,
     };
 
-    use super::{autostart_command, AutostartError, AUTOSTART_RUN_KEY};
+    use super::{autostart_command_wide, AutostartError, AUTOSTART_RUN_KEY};
 
     fn to_wide_null(s: &str) -> Vec<u16> {
         OsStr::new(s)
@@ -130,7 +159,7 @@ mod win32 {
     pub fn enable_autostart(name: &str, exe_path: &Path) -> Result<(), AutostartError> {
         let key = open_run_key(KEY_SET_VALUE)?;
         let value_name = to_wide_null(name);
-        let data = to_wide_null(&autostart_command(exe_path));
+        let data = autostart_command_wide(exe_path);
         let byte_len = (data.len() * std::mem::size_of::<u16>()) as u32;
         // SAFETY: `value_name` and `data` are NUL-terminated UTF-16 buffers.
         let code = unsafe {
@@ -179,6 +208,17 @@ mod tests {
         assert_eq!(
             autostart_command(path),
             r#""C:\Program Files\SunReactor\sunreactord.exe""#
+        );
+    }
+
+    #[test]
+    fn autostart_command_wide_preserves_turkish_characters_and_spaces() {
+        let path = Path::new(r"C:\Users\Şükrü Iğdır\SunReactor deneme\sunreactor-tray.exe");
+        let wide = autostart_command_wide(path);
+        assert_eq!(wide.last(), Some(&0));
+        assert_eq!(
+            String::from_utf16(&wide[..wide.len() - 1]).expect("valid utf16"),
+            r#""C:\Users\Şükrü Iğdır\SunReactor deneme\sunreactor-tray.exe""#
         );
     }
 }

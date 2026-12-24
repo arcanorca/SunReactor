@@ -48,10 +48,9 @@ pub(super) fn to_wide_null(s: &str) -> Vec<u16> {
 }
 
 pub(super) fn theme_pref_path() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    base.join("SunReactor").join("tray-theme")
+    sunreactor::paths::config_dir()
+        .unwrap_or_else(|_| std::env::temp_dir().join("SunReactor"))
+        .join("tray-theme")
 }
 
 fn read_hkcu_dword(subkey: &str, value_name: &str) -> Option<u32> {

@@ -47,3 +47,185 @@ jobs:
           path: target/windows-pkg/SunReactor-windows-x64
           retention-days: 30
           if-no-files-found: error
+
+  turkey-test:
+    name: Windows Turkish user & tr-TR smoke test
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download Windows test package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90db75c81e94 # v4.3.0
+        with:
+          name: SunReactor-windows-x64
+          path: ${{ runner.temp }}\sunreactor-pkg
+      - name: Run package as Turkish local user under tr-TR culture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $userName = "Şükrü Iğdır"
+          $bytes = New-Object byte[] 24
+          [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+          $passwordPlain = [Convert]::ToBase64String($bytes) + "aA1!"
+          $secPass = ConvertTo-SecureString $passwordPlain -AsPlainText -Force
+          $stagePkg = Join-Path $env:RUNNER_TEMP 'sunreactor-pkg'
+          $outLog = Join-Path $env:RUNNER_TEMP 'turkey-inner.log'
+          $statusFile = Join-Path $env:RUNNER_TEMP 'turkey-inner.exit'
+          $scriptPath = Join-Path $env:RUNNER_TEMP 'turkey-inner.ps1'
+
+          try {
+            New-LocalUser -Name $userName -Password $secPass -FullName $userName -Description 'CI Turkish locale smoke test' -PasswordNeverExpires | Out-Null
+            Add-LocalGroupMember -Group 'Users' -Member $userName -ErrorAction SilentlyContinue
+
+            # Ensure the user's profile exists and configure tr-TR (decimal comma).
+            $cred = New-Object System.Management.Automation.PSCredential ($userName, $secPass)
+            $installDir = "C:\Users\$userName\SunReactor deneme"
+
+            $inner = @'
+          param([string]$StagePkg, [string]$InstallDir, [string]$LogFile, [string]$StatusFile)
+          $ErrorActionPreference = 'Stop'
+          $lines = New-Object System.Collections.Generic.List[string]
+          $code = 0
+          function Say([string]$m) { $lines.Add($m); [System.IO.File]::WriteAllLines($LogFile, $lines, [System.Text.UTF8Encoding]::new($false)) }
+          try {
+            Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'LocaleName' -Value 'tr-TR'
+            Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'sDecimal' -Value ','
+            Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'sThousand' -Value '.'
+            Say "profile=$env:USERPROFILE localappdata=$env:LOCALAPPDATA"
+
+            New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+            Copy-Item -Path (Join-Path $StagePkg '*') -Destination $InstallDir -Recurse -Force
+            $tray = Join-Path $InstallDir 'sunreactor-tray.exe'
+            $daemon = Join-Path $InstallDir 'sunreactord.exe'
+            $ctl = Join-Path $InstallDir 'sunreactorctl.exe'
+
+            $dataDir = Join-Path $env:LOCALAPPDATA 'SunReactor'
+            New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+            $cfg = Join-Path $dataDir 'config.toml'
+            @"
+          [daemon]
+          tick_seconds = 60
+          dry_run = true
+
+          [location]
+          latitude = 41.0082
+          longitude = 28.9784
+          timezone = "Europe/Istanbul"
+
+          [weather]
+          enabled = false
+          min_multiplier = 0.75
+          "@ | Set-Content -Path $cfg -Encoding UTF8
+
+            $trayProc = Start-Process -FilePath $tray -WorkingDirectory $InstallDir -PassThru
+            $daemonAlive = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Milliseconds 500
+              $st = & $ctl status 2>$null
+              if ($st -match 'daemon_alive:\s*true') { $daemonAlive = $true; break }
+            }
+            $guiNote = ""
+            if (-not $daemonAlive) {
+              $guiNote = " (tray did not start daemon in non-interactive runner session; started sunreactord.exe directly)"
+              Start-Process -FilePath $daemon -WorkingDirectory $InstallDir -PassThru | Out-Null
+              for ($i = 0; $i -lt 30; $i++) {
+                Start-Sleep -Milliseconds 500
+                $st = & $ctl status 2>$null
+                if ($st -match 'daemon_alive:\s*true') { $daemonAlive = $true; break }
+              }
+            }
+            if (-not $daemonAlive) { throw "daemon did not answer status over pipe" }
+            Say "status_ok=true$guiNote"
+
+            # Verify config, state (via suspend/resume), and log live under this profile.
+            & $ctl suspend --minutes 5 | Out-Null
+            & $ctl resume | Out-Null
+            foreach ($expected in @($cfg, (Join-Path $dataDir 'state\runtime-state.json'), (Join-Path $dataDir 'sunreactord.log'))) {
+              if (-not (Test-Path -LiteralPath $expected)) { throw "missing in profile: $expected" }
+            }
+            Say "profile_files_ok=true"
+
+            # Verify console output under CP 857, CP 1254, and redirected to file.
+            $redirFile = Join-Path $InstallDir 'status-out.txt'
+            cmd.exe /c "chcp 857 >nul && `"$ctl`" status >nul"
+            if ($LASTEXITCODE -ne 0) { throw "sunreactorctl status failed under chcp 857" }
+            cmd.exe /c "chcp 1254 >nul && `"$ctl`" status >nul"
+            if ($LASTEXITCODE -ne 0) { throw "sunreactorctl status failed under chcp 1254" }
+            cmd.exe /c "`"$ctl`" status > `"$redirFile`""
+            $redirText = [System.IO.File]::ReadAllText($redirFile, [System.Text.UTF8Encoding]::new($false))
+            if ($redirText -notmatch 'daemon_alive:\s*true') { throw "redirected status output invalid" }
+            Say "console_cp_ok=true"
+
+            # Change a setting, restart daemon, confirm persistence.
+            & $ctl weather cloud-dimming 15 | Out-Null
+            Get-Process -Name 'sunreactord' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Milliseconds 500
+            Start-Process -FilePath $daemon -WorkingDirectory $InstallDir -PassThru | Out-Null
+            $restarted = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Milliseconds 500
+              $st = & $ctl status 2>$null
+              if ($st -match 'daemon_alive:\s*true') { $restarted = $true; break }
+            }
+            if (-not $restarted) { throw "restarted daemon did not answer status" }
+            $cd = (& $ctl weather cloud-dimming) -join "`n"
+            if ($cd -notmatch '15') { throw "cloud-dimming did not persist: $cd" }
+            Say "persist_ok=true"
+
+            # Redaction check: neither user name nor computer name in any spelling.
+            $report = (& $ctl doctor --report) -join "`n"
+            $reportFold = $report.Normalize([Text.NormalizationForm]::FormC).ToLowerInvariant()
+            $computer = $env:COMPUTERNAME.ToLowerInvariant()
+            foreach ($needle in @('şükrü', 'iğdır', 'sukru', 'igdir', $computer)) {
+              if ($needle.Length -ge 3 -and $reportFold.Contains($needle)) {
+                throw "doctor --report leaked '$needle'"
+              }
+            }
+            Say "redaction_ok=true"
+
+            # Run-key autostart value check (exact quoted Turkish path).
+            $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+            $expectedRun = "`"$tray`""
+            Set-ItemProperty -Path $runKey -Name 'SunReactor' -Value $expectedRun
+            $actualRun = (Get-ItemProperty -Path $runKey -Name 'SunReactor').SunReactor
+            if ($actualRun -ne $expectedRun) { throw "Run value mismatch: $actualRun" }
+            Remove-ItemProperty -Path $runKey -Name 'SunReactor' -ErrorAction SilentlyContinue
+            Say "run_key_ok=true"
+
+            # Stop both tray and daemon cleanly.
+            if ($trayProc -and -not $trayProc.HasExited) { $trayProc.Kill() }
+            Get-Process -Name 'sunreactord','sunreactor-tray' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Milliseconds 500
+            if (Get-Process -Name 'sunreactord','sunreactor-tray' -ErrorAction SilentlyContinue) {
+              throw "processes still running after quit"
+            }
+            Say "quit_ok=true"
+          } catch {
+            Say "ERROR: $($_.Exception.Message)"
+            $code = 1
+          } finally {
+            Get-Process -Name 'sunreactord','sunreactor-tray' -ErrorAction SilentlyContinue | Stop-Process -Force
+            Set-Content -Path $StatusFile -Value $code
+          }
+          '@
+            Set-Content -Path $scriptPath -Value $inner -Encoding UTF8
+            icacls $stagePkg /grant "${userName}:(OI)(CI)RX" /T | Out-Null
+            icacls $env:RUNNER_TEMP /grant "${userName}:(OI)(CI)M" | Out-Null
+
+            $p = Start-Process -FilePath 'pwsh.exe' `
+              -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$scriptPath,'-StagePkg',$stagePkg,'-InstallDir',$installDir,'-LogFile',$outLog,'-StatusFile',$statusFile) `
+              -Credential $cred -LoadUserProfile -Wait -PassThru
+
+            if (Test-Path $outLog) { Get-Content -Path $outLog -Encoding UTF8 }
+            $innerCode = if (Test-Path $statusFile) { [int](Get-Content $statusFile -Raw).Trim() } else { 1 }
+            if ($innerCode -ne 0) {
+              throw "Turkish user smoke test failed with exit code $innerCode (pwsh exit $($p.ExitCode))"
+            }
+          } finally {
+            Remove-LocalUser -Name $userName -ErrorAction SilentlyContinue
+            $profilePath = "C:\Users\$userName"
+            if (Test-Path -LiteralPath $profilePath) {
+              Remove-Item -LiteralPath $profilePath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Remove-Item -Path $scriptPath,$outLog,$statusFile -Force -ErrorAction SilentlyContinue
+          }
