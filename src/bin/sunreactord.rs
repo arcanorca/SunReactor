@@ -25,10 +25,12 @@ fn try_main() -> anyhow::Result<()> {
 
     match command {
         DaemonCommand::Help => {
+            sunreactor::exit_quietly_on_closed_pipe();
             print!("{}", daemon_help());
             Ok(())
         }
         DaemonCommand::Version => {
+            sunreactor::exit_quietly_on_closed_pipe();
             println!("sunreactord {}", version());
             Ok(())
         }
