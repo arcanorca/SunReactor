@@ -93,6 +93,7 @@ fn inputs() -> ReportInputs {
         daemon: DaemonProbe::NotChecked,
         config_path: None,
         config_text: Ok(String::new()),
+        daemon_log_tail: None,
         displays: DisplayEvidence::default(),
     }
 }

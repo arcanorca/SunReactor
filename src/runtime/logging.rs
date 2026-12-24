@@ -1,6 +1,10 @@
 //! What the daemon writes to its log (ticks, failed writes, bad connections)
 //! and how much of it.
 
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use tracing::{error, info};
@@ -13,6 +17,124 @@ use crate::backends::FailureKind;
 use crate::config::LogLevel;
 use crate::ipc;
 use crate::runtime::orchestrator::{DaemonRuntime, RuntimeError, TickReport};
+
+/// Maximum size of `sunreactord.log` before rotating to `sunreactord.log.old`
+/// (total disk usage stays bounded at roughly twice this limit).
+pub const DAEMON_LOG_MAX_BYTES: u64 = 1024 * 1024;
+pub const DAEMON_LOG_FILE_NAME: &str = "sunreactord.log";
+
+/// Small append-only log writer that rotates `path` to `<path>.old` once it
+/// would exceed `max_bytes`.
+#[derive(Clone)]
+pub struct RotatingLogWriter {
+    inner: Arc<Mutex<RotatingLogState>>,
+}
+
+struct RotatingLogState {
+    path: PathBuf,
+    backup: PathBuf,
+    max_bytes: u64,
+    size: u64,
+    file: Option<File>,
+}
+
+impl RotatingLogWriter {
+    pub fn open(path: PathBuf, max_bytes: u64) -> io::Result<Self> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let mut backup = path.as_os_str().to_owned();
+        backup.push(".old");
+        let file = OpenOptions::new().create(true).append(true).open(&path)?;
+        let size = file.metadata().map_or(0, |m| m.len());
+        Ok(Self {
+            inner: Arc::new(Mutex::new(RotatingLogState {
+                path,
+                backup: PathBuf::from(backup),
+                max_bytes: max_bytes.max(1024),
+                size,
+                file: Some(file),
+            })),
+        })
+    }
+
+    pub fn write_line(&self, line: &str) {
+        let mut writer = self.make_writer_for();
+        let _ = writeln!(writer, "{line}");
+    }
+
+    fn make_writer_for(&self) -> RotatingLogHandle {
+        RotatingLogHandle {
+            inner: Arc::clone(&self.inner),
+        }
+    }
+}
+
+pub struct RotatingLogHandle {
+    inner: Arc<Mutex<RotatingLogState>>,
+}
+
+impl Write for RotatingLogHandle {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.size > 0 && state.size.saturating_add(buf.len() as u64) > state.max_bytes {
+            state.file.take();
+            let _ = fs::remove_file(&state.backup);
+            let _ = fs::rename(&state.path, &state.backup);
+            state.file = OpenOptions::new()
+                .create(true)
+                .truncate(true)
+                .write(true)
+                .open(&state.path)
+                .ok();
+            state.size = 0;
+        }
+        if let Some(file) = state.file.as_mut() {
+            let written = file.write(buf)?;
+            state.size = state.size.saturating_add(written as u64);
+            Ok(written)
+        } else {
+            Ok(buf.len())
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(file) = state.file.as_mut() {
+            file.flush()?;
+        }
+        Ok(())
+    }
+}
+
+impl<'a> fmt::MakeWriter<'a> for RotatingLogWriter {
+    type Writer = RotatingLogHandle;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        self.make_writer_for()
+    }
+}
+
+/// Reads the last `max_lines` non-empty lines of `path` (bounded to the tail
+/// 64 KiB so a large log cannot bloat a report).
+#[must_use]
+pub fn read_log_tail(path: &Path, max_lines: usize) -> Option<String> {
+    let bytes = fs::read(path).ok()?;
+    let start = bytes.len().saturating_sub(64 * 1024);
+    let text = String::from_utf8_lossy(&bytes[start..]);
+    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+    if lines.is_empty() {
+        return None;
+    }
+    let keep = lines.len().saturating_sub(max_lines);
+    Some(lines[keep..].join("\n"))
+}
 
 /// Changes how much the daemon logs while it runs.
 pub type LogLevelHandle = reload::Handle<LevelFilter, Registry>;
@@ -318,5 +440,27 @@ fn runtime_error_kind(error: &RuntimeError) -> &'static str {
         RuntimeError::Solar(_) => "solar",
         RuntimeError::State(_) => "state",
         RuntimeError::Io { .. } => "io",
+    }
+}
+
+#[cfg(test)]
+mod rotating_log_tests {
+    use super::*;
+
+    #[test]
+    fn rotating_log_caps_size_and_keeps_one_backup() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join(DAEMON_LOG_FILE_NAME);
+        let backup = dir.path().join("sunreactord.log.old");
+        let writer = RotatingLogWriter::open(path.clone(), 1024).expect("open");
+        let payload = "x".repeat(400);
+        for i in 0..6 {
+            writer.write_line(&format!("line-{i} {payload}"));
+        }
+        assert!(path.exists());
+        assert!(backup.exists());
+        assert!(fs::metadata(&path).expect("meta").len() <= 1024);
+        let tail = read_log_tail(&path, 2).expect("tail");
+        assert!(tail.contains("line-5"), "{tail}");
     }
 }

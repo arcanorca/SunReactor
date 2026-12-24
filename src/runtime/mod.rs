@@ -20,7 +20,7 @@ mod front_desk;
 mod holds;
 pub mod idle;
 pub(super) mod ipc;
-mod logging;
+pub mod logging;
 pub(super) mod r#loop;
 pub mod orchestrator;
 pub mod presence;

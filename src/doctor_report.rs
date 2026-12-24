@@ -700,6 +700,7 @@ pub struct ReportInputs {
     pub daemon: DaemonProbe,
     pub config_path: Option<String>,
     pub config_text: Result<String, String>,
+    pub daemon_log_tail: Option<String>,
     pub displays: DisplayEvidence,
 }
 
@@ -873,7 +874,48 @@ pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
             let _ = writeln!(out, "Could not read config: {}\n", red(reason));
         }
     }
+    if let Some(tail) = &inputs.daemon_log_tail {
+        render_daemon_log_tail(&mut out, tail, ctx);
+    }
     out
+}
+
+/// Redacts a daemon log tail before embedding it in a shareable report:
+/// hides `timezone=` and `solar_elevation_deg=` values (which reveal where
+/// the user lives) in addition to standard path/user/host/secret scrubbing.
+#[must_use]
+pub fn redact_log_tail(tail: &str, ctx: &RedactionContext) -> String {
+    let mut out = String::with_capacity(tail.len());
+    for line in tail.lines() {
+        let mut scrubbed = line.to_owned();
+        for key in ["timezone=", "solar_elevation_deg="] {
+            scrubbed = redact_log_field(&scrubbed, key);
+        }
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(&redact_text(&scrubbed, ctx));
+    }
+    out
+}
+
+fn redact_log_field(line: &str, key: &str) -> String {
+    let Some(pos) = line.find(key) else {
+        return line.to_owned();
+    };
+    let val_start = pos + key.len();
+    let tail = &line[val_start..];
+    let val_end = if let Some(rest) = tail.strip_prefix('"') {
+        rest.find('"').map_or(tail.len(), |i| i + 2)
+    } else {
+        tail.find(char::is_whitespace).unwrap_or(tail.len())
+    };
+    format!("{}{REDACTED}{}", &line[..val_start], &tail[val_end..])
+}
+
+fn render_daemon_log_tail(out: &mut String, tail: &str, ctx: &RedactionContext) {
+    let _ = writeln!(out, "## Daemon log (tail)\n");
+    fence(out, "text", &redact_log_tail(tail, ctx));
 }
 
 fn render_displays(out: &mut String, found: &DisplayEvidence, ctx: &RedactionContext) {
@@ -932,6 +974,7 @@ pub fn collect_inputs() -> ReportInputs {
             .map(|name| name.trim().to_owned()),
     };
     let config_path = crate::paths::config_file().ok();
+    let daemon_log_tail = collect_daemon_log_tail();
     let (os_release, kernel, session_type, desktop, wayland_display) = collect_platform_env();
     ReportInputs {
         version: crate::version().to_owned(),
@@ -951,8 +994,21 @@ pub fn collect_inputs() -> ReportInputs {
             None => Err(String::from("config path could not be determined")),
         },
         config_path: config_path.map(|path| path.display().to_string()),
+        daemon_log_tail,
         displays,
     }
+}
+
+#[cfg(target_os = "windows")]
+fn collect_daemon_log_tail() -> Option<String> {
+    let dir = crate::paths::config_dir().ok()?;
+    let log = dir.join(crate::runtime::logging::DAEMON_LOG_FILE_NAME);
+    crate::runtime::logging::read_log_tail(&log, 25)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn collect_daemon_log_tail() -> Option<String> {
+    None
 }
 
 fn ddcutil_version<R: crate::process::ProcessRunner>(runner: &R) -> Option<String> {
@@ -1202,7 +1258,21 @@ fn probe_daemon(socket: Result<ControlSocket, PathError>) -> DaemonProbe {
             Response::Error { message, .. } => DaemonProbe::Unexpected(message),
             _ => DaemonProbe::Unexpected(String::from("not a status")),
         },
-        Err(error) => DaemonProbe::Unreachable(error.to_string()),
+        Err(error) => {
+            #[cfg(target_os = "windows")]
+            {
+                let sibling_missing = std::env::current_exe()
+                    .ok()
+                    .and_then(|exe| exe.parent().map(|d| d.join("sunreactord.exe")))
+                    .is_some_and(|p| !p.is_file());
+                if sibling_missing {
+                    return DaemonProbe::Unreachable(format!(
+                        "sunreactord.exe is missing beside sunreactorctl.exe ({error})"
+                    ));
+                }
+            }
+            DaemonProbe::Unreachable(error.to_string())
+        }
     }
 }
 
@@ -1476,6 +1546,7 @@ mod tests {
             config_text: Ok(String::from(
                 "[location]\nlatitude = 41.9\nlongitude = 12.5\n[weather]\napi_key = \"hunter2\"\n",
             )),
+            daemon_log_tail: None,
             displays: DisplayEvidence::default(),
         };
         let report = render_report(&inputs, &ctx());
@@ -1513,6 +1584,7 @@ mod tests {
             daemon: DaemonProbe::Status(String::from("{\"config_path\": \"/home/alice/c\"}")),
             config_path: None,
             config_text: Err(String::from("No such file: /home/alice/c")),
+            daemon_log_tail: None,
             displays: DisplayEvidence::default(),
         };
         let report = render_report(&inputs, &ctx());
@@ -1540,6 +1612,7 @@ mod tests {
             )),
             config_path: None,
             config_text: Err(String::from("none")),
+            daemon_log_tail: None,
             displays: DisplayEvidence::default(),
         };
         let report = render_report(&inputs, &ctx());
@@ -1771,6 +1844,20 @@ mod tests {
             };
             assert_eq!(redact_text(text, &ctx), "by <user>, <user> and <user>.");
         }
+    }
+
+    #[test]
+    fn log_tail_redacts_timezone_and_solar_elevation() {
+        let raw = "INFO location estimated timezone=Europe/Istanbul\nINFO tick solar_elevation_deg=\"5.28\" failures=0";
+        let redacted = redact_log_tail(raw, &ctx());
+        assert!(!redacted.contains("Istanbul"), "{redacted}");
+        assert!(!redacted.contains("5.28"), "{redacted}");
+        assert!(redacted.contains("timezone=<redacted>"), "{redacted}");
+        assert!(
+            redacted.contains("solar_elevation_deg=<redacted>"),
+            "{redacted}"
+        );
+        assert!(redacted.contains("failures=0"), "{redacted}");
     }
 }
 

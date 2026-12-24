@@ -11,6 +11,8 @@ use sunreactor::{daemon_help, version};
 
 fn main() -> anyhow::Result<()> {
     if let Err(error) = try_main() {
+        #[cfg(target_os = "windows")]
+        log_startup_error(&error);
         eprintln!("sunreactord error:");
         for cause in error.chain() {
             eprintln!("  caused by: {cause}");
@@ -18,6 +20,27 @@ fn main() -> anyhow::Result<()> {
         process::exit(1);
     }
     Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn daemon_log_writer() -> Option<sunreactor::runtime::logging::RotatingLogWriter> {
+    let dir = sunreactor::paths::config_dir().ok()?;
+    sunreactor::runtime::logging::RotatingLogWriter::open(
+        dir.join(sunreactor::runtime::logging::DAEMON_LOG_FILE_NAME),
+        sunreactor::runtime::logging::DAEMON_LOG_MAX_BYTES,
+    )
+    .ok()
+}
+
+#[cfg(target_os = "windows")]
+fn log_startup_error(error: &anyhow::Error) {
+    if let Some(writer) = daemon_log_writer() {
+        let mut msg = format!("sunreactord error: {error}");
+        for cause in error.chain().skip(1) {
+            msg.push_str(&format!("; caused by: {cause}"));
+        }
+        writer.write_line(&msg);
+    }
 }
 
 fn try_main() -> anyhow::Result<()> {
@@ -79,6 +102,13 @@ fn try_main() -> anyhow::Result<()> {
 }
 
 fn initialize_tracing() -> anyhow::Result<LogLevelHandle> {
+    #[cfg(target_os = "windows")]
+    if let Some(writer) = daemon_log_writer() {
+        let (subscriber, log_level) = daemon_subscriber(writer);
+        tracing::subscriber::set_global_default(subscriber)
+            .context("failed to initialize daemon tracing")?;
+        return Ok(log_level);
+    }
     let (subscriber, log_level) = daemon_subscriber(std::io::stderr);
     tracing::subscriber::set_global_default(subscriber)
         .context("failed to initialize daemon tracing")?;
