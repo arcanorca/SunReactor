@@ -86,7 +86,7 @@ Item {
     readonly property int textX: 1 + artCells + 1
     readonly property int textCells: Math.max(0, term.cols(root.width) - textX - 1)
     /*! A reading's label, its gap and its value (seven cells at most). */
-    readonly property int labelCells: 9
+    readonly property int labelCells: Math.max(9, ...readings.map(r => Term.len(r[0]) + 1))
     /*! Two readings side by side when each fits: the left one, then the right one. */
     readonly property bool twoColumns: textCells >= 2 * (labelCells + 7)
     readonly property int half: Math.floor(textCells / 2)

@@ -58,7 +58,8 @@ FocusScope {
                     readonly property bool selected: modelData.id === root.current
                     readonly property bool hovered: mouse.containsMouse
 
-                    readonly property real spineClear: Math.round(root.style.gap2 * 1.45)
+                    // Clear of the blade's coloured cap, which the image draws 17 px wide.
+                    readonly property real spineClear: Math.max(19, Math.round(root.style.gap2 * 1.45))
                     readonly property real rightPad: Math.round(root.style.gap2 * 1.15)
 
                     implicitWidth: labelRow.implicitWidth + spineClear + rightPad
