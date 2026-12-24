@@ -1587,10 +1587,20 @@ fn widget_settings_are_inherited_through_extends() {
              glow=0.5\nmodules=[\"curve\"]\n",
         ),
         user("child", "id=\"child\"\nname=\"C\"\nextends=\"base\"\n"),
+        user(
+            "own",
+            "id=\"own\"\nname=\"O\"\nextends=\"base\"\n[widget]\nradius=2\n",
+        ),
     ]);
     let base = &registry.get("base").expect("loads").widget;
     assert_ne!(base, &registry.get("nord").expect("built in").widget);
     assert_eq!(&registry.get("child").expect("loads").widget, base);
+
+    // A [widget] table of its own overrides only what it names.
+    let own = &registry.get("own").expect("loads").widget;
+    let mut expected = base.clone();
+    expected.radius = 2;
+    assert_eq!(own, &expected);
 }
 
 #[test]
