@@ -91,9 +91,19 @@ jobs:
             Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'LocaleName' -Value 'tr-TR'
             Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'sDecimal' -Value ','
             Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'sThousand' -Value '.'
-            Say "profile=$env:USERPROFILE localappdata=$env:LOCALAPPDATA"
-
-            New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+            # Start-Process -Credential hands down the runner's environment; a login
+            # gives the user's own. The folders come from Windows, for this user.
+            $env:USERPROFILE = [Environment]::GetFolderPath('UserProfile')
+            $env:APPDATA = [Environment]::GetFolderPath('ApplicationData')
+            $env:LOCALAPPDATA = [Environment]::GetFolderPath('LocalApplicationData')
+            $env:USERNAME = [Environment]::UserName
+            $env:TEMP = $env:TMP = Join-Path $env:LOCALAPPDATA 'Temp'
+            Remove-Item Env:HOME, Env:USER -ErrorAction SilentlyContinue
+            Say "user=$env:USERNAME profile=$env:USERPROFILE localappdata=$env:LOCALAPPDATA"
+            if ($env:USERNAME -ne 'Şükrü Iğdır' -or -not $env:LOCALAPPDATA.StartsWith('C:\Users\Şükrü Iğdır')) {
+              throw "not running in the Turkish user's profile"
+            }
+            New-Item -ItemType Directory -Force -Path $env:TEMP, $InstallDir | Out-Null
             Copy-Item -Path (Join-Path $StagePkg '*') -Destination $InstallDir -Recurse -Force
             $tray = Join-Path $InstallDir 'sunreactor-tray.exe'
             $daemon = Join-Path $InstallDir 'sunreactord.exe'
