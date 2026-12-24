@@ -380,9 +380,7 @@ impl DaemonRuntime {
             .into_iter()
             .zip(&self.config.monitors)
             .filter(|(action, monitor)| {
-                !action.allows_probe()
-                    || (self.session.locked && *action == ReconcileAction::TemporarilyUnavailable)
-                    || crate::apply::connection(monitor) == Some(false)
+                !action.allows_probe() || crate::apply::connection(monitor) == Some(false)
             })
             .map(|(_, monitor)| monitor.logical_id.clone())
             .collect()

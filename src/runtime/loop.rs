@@ -467,11 +467,9 @@ impl DaemonRuntime {
 
         // `ddcutil detect` + capabilities is heavy bus traffic: observe only on
         // startup, on hotplug/resume/reload/explicit request, and as a slow
-        // safety net, never on every tick. Once a snapshot exists, pause
-        // observation while the session is locked or displays are off so dark
-        // monitors are not polled.
+        // safety net, never on every tick.
         let refresh_now = Instant::now();
-        if !self.refresh_paused()
+        if !self.refresh_rests()
             && self
                 .capability_refresh
                 .due(refresh_now, self.last_capabilities.is_some())
@@ -647,12 +645,13 @@ impl DaemonRuntime {
         )
     }
 
-    fn refresh_paused(&self) -> bool {
+    /// While the screens are dark nothing is looked for on a schedule, only
+    /// when an event asks. A lock screen is lit, so it does not count.
+    pub(super) fn refresh_rests(&self) -> bool {
+        let session = &self.session;
         self.last_capabilities.is_some()
-            && (self.session.sleeping
-                || self.session.inactive
-                || self.session.screens_off
-                || self.session.locked)
+            && !self.capability_refresh.is_requested()
+            && (session.sleeping || session.inactive || session.screens_off)
     }
 
     pub(super) fn next_wake_deadline(&self, desktop_idle: &DesktopIdleSync) -> Option<Instant> {
@@ -661,12 +660,6 @@ impl DaemonRuntime {
             crate::backends::desktop::link().and_then(crate::backends::desktop::Link::settles_at);
         #[cfg(not(target_os = "linux"))]
         let desktop_settles = None;
-        let capability_due = (!self.refresh_paused())
-            .then(|| {
-                self.capability_refresh
-                    .next_due(self.last_capabilities.is_some())
-            })
-            .flatten();
         [
             desktop_settles,
             desktop_idle.next_deadline(),
@@ -674,7 +667,9 @@ impl DaemonRuntime {
             self.deferred_manual_deadline(),
             self.settling_deadline(),
             self.parked_fade_deadline(),
-            capability_due,
+            self.capability_refresh
+                .next_due(self.last_capabilities.is_some())
+                .filter(|_| !self.refresh_rests()),
         ]
         .into_iter()
         .flatten()
