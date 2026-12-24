@@ -9,7 +9,7 @@ use toml::{Table, Value};
 use toml_edit::{ArrayOfTables, DocumentMut, Item, TableLike};
 
 use super::io::{parse_str, save_raw_to_path, save_to_path};
-use super::{Config, ConfigError, ValidationError};
+use super::{Config, ConfigError, ParseFault, ValidationError};
 
 /// The fields that identify one entry of `monitors` or `milestone_adjustments`.
 const ENTRY_ID_KEYS: [&str; 2] = ["logical_id", "milestone"];
@@ -31,9 +31,13 @@ pub fn save_changes_to_path(
         source,
     })?;
     parse_str(&raw, path)?;
-    let mut document: DocumentMut = raw
-        .parse()
-        .expect("invariant: the text was just loaded as TOML");
+    // Not `expect`: toml_edit's message quotes the line, which can hold the key.
+    let mut document: DocumentMut =
+        raw.parse()
+            .map_err(|error: toml_edit::TomlError| ConfigError::Parse {
+                path: path.to_path_buf(),
+                fault: ParseFault::new(&raw, error.span(), error.message()),
+            })?;
 
     apply_table(
         document.as_table_mut(),

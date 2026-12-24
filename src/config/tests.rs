@@ -715,3 +715,51 @@ fn keys_that_do_not_exist_say_to_delete_the_line() {
         );
     }
 }
+
+/// Whatever is wrong with the file, the message and `{:?}` of the error say
+/// where, never what the line holds.
+#[test]
+fn a_config_error_never_quotes_the_api_key() {
+    const KEY: &str = "0123456789abcdef0123456789abcdef";
+    for (line, at) in [
+        ("api_key = \"KEY", "line 3, column "),
+        ("api_key = KEY", "key `api_key`: "),
+        ("api_key = \"KEY\" x", "key `api_key`: "),
+        ("apikey = \"KEY\"", "key `apikey`: unknown field `apikey`"),
+        ("api_key = \"a\"\napi_key = \"KEY\"", "duplicate key"),
+        (
+            "enabled_ = true\napi_key = \"KEY\"",
+            "unknown field `enabled_`",
+        ),
+        (
+            "refresh_minutes = \"KEY\"",
+            "invalid type: string, expected",
+        ),
+        ("provider = \"KEY\"", "unknown variant"),
+        ("KEY = true", "unknown field"),
+        ("KEY", "line 3, column "),
+    ] {
+        let raw = format!("[weather]\nenabled = true\n{}\n", line.replace("KEY", KEY));
+        let error = super::parse_text(&raw, Path::new("c.toml")).expect_err(line);
+        let message = error.to_string();
+        assert!(message.contains(at), "{line}: {message}");
+        assert!(message.starts_with("failed to parse c.toml: "), "{message}");
+        assert_eq!(message.lines().count(), 1, "{message}");
+        for shown in [message, format!("{error:?}")] {
+            assert!(!shown.contains(KEY), "{line}: {shown}");
+        }
+    }
+}
+
+/// `{:?}` of a loaded config, as a log line or a panic would print it.
+#[test]
+fn debug_output_of_a_config_hides_the_api_key() {
+    const KEY: &str = "0123456789abcdef0123456789abcdef";
+    for field in ["api_key", "api_key_env"] {
+        let raw = format!("[weather]\n{field} = \"{KEY}\"\n");
+        let config = super::parse_text(&raw, Path::new("c.toml")).expect("valid");
+        let shown = format!("{config:?}");
+        assert!(!shown.contains(KEY), "{shown}");
+        assert!(shown.contains("refresh_minutes"), "{shown}");
+    }
+}

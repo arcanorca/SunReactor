@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use crate::paths;
 
 use super::{
-    Config, ConfigError, ConfigReport, ConfigSource, MonitorConfig, DEFAULT_CONFIG_TEMPLATE,
+    Config, ConfigError, ConfigReport, ConfigSource, MonitorConfig, ParseFault,
+    DEFAULT_CONFIG_TEMPLATE,
 };
 
 /// What kept part of the config file from being used when the daemon started.
@@ -129,9 +130,9 @@ pub(crate) fn parse_str(raw: &str, path: &Path) -> Result<Config, ConfigError> {
 /// warnings (legacy values that were clamped).
 fn parse_str_with_warnings(raw: &str, path: &Path) -> Result<(Config, Vec<String>), ConfigError> {
     super::compat::reject_removed_legacy_fields(raw)?;
-    let mut config: Config = toml::from_str(raw).map_err(|source| ConfigError::Parse {
+    let mut config: Config = toml::from_str(raw).map_err(|error| ConfigError::Parse {
         path: path.to_path_buf(),
-        source,
+        fault: ParseFault::new(raw, error.span(), error.message()),
     })?;
     let warnings = config.normalize();
     config.validate()?;

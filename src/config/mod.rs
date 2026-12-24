@@ -9,7 +9,8 @@ mod validate;
 
 pub use discovered::{apply_discovered_transaction, DiscoveredApplyError, DiscoveredApplyResult};
 pub use edit::save_changes_to_path;
-pub use error::{ConfigError, ConfigReport, ConfigSource, ValidationError};
+pub(crate) use error::hide_secrets;
+pub use error::{ConfigError, ConfigReport, ConfigSource, ParseFault, ValidationError};
 pub use io::{
     load, parse_text, render, save_raw_to_path, save_to_path, write_default, LoadProblem,
 };

@@ -129,21 +129,6 @@ fn a_ddc_selector_without_backend_is_refused() {
     assert!(result.is_err());
 }
 
-#[test]
-fn a_parse_error_does_not_quote_the_api_key() {
-    for raw in [
-        "[weather]\napi_key = \"SECRET0123456789\n",
-        "[weather]\napi_key = SECRET0123456789\n",
-        "[weather]\nenabled = true\napi_key = \"SECRET0123456789\" x\n",
-    ] {
-        let message = parse_text(raw, std::path::Path::new("c.toml"))
-            .unwrap_err()
-            .to_string();
-        println!("{message}");
-        assert!(!message.contains("SECRET0123456789"));
-    }
-}
-
 /// Largest change between two adjacent minutes over three days.
 fn worst_step(
     location: &Location,
@@ -315,25 +300,6 @@ fn a_dripping_server_does_not_hold_the_weather_worker_forever() {
         started.elapsed()
     );
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
-}
-
-#[test]
-fn the_bug_report_does_not_carry_the_key_from_a_parse_error() {
-    let error = parse_text(
-        "[weather]\napi_key = \"SECRET0123456789\n",
-        std::path::Path::new("c.toml"),
-    )
-    .unwrap_err()
-    .to_string();
-    let ctx = sunreactor::doctor_report::RedactionContext {
-        home: None,
-        username: None,
-    };
-    let json =
-        serde_json::json!({"checks": [{"id": "SR-CONFIG-ERR", "message": error}]}).to_string();
-    let out = sunreactor::doctor_report::redact_config(&json, &ctx);
-    println!("{out}");
-    assert!(!out.contains("SECRET0123456789"));
 }
 
 /// docs/PROTOCOL.md: "a client treats ... an unknown code as `unknown`".
