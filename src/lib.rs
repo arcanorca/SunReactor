@@ -112,7 +112,7 @@ Commands:
   suspend [--minutes <N>]   Suspend device writes until resume or for N minutes
   resume                    Return to automatic mode and clear overrides
   set <id> <pct>            Set a per-monitor manual override
-  set --global <pct>        Set a global manual override
+  set --global <pct>        Set all displays, replacing each one's own value
   clear-override            Clear all manual overrides
   clear-override --monitor-id <id>
                             Clear one per-monitor manual override
