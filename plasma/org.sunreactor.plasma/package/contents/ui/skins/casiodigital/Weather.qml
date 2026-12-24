@@ -65,14 +65,6 @@ Item {
                 surface: root.style.glass
                 ink: root.style.ink
                 Layout.alignment: Qt.AlignVCenter
-                WeatherGlyph {
-                    anchors.centerIn: parent
-                    size: root.style.digitHero
-                    condition: root.client.weatherCondition
-                    night: root.client.weatherIsNight
-                    glyphStyle: "line"
-                    inks: root.style.glyphPalette
-                }
             }
 
             ColumnLayout {

@@ -677,7 +677,7 @@ struct Skin {
 const Skin skins[] = {
     {"native", "breeze", "native"},   {"pixel", "handheld", "pixel"},     {"instrument", "braun", "vector"},
     {"terminal", "dracula", "terminal"}, {"casiodigital", "casiodigital", "vector"},
-    {"cyberpunk", "cyberpunk", "vector"}, {"hackergreen", "hackergreen", "vector"}, {"macos", "macos", "vector"},
+    {"cyberpunk", "cyberpunk", "vector"}, {"hackergreen", "hackergreen", "terminal"}, {"macos", "macos", "vector"},
     {"nds", "nds", "vector"},         {"nothing", "nothing", "vector"},   {"ps3", "ps3", "vector"},
     {"synthwave84", "synthwave84", "vector"}, {"wii", "wii", "vector"},   {"winxp", "winxp", "vector"},
     {"xbox360", "xbox360", "vector"},
@@ -794,6 +794,33 @@ private Q_SLOTS:
                          qPrintable(QStringLiteral("%1, %2: drawn as %3")
                                         .arg(QString::fromLatin1(file), QString::fromLatin1(c.name),
                                              wanted ? QStringLiteral("day") : QStringLiteral("night"))));
+            }
+        }
+    }
+
+    /*! The popup's weather icons are the registry file the panel loads: no skin
+        draws its own, except pixel, which draws from the same atlas. */
+    void popupDrawsThePanelsIcon_data() { skinRows(); }
+    void popupDrawsThePanelsIcon()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        const QString skin = QString::fromLatin1(QTest::currentDataTag());
+        if (skin == QLatin1String("pixel")) {
+            QSKIP("draws the atlas (Sprites.js) its icon file draws");
+        }
+        for (const char *file : {"Weather.qml", "Forecast.qml"}) {
+            if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                continue;
+            }
+            Stage stage;
+            QVERIFY2(stage.load(skin, QString::fromLatin1(file), themeId, renderer), file);
+            QTest::qWait(200);
+            QList<QQuickItem *> todo{stage.module};
+            while (!todo.isEmpty()) {
+                QQuickItem *item = todo.takeLast();
+                QVERIFY2(!item->property("ownArt").toBool(), file);
+                todo.append(item->childItems());
             }
         }
     }

@@ -13,6 +13,8 @@ ThemeEngine {
     // Plasma adds the main.xml configuration keys dynamically; guard against
     // null when instantiated standalone in offscreen QML tests.
     readonly property var cfg: Plasmoid.configuration // qmllint disable missing-property
+    /*! The scale of a popup resize in progress (ScaleResize); 0 = the configured one. */
+    property int liveScale: 0
 
     mode: cfg ? cfg.themeMode : "follow"
     pinnedId: cfg ? cfg.pinnedTheme : ""
@@ -23,7 +25,7 @@ ThemeEngine {
     weatherIconStyleOverride: cfg ? cfg.weatherIconStyle : "auto"
     modulesOverride: cfg ? cfg.moduleOrder : []
     hiddenModules: cfg ? cfg.hiddenModules : []
-    uiScaleOverride: cfg ? cfg.uiScale : 0
+    uiScaleOverride: liveScale > 0 ? liveScale : (cfg ? cfg.uiScale : 0)
     colorModeOverride: cfg ? cfg.colorMode : "auto"
 
     Component.onCompleted: migrateColorMode(cfg)

@@ -131,14 +131,6 @@ Item {
                             surface: root.style.glass
                             ink: root.style.ink
                             Layout.alignment: Qt.AlignHCenter
-                            WeatherGlyph {
-                                anchors.centerIn: parent
-                                size: root.iconSize
-                                condition: slot.modelData.condition
-                                night: slot.modelData.isNight
-                                glyphStyle: "line"
-                                inks: root.style.glyphPalette
-                            }
                         }
 
                         RowLayout {

@@ -33,7 +33,7 @@ Item {
         { id: "amber", name: "Amber", family: "instrument", group: "hardware", bg: "#1a1100", fg: "#ffb000", accent: "#ff8c00", secondaryAccent: "#ffd27f" },
         { id: "nixie", name: "Nixie", family: "instrument", group: "hardware", bg: "#0d0d0d", fg: "#ff9a3c", accent: "#ff4d00", secondaryAccent: "#ffc78a" },
         { id: "oscilloscope", name: "Oscilloscope", family: "instrument", group: "hardware", bg: "#050a05", fg: "#39ff14", accent: "#00ff88", secondaryAccent: "#0f3d0f" },
-        { id: "cyberpunk", name: "Cyberpunk", family: "instrument", group: "hardware", bg: "#0a0a12", fg: "#fcee0a", accent: "#00f0ff", secondaryAccent: "#ff003c" },
+        { id: "cyberpunk", name: "Cyberpunk", family: "instrument", group: "scifi", bg: "#0a0a12", fg: "#fcee0a", accent: "#00f0ff", secondaryAccent: "#ff003c" },
         { id: "dracula", name: "Dracula", family: "terminal", group: "editor", bg: "#282a36", fg: "#f8f8f2", accent: "#bd93f9", secondaryAccent: "#ff79c6" },
         { id: "vfdhifi", name: "VFD Hi-Fi", family: "instrument", group: "hardware", bg: "#06100c", fg: "#7fffd4", accent: "#00d19a", secondaryAccent: "#1e4d40" },
     ]

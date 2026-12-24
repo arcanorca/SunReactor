@@ -104,13 +104,6 @@ Item {
             night: root.client.weatherIsNight
             x: badgeBox.x + Math.round((badgeBox.width - width) / 2)
             y: badgeBox.y + Math.round((badgeBox.height - height) / 2)
-            NdsWeatherIcon {
-                anchors.centerIn: parent
-                size: Math.round(root.gu * 2.9)
-                theme: root.theme
-                condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.client.weatherIsNight
-            }
         }
 
         // The temperature: crisp digits, the unit beside them.

@@ -4,7 +4,8 @@
  * vectors in the TUI's own roles: sun and lightning in the warning colour, rain
  * in the secondary accent, fog in the muted ink, the rest in the ink. Small
  * sizes get the same outlines drawn heavier, the big picture draws them
- * lighter (an inset in the surface colour).
+ * lighter (an inset in the surface colour). Hacker Green draws every part in
+ * its one phosphor, the theme's ink, where that reads on the surface.
  */
 
 pragma ComponentBehavior: Bound
@@ -46,9 +47,11 @@ Item {
         the full weight is heavy beside the TUI's hairlines. */
     readonly property real inset: Glyphs.STROKE * unit * 0.25 * Math.max(0, Math.min(1, (size - 80) / 70))
 
-    readonly property color sunColor: PanelData.ink(theme.warning, surface, ink, 3)
-    readonly property color rainColor: PanelData.ink(theme.secondaryAccent, surface, ink, 3)
-    readonly property color mutedColor: PanelData.ink(theme.textMuted, surface, ink, 3)
+    readonly property bool phosphor: theme.themeId === "hackergreen"
+    readonly property color bodyColor: phosphor ? PanelData.ink(theme.fg, surface, ink, 3) : ink
+    readonly property color sunColor: phosphor ? bodyColor : PanelData.ink(theme.warning, surface, ink, 3)
+    readonly property color rainColor: phosphor ? bodyColor : PanelData.ink(theme.secondaryAccent, surface, ink, 3)
+    readonly property color mutedColor: phosphor ? bodyColor : PanelData.ink(theme.textMuted, surface, ink, 3)
 
     component Part: ShapePath {
         id: part
@@ -71,7 +74,7 @@ Item {
         anchors.fill: parent
 
         Part {
-            fillColor: root.ink
+            fillColor: root.bodyColor
             d: root.glyph.ink || ""
         }
         Part {

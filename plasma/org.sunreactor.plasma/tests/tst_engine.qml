@@ -14,6 +14,8 @@ import org.sunreactor.plasma
 
 import "../package/contents/ui/engine"
 import "../package/contents/ui/components"
+import "../package/contents/ui/components/weathericons"
+import "../package/contents/ui/panel"
 import "../package/contents/ui/skins/native"
 import "../package/contents/ui/modules/Modules.js" as Modules
 import "../package/contents/ui/engine/ScaleHelper.js" as ScaleHelper
@@ -65,6 +67,43 @@ Item {
         percent: 50
         text: "desk"
         externalHold: ({ remainingS: 1321, observedPercent: 70 })
+    }
+
+    // The panel beside the popup's icon, for test_panelDrawsThePopupsIcon.
+    Theme { id: iconTheme }
+    Component {
+        id: panelComponent
+        PanelView {
+            theme: iconTheme
+            client: offline
+            thickness: 32
+        }
+    }
+    Component {
+        id: popupComponent
+        WeatherIcon { theme: iconTheme; size: 32 }
+    }
+
+    /*! The QML type of every visible item of a weather icon's drawing. */
+    function drawing(item) {
+        const out = [String(item).replace(/(_QML(TYPE)?_\d+)*\(0x.*$/, "")];
+        for (const child of item.children) {
+            if (child.visible) {
+                out.push(...drawing(child));
+            }
+        }
+        return out;
+    }
+
+    function find(item, type) {
+        const out = [];
+        if (item.visible && String(item).startsWith(type)) {
+            out.push(item);
+        }
+        for (const child of item.children) {
+            out.push(...find(child, type));
+        }
+        return out;
     }
 
     SignalSpy {
@@ -168,6 +207,25 @@ Item {
             overridden.overrides = { weatherIconStyle: "neon" };
             compare(overridden.glyphStyle, "line", "an unknown style keeps auto");
             overridden.overrides = {};
+        }
+
+        function test_panelDrawsThePopupsIcon() {
+            // Every theme with an icon file of its own, and one per renderer.
+            for (const [id, renderer] of [["breeze", "native"], ["dracula", "terminal"], ["hackergreen", "terminal"], ["handheld", "pixel"], ["amiga", "pixel"], ["commodore64", "pixel"], ["braun", "vector"], ["casiodigital", "vector"], ["cyberpunk", "vector"], ["macos", "vector"], ["nds", "vector"], ["nothing", "vector"], ["ps3", "vector"], ["synthwave84", "vector"], ["wii", "vector"], ["winxp", "vector"], ["xbox360", "vector"]]) {
+                iconTheme.spec = Object.assign({}, top.braun, { id: id, family: renderer === "vector" ? "instrument" : renderer,
+                    widget: Object.assign({}, top.braun.widget, { renderer: renderer }) });
+                const popup = createTemporaryObject(popupComponent, top);
+                const panel = createTemporaryObject(panelComponent, top);
+                tryVerify(() => find(panel, "ThemedWeatherIcon").length === 1, 2000, id);
+                const shown = find(panel, "ThemedWeatherIcon")[0];
+                const wanted = find(popup, "ThemedWeatherIcon")[0];
+                // On the panel's surface: halos and edges follow the surface.
+                popup.colours = { bg: shown.surface, fg: shown.ink };
+                compare(drawing(shown).join(" "), drawing(wanted).join(" "), id);
+                compare(find(panel, "WeatherGlyph").length, find(shown, "WeatherGlyph").length, id + ": a second drawing");
+                popup.destroy();
+                panel.destroy();
+            }
         }
 
         function test_weatherIconStyle() {

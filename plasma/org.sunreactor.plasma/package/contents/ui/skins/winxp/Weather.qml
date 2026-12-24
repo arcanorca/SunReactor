@@ -75,13 +75,6 @@ WinWindow {
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
                 night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignTop
-                WinXpWeatherIcon {
-                    anchors.centerIn: parent
-                    theme: root.theme
-                    condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                    night: root.client.weatherIsNight
-                    size: 48
-                }
             }
 
             ColumnLayout {

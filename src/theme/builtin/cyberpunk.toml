@@ -2,7 +2,7 @@ id = "cyberpunk"
 name = "Cyberpunk"
 aliases = []
 family = "instrument"
-group = "retro"
+group = "scifi"
 
 [palette]
 bg = "#090622"

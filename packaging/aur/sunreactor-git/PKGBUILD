@@ -92,6 +92,6 @@ package_plasma6-applets-sunreactor-git() {
   # Fonts bundled with the plasmoid carry their own licenses (OFL etc.).
   install -Dm644 plasma/org.sunreactor.plasma/package/contents/fonts/FONTS-LICENSES.txt \
     -t "$pkgdir/usr/share/licenses/$pkgname/"
-  install -Dm644 plasma/org.sunreactor.plasma/package/contents/fonts/OFL-*.txt \
+  install -Dm644 plasma/org.sunreactor.plasma/package/contents/fonts/{OFL,MIT}-*.txt \
     -t "$pkgdir/usr/share/licenses/$pkgname/"
 }

@@ -199,7 +199,7 @@ string_enum! {
 
 string_enum! {
     /// Where theme pickers and lists put a theme. `ALL` is the display order.
-    Group { Desktop => "desktop", Editor => "editor", Hardware => "hardware", Retro => "retro" }
+    Group { Desktop => "desktop", Editor => "editor", Hardware => "hardware", Scifi => "scifi", Retro => "retro" }
 }
 
 impl Group {
@@ -210,6 +210,7 @@ impl Group {
             Self::Desktop => "Desktop",
             Self::Editor => "Editor palettes",
             Self::Hardware => "Hardware",
+            Self::Scifi => "Sci-Fi",
             Self::Retro => "Retro",
         }
     }

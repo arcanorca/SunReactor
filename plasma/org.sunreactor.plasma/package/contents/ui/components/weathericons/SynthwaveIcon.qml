@@ -35,7 +35,8 @@ Item {
         condition: root.condition
         night: root.night
         glyphStyle: "line"
-        inks: style.glyphPalette
+        // The glyph lifts any role that does not read on the surface.
+        inks: Object.assign({}, style.glyphPalette, { bg: root.theme.hexOf(root.surface) })
         size: Math.round(root.size)
     }
 }

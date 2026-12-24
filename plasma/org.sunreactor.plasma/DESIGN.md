@@ -305,15 +305,13 @@ Measured on Qt 6.12, RHI/OpenGL (Mesa llvmpipe under Xvfb), QT_SCALE_FACTOR
    Not allowed inside a surface: QML Text, Canvas, antialiased Shapes,
    gradients, opacity < 1, radius, MultiEffect.
 3. Sliders/tracks are N discrete cells, never `width * progress`.
-4. No SVG for pixel art; baked PNG atlases generated from indexed masks
-   (extend `generate_weather_icons.py` — add palette-index output and recolour
-   by the theme's `shades`). `Image.Nearest` semantics via
-   `layer`/`smooth:false`. Done for the pixel skins:
-   `tools/generate_weather_icons.py` also writes `icons/pixel/weather16.png`
-   and `ui8.png` whose pixels are tone indices (0 none, 1-4 highlight..shadow,
-   5/6 warm, 7 water, 8 generated outline, 9 ray); `PixelSprite` maps index i
-   to the i-th colour the skin passes (PixelStyle.spriteColors, all theme
-   tokens). The vector skins keep the SVGs.
+4. No SVG for pixel art; baked indexed PNG atlases. The weather drawings are
+   text rows in `tools/generate_weather_icons.py` (16 and 24 px,
+   `icons/pixel/weather16.png`, `weather24.png`, and the pause symbol in
+   `ui8.png`), after Pixelarticons. A pixel is a role (outline, cloud, sun,
+   water, ...), `PixelSprite` maps role i to the i-th colour a skin passes
+   (PixelStyle.weatherColors; Sprites.COLOUR outside the pixel themes), and
+   `WeatherSprite` picks the frame size for the space at whole pixels.
 6. Pixel skins (`skins/pixel/`, registered under SKINS.pixel): `PixelStyle`
    picks the hardware idiom by theme id only (handheld=dmg, commodore64=c64,
    classicmacintosh=mac, casiodigital=casio, amiga, nothing=dots, everything

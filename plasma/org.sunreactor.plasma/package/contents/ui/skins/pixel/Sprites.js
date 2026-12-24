@@ -1,17 +1,18 @@
 .pragma library
 
 /*
- * Frame indices of the pixel atlases written by tools/generate_weather_icons.py
- * (ATLAS_ORDER / UI8_ORDER there). Paths resolve against this file
- * (contents/ui/skins/pixel/).
+ * The pixel atlases written by tools/generate_weather_icons.py: the frames (its
+ * ATLAS_ORDER) and the colours of their pixel roles (its ROLES: none, outline,
+ * cloud, second cloud, sun, ray, moon, water, snow, bolt, fog, unknown cloud).
+ * Paths resolve against this file (contents/ui/skins/pixel/).
  */
 
 var WEATHER = ["clear-day", "clear-night", "partly-cloudy-day", "partly-cloudy-night", "cloudy",
                "drizzle", "rain", "heavy-rain", "thunderstorm", "snow", "mist", "fog", "unknown"];
-var UI8 = ["sun", "moon", "display", "pause", "clock", "hand", "drop", "rise", "set", "noon", "lock"];
 
-function weatherAtlas() {
-    return Qt.resolvedUrl("../../../icons/pixel/weather16.png");
+/*! `side`: the frames' art size, 16 or 24. */
+function weatherAtlas(side) {
+    return Qt.resolvedUrl("../../../icons/pixel/weather" + side + ".png");
 }
 
 function symbolAtlas() {
@@ -23,8 +24,9 @@ function weatherFrame(name) {
     return i >= 0 ? i : WEATHER.indexOf("unknown");
 }
 
+/*! Frame of an 8 px symbol; the atlas holds the pause symbol alone. */
 function symbol(name) {
-    return Math.max(0, UI8.indexOf(name));
+    return 0;
 }
 
 /*! Daemon condition token -> weather frame, honouring night. */
@@ -63,32 +65,14 @@ function isMonoRamp(theme) {
         && (theme.shades || []).length === 4;
 }
 
-/*! Atlas tone (tools/generate_weather_icons.py) -> shade step on the ramp, 0 darkest
-    .. 3 lightest, by luminance: highlight and warm core light, body mid, shade dark,
-    edges, water, outline and rays darkest. Tone 0 (transparent) is never looked up. */
-var MONO_TONE = [0, 3, 2, 1, 0, 3, 0, 0, 0, 0];
-/*! Where one tone stands for two things, the map differs per frame: the sun ring is
-    dark (tone 1), the snow flakes are dark (tone 1 is also the cloud's top), and the
-    thunderstorm bolt is dark where the sun's core is light (tone 5). */
-var MONO_OVERRIDE = {
-    "clear-day": { 1: 0 },
-    "snow": { 1: 0 },
-    "thunderstorm": { 5: 0 }
-};
+/*! The "pixel" weather icons of the themes that are not pixel themes: in colour,
+    light bodies with a dark outline, so they stand on dark and light panels. */
+var COLOUR = ["transparent", "#565d78", "#f4f6fb", "#aab4c6", "#ffc83d", "#f0a020",
+              "#f3ebc4", "#4a9fe8", "#7fb4ee", "#f7b500", "#8b97aa", "#7e8798"];
 
-/*! PixelSprite colours for the atlas frame or symbol `name` on the ramp `shades`
-    (darkest first): index i is the colour of tone i. */
+/*! PixelSprite colours on the DMG's ramp `shades` (darkest first): dark lines,
+    light bodies. */
 function monoColors(name, shades) {
-    const over = MONO_OVERRIDE[name] || {};
-    const out = ["transparent"];
-    for (let tone = 1; tone < MONO_TONE.length; ++tone) {
-        const step = over[tone] !== undefined ? over[tone] : MONO_TONE[tone];
-        out.push(shades[step]);
-    }
-    return out;
-}
-
-/*! monoColors for the weather frame index `frame` (see WEATHER). */
-function monoWeatherColors(frame, shades) {
-    return monoColors(WEATHER[frame] || "unknown", shades);
+    const dark = shades[0], dim = shades[1], light = shades[2];
+    return ["transparent", dark, light, dim, light, dark, light, dark, dark, dark, dim, dim];
 }

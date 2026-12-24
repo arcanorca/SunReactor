@@ -1,13 +1,11 @@
 /*
  * Nothing OS Weather icons: crisp halftone-dot & red-accent geometric weather
- * assets (skins/nothing/assets/weather/), falling back to WeatherGlyph below
- * 16 logical px.
+ * assets (skins/nothing/assets/weather/), the same picture at every size.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../engine"
 
 Item {
     id: root
@@ -24,7 +22,6 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property bool iconMode: size >= 16
     readonly property bool lightSurface: root.theme.luminance(root.surface) > 0.5
     readonly property string assetName: {
         switch (condition) {
@@ -44,22 +41,11 @@ Item {
     }
 
     Image {
-        visible: root.iconMode
         anchors.fill: parent
         anchors.margins: root.size <= 36 ? Math.round(root.size * 0.08) : 0
         source: Qt.resolvedUrl("../../skins/nothing/assets/weather/" + root.assetName + (root.lightSurface ? "_light.png" : ".png"))
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
-    }
-
-    WeatherGlyph {
-        anchors.centerIn: parent
-        visible: !root.iconMode
-        condition: root.condition
-        night: root.night
-        glyphStyle: "line"
-        inks: root.theme.glyphColours(root.surface, root.ink)
-        size: Math.round(root.size)
     }
 }

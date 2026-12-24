@@ -31,6 +31,9 @@ Item {
         theme: root.theme
     }
 
+    /*! The sky's side in art px: the 24 px drawings in the machines' windows. */
+    readonly property int skySize: pstyle.kind === "plain" ? 16 : 24
+
     implicitHeight: surface.implicitHeight
 
     Accessible.role: Accessible.List
@@ -52,7 +55,7 @@ Item {
             style: pstyle
             width: surface.artWidth
             title: i18ndc(root.settings.domain, "Title of the forecast panel", "Forecast")
-            contentHeight: 2 * pstyle.textHeight + 16 + 2 * 4
+            contentHeight: 2 * pstyle.textHeight + root.skySize + 2 * 4
 
             Repeater {
                 model: root.points
@@ -81,8 +84,9 @@ Item {
                     }
                     PixelSky {
                         theme: root.theme
-                        style: pstyle
-                        x: Math.floor((slot.width - 16) / 2)
+                        pixels: pstyle
+                        size: root.skySize
+                        x: Math.floor((slot.width - size) / 2)
                         y: pstyle.textHeight + 4
                         condition: slot.modelData.condition
                         night: slot.modelData.isNight
@@ -91,7 +95,7 @@ Item {
                         theme: root.theme
                         style: pstyle
                         x: Math.floor((slot.width - artWidth) / 2)
-                        y: pstyle.textHeight + 24
+                        y: pstyle.textHeight + root.skySize + 8
                         text: slot.temperature
                     }
                 }
