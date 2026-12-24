@@ -121,6 +121,7 @@ fn run_command(command: CliCommand) -> anyhow::Result<String> {
 
 fn run_discover_command(json: bool, apply: bool) -> anyhow::Result<String> {
     let report = discovery::discover();
+    ask_daemon_to_look_again();
     if apply {
         let path = paths::config_file()?;
         let result = config::apply_discovered_transaction(&path, &report, || {
@@ -157,6 +158,14 @@ fn run_discover_command(json: bool, apply: bool) -> anyhow::Result<String> {
         Ok(report.render_json())
     } else {
         Ok(report.render_human())
+    }
+}
+
+/// What the daemon says about the displays should agree with what was just
+/// found. No daemon, or an older one, is no error.
+fn ask_daemon_to_look_again() {
+    if let Ok(path) = paths::control_socket_path() {
+        let _ = ipc::ControlSocket::new(path).send_request(&RequestEnvelope::new(Request::Rescan));
     }
 }
 

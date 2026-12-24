@@ -81,6 +81,13 @@ impl DaemonRuntime {
                 self.day_curve_response(monitor_id.as_deref(), now_utc),
                 IpcOutcome::default(),
             ),
+            ipc::Request::Rescan => {
+                self.capability_refresh.restart_gaps();
+                (
+                    ipc::ResponseEnvelope::ack("looking at the displays again"),
+                    IpcOutcome::default(),
+                )
+            }
             ipc::Request::ExternalBrightnessChange => (
                 self.handle_external_brightness_change(runner, now_utc, now_epoch_s),
                 IpcOutcome::default(),

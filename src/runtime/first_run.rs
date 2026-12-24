@@ -79,7 +79,12 @@ impl DaemonRuntime {
                 .then_some(UNCONFIGURED_RETRY_INTERVAL)
                 .filter(|_| self.adoption_open())
         };
-        self.capability_refresh.set_retry(retry);
+        let missing = self.missing_monitors();
+        let again = self.capability_refresh.note_missing(&missing);
+        // A blocked machine has its own retry, and no display to wait for.
+        let again = again.filter(|_| !blocked);
+        self.capability_refresh
+            .set_retry([retry, again].into_iter().flatten().min());
     }
 
     fn has_ddc_monitor(&self) -> bool {

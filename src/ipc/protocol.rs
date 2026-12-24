@@ -103,6 +103,8 @@ pub enum Request {
         monitor: Option<String>,
     },
     ExternalBrightnessChange,
+    /// Look at the displays again (`sunreactorctl discover`).
+    Rescan,
     /// Summaries of every theme in the daemon's registry.
     ListThemes,
     /// One fully resolved theme (id or alias).
@@ -135,6 +137,7 @@ impl Request {
             Self::RunOnce { .. } => "run_once",
             Self::ClearExternalHold { .. } => "clear_external_hold",
             Self::ExternalBrightnessChange => "external_brightness_change",
+            Self::Rescan => "rescan",
             Self::ListThemes => "list_themes",
             Self::GetTheme { .. } => "get_theme",
             Self::DayCurve { .. } => "day_curve",
@@ -944,6 +947,7 @@ mod tests {
             Request::RunOnce { force: true },
             Request::ClearExternalHold { monitor: None },
             Request::ExternalBrightnessChange,
+            Request::Rescan,
             Request::ListThemes,
             Request::GetTheme {
                 id: String::from("nord"),
@@ -1100,6 +1104,7 @@ mod tests {
             Request::ListThemes => 15,
             Request::GetTheme { .. } => 16,
             Request::DayCurve { .. } => 17,
+            Request::Rescan => 18,
         }
     }
 

@@ -871,6 +871,49 @@ pub(crate) fn connector_powered_off(selector: &MonitorSelector) -> bool {
     connector_is_powered_off(selector, drm_root())
 }
 
+/// Whether the display `selector` describes is plugged in. `None` when the
+/// kernel cannot say: it lists no connectors, or the one the selector names
+/// holds something whose identity does not tell.
+#[cfg(target_os = "linux")]
+pub(crate) fn connection(selector: &MonitorSelector) -> Option<bool> {
+    connection_in(selector, drm_root())
+}
+
+#[cfg(target_os = "linux")]
+fn connection_in(selector: &MonitorSelector, root: &Path) -> Option<bool> {
+    let listed = std::fs::read_dir(root)
+        .ok()?
+        .filter_map(Result::ok)
+        .any(|entry| entry.path().join("status").is_file());
+    if !listed {
+        return None;
+    }
+    let connected = connected_displays(selector, root);
+    if connected.iter().any(|display| display.matches) {
+        return Some(true);
+    }
+    let identified = [&selector.edid, &selector.serial, &selector.model]
+        .into_iter()
+        .any(|field| normalized(field).is_some());
+    let Some(connector) = normalized(&selector.connector) else {
+        // A bus number alone says nothing once the bus is not listed.
+        return identified.then_some(false);
+    };
+    let Some(there) = connected
+        .iter()
+        .find(|display| display.directory == connector)
+    else {
+        return Some(false);
+    };
+    // Another model on its connector is another display.
+    let other = there
+        .model
+        .as_ref()
+        .zip(normalized(&selector.model))
+        .is_some_and(|(found, wanted)| *found != wanted);
+    other.then_some(false)
+}
+
 /// Addresses a monitor by its I2C bus once the connector's current EDID proves
 /// it is the configured display.
 ///

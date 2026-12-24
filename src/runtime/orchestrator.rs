@@ -18,7 +18,7 @@ use crate::paths::PathError;
 use crate::policy::{PolicyError, PolicyOutput};
 use crate::runtime::capabilities::{CapabilityRefreshPublication, CapabilityRefreshState};
 use crate::runtime::runtime_config::RuntimeConfig;
-use crate::runtime::topology::CapabilitySnapshot;
+use crate::runtime::topology::{CapabilitySnapshot, ReconcileAction};
 use crate::runtime::wake::{ProbeOutcome, ProbeSchedule, WakeReason};
 use crate::runtime::weather_refresh::WeatherRefreshState;
 use crate::solar::{SolarError, SolarSample};
@@ -298,6 +298,36 @@ impl DaemonRuntime {
         }
     }
 
+    /// The enabled monitors the last observation missed, though nothing says
+    /// they are unplugged.
+    pub(super) fn missing_monitors(&self) -> BTreeSet<String> {
+        let Some(observed) = self.last_capabilities.as_ref() else {
+            return BTreeSet::new();
+        };
+        crate::runtime::topology::reconcile(live_monitors!(self), observed)
+            .into_iter()
+            .zip(live_monitors!(self))
+            .filter(|(action, monitor)| {
+                monitor.enabled
+                    && *action == ReconcileAction::TemporarilyUnavailable
+                    && crate::apply::connection(monitor) != Some(false)
+            })
+            .map(|(_, monitor)| monitor.logical_id.clone())
+            .collect()
+    }
+
+    /// A display that answers although the last observation missed it (it was
+    /// read too early) is observed again at once, so that ticks drive it.
+    fn look_again_for(&mut self, answered: &[String]) {
+        if answered.is_empty() {
+            return;
+        }
+        let missing = self.missing_monitors();
+        for id in answered.iter().filter(|id| missing.contains(*id)) {
+            self.capability_refresh.heard_from_missing(id);
+        }
+    }
+
     /// Enabled monitors a wake probe must not touch.
     pub(super) fn unprobed_monitors(&self) -> Vec<String> {
         let Some(observed) = self.last_capabilities.as_ref() else {
@@ -383,7 +413,7 @@ impl DaemonRuntime {
         self.fade_engine.cancel_all();
         // Hotplug and resume are the events that justify a fresh `ddcutil
         // detect`; ordinary ticks never do.
-        self.capability_refresh.request();
+        self.capability_refresh.restart_gaps();
         let wake_reason = match reason {
             DisplayRecoveryReason::DrmHotplug => WakeReason::DrmHotplug,
             DisplayRecoveryReason::DrmConnectorChange => WakeReason::DrmConnectorChange,
@@ -461,6 +491,7 @@ impl DaemonRuntime {
             "probe_completed"
         );
         self.note_silent_while_away(&summary.silent);
+        self.look_again_for(&summary.heard);
         // A probe can open or release a hold without correcting anything.
         let _ = self.persist_state_if_changed();
         ProbeOutcome {

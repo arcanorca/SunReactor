@@ -62,6 +62,8 @@ pub(crate) struct ProbeSummary {
     pub(crate) reconnected: usize,
     /// Monitors that did not answer.
     pub(crate) silent: Vec<String>,
+    /// Monitors that answered.
+    pub(crate) heard: Vec<String>,
 }
 
 #[cfg(test)]
@@ -174,6 +176,7 @@ pub(crate) fn probe_and_correct_with_external_state(
             }
         };
         summary.answered += 1;
+        summary.heard.push(monitor.logical_id.clone());
         // Silence followed by a factory value is a power button, not a choice.
         let health = &mut sinks.state.health;
         if health.interrupted(&monitor.logical_id) && is_reset_shaped(observed) {
