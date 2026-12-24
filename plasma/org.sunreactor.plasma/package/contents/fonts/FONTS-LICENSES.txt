@@ -55,6 +55,13 @@ Weather Icons by Erik Flowers and Lukas Bischoff  OFL 1.1  outlines of 14 glyphs
 paths in ui/components/weathericons/WeatherIconsPaths.js (the terminal themes' weather
 icons), from https://github.com/erikflowers/weather-icons; OFL-WeatherIcons.txt
 
+Pixelarticons by Gerrit Halfmann                  MIT      the pixel weather icons
+(icons/pixel/weather16.png and weather24.png, written out in
+tools/generate_weather_icons.py): the 24 px cloud (mirrored, made lower) and the
+clear night's moon are its pixels, the other parts are redrawn after its shapes;
+from https://github.com/halfmage/pixelarticons;
+MIT-Pixelarticons.txt
+
 Scripts the pixel skins cannot draw
 -----------------------------------
 

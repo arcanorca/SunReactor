@@ -75,9 +75,8 @@ Item {
                     PixelSky {
                         id: sky
                         theme: root.theme
-                        style: pstyle
-                        // Twice the sprite where the pixels are fine.
-                        size: pstyle.mac || pstyle.amiga || pstyle.c64 ? 32 : 16
+                        pixels: pstyle
+                        size: pstyle.kind === "plain" ? 16 : 24
                         condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
                         night: root.client.weatherIsNight
                     }

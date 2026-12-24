@@ -91,8 +91,6 @@ target_sources(sunreactorplugin PRIVATE
     plugin/pixelitems.h
     plugin/pixelart.cpp
     plugin/pixelart.h
-    plugin/pixelsprite.cpp
-    plugin/pixelsprite.h
     plugin/glyphtables.cpp
     plugin/glyphtables.h
     plugin/dotmatrix.cpp

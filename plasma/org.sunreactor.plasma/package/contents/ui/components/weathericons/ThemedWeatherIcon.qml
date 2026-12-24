@@ -6,7 +6,7 @@
  *           children, below), else the registry file for the theme (Modules.weatherIcon).
  *   modern  ModernWeatherIcon: full colour, the same in every theme.
  *   line    WeatherGlyph outline; solid: WeatherGlyph filled (GlyphIcon).
- *   pixel   PixelIcon: the 16 px sprites (the DMG's atlas on the Game Boy).
+ *   pixel   PixelIcon: the pixel drawings (skins/pixel/WeatherSprite).
  *
  * An explicit style wins over the theme's registry entry; auto keeps every skin as
  * it was. A skin that draws its own icon passes that drawing as children, which
@@ -39,7 +39,7 @@ Item {
     property color ink: theme.fg
 
     /*! The style in effect: "auto", "modern", "line", "solid" or "pixel". */
-    readonly property string style: theme.weatherIconStyle
+    property string style: theme.weatherIconStyle
     readonly property bool isAuto: style === "auto"
     /*! The theme's file, relative to ui/. */
     readonly property string iconPath: Modules.weatherIcon(theme.available ? theme.themeId : "", theme.renderer)
@@ -127,8 +127,6 @@ Item {
         active: root.style === "pixel"
         sourceComponent: Component {
             PixelIcon {
-                // A pixel theme shows its own atlas frames; other themes the shared sprites.
-                atlas: root.theme.isPixel
                 theme: root.theme
                 condition: root.condition
                 night: root.night
