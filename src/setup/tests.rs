@@ -876,6 +876,21 @@ fn local_source(world: &World) -> String {
     source.display().to_string()
 }
 
+/// Of the three old backups and the new one, the newest two stay.
+fn assert_two_backups_of_each_kind(root: &Path) {
+    for kind in ["plasma-widget", "stale-plugin"] {
+        let mut kept: Vec<String> = fs::read_dir(root)
+            .expect("backups")
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(kind))
+            .collect();
+        kept.sort();
+        assert_eq!(kept.len(), 2, "{kept:?}");
+        assert!(kept[0].contains("20030101"), "{kept:?}");
+    }
+}
+
 #[test]
 fn a_source_build_swaps_the_widget_and_keeps_the_old_one() {
     let world = plasma_world();
@@ -899,6 +914,13 @@ fn a_source_build_swaps_the_widget_and_keeps_the_old_one() {
         fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
         fs::write(path, content).expect("write");
     }
+    let backups = ".local/share/sunreactor-backups";
+    for year in ["2001", "2002", "2003"] {
+        for kind in ["plasma-widget", "stale-plugin"] {
+            fs::create_dir_all(world.at(&format!("{backups}/{kind}-{year}0101-000000-1")))
+                .expect("old backup");
+        }
+    }
     let args = [
         "--release",
         "v1.0.0",
@@ -919,7 +941,7 @@ fn a_source_build_swaps_the_widget_and_keeps_the_old_one() {
     let module = ".local/lib64/qt6/qml/org/sunreactor/plasma/qmldir";
     assert!(world.at(module).is_file(), "{}", ran.err);
     assert!(!world.at(".local/share/plasma/plasmoids/x").exists());
-    let backups = ".local/share/sunreactor-backups";
+    assert_two_backups_of_each_kind(&world.at(backups));
     let stamp = format!("20261224-120000-{}", std::process::id());
     let widget = format!("{backups}/plasma-widget-{stamp}");
     assert_eq!(
@@ -1134,4 +1156,107 @@ fn only_the_daemon_setup_installed_is_stopped_or_restarted() {
     assert!(world.fake.called("bin/sunreactord"));
     theirs.kill().expect("kill");
     theirs.wait().expect("wait");
+}
+
+/// A packaged program, where only the unit is changed.
+fn packaged(world: &World) -> PathBuf {
+    let source = world.root().join("usr/bin");
+    fs::create_dir_all(&source).expect("dir");
+    for binary in ["sunreactord", "sunreactorctl"] {
+        executable(&source.join(binary), &format!("{binary} {VERSION}\n"));
+    }
+    source
+}
+
+#[test]
+fn a_packaged_service_that_fails_is_disabled_again() {
+    let world = World::new();
+    let source = packaged(&world);
+    world.fake.fail.borrow_mut().push("--user start".into());
+    let ran = world.setup_from(source, &["--no-plasma"]);
+    assert_eq!(ran.code, 1);
+    assert!(
+        ran.err.contains("previous installation was restored"),
+        "{}",
+        ran.err
+    );
+    assert!(!world.fake.enabled.get());
+}
+
+#[test]
+fn a_per_user_installation_beside_a_package_is_named_not_started() {
+    let world = World::new();
+    world.old_installation();
+    let source = packaged(&world);
+    let ran = world.setup_from(source.clone(), &["--no-plasma"]);
+    assert_eq!(ran.code, 1);
+    for part in [".local/bin/sunreactord", "setup --remove", "Nothing was"] {
+        assert!(ran.err.contains(part), "{part}: {}", ran.err);
+    }
+    assert!(!world.fake.called("--user enable"));
+    world.assert_old_installation_intact("refused");
+
+    assert_eq!(world.setup_from(source.clone(), &["--remove"]).code, 0);
+    assert!(!world.at(".local/bin/sunreactord").exists() && !world.at(UNIT_FILE).exists());
+    assert_eq!(world.setup_from(source, &["--no-plasma"]).code, 0);
+}
+
+#[test]
+fn a_rollback_puts_back_modes_and_links() {
+    let world = World::new();
+    world.old_installation();
+    let daemon = world.at(".local/bin/sunreactord");
+    fs::set_permissions(&daemon, fs::Permissions::from_mode(0o700)).expect("mode");
+    let dotfile = world.at("dotfiles/sunreactord.service");
+    fs::create_dir_all(dotfile.parent().expect("parent")).expect("dirs");
+    fs::rename(world.at(UNIT_FILE), &dotfile).expect("move");
+    std::os::unix::fs::symlink(&dotfile, world.at(UNIT_FILE)).expect("link");
+    world.fake.fail.borrow_mut().push("--user restart".into());
+    let ran = world.setup(&["--no-plasma"]);
+    assert_eq!(ran.code, 1);
+    assert_eq!(mode(daemon), 0o700);
+    assert_eq!(
+        fs::read_link(world.at(UNIT_FILE)).expect("still a link"),
+        dotfile
+    );
+    assert_eq!(fs::read_to_string(&dotfile).expect("target"), "old service");
+}
+
+#[test]
+fn a_widget_that_fails_half_way_is_put_back_whole() {
+    let world = plasma_world();
+    prebuilt_release(&world, "6.8", true);
+    let metadata = format!("{INSTALL_PACKAGE}/metadata.json");
+    let icon = ".local/share/icons/hicolor/scalable/apps/org.sunreactor.plasma.svg";
+    for (path, content) in [(metadata.as_str(), "old package"), (icon, "")] {
+        let path = world.at(path);
+        fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
+        fs::write(path, content).expect("write");
+    }
+    // A directory where a file belongs: the rename over it fails.
+    fs::remove_file(world.at(icon)).expect("file");
+    fs::create_dir_all(world.at(icon).join("taken")).expect("dir");
+    let ran = install_widget(&world);
+    assert!(
+        ran.err.contains("previous widget was put back"),
+        "{}",
+        ran.err
+    );
+    assert_eq!(world.read(&metadata), "old package");
+    let mut left = Vec::new();
+    walk(&world.at(".local/lib64"), &mut left);
+    walk(&world.at(".local/lib"), &mut left);
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn the_autostart_command_is_quoted_as_the_desktop_entry_asks() {
+    for (path, value) in [
+        ("/home/a/.local/bin/d", "/home/a/.local/bin/d"),
+        ("/home/a b/d", "\"/home/a b/d\""),
+        ("/home/100%/d", "/home/100%%/d"),
+        ("/home/$x/d", "\"/home/\\\\$x/d\""),
+    ] {
+        assert_eq!(service::exec_value(Path::new(path)), value, "{path}");
+    }
 }

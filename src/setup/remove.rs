@@ -116,11 +116,13 @@ pub(super) fn remove(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Resul
         }
     }
     service::stop_running_daemon(ctx, &setup.bin);
-    // A package's files are its package manager's to remove.
-    if !setup.packaged {
-        for binary in [crate::DAEMON_BINARY, crate::CLI_BINARY] {
-            file(ctx, &layout.bin.join(binary))?;
-        }
+    // The per-user programs, also beside a package; a package's own files are
+    // its package manager's to remove.
+    if setup.packaged {
+        service::stop_running_daemon(ctx, &layout.bin);
+    }
+    for binary in [crate::DAEMON_BINARY, crate::CLI_BINARY] {
+        file(ctx, &layout.bin.join(binary))?;
     }
     file(ctx, &layout.autostart_file())?;
 
@@ -128,7 +130,12 @@ pub(super) fn remove(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Resul
         widget(ctx, layout)?;
     }
     if setup.options.purge {
-        for dir in [layout.config_dir(), layout.state_dir(), layout.cache_dir()] {
+        for dir in [
+            layout.config_dir(),
+            layout.state_dir(),
+            layout.cache_dir(),
+            layout.backup_root(),
+        ] {
             tree(ctx, &dir)?;
         }
         ctx.success("SunReactor has been successfully uninstalled (purged).");
