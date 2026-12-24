@@ -1417,3 +1417,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod grade_tests;

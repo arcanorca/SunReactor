@@ -695,3 +695,6 @@ fn windows_doctor_reports_mirrored_screens_and_wmi_panel() {
     assert!(mirrored.message.contains("2 physical monitor handles"));
     assert!(checks.iter().any(|c| c.code == "SR-WMI-OK"));
 }
+
+#[path = "grade_tests.rs"]
+mod grade;

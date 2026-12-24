@@ -8,6 +8,8 @@ mod decision_tests;
 mod form;
 pub mod geometry;
 pub(crate) mod globe;
+#[cfg(all(test, target_os = "linux"))]
+mod grade_tests;
 mod input;
 mod land_mask;
 pub mod model;
