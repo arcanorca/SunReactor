@@ -181,7 +181,7 @@ impl Drop for DisplayEventSources {
         self.stopping.store(true, Ordering::Release);
         let raw_hwnd = self.hwnd.load(Ordering::Acquire);
         if raw_hwnd != 0 {
-            win32::post_close(raw_hwnd);
+            win32::post_stop(raw_hwnd);
         }
         if let Some(handle) = self.thread.take() {
             let _ = handle.join();
@@ -217,7 +217,7 @@ mod win32 {
         CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW,
         PostMessageW, PostQuitMessage, RegisterClassW, TranslateMessage,
         DEVICE_NOTIFY_WINDOW_HANDLE, MSG, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND,
-        PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE,
+        PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, WM_APP, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE,
         WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
         WTS_CONSOLE_CONNECT, WTS_CONSOLE_DISCONNECT, WTS_REMOTE_CONNECT, WTS_REMOTE_DISCONNECT,
         WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
@@ -226,9 +226,13 @@ mod win32 {
     use super::{EventState, PowerSetting, SessionEvent};
 
     const WINDOW_CLASS: &str = "SunReactorEventWindow";
+    /// Internal teardown message sent by `DisplayEventSources::drop` so dropping
+    /// the window does not set the global daemon shutdown flag.
+    const WM_APP_STOP: u32 = WM_APP + 1;
 
     thread_local! {
         static ACTIVE_STATE: RefCell<Option<Arc<EventState>>> = const { RefCell::new(None) };
+        static ACTIVE_STOPPING: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
     }
 
     fn to_wide_null(s: &str) -> Vec<u16> {
@@ -264,12 +268,25 @@ mod win32 {
         }
     }
 
-    pub(super) fn post_close(raw_hwnd: isize) {
+    pub(super) fn post_stop(raw_hwnd: isize) {
         // SAFETY: `raw_hwnd` was published by `CreateWindowExW` and cleared
         // before `DestroyWindow` returns.
         unsafe {
-            let _ = PostMessageW(raw_hwnd as HWND, WM_CLOSE, 0, 0);
+            let _ = PostMessageW(raw_hwnd as HWND, WM_APP_STOP, 0, 0);
         }
+    }
+
+    /// Returns whether an incoming `WM_CLOSE` should trigger daemon shutdown.
+    ///
+    /// Win32 does not attach a sender PID or SID to posted `WM_CLOSE` messages
+    /// and HWNDs have no per-window DACL; cross-user isolation is enforced by
+    /// the interactive desktop (`WinSta0\Default`) DACL and UIPI.
+    fn should_shutdown_on_close() -> bool {
+        ACTIVE_STOPPING.with(|slot| {
+            slot.borrow()
+                .as_ref()
+                .is_none_or(|flag| !flag.load(Ordering::Acquire))
+        })
     }
 
     unsafe extern "system" fn wnd_proc(
@@ -278,6 +295,34 @@ mod win32 {
         wparam: WPARAM,
         lparam: LPARAM,
     ) -> LRESULT {
+        match msg {
+            WM_CLOSE => {
+                if should_shutdown_on_close() {
+                    crate::platform::windows::console::request_shutdown();
+                }
+                // SAFETY: closes our own hidden event window.
+                unsafe {
+                    DestroyWindow(hwnd);
+                }
+                return 0;
+            }
+            WM_APP_STOP => {
+                // SAFETY: internal teardown posted by `DisplayEventSources::drop`.
+                unsafe {
+                    DestroyWindow(hwnd);
+                }
+                return 0;
+            }
+            WM_DESTROY => {
+                // SAFETY: exits this event thread's message loop.
+                unsafe {
+                    PostQuitMessage(0);
+                }
+                return 0;
+            }
+            _ => {}
+        }
+
         let mut changed = false;
         let state = ACTIVE_STATE.with(|slot| slot.borrow().clone());
         if let Some(state) = state {
@@ -317,32 +362,8 @@ mod win32 {
                         changed = state.apply_session_event(event);
                     }
                 }
-                WM_CLOSE => {
-                    // SAFETY: closes our own hidden event window.
-                    unsafe {
-                        DestroyWindow(hwnd);
-                    }
-                    return 0;
-                }
-                WM_DESTROY => {
-                    // SAFETY: exits this event thread's message loop.
-                    unsafe {
-                        PostQuitMessage(0);
-                    }
-                    return 0;
-                }
                 _ => {}
             }
-        } else if msg == WM_CLOSE {
-            unsafe {
-                DestroyWindow(hwnd);
-            }
-            return 0;
-        } else if msg == WM_DESTROY {
-            unsafe {
-                PostQuitMessage(0);
-            }
-            return 0;
         }
 
         if changed {
@@ -359,6 +380,7 @@ mod win32 {
         ready_tx: &SyncSender<()>,
     ) {
         ACTIVE_STATE.with(|slot| *slot.borrow_mut() = Some(state));
+        ACTIVE_STOPPING.with(|slot| *slot.borrow_mut() = Some(Arc::clone(stopping)));
         let class_name = to_wide_null(WINDOW_CLASS);
         // SAFETY: null requests the current executable's module handle.
         let hinstance = unsafe { GetModuleHandleW(null()) };
@@ -435,7 +457,7 @@ mod win32 {
 
         let _ = ready_tx.try_send(());
         if stopping.load(Ordering::Acquire) {
-            post_close(hwnd as isize);
+            post_stop(hwnd as isize);
         }
 
         let mut msg = MSG::default();
@@ -513,5 +535,37 @@ mod tests {
             })
         );
         assert_eq!(state.drain(), None);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn wm_close_requests_shutdown_while_drop_does_not() {
+        use std::time::{Duration, Instant};
+        use windows_sys::Win32::Foundation::HWND;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+
+        let flag = Arc::new(AtomicBool::new(false));
+        crate::platform::windows::console::install_console_ctrl_handler(Arc::clone(&flag))
+            .expect("register shutdown handler");
+
+        // Dropping DisplayEventSources posts WM_APP_STOP, not WM_CLOSE.
+        let dropped = DisplayEventSources::spawn();
+        assert_ne!(dropped.hwnd.load(Ordering::Acquire), 0);
+        drop(dropped);
+        assert!(!flag.load(Ordering::SeqCst));
+
+        // An external WM_CLOSE triggers the same shutdown path as Ctrl+C.
+        let sources = DisplayEventSources::spawn();
+        let raw_hwnd = sources.hwnd.load(Ordering::Acquire);
+        assert_ne!(raw_hwnd, 0);
+        unsafe {
+            assert_ne!(PostMessageW(raw_hwnd as HWND, WM_CLOSE, 0, 0), 0);
+        }
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !flag.load(Ordering::SeqCst) && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(flag.load(Ordering::SeqCst), "WM_CLOSE did not set shutdown flag");
+        drop(sources);
     }
 }
