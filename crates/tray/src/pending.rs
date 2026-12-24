@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 pub const MAX_PENDING_EVENTS: usize = 64;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub enum PendingEvent {
     TaskbarCreated,
     OpenPanel,

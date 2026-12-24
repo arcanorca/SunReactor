@@ -217,10 +217,15 @@ where
                 });
             }
             Err(_) => {
-                // Always report failure for an explicit panel request; for background
-                // status polls only emit Disconnected on transition so we stay quiet.
-                if reply_to.is_some() || was_connected != Some(false) {
-                    was_connected = Some(false);
+                // Connection state and the reply to a panel request are separate:
+                // emit the icon-visible disconnect transition once AND still
+                // answer the pending panel request.
+                let connection_changed = was_connected != Some(false);
+                was_connected = Some(false);
+                if connection_changed {
+                    on_event(PipeEvent::Disconnected { reply_to: None });
+                }
+                if reply_to.is_some() {
                     on_event(PipeEvent::Disconnected { reply_to });
                 }
             }
@@ -346,6 +351,45 @@ mod tests {
             recovered,
             PipeEvent::Response { reply_to: None, .. }
         ));
+        client.shutdown();
+    }
+
+    #[test]
+    fn failing_panel_request_emits_connection_lost_and_request_reply() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let offline = Arc::new(AtomicBool::new(false));
+        let (mut client, rx) = spawn_channel(FakeBackend {
+            log,
+            offline: Arc::clone(&offline),
+        });
+
+        // Initial poll connects.
+        let initial = rx.recv_timeout(Duration::from_secs(2)).expect("initial ok");
+        assert!(matches!(
+            initial,
+            PipeEvent::Response { reply_to: None, .. }
+        ));
+
+        // Daemon dies before a panel request is sent.
+        offline.store(true, Ordering::Release);
+        client.send(Some(7), Request::Ping);
+
+        let ev1 = rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("connection lost event");
+        let ev2 = rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("request reply disconnect");
+        assert!(matches!(ev1, PipeEvent::Disconnected { reply_to: None }));
+        assert!(matches!(ev2, PipeEvent::Disconnected { reply_to: Some(7) }));
+
+        // Next failing background poll stays quiet.
+        client.request_status_now();
+        thread::sleep(Duration::from_millis(80));
+        assert!(
+            rx.try_recv().is_err(),
+            "repeated offline poll should stay quiet"
+        );
         client.shutdown();
     }
 
