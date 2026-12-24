@@ -193,6 +193,15 @@ pub(crate) fn probe_and_correct_with_external_state(
                 &mut sinks,
             );
         }
+        // Nothing to judge: ticks write such a monitor without reading it.
+        if sinks.state.stale_readback(
+            &monitor.logical_id,
+            observed,
+            target.percent.min(100),
+            inputs.now_epoch_s,
+        ) {
+            continue;
+        }
         let pre_facts = AdmissionFacts::of(monitor);
         if let Err(SkipReason::Contested { until_epoch_s }) = admit_write(
             WritePath::Probe,

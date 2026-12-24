@@ -62,7 +62,13 @@ impl DaemonRuntime {
             // still says that writes fail.
             ReconcileAction::Present => state
                 .filter(|state| state.backoff.is_some())
-                .map(|state| state.last_problem.unwrap_or(ProblemCode::WriteFailed)),
+                .map(|state| state.last_problem.unwrap_or(ProblemCode::WriteFailed))
+                .or_else(|| {
+                    self.state
+                        .health
+                        .is_reading_old(&monitor.logical_id)
+                        .then_some(ProblemCode::ReadbackStale)
+                }),
             ReconcileAction::AmbiguousOrUnsafe => Some(ProblemCode::DisplayAmbiguous),
             ReconcileAction::TopologyRetargetingDisabled => Some(ProblemCode::BusSelectorOnly),
             ReconcileAction::SuppressedProvenAlias => Some(ProblemCode::DuplicateDisplay),

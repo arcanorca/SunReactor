@@ -44,6 +44,12 @@ sunreactor does not remove configured monitors when hardware disappears temporar
 - the daemon keeps evaluating solar/policy state and keeps applying healthy monitors
 - when the device returns, the next successful write clears backoff automatically
 
+### Readback That Stays Old
+
+A readback that stays at one value, far from the target, through three writes at least 60
+seconds apart is no longer believed: ticks treat the monitor as write-only, probes leave it,
+and `status` reports `readback_stale`. Any other value, or a power cycle, ends this.
+
 ### Identical Monitors
 
 A configured `connector` is part of a monitor's identity once the EDID behind it matches the

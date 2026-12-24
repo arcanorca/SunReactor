@@ -9,7 +9,6 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-#[cfg(unix)]
 use std::time::Instant;
 
 use crate::config::{MonitorConfig, MonitorSelector};
@@ -41,10 +40,10 @@ static DDC_PROCESS_LOCK: Mutex<()> = Mutex::new(());
 /// the common 0..=100 range.
 static VCP_MAX_CACHE: Mutex<BTreeMap<String, u16>> = Mutex::new(BTreeMap::new());
 
-/// Monitors whose VCP maximum was already looked up by the write path. The
-/// lookup (one bounded getvcp) happens at most once per monitor per process,
-/// whether or not it succeeded, so an unreadable monitor is never polled.
-static VCP_MAX_PROBED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+/// When the write path last looked a VCP maximum up, per monitor. A monitor
+/// that did not answer (asleep, waking) is asked again, but not often.
+static VCP_MAX_ASKED: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());
+const VCP_MAX_RETRY: Duration = Duration::from_secs(900);
 
 fn max_cache() -> MutexGuard<'static, BTreeMap<String, u16>> {
     VCP_MAX_CACHE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -281,11 +280,23 @@ fn getvcp_args(selection: &DdcSelectorPlan) -> Vec<String> {
     args
 }
 
+/// Whether the maximum is due to be asked for, noting that it now is.
+fn ask_for_max_now(cache_key: &str, now: Instant) -> bool {
+    let mut asked = VCP_MAX_ASKED.lock().unwrap_or_else(PoisonError::into_inner);
+    let due = asked
+        .get(cache_key)
+        .is_none_or(|last| now.saturating_duration_since(*last) >= VCP_MAX_RETRY);
+    if due {
+        asked.insert(cache_key.to_owned(), now);
+    }
+    due
+}
+
 /// Learns the monitor's VCP maximum before its first write, so a forced first
 /// write to a max=255 monitor does not use the 0..=100 assumption. At most one
-/// bounded getvcp per monitor per process; it is skipped when the maximum is
+/// bounded getvcp per monitor per [`VCP_MAX_RETRY`]; it is skipped when the maximum is
 /// already known from a read, or the display is powered off. Failure keeps the
-/// 100 default (the pre-existing behaviour) and is never retried.
+/// 100 default until a later write asks again.
 fn ensure_max_known<R: ProcessRunner>(
     runner: &R,
     monitor: &MonitorConfig,
@@ -297,11 +308,7 @@ fn ensure_max_known<R: ProcessRunner>(
     if max_cache().contains_key(cache_key) {
         return;
     }
-    if !VCP_MAX_PROBED
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(cache_key.to_owned())
-    {
+    if !ask_for_max_now(cache_key, Instant::now()) {
         return;
     }
     if connector_is_powered_off(&monitor.selector, drm) {
@@ -2199,6 +2206,17 @@ mod tests {
     }
 
     const NO_DRM: &str = "/nonexistent-drm";
+
+    #[test]
+    fn an_unanswered_maximum_is_asked_for_again_later() {
+        let start = std::time::Instant::now();
+        let ask =
+            |after: u64| super::ask_for_max_now("retry-test", start + Duration::from_secs(after));
+        assert!(ask(0));
+        assert!(!ask(899));
+        assert!(ask(900));
+        assert!(!ask(901));
+    }
 
     #[test]
     fn percent_raw_scaling_round_trips_exactly_for_max_100() {

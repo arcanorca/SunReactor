@@ -18,7 +18,8 @@ use crate::apply::{
     CONTEST_QUICK_REVERT_SECONDS, CONTEST_THRESHOLD_EVENTS, CONTEST_WINDOW_SECONDS,
     DISCONNECT_MIN_FAILED_READS, DISCONNECT_MIN_SPAN_SECONDS, EXTERNAL_CHANGE_THRESHOLD_PCT,
     MANUAL_MAX_WRITES_PER_WINDOW, MANUAL_MIN_GAP_SECONDS, MANUAL_WINDOW_SECONDS,
-    OWN_WRITE_GRACE_SECONDS, RECOVERY_SETTLED_SECONDS, RECOVERY_WINDOW_SECONDS,
+    OWN_WRITE_GRACE_SECONDS, RECOVERY_SETTLED_SECONDS, RECOVERY_WINDOW_SECONDS, STALE_TRIES,
+    STALE_TRY_SPACING_SECONDS,
 };
 use std::collections::BTreeMap;
 
@@ -31,6 +32,8 @@ struct MonitorHealth {
     right_since: Option<u64>,
     /// A correction was accepted by the monitor but did not take.
     waking: bool,
+    /// A wrong value that writes leave unchanged.
+    unmoved: Option<Unmoved>,
     failed_reads: u32,
     first_failure_epoch_s: Option<u64>,
     /// The connector was seen powered off, or came back on, and no successful
@@ -47,6 +50,16 @@ struct MonitorHealth {
     manual_deferred: bool,
 }
 
+/// At [`STALE_TRIES`] spaced writes that left it, `value` is not believed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Unmoved {
+    value: u8,
+    tries: u8,
+    /// When the last try was counted, and the writes issued by then.
+    at: u64,
+    writes: u64,
+}
+
 impl MonitorHealth {
     fn extend_recovery(&mut self, until_epoch_s: u64) {
         self.recovery_until_epoch_s = self.recovery_until_epoch_s.max(Some(until_epoch_s));
@@ -57,6 +70,11 @@ impl MonitorHealth {
             && self
                 .first_failure_epoch_s
                 .is_some_and(|first| now_epoch_s.saturating_sub(first) < limit_s)
+    }
+
+    fn reads_old(&self) -> bool {
+        self.unmoved
+            .is_some_and(|unmoved| unmoved.tries >= STALE_TRIES)
     }
 
     fn stopped_answering(&self) -> bool {
@@ -80,6 +98,7 @@ impl MonitorHealth {
         self.first_failure_epoch_s
             .iter_mut()
             .chain(self.right_since.iter_mut())
+            .chain(self.unmoved.iter_mut().map(|unmoved| &mut unmoved.at))
             .chain(self.contest_events.iter_mut())
             .chain(self.last_contest_write_at.iter_mut())
             .chain(self.manual_writes.iter_mut())
@@ -158,6 +177,7 @@ impl Health {
         let health = self.entry(logical_id);
         health.power_transition_pending = true;
         health.right_since = None;
+        health.unmoved = None;
         health.extend_recovery(now_epoch_s.saturating_add(RECOVERY_WINDOW_SECONDS));
     }
 
@@ -174,7 +194,58 @@ impl Health {
 
     /// The monitor took a command and did not act on it.
     pub(crate) fn note_ignored_write(&mut self, logical_id: &str) {
-        self.entry(logical_id).waking = true;
+        let health = self.entry(logical_id);
+        health.waking = !health.reads_old();
+    }
+
+    /// The monitor keeps reading back an old value, so it is written like one
+    /// that cannot be read.
+    pub(crate) fn is_reading_old(&self, logical_id: &str) -> bool {
+        self.get(logical_id).is_some_and(MonitorHealth::reads_old)
+    }
+
+    /// Takes in one readback and says whether it is such an old value. A try
+    /// is a readback that is still where it was and far from `wanted`, with a
+    /// write issued since the last one and [`STALE_TRY_SPACING_SECONDS`]
+    /// gone by. Any other value shows that reads work. `writes` is how many
+    /// writes were issued so far.
+    pub(crate) fn is_stale_readback(
+        &mut self,
+        logical_id: &str,
+        observed: u8,
+        wanted: u8,
+        writes: u64,
+        now_epoch_s: u64,
+    ) -> bool {
+        let contested = self.contested_until(logical_id, now_epoch_s).is_some();
+        let health = self.entry(logical_id);
+        let wrong = observed.abs_diff(wanted) > EXTERNAL_CHANGE_THRESHOLD_PCT;
+        let fresh = Unmoved {
+            value: observed,
+            tries: 0,
+            at: now_epoch_s,
+            writes,
+        };
+        match &mut health.unmoved {
+            Some(unmoved) if unmoved.value == observed => {
+                if wrong
+                    && !contested
+                    && writes > unmoved.writes
+                    && now_epoch_s >= unmoved.at.saturating_add(STALE_TRY_SPACING_SECONDS)
+                {
+                    *unmoved = Unmoved {
+                        tries: unmoved.tries.saturating_add(1),
+                        ..fresh
+                    };
+                }
+            }
+            unmoved => *unmoved = wrong.then_some(fresh),
+        }
+        let stale = health.reads_old();
+        if stale {
+            health.waking = false;
+        }
+        stale
     }
 
     /// Silent for less than [`BLIND_REASSERT_INTERVAL_SECONDS`]: worth waiting

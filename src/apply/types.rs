@@ -80,6 +80,10 @@ pub const MAX_WRITES_PER_WINDOW: usize = 12;
 /// A monitor whose brightness cannot be read back is reasserted blind at most
 /// this often (instead of every `apply_reassert_minutes`).
 pub const BLIND_REASSERT_INTERVAL_SECONDS: u64 = 900;
+/// This many corrections that change nothing, at least
+/// [`STALE_TRY_SPACING_SECONDS`] apart, and the readback is no longer believed.
+pub const STALE_TRIES: u8 = 3;
+pub const STALE_TRY_SPACING_SECONDS: u64 = 60;
 /// The same (target, readback) mismatch seen again within this window means
 /// the monitor snaps to its own step grid: the readback is accepted instead of
 /// rewritten forever.
