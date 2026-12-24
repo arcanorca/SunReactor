@@ -33,6 +33,9 @@ pub(crate) struct ProbeInputs<'a> {
     pub presence: Presence,
     /// Whether a brightening correction may fade instead of jumping.
     pub smooth_transition: bool,
+    /// Entries whose hardware cannot be named safely (see
+    /// `ReconcileAction::allows_probe`): neither read nor written.
+    pub excluded: &'a [String],
 }
 
 /// Mutable runtime collaborators updated by a wake probe run.
@@ -81,6 +84,7 @@ pub(super) fn probe_and_correct_with(
             recovery_until_epoch_s: None,
             presence: Presence::default(),
             smooth_transition: false,
+            excluded: &[],
         },
         ProbeSinks {
             state,
@@ -141,7 +145,7 @@ pub(crate) fn probe_and_correct_with_external_state(
         else {
             continue;
         };
-        if inputs.presence.display_off(monitor) {
+        if inputs.excluded.contains(&monitor.logical_id) || inputs.presence.display_off(monitor) {
             continue;
         }
         let observed = match read(monitor) {

@@ -170,6 +170,7 @@ fn external_hold_readback_change_extends_until_and_updates_observation() {
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
             smooth_transition: false,
+            excluded: &[],
         },
         ProbeSinks {
             state: &mut state,
@@ -214,6 +215,7 @@ fn hold_minutes_zero_keeps_legacy_correction() {
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
             smooth_transition: false,
+            excluded: &[],
         },
         ProbeSinks {
             state: &mut state,
@@ -258,6 +260,7 @@ fn zero_readback_under_active_hold_releases_hold_and_restores() {
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
             smooth_transition: false,
+            excluded: &[],
         },
         ProbeSinks {
             state: &mut state,
@@ -369,6 +372,7 @@ fn probe_smoothly(
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
             smooth_transition: true,
+            excluded: &[],
         },
         ProbeSinks {
             state: &mut state,

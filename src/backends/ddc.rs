@@ -969,8 +969,16 @@ pub(crate) fn selector_relation(
     left: &MonitorSelector,
     right: &MonitorSelector,
 ) -> Result<DdcSelectorRelation, BackendError> {
+    let connectors = (normalized(&left.connector), normalized(&right.connector));
     let left = selector_plan(left)?.kind;
     let right = selector_plan(right)?.kind;
+    // Two connectors are two displays, whatever their EDIDs have in common.
+    let by_bus = |kind: &DdcSelectorKind| matches!(kind, DdcSelectorKind::Bus(_));
+    if let (Some(a), Some(b)) = connectors {
+        if a != b && !by_bus(&left) && !by_bus(&right) {
+            return Ok(DdcSelectorRelation::ProvablyDisjoint);
+        }
+    }
     Ok(match (&left, &right) {
         (DdcSelectorKind::Bus(a), DdcSelectorKind::Bus(b)) => {
             if a == b {
@@ -1058,17 +1066,34 @@ pub(crate) fn selector_matches_discovery(
     Ok(matches)
 }
 
+/// The observed displays `selector` addresses: those its identity fields
+/// match, and among several of them the one on the connector it names.
+pub(crate) fn addressed_displays<'a>(
+    selector: &MonitorSelector,
+    monitors: &'a [crate::discovery::DdcMonitorDiscovery],
+) -> Result<Vec<&'a crate::discovery::DdcMonitorDiscovery>, BackendError> {
+    let mut matching = Vec::new();
+    for monitor in monitors {
+        if selector_matches_discovery(selector, monitor)? {
+            matching.push(monitor);
+        }
+    }
+    if let Some(connector) = normalized(&selector.connector) {
+        let here = |monitor: &&crate::discovery::DdcMonitorDiscovery| {
+            monitor.connector.as_deref() == Some(connector.as_str())
+        };
+        if matching.iter().any(here) {
+            matching.retain(here);
+        }
+    }
+    Ok(matching)
+}
+
 pub(crate) fn selector_match_count(
     selector: &MonitorSelector,
     monitors: &[crate::discovery::DdcMonitorDiscovery],
 ) -> Result<usize, BackendError> {
-    let mut count = 0;
-    for monitor in monitors {
-        if selector_matches_discovery(selector, monitor)? {
-            count += 1;
-        }
-    }
-    Ok(count)
+    Ok(addressed_displays(selector, monitors)?.len())
 }
 
 fn normalized(value: &Option<String>) -> Option<String> {

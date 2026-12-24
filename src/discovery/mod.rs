@@ -144,8 +144,15 @@ pub(crate) fn assign_ddc_occurrence_ids(monitors: &mut [DdcMonitorDiscovery]) {
                     != Ok(crate::backends::ddc::DdcSelectorRelation::ProvablyDisjoint)
         });
 
+        let twin = selectors.iter().enumerate().any(|(other_index, other)| {
+            other_index != index
+                && other.serial == selectors[index].serial
+                && other.model == selectors[index].model
+        });
         monitor.identity_status = if ambiguous {
             PhysicalIdentityStatus::Ambiguous
+        } else if twin {
+            PhysicalIdentityStatus::TopologyBound
         } else if monitor.serial.is_some() || monitor.model.is_some() {
             PhysicalIdentityStatus::Unique
         } else if monitor.bus_number.is_some() || monitor.connector.is_some() {

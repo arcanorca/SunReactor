@@ -43,14 +43,12 @@ impl DaemonRuntime {
             ReconcileAction::TemporarilyUnavailable => Some(match monitor.backend {
                 BackendKind::Backlight => ProblemCode::DisplayNotFound,
                 BackendKind::Ddc => observed.ddc_problem.unwrap_or_else(|| {
-                    let matched = observed.ddc_present.iter().find(|display| {
-                        display.stable_id == monitor.logical_id
-                            || crate::backends::ddc::selector_matches_discovery(
-                                &monitor.selector,
-                                display,
-                            )
-                            .unwrap_or(false)
-                    });
+                    let targets = topology::ddc_targets(monitor, &self.config.monitors, observed);
+                    let matched = observed
+                        .ddc_present
+                        .iter()
+                        .find(|display| display.stable_id == monitor.logical_id)
+                        .or_else(|| targets.first().copied());
                     if let Some(problem) = matched.and_then(|display| display.problem) {
                         problem
                     } else if matched.is_some() || observed.ddc_unanswered {

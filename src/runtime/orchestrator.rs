@@ -77,6 +77,9 @@ pub struct DaemonRuntime {
     /// Not persisted; kept separate from user config.
     pub last_capabilities: Option<CapabilitySnapshot>,
     pub(super) capability_refresh: CapabilityRefreshState,
+    /// Monitors whose selector got its connector from the state file, because
+    /// an identical display is plugged in.
+    pub(super) adopted_connectors: BTreeSet<String>,
     pub(super) probe_schedule: ProbeSchedule,
     pub(super) display_events: Option<DisplayEventSources>,
     /// Last `day_curve` answer. The curve only changes with the local date,
@@ -178,6 +181,7 @@ impl DaemonRuntime {
         );
         self.fade_engine.cancel_all();
         self.last_capabilities = Some(CapabilitySnapshot::from_discovery(&report));
+        self.settle_connectors();
     }
 
     /// Force-apply variant: bypasses throttles so brightness changes
@@ -238,6 +242,71 @@ impl DaemonRuntime {
         self.capability_refresh.begin_with_runner(runner);
     }
 
+    /// Remembers where each display without a configured connector is, and
+    /// keeps following it there once a look-alike appears. With nothing
+    /// remembered the entry stays ambiguous and nothing is written.
+    pub(super) fn settle_connectors(&mut self) {
+        let Some(observed) = self.last_capabilities.as_ref() else {
+            return;
+        };
+        for monitor in &mut self.config.monitors {
+            if monitor.backend != crate::backends::BackendKind::Ddc {
+                continue;
+            }
+            let id = &monitor.logical_id;
+            if self.adopted_connectors.remove(id) {
+                monitor.selector.connector = None;
+            }
+            if monitor.selector.connector.is_some() {
+                continue;
+            }
+            let matching: Vec<_> =
+                crate::backends::ddc::addressed_displays(&monitor.selector, &observed.ddc_present)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|display| display.backend_viable)
+                    .collect();
+            match matching.as_slice() {
+                [] => {}
+                [only] => {
+                    if only.connector.is_some() {
+                        self.state
+                            .monitor_mut(id)
+                            .connector
+                            .clone_from(&only.connector);
+                    }
+                }
+                _ => {
+                    let remembered = self
+                        .state
+                        .monitor(id)
+                        .and_then(|state| state.connector.clone());
+                    if remembered.is_some()
+                        && matching
+                            .iter()
+                            .any(|display| display.connector == remembered)
+                    {
+                        monitor.selector.connector = remembered;
+                        self.adopted_connectors.insert(id.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    /// Enabled monitors a wake probe must not touch.
+    pub(super) fn unprobed_monitors(&self) -> Vec<String> {
+        let Some(observed) = self.last_capabilities.as_ref() else {
+            return Vec::new();
+        };
+        crate::runtime::topology::reconcile(&self.config.monitors, observed)
+            .into_iter()
+            .zip(&self.config.monitors)
+            .filter(|(action, _)| !action.allows_probe())
+            .map(|(_, monitor)| monitor.logical_id.clone())
+            .collect()
+    }
+
     /// Installs a completed observation. Only monitors whose topology evidence
     /// really changed lose their fade; an unchanged snapshot (the common case)
     /// cancels nothing.
@@ -260,6 +329,7 @@ impl DaemonRuntime {
             self.fade_engine.active_fades.remove(logical_id);
         }
         self.last_capabilities = Some(snapshot);
+        self.settle_connectors();
         if topology_changed {
             self.open_recovery_window(state::current_epoch_s());
         }
@@ -357,6 +427,7 @@ impl DaemonRuntime {
             return ProbeOutcome::default();
         }
         let settings = self.force_apply_settings();
+        let excluded = self.unprobed_monitors();
         let summary = apply::probe_and_correct_with_external_state(
             &apply::ProbeInputs {
                 monitors: &self.config.monitors,
@@ -367,6 +438,7 @@ impl DaemonRuntime {
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
                 presence: self.presence(),
                 smooth_transition: self.fades_corrections(),
+                excluded: &excluded,
             },
             apply::ProbeSinks {
                 state: &mut self.state,

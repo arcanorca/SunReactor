@@ -166,6 +166,7 @@ impl DaemonRuntime {
             config_problem,
             log_level_handle: None,
             last_capabilities: None,
+            adopted_connectors: BTreeSet::new(),
             capability_refresh: CapabilityRefreshState::default(),
             probe_schedule,
             display_events: None,

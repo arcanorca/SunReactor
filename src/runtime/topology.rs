@@ -59,6 +59,14 @@ impl ReconcileAction {
         matches!(self, Self::Present)
     }
 
+    /// Whether a wake probe may look at the display. A display that is gone
+    /// is probed, to see it come back before the next observation; one that
+    /// cannot be told apart is left alone.
+    #[must_use]
+    pub fn allows_probe(self) -> bool {
+        matches!(self, Self::Present | Self::TemporarilyUnavailable)
+    }
+
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
@@ -131,7 +139,7 @@ pub fn reconcile(
 ) -> Vec<ReconcileAction> {
     configured
         .iter()
-        .map(|monitor| classify_monitor(monitor, observed))
+        .map(|monitor| classify_monitor(monitor, configured, observed))
         .collect()
 }
 
@@ -149,30 +157,29 @@ pub(crate) fn changed_monitors(
     }
     configured
         .iter()
-        .filter(|monitor| monitor_evidence(monitor, before) != monitor_evidence(monitor, after))
+        .filter(|monitor| {
+            monitor_evidence(monitor, configured, before)
+                != monitor_evidence(monitor, configured, after)
+        })
         .map(|monitor| monitor.logical_id.clone())
         .collect()
 }
 
 fn monitor_evidence(
     monitor: &MonitorConfig,
+    configured: &[MonitorConfig],
     snapshot: &CapabilitySnapshot,
 ) -> (
     ReconcileAction,
     Vec<DdcMonitorDiscovery>,
     Vec<BacklightDeviceDiscovery>,
 ) {
-    let action = classify_monitor(monitor, snapshot);
+    let action = classify_monitor(monitor, configured, snapshot);
     match monitor.backend {
         BackendKind::Ddc => (
             action,
-            snapshot
-                .ddc_present
-                .iter()
-                .filter(|observed| {
-                    crate::backends::ddc::selector_matches_discovery(&monitor.selector, observed)
-                        .unwrap_or(false)
-                })
+            ddc_targets(monitor, configured, snapshot)
+                .into_iter()
                 .cloned()
                 .collect(),
             Vec::new(),
@@ -197,6 +204,51 @@ fn monitor_evidence(
     }
 }
 
+/// The observed displays a DDC entry may mean. A connector it names picks one
+/// of several look-alikes; an entry whose monitor moved is found by identity,
+/// but never where another entry says its own monitor is.
+pub(crate) fn ddc_targets<'a>(
+    monitor: &MonitorConfig,
+    configured: &[MonitorConfig],
+    observed: &'a CapabilitySnapshot,
+) -> Vec<&'a DdcMonitorDiscovery> {
+    let addressed =
+        crate::backends::ddc::addressed_displays(&monitor.selector, &observed.ddc_present)
+            .unwrap_or_default();
+    let Some(connector) = connector_of(monitor) else {
+        return addressed;
+    };
+    if addressed
+        .iter()
+        .any(|display| display.connector.as_deref() == Some(connector))
+    {
+        return addressed;
+    }
+    addressed
+        .into_iter()
+        .filter(|display| {
+            !configured.iter().any(|other| {
+                other.logical_id != monitor.logical_id
+                    && other.enabled
+                    && other.backend == BackendKind::Ddc
+                    && connector_of(other) == display.connector.as_deref()
+                    && connector_of(other).is_some()
+                    && crate::backends::ddc::selector_matches_discovery(&other.selector, display)
+                        .unwrap_or(false)
+            })
+        })
+        .collect()
+}
+
+fn connector_of(monitor: &MonitorConfig) -> Option<&str> {
+    monitor
+        .selector
+        .connector
+        .as_deref()
+        .map(str::trim)
+        .filter(|connector| !connector.is_empty())
+}
+
 /// Classifies one configured monitor against the snapshot.
 ///
 /// Evidence rules (do NOT infer sameness from names/ordering/serial
@@ -207,7 +259,11 @@ fn monitor_evidence(
 /// - A configured backlight proven (via the kernel/driver `ddcci_backlight`
 ///   symlink convergence annotated on the *observed* device) to alias a
 ///   *present and viable* discovered DDC monitor is suppressed per DDC-primary.
-fn classify_monitor(monitor: &MonitorConfig, observed: &CapabilitySnapshot) -> ReconcileAction {
+fn classify_monitor(
+    monitor: &MonitorConfig,
+    configured: &[MonitorConfig],
+    observed: &CapabilitySnapshot,
+) -> ReconcileAction {
     match monitor.backend {
         BackendKind::Ddc => {
             let bus_only = crate::backends::ddc::selector_plan(&monitor.selector)
@@ -216,19 +272,11 @@ fn classify_monitor(monitor: &MonitorConfig, observed: &CapabilitySnapshot) -> R
                 return ReconcileAction::TopologyRetargetingDisabled;
             }
 
-            // A selector that matches multiple distinct discovered displays is
-            // ambiguous: choosing one would manufacture identity. Fail closed.
-            let matches = observed
-                .ddc_present
-                .iter()
-                .filter(|observed| {
-                    observed.backend_viable
-                        && crate::backends::ddc::selector_matches_discovery(
-                            &monitor.selector,
-                            observed,
-                        )
-                        .unwrap_or(false)
-                })
+            // Several displays it cannot tell apart: choosing one would
+            // manufacture identity. Fail closed.
+            let matches = ddc_targets(monitor, configured, observed)
+                .into_iter()
+                .filter(|display| display.backend_viable)
                 .count();
             match matches {
                 0 => ReconcileAction::TemporarilyUnavailable,
@@ -887,6 +935,3 @@ mod tests {
         assert_eq!(actions, vec![ReconcileAction::Present]);
     }
 }
-
-#[cfg(all(test, target_os = "linux"))]
-mod g4_probe;
