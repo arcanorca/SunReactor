@@ -168,15 +168,22 @@ fn adjustment_bounds(
     calendar: &Calendar,
     day: &DaySchedule,
 ) -> Result<(LocalTime, LocalTime), SolarError> {
+    // Retiming asks for these every evaluation, and local midnight is a search
+    // through the timezone's transitions.
+    if let Some(&bounds) = day.bounds.get() {
+        return Ok(bounds);
+    }
     let location = calendar.location;
     let midnight =
         solar::resolve_date_boundary(day.date, &location.timezone, &location.timezone_name)?;
     let next = day.date.succ_opt().ok_or(SolarError::DateOutOfRange)?;
     let next_start = next_whole_minute(calendar.day(next)?.takeover());
-    Ok((
-        midnight.min(next_whole_minute(day.takeover())),
-        next_start - Duration::minutes(1),
-    ))
+    Ok(*day.bounds.get_or_init(|| {
+        (
+            midnight.min(next_whole_minute(day.takeover())),
+            next_start - Duration::minutes(1),
+        )
+    }))
 }
 
 /// Applies a monitor's offsets, keeping the milestones in order and within

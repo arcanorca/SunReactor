@@ -37,6 +37,9 @@ pub(crate) struct DaySchedule {
     rise: Option<LocalTime>,
     /// Unadjusted milestone times, filled by `milestones::base_milestones`.
     pub(crate) milestones: OnceCell<Option<[LocalTime; 9]>>,
+    /// How far this date's milestones may be moved, filled by
+    /// `milestones::adjustment_bounds`.
+    pub(crate) bounds: OnceCell<(LocalTime, LocalTime)>,
 }
 
 impl DaySchedule {
@@ -63,6 +66,7 @@ impl DaySchedule {
             sun,
             rise,
             milestones: OnceCell::new(),
+            bounds: OnceCell::new(),
         })
     }
 

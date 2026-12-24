@@ -22,7 +22,7 @@
  *
  * - Every widget key the daemon omitted or sent out of range falls back to the
  *   family default (the table in DESIGN.md section 2).
- * - `shades` is passed through only when it holds 2..8 valid colours; otherwise
+ * - `shades` is passed through only when it holds 2..16 valid colours (the daemon's limits); otherwise
  *   it is empty and the QML Theme derives shades from the palette.
  * - An older daemon sends only the six flat legacy fields. The family is then
  *   looked up by the exact theme name in the 35-entry built-in table (no

@@ -126,6 +126,10 @@ private:
     [[nodiscard]] QString shown(const QString &text) const;
     [[nodiscard]] int advance(char32_t c) const;
     [[nodiscard]] int cellHeight() const;
+    /*! Advance after the last glyph, which a line does not include. */
+    [[nodiscard]] int trailingGap() const;
+    /*! Code units of the longest prefix that, with `reserved` px more, fits maximumArtWidth. */
+    [[nodiscard]] qsizetype fitting(const QString &text, int reserved) const;
     [[nodiscard]] int lineWidth(const QString &text) const;
     [[nodiscard]] std::vector<Line> layout(bool *elided) const;
     void drawGlyph(QImage &img, char32_t c, int x, int y, QRgb lit, QRgb ghost) const;

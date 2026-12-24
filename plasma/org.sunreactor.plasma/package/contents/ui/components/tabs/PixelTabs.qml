@@ -57,6 +57,9 @@ FocusScope {
             (w, tab) => w + (tab.text.length + (tab.hint ? tab.hint.length + 1 : 0)) * pstyle.advance + pad + between,
             -between) <= artWidth
         readonly property bool bar: pstyle.mac || pstyle.amiga || pstyle.dmg
+        /*! Read from the start: a first read of childrenRect inside the gadgets'
+            own binding, on a theme switch, reports a binding loop. */
+        readonly property real tabsWidth: list.childrenRect.width
 
         Rectangle {
             width: surface.artWidth
@@ -180,7 +183,7 @@ FocusScope {
 
         // The Workbench screen bar ends in its two depth gadgets.
         PixelRects {
-            rects: pstyle.amiga && list.height <= 16 && list.childrenRect.width + 32 <= surface.artWidth ? [
+            rects: pstyle.amiga && list.height <= 16 && surface.tabsWidth + 32 <= surface.artWidth ? [
                 { x: surface.artWidth - 21, y: 0, w: 2, h: 16, c: String(pstyle.paper) },
                 { x: surface.artWidth - 16, y: 3, w: 9, h: 6, c: String(pstyle.paper) },
                 { x: surface.artWidth - 12, y: 7, w: 9, h: 6, c: String(root.theme.borderInactive) },
