@@ -126,3 +126,19 @@ fn g2_dump_screens() {
         }
     }
 }
+
+#[test]
+#[ignore = "g2: the Monitors page is blank at the smallest supported size"]
+fn g2_the_smallest_screen_still_shows_the_brightness() {
+    let mut blank = Vec::new();
+    for height in [12, 13] {
+        let mut model = two_monitor_model();
+        model.active_tab = Tab::Monitors;
+        let mut terminal = Terminal::new(TestBackend::new(40, height)).unwrap();
+        terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
+        if !buffer_text(terminal.backend().buffer()).contains("25%") {
+            blank.push(height);
+        }
+    }
+    assert!(blank.is_empty(), "no brightness value at 40x{blank:?}");
+}
