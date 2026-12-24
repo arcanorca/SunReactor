@@ -30,7 +30,7 @@ const SECRET_KEY_PARTS: &[&str] = &[
 ];
 const COORDINATE_KEYS: &[&str] = &["latitude", "longitude", "lat", "lon", "lng"];
 /// Keys whose value reveals where the user lives or who they are.
-const IDENTIFYING_KEYS: &[&str] = &["city", "location_city", "user", "username"];
+const IDENTIFYING_KEYS: &[&str] = &["city", "location_city", "user", "username", "edid"];
 /// URL query parameter names whose value is dropped.
 const SECRET_QUERY_KEYS: &[&str] = &[
     "key",
@@ -52,6 +52,8 @@ pub struct RedactionContext {
     pub home: Option<String>,
     pub username: Option<String>,
     pub computer_name: Option<String>,
+    /// Monitor serials; each becomes a `<serial-N>` label wherever it stands.
+    pub serials: Vec<String>,
 }
 
 impl RedactionContext {
@@ -68,6 +70,7 @@ impl RedactionContext {
             computer_name: std::env::var("COMPUTERNAME")
                 .or_else(|_| std::env::var("HOSTNAME"))
                 .ok(),
+            serials: Vec::new(),
         }
     }
 }
@@ -91,7 +94,20 @@ pub fn redact_text(text: &str, ctx: &RedactionContext) -> String {
     if let Some(host) = ctx.computer_name.as_deref().filter(|host| host.len() >= 3) {
         out = replace_word_ci(&out, host, "<computer>");
     }
+    for (index, serial) in ctx.serials.iter().enumerate() {
+        // Monitor ids carry the serial as a slug. A very short one would eat
+        // ordinary words and identifies nobody.
+        for spelled in [serial.clone(), crate::discovery::model::slugify(serial)] {
+            if spelled.len() >= 4 {
+                out = replace_word_ci(&out, &spelled, &serial_label(index));
+            }
+        }
+    }
     out
+}
+
+fn serial_label(index: usize) -> String {
+    format!("<serial-{}>", index + 1)
 }
 
 /// An OpenWeather key is 32 hex digits, wherever a config has put it.
@@ -116,19 +132,116 @@ fn redact_weather_keys(text: &str) -> String {
     out
 }
 
-/// Redact a config file (TOML) or JSON document line by line, then apply
-/// [`redact_text`] to the result.
+/// Redact a config file (TOML) or JSON document by its parsed values, so every
+/// spelling of a key is covered and comments are dropped; text that does not
+/// parse is redacted line by line. [`redact_text`] is applied to the result.
 #[must_use]
 pub fn redact_config(text: &str, ctx: &RedactionContext) -> String {
-    let normalized = text
-        .trim_start()
-        .starts_with('{')
-        .then(|| serde_json::from_str::<serde_json::Value>(text).ok())
-        .flatten()
-        .and_then(|val| serde_json::to_string_pretty(&val).ok());
-    let source = normalized.as_deref().unwrap_or(text);
-    let lines: Vec<String> = source.lines().map(redact_key_value_line).collect();
-    redact_text(&lines.join("\n"), ctx)
+    let ctx = with_serials(ctx, &[text]);
+    let redacted = parse_document(text)
+        .and_then(|(json, mut value)| {
+            redact_value("", &mut value, &ctx.serials);
+            if json {
+                serde_json::to_string_pretty(&value).ok()
+            } else {
+                toml::to_string_pretty(&value).ok()
+            }
+        })
+        .unwrap_or_else(|| redact_lines(text));
+    redact_text(redacted.trim_end(), &ctx)
+}
+
+/// The document as values, and whether it is JSON.
+fn parse_document(text: &str) -> Option<(bool, serde_json::Value)> {
+    if text.trim_start().starts_with('{') {
+        serde_json::from_str(text).ok().map(|value| (true, value))
+    } else {
+        toml::from_str(text).ok().map(|value| (false, value))
+    }
+}
+
+/// `ctx` knowing every serial the documents name, in the order they appear.
+fn with_serials(ctx: &RedactionContext, documents: &[&str]) -> RedactionContext {
+    fn collect(key: &str, value: &serde_json::Value, serials: &mut Vec<String>) {
+        match value {
+            serde_json::Value::Object(map) => {
+                map.iter().for_each(|(k, v)| collect(k, v, serials));
+            }
+            serde_json::Value::Array(items) => {
+                items.iter().for_each(|v| collect(key, v, serials));
+            }
+            serde_json::Value::String(text)
+                if key.to_ascii_lowercase().contains("serial")
+                    && !text.is_empty()
+                    && !serials.contains(text) =>
+            {
+                serials.push(text.clone());
+            }
+            _ => {}
+        }
+    }
+    let mut ctx = ctx.clone();
+    for (_, value) in documents.iter().filter_map(|text| parse_document(text)) {
+        collect("", &value, &mut ctx.serials);
+    }
+    ctx
+}
+
+fn is_secret_key(key: &str) -> bool {
+    (SECRET_KEY_PARTS.iter().any(|part| key.contains(part)) && !key.ends_with("_env"))
+        || IDENTIFYING_KEYS.contains(&key)
+}
+
+fn redact_value(key: &str, value: &mut serde_json::Value, serials: &[String]) {
+    use serde_json::Value;
+    let key = key.to_ascii_lowercase();
+    if COORDINATE_KEYS.contains(&key.as_str()) {
+        *value = value
+            .as_f64()
+            .and_then(|number| format!("{number:.0}").parse::<i64>().ok())
+            .map_or_else(|| Value::from(REDACTED), Value::from);
+    } else if is_secret_key(&key) {
+        if !value.is_null() && value.as_str() != Some("") {
+            let label = key
+                .contains("serial")
+                .then(|| serials.iter().position(|s| value.as_str() == Some(s)))
+                .flatten();
+            *value = label.map_or_else(|| Value::from(REDACTED), |i| Value::from(serial_label(i)));
+        }
+    } else {
+        match value {
+            Value::Object(map) => map
+                .iter_mut()
+                .for_each(|(k, v)| redact_value(k, v, serials)),
+            Value::Array(items) => items
+                .iter_mut()
+                .for_each(|v| redact_value(&key, v, serials)),
+            _ => {}
+        }
+    }
+}
+
+/// The method for text that does not parse.
+fn redact_lines(text: &str) -> String {
+    let mut lines = Vec::new();
+    // The delimiter of a redacted multi-line string that is still open.
+    let mut open = None;
+    for line in text.lines() {
+        if let Some(quote) = open {
+            if line.contains(quote) {
+                open = None;
+            }
+            continue;
+        }
+        let redacted = redact_key_value_line(line);
+        if redacted != line {
+            open = ["\"\"\"", "'''"]
+                .into_iter()
+                .find(|quote| line.matches(quote).count() == 1);
+        }
+        lines.push(redacted);
+    }
+    lines.join("\n")
 }
 
 fn redact_key_value_line(line: &str) -> String {
@@ -138,10 +251,13 @@ fn redact_key_value_line(line: &str) -> String {
         return line.to_owned();
     };
     let key_raw = &trimmed[..sep];
-    let key = key_raw
-        .trim()
-        .trim_matches(['"', '\''])
-        .to_ascii_lowercase();
+    let key = key_raw.trim().to_ascii_lowercase();
+    // A dotted key such as `location.city` is about its last part.
+    let key = key
+        .rsplit('.')
+        .next()
+        .unwrap_or_default()
+        .trim_matches(['"', '\'', ' ']);
     // Comments and prose are not `key = value`.
     if !key
         .chars()
@@ -170,7 +286,7 @@ fn redact_key_value_line(line: &str) -> String {
     let (body, trailing) = split_trailing_comma(value_trim);
     let key_part = &trimmed[..=sep];
 
-    let replacement = if COORDINATE_KEYS.contains(&key.as_str()) {
+    let replacement = if COORDINATE_KEYS.contains(&key) {
         Some(
             body.parse::<f64>()
                 .ok()
@@ -180,9 +296,7 @@ fn redact_key_value_line(line: &str) -> String {
                     |number| format!("{number:.0}"),
                 ),
         )
-    } else if (SECRET_KEY_PARTS.iter().any(|part| key.contains(part)) && !key.ends_with("_env"))
-        || IDENTIFYING_KEYS.contains(&key.as_str())
-    {
+    } else if is_secret_key(key) {
         (body != "\"\"" && body != "''" && body != "null").then(|| format!("\"{REDACTED}\""))
     } else {
         None
@@ -501,6 +615,17 @@ fn fence(out: &mut String, lang: &str, body: &str) {
 /// Render the Markdown report. Pure; redacts every collected string.
 #[must_use]
 pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
+    // One numbering of the serials for the whole report.
+    let daemon = match &inputs.daemon {
+        DaemonProbe::Status(json) => json.as_str(),
+        _ => "",
+    };
+    let documents = [
+        inputs.discovery_json.as_deref().unwrap_or_default(),
+        daemon,
+        inputs.config_text.as_deref().unwrap_or_default(),
+    ];
+    let ctx = &with_serials(ctx, &documents);
     let red = |text: &str| redact_text(text, ctx);
     let mut out = String::new();
     let _ = writeln!(out, "# SunReactor bug report\n");
@@ -807,6 +932,7 @@ fn discovery_view(report: &DiscoveryReport) -> serde_json::Value {
             "manufacturer": m.manufacturer,
             "model": m.model,
             "display_number": m.display_number,
+            "serial": m.serial,
             "connector": m.connector,
             "brightness_vcp_supported": m.brightness_vcp_supported,
             "backend_viable": m.backend_viable,
@@ -872,6 +998,7 @@ mod tests {
             home: Some(String::from("/home/alice")),
             username: Some(String::from("alice")),
             computer_name: Some(String::from("DESK-ALICE")),
+            serials: Vec::new(),
         }
     }
 
@@ -925,8 +1052,13 @@ mod tests {
     fn non_sensitive_keys_are_untouched() {
         let input =
             "tick_seconds = 30\ntimezone = \"Europe/Istanbul\"\n# latitude = 12.5\n[location]";
-        // The comment line is only subject to text-level redaction.
-        assert_eq!(redact_config(input, &ctx()), input);
+        // Comments are dropped with everything that is not a value.
+        let out = redact_config(input, &ctx());
+        assert!(
+            out.contains("tick_seconds = 30") && out.contains("timezone = \"Europe/Istanbul\""),
+            "{out}"
+        );
+        assert!(!out.contains("12.5"), "{out}");
     }
 
     #[test]
@@ -983,6 +1115,7 @@ mod tests {
             home: Some(String::from("/var/lib/carol")),
             username: Some(String::from("carol")),
             computer_name: None,
+            serials: Vec::new(),
         };
         assert_eq!(redact_text("/var/lib/carol/.cache", &ctx), "~/.cache");
     }
@@ -993,6 +1126,7 @@ mod tests {
             home: None,
             username: Some(String::from("al")),
             computer_name: None,
+            serials: Vec::new(),
         };
         assert_eq!(redact_text("al and also", &ctx), "al and also");
     }
@@ -1198,6 +1332,7 @@ mod tests {
                 home: Some(String::from(home)),
                 username: Some(String::new()),
                 computer_name: None,
+                serials: Vec::new(),
             };
             assert_eq!(redact_text("/etc/x y", &ctx), "/etc/x y");
         }
@@ -1213,7 +1348,7 @@ mod tests {
             "\"token\": [",
             "token =",
         ] {
-            assert_eq!(redact_config(kept, &ctx()), kept);
+            assert_eq!(redact_key_value_line(kept), kept);
         }
         for secret in ["x-api-token: abc", "api_key: abc"] {
             assert!(!redact_config(secret, &ctx()).contains("abc"), "{secret}");
@@ -1226,6 +1361,7 @@ mod tests {
             home: Some(String::from("/var/lib/carol")),
             username: None,
             computer_name: None,
+            serials: Vec::new(),
         };
         for other in ["/var/lib/carol_x", "/var/lib/carol-x", "/var/lib/carol.x"] {
             assert_eq!(redact_text(other, &carol), other);
@@ -1323,6 +1459,7 @@ mod tests {
             home: Some(String::from(r"C:\Users\me")),
             username: Some(String::from("AliceUser")),
             computer_name: Some(String::from("PC-OFFICE")),
+            serials: Vec::new(),
         };
         assert_eq!(
             redact_text(
@@ -1393,6 +1530,7 @@ mod tests {
                 home: None,
                 username: Some(String::from(name)),
                 computer_name: None,
+                serials: Vec::new(),
             };
             assert_eq!(redact_text(text, &ctx), "by <user>, <user> and <user>.");
         }
@@ -1419,4 +1557,5 @@ mod tests {
 }
 
 #[cfg(test)]
-mod grade_tests;
+#[path = "doctor_report/redaction_tests.rs"]
+mod redaction_tests;

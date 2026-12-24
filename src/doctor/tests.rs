@@ -487,8 +487,8 @@ fn hardware_checks_read_the_session_groups_and_the_connectors() {
         I2cAccessState::DeviceExistsButPermissionDenied
     );
     assert!(!found.overall_healthy);
-    // The bus, and ddcutil missing with a monitor plugged in.
-    assert_eq!(found.blocking_errors, 2);
+    // The bus, ddcutil missing with a monitor plugged in, and so no display.
+    assert_eq!(found.blocking_errors, 3);
     assert_eq!(
         found.backlight_access,
         BacklightAccessState::NoInternalPanel
@@ -696,5 +696,5 @@ fn windows_doctor_reports_mirrored_screens_and_wmi_panel() {
     assert!(checks.iter().any(|c| c.code == "SR-WMI-OK"));
 }
 
-#[path = "grade_tests.rs"]
-mod grade;
+#[path = "drivable_tests.rs"]
+mod drivable;

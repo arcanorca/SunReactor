@@ -1,4 +1,4 @@
-//! G2 grading: reproductions. `cargo test g2_ -- --ignored`.
+//! What doctor says when nothing can be driven, and the fix commands it prints.
 
 use super::*;
 use crate::diagnosis::{Distro, System};
@@ -39,8 +39,7 @@ impl ProcessRunner for DeadDdc {
 }
 
 #[test]
-#[ignore = "g2: doctor is all PASS while no display can be driven"]
-fn g2_a_monitor_that_cannot_be_driven_is_reported() {
+fn a_monitor_that_cannot_be_driven_is_reported() {
     let machine = Machine::new();
     machine.bus("i2c-4");
     machine.connector("card1-DP-1", "connected", Some("i2c-4"));
@@ -62,16 +61,18 @@ fn g2_a_monitor_that_cannot_be_driven_is_reported() {
         },
         SYSTEM,
     );
-    for check in &hardware.checks {
-        println!("{:?} {} {}", check.status, check.code, check.message);
-    }
+    let check = hardware
+        .checks
+        .iter()
+        .find(|c| c.code == "SR-NO-DISPLAY")
+        .expect("no viable monitor, yet doctor does not say so");
+    assert_eq!(check.status, CheckStatus::Error);
     assert!(
-        hardware
-            .checks
-            .iter()
-            .any(|c| c.status != CheckStatus::Pass),
-        "no viable monitor, yet every check passes"
+        check.message.contains("1 monitor(s) found"),
+        "{}",
+        check.message
     );
+    assert!(check.fix.as_deref().is_some_and(|f| f.contains("DDC/CI")));
     // Read-only, proven for discovery and hardware checks.
     for call in runner.0.borrow().iter() {
         assert!(!call.contains("setvcp"), "{call}");
@@ -79,8 +80,7 @@ fn g2_a_monitor_that_cannot_be_driven_is_reported() {
 }
 
 #[test]
-#[ignore = "g2: fix commands for image-based distributions cannot work there"]
-fn g2_image_based_distributions_get_commands_that_work() {
+fn image_based_distributions_get_commands_that_work() {
     for (name, os_release, wrong) in [
         (
             "Kinoite",
@@ -104,7 +104,6 @@ fn g2_image_based_distributions_get_commands_that_work() {
         let fix = system
             .fix_command(crate::ipc::ProblemCode::DdcutilMissing)
             .unwrap_or_default();
-        println!("{name}: {fix}");
         assert!(!fix.contains(wrong), "{name}: {fix}");
     }
 }

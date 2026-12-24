@@ -234,6 +234,9 @@ fn probe_detected_monitors<R: ProcessRunner>(
     // ddcutil 3 reports denied or missing buses on exit status 0.
     let text = format!("{}\n{}", output.stdout, output.stderr);
     let problem = classify_ddcutil_output(&text, !monitors.is_empty());
+    if monitors.is_empty() && problem.is_none() && !is_detect_report(&output.stdout) {
+        return not_ddcutil(&output.stdout);
+    }
     let mut status = BackendStatus {
         backend: String::from("ddcutil"),
         status: BackendStatusKind::Ok,
@@ -258,6 +261,40 @@ fn probe_detected_monitors<R: ProcessRunner>(
         complete: observation_complete && problem.is_none(),
         problem,
     }
+}
+
+/// Whether the text is something `ddcutil detect` prints, so that naming no
+/// display means there is none.
+fn is_detect_report(output: &str) -> bool {
+    const HEADERS: &[&str] = &[
+        "Display ",
+        "Invalid display",
+        "Busy display",
+        "Phantom display",
+        "Removed display",
+        "DDC disabled",
+        "No displays found",
+    ];
+    output.trim().is_empty()
+        || output.lines().map(str::trim).any(|line| {
+            HEADERS.iter().any(|header| line.starts_with(header)) || line.contains("/dev/i2c")
+        })
+}
+
+fn not_ddcutil(output: &str) -> DdcDiscovery {
+    let start: String = output
+        .trim_start()
+        .chars()
+        .filter(|c| !c.is_control() && *c != char::REPLACEMENT_CHARACTER)
+        .take(48)
+        .collect();
+    ddc_unavailable(
+        BackendStatusKind::Error,
+        true,
+        format!("`ddcutil detect` printed something that is not its report: \"{start}\"."),
+        ProblemCode::Unknown,
+        "Check which program runs: `command -v ddcutil` and `ddcutil --version`.",
+    )
 }
 
 /// Runs the capabilities probe; returns the number of failures (0 or 1).

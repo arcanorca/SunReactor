@@ -393,16 +393,67 @@ fn hardware_checks<R: ProcessRunner>(
     let backlight =
         access::classify_backlight(panel, connectors.internal_panel, groups.as_deref(), logind);
     let backlight_access = backlight.0;
-    checks.push(access::backlight_check(backlight, system));
+    let backlight = access::backlight_check(backlight, system);
+    let panel_works = panel.is_some() && backlight.status == CheckStatus::Pass;
+    checks.push(backlight);
 
     checks.push(ddcutil_check(discovery, external, system));
     checks.extend(sysfs_check(discovery));
+    if discovery.summary.viable_targets == 0 && !panel_works {
+        checks.push(as_seen_by(
+            system,
+            no_display_check(discovery, external, panel.is_some(), system),
+        ));
+    }
 
     Hardware {
         checks,
         i2c_access,
         backlight_access,
     }
+}
+
+/// Nothing can be set: says why, and the next step.
+#[cfg(not(target_os = "windows"))]
+fn no_display_check(
+    discovery: &DiscoveryReport,
+    external: Option<bool>,
+    panel: bool,
+    system: System,
+) -> CheckResult {
+    let ddcutil = &discovery.backends.ddcutil;
+    let monitors = discovery.ddc_monitors.len();
+    let panel_only = panel && external == Some(false);
+    let (why, fix) = if monitors > 0 {
+        (
+            format!("{monitors} monitor(s) found, but none answers brightness control."),
+            None,
+        )
+    } else if !panel_only && ddcutil.status != BackendStatusKind::Ok {
+        let fix = discovery
+            .ddc_problem
+            .and_then(|code| system.fix_command(code))
+            .or_else(|| ddcutil.guidance.clone());
+        (ddcutil.message.clone(), fix)
+    } else if panel {
+        (
+            String::from("The laptop panel cannot be written."),
+            system.fix_command(ProblemCode::BacklightNotWritable),
+        )
+    } else {
+        (String::from("No monitor or laptop panel was found."), None)
+    };
+    CheckResult::error(
+        "SR-NO-DISPLAY",
+        format!("No display can be driven. {why}"),
+        "probing every monitor and backlight without writing",
+        fix.unwrap_or_else(|| {
+            String::from(
+                "Enable DDC/CI in the monitor's menu, check the cable, then run \
+                 `sunreactorctl discover`",
+            )
+        }),
+    )
 }
 
 /// Errors about the user's own files and daemon are only warnings to root, who
