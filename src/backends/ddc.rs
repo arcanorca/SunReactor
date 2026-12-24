@@ -202,6 +202,7 @@ fn apply_with_runner_in<R: ProcessRunner>(
     let identity_selection = build_selector(&monitor.selector)?;
     let bus_selection = verified_bus_selection(&identity_selection, &monitor.selector, drm);
     let mut use_bus = bus_selection.is_some();
+    refuse_other_model_on_bus(&monitor.selector, &identity_selection, drm)?;
     let cache_key = max_cache_key(&monitor.selector, &identity_selection);
 
     let mut attempts = 0u8;
@@ -460,6 +461,7 @@ fn read_with_runner_in<R: ProcessRunner>(
 ) -> Result<super::BackendObservation, BackendError> {
     let runner = &DdcLockedRunner::new(runner);
     let identity_selection = build_selector(&monitor.selector)?;
+    refuse_other_model_on_bus(&monitor.selector, &identity_selection, drm)?;
     let cache_key = max_cache_key(&monitor.selector, &identity_selection);
     let read = |selection: &DdcSelectorPlan| {
         let mut args = vec![String::from("--noconfig"), String::from("--terse")];
@@ -567,6 +569,40 @@ fn parse_brightness_output(
         },
         value.maximum,
     ))
+}
+
+/// A model beside `ddc_bus` says which monitor was meant on that bus. A
+/// connector that owns the bus and names another one stops every command; a
+/// bus no connector owns is judged by the topology observation alone.
+fn refuse_other_model_on_bus(
+    selector: &MonitorSelector,
+    plan: &DdcSelectorPlan,
+    root: &Path,
+) -> Result<(), BackendError> {
+    let (DdcSelectorKind::Bus(bus), Some(model)) = (&plan.kind, normalized(&selector.model)) else {
+        return Ok(());
+    };
+    let other = std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| connector_bus(path) == Some(*bus))
+        .filter_map(|path| EdidIdentity::parse(&std::fs::read(path.join("edid")).ok()?))
+        .any(|found| {
+            found
+                .model
+                .is_some_and(|found| !found.eq_ignore_ascii_case(&model))
+        });
+    if other {
+        return Err(BackendError::Io {
+            backend: BackendKind::Ddc,
+            program: String::from("ddcutil"),
+            message: format!("display not found: bus {bus} holds another model than `{model}`"),
+            attempts: 0,
+        });
+    }
+    Ok(())
 }
 
 /// ddcutil's own identity search (`--model`, `--sn`, `--edid`) silently picks
@@ -685,7 +721,6 @@ enum DdcSelectorKind {
     Serial(String),
     SerialModel { serial: String, model: String },
     Model(String),
-    Edid(String),
 }
 
 fn normalize_compare(value: &str) -> String {
@@ -891,12 +926,13 @@ fn build_selector(selector: &MonitorSelector) -> Result<DdcSelectorPlan, Backend
         }
     }
 
-    if let Some(edid) = edid {
-        validate_edid(&edid)?;
-        return Ok(DdcSelectorPlan {
-            args: vec![String::from("--edid"), edid.clone()],
-            description: String::from("EDID"),
-            kind: DdcSelectorKind::Edid(normalize_compare(&edid)),
+    if edid.is_some() {
+        return Err(BackendError::InvalidSelector {
+            backend: BackendKind::Ddc,
+            field: "edid",
+            message: String::from(
+                "not supported; name the monitor with `serial` or `model`, and `connector`",
+            ),
         });
     }
 
@@ -944,14 +980,13 @@ fn build_selector(selector: &MonitorSelector) -> Result<DdcSelectorPlan, Backend
     if connector.is_some() {
         return Err(BackendError::MissingSelector {
             backend: BackendKind::Ddc,
-            expected:
-                "serial, model, edid, or ddc_bus; connector alone is not stable enough for apply",
+            expected: "serial, model, or ddc_bus; connector alone is not stable enough for apply",
         });
     }
 
     Err(BackendError::MissingSelector {
         backend: BackendKind::Ddc,
-        expected: "serial, model, edid, or ddc_bus",
+        expected: "serial, model, or ddc_bus",
     })
 }
 
@@ -988,13 +1023,6 @@ pub(crate) fn selector_relation(
             }
         }
         (DdcSelectorKind::Serial(a), DdcSelectorKind::Serial(b)) => {
-            if a == b {
-                DdcSelectorRelation::Equal
-            } else {
-                DdcSelectorRelation::ProvablyDisjoint
-            }
-        }
-        (DdcSelectorKind::Edid(a), DdcSelectorKind::Edid(b)) => {
             if a == b {
                 DdcSelectorRelation::Equal
             } else {
@@ -1050,7 +1078,12 @@ pub(crate) fn selector_matches_discovery(
 ) -> Result<bool, BackendError> {
     let plan = selector_plan(selector)?;
     let matches = match &plan.kind {
-        DdcSelectorKind::Bus(bus) => monitor.bus_number == Some(u32::from(*bus)),
+        DdcSelectorKind::Bus(bus) => {
+            monitor.bus_number == Some(u32::from(*bus))
+                && normalized_compare(&selector.model).is_none_or(|model| {
+                    normalized_compare(&monitor.model).is_none_or(|found| found == model)
+                })
+        }
         DdcSelectorKind::Serial(serial) => {
             normalized_compare(&monitor.serial).is_some_and(|value| value == *serial)
         }
@@ -1061,7 +1094,6 @@ pub(crate) fn selector_matches_discovery(
         DdcSelectorKind::Model(model) => {
             normalized_compare(&monitor.model).is_some_and(|value| value == *model)
         }
-        DdcSelectorKind::Edid(_) => false,
     };
     Ok(matches)
 }
@@ -1126,18 +1158,6 @@ fn normalized(value: &Option<String>) -> Option<String> {
 
 fn normalized_compare(value: &Option<String>) -> Option<String> {
     value.as_deref().map(normalize_compare)
-}
-
-fn validate_edid(edid: &str) -> Result<(), BackendError> {
-    if edid.len() != 256 || !edid.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(BackendError::InvalidSelector {
-            backend: BackendKind::Ddc,
-            field: "edid",
-            message: String::from("expected exactly 256 hexadecimal characters"),
-        });
-    }
-
-    Ok(())
 }
 
 fn should_retry(error: &BackendError) -> bool {
@@ -2542,17 +2562,11 @@ mod tests {
             ddc_bus: Some(bus),
             ..MonitorSelector::default()
         };
-        let edid = |digit: &str| MonitorSelector {
-            edid: Some(digit.repeat(256)),
-            ..MonitorSelector::default()
-        };
         for (left, right, expected) in [
             (on_bus(4), on_bus(4), Equal),
             (on_bus(4), on_bus(5), ProvablyDisjoint),
             (named("S1", ""), named("s1", ""), Equal),
             (named("S1", ""), named("S2", ""), ProvablyDisjoint),
-            (edid("a"), edid("A"), Equal),
-            (edid("a"), edid("b"), ProvablyDisjoint),
             (named("", "M1"), named("", "m1"), Equal),
             (named("", "M1"), named("", "M2"), ProvablyDisjoint),
             (named("S1", "M1"), named("S1", "M1"), Equal),
@@ -2563,7 +2577,6 @@ mod tests {
             (named("S1", ""), named("S1", "M1"), MayOverlap),
             (named("S2", ""), named("S1", "M1"), ProvablyDisjoint),
             (named("S1", ""), named("", "M1"), MayOverlap),
-            (on_bus(4), edid("a"), MayOverlap),
         ] {
             for (first, second) in [(&left, &right), (&right, &left)] {
                 assert_eq!(
@@ -2576,11 +2589,35 @@ mod tests {
     }
 
     #[test]
-    fn an_edid_selector_is_exactly_one_block_of_hex() {
-        assert!(super::validate_edid(&"0f".repeat(128)).is_ok());
-        for wrong in ["", &"0".repeat(255), &"0".repeat(257), &"g".repeat(256)] {
-            assert!(super::validate_edid(wrong).is_err(), "{}", wrong.len());
+    fn an_edid_selector_is_refused_with_the_keys_to_use_instead() {
+        let error = super::selector_plan(&MonitorSelector {
+            edid: Some("0f".repeat(128)),
+            model: Some(String::from("Twin")),
+            ..MonitorSelector::default()
+        })
+        .expect_err("an EDID never selected anything");
+        for key in ["edid", "serial", "model", "connector"] {
+            assert!(error.to_string().contains(key), "{error}");
         }
+    }
+
+    /// A bus number outlives the monitor that had it: with a model beside it,
+    /// what the connector's EDID says is checked before any command.
+    #[test]
+    fn a_bus_selector_with_a_model_never_writes_another_model() {
+        let root = tempfile::tempdir().unwrap();
+        let dp = connector(root.path(), "card1-DP-1", "connected", &edid("Other", ""));
+        std::fs::create_dir(dp.join("i2c-7")).unwrap();
+        let monitor = ddc_monitor(MonitorSelector {
+            model: Some(String::from("Twin")),
+            ddc_bus: Some(7),
+            ..MonitorSelector::default()
+        });
+        let runner = FakeRunner::new();
+        let timeout = Duration::from_secs(1);
+        apply_with_runner_in(&runner, &monitor, 40, timeout, root.path()).expect_err("write");
+        read_with_runner_in(&runner, &monitor, timeout, root.path()).expect_err("read");
+        assert!(runner.calls().is_empty(), "{:?}", runner.calls());
     }
 
     #[test]

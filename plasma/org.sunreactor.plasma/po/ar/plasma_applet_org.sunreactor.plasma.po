@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 12:03+0300\n"
+"POT-Creation-Date: 2026-12-24 13:42+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -1619,54 +1619,90 @@ msgstr "تستيقظ"
 
 #: package/contents/ui/modules/ModuleSettings.qml:106
 msgctxt "Short label for a display problem"
+msgid "Which one?"
+msgstr "أيّ شاشة؟"
+
+#: package/contents/ui/modules/ModuleSettings.qml:107
+msgctxt "Short label for a display problem"
+msgid "Bus only"
+msgstr "ناقل فقط"
+
+#: package/contents/ui/modules/ModuleSettings.qml:108
+msgctxt "Short label for a display problem"
+msgid "Duplicate"
+msgstr "مكرّرة"
+
+#: package/contents/ui/modules/ModuleSettings.qml:110
+msgctxt "Short label for a display problem"
+msgid "Unchecked"
+msgstr "بلا تحقق"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
+msgctxt "Short label for a display problem"
 msgid "Error"
 msgstr "خطأ"
 
-#: package/contents/ui/modules/ModuleSettings.qml:115
+#: package/contents/ui/modules/ModuleSettings.qml:120
 msgid "ddcutil is not installed."
 msgstr "‏ddcutil غير مثبت."
 
-#: package/contents/ui/modules/ModuleSettings.qml:116
+#: package/contents/ui/modules/ModuleSettings.qml:121
 msgid "i2c-dev module not loaded."
 msgstr "وحدة i2c-dev غير محمّلة."
 
-#: package/contents/ui/modules/ModuleSettings.qml:117
+#: package/contents/ui/modules/ModuleSettings.qml:122
 msgid "Permission denied: /dev/i2c bus."
 msgstr "رُفض الإذن: ناقل ‎/dev/i2c."
 
-#: package/contents/ui/modules/ModuleSettings.qml:118
+#: package/contents/ui/modules/ModuleSettings.qml:123
 msgid "Display not found."
 msgstr "الشاشة غير موجودة."
 
-#: package/contents/ui/modules/ModuleSettings.qml:120
+#: package/contents/ui/modules/ModuleSettings.qml:125
 msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
 msgstr "لا رد DDC/CI. فعّل DDC/CI من قائمة الشاشة."
 
-#: package/contents/ui/modules/ModuleSettings.qml:122
+#: package/contents/ui/modules/ModuleSettings.qml:127
 msgid "Monitor timed out."
 msgstr "تأخرت الشاشة في الرد."
 
-#: package/contents/ui/modules/ModuleSettings.qml:123
+#: package/contents/ui/modules/ModuleSettings.qml:128
 msgid "Permission denied: backlight."
 msgstr "رُفض الإذن: الإضاءة الخلفية."
 
-#: package/contents/ui/modules/ModuleSettings.qml:124
+#: package/contents/ui/modules/ModuleSettings.qml:129
 msgid "Brightness write failed."
 msgstr "تعذّر ضبط السطوع."
 
-#: package/contents/ui/modules/ModuleSettings.qml:125
+#: package/contents/ui/modules/ModuleSettings.qml:130
 msgid "The display is off."
 msgstr "الشاشة مطفأة."
 
-#: package/contents/ui/modules/ModuleSettings.qml:126
+#: package/contents/ui/modules/ModuleSettings.qml:131
 msgid "Waiting for the display."
 msgstr "في انتظار الشاشة."
 
-#: package/contents/ui/modules/ModuleSettings.qml:127
+#: package/contents/ui/modules/ModuleSettings.qml:132
 msgid "The display is waking."
 msgstr "الشاشة تستيقظ."
 
-#: package/contents/ui/modules/ModuleSettings.qml:131
+#: package/contents/ui/modules/ModuleSettings.qml:134
+msgid "Two displays match this entry. Name its connector in config.toml, then reload."
+msgstr "هناك شاشتان تطابقان هذا المُدخل. حدّد موصلها في config.toml ثم أعد التحميل."
+
+#: package/contents/ui/modules/ModuleSettings.qml:137
+msgid "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload."
+msgstr "هذا المُدخل يحدّد ناقل I2C فقط، وقد تشغله شاشة أخرى. حدّد طرازها أو رقمها التسلسلي في config.toml ثم أعد التحميل."
+
+#: package/contents/ui/modules/ModuleSettings.qml:140
+msgid "Same panel as another entry, which drives it. Disable this entry in config.toml."
+msgstr "اللوحة نفسها في مُدخل آخر يتحكّم بها. عطّل هذا المُدخل في config.toml."
+
+#: package/contents/ui/modules/ModuleSettings.qml:144
+msgid "This display reports an old brightness, so it is written unchecked. Switch it off and on again."
+msgstr "تُبلغ هذه الشاشة عن سطوع قديم، لذا يُكتب إليها دون تحقق. أطفئها ثم شغّلها من جديد."
+
+#: package/contents/ui/modules/ModuleSettings.qml:149
 #, kde-format
 msgid "Last known brightness: %1%."
 msgstr "آخر سطوع معروف: ⁦%1%⁩."

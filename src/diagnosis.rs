@@ -426,7 +426,9 @@ impl System {
             ),
             ProblemCode::I2cDevMissing => Some(self.load_i2c_dev()),
             ProblemCode::BacklightNotWritable => Some(self.grant_backlight()),
-            ProblemCode::DisplayNotFound => Some(String::from("sunreactorctl discover")),
+            ProblemCode::DisplayNotFound | ProblemCode::DisplayAmbiguous => {
+                Some(String::from("sunreactorctl discover"))
+            }
             ProblemCode::ConfigInvalid => Some(String::from("sunreactorctl reload-config")),
             ProblemCode::WriteFailed => Some(String::from("sunreactorctl doctor")),
             ProblemCode::DdcNotResponding
@@ -434,6 +436,10 @@ impl System {
             | ProblemCode::DisplayOff
             | ProblemCode::DisplayNotAnswering
             | ProblemCode::DisplayWaking
+            | ProblemCode::BusSelectorOnly
+            | ProblemCode::DuplicateDisplay
+            | ProblemCode::Contested
+            | ProblemCode::ReadbackStale
             | ProblemCode::Unknown => None,
             ProblemCode::PhysicalMonitorAmbiguous => Some(String::from(
                 "Switch Windows Display Settings from Duplicate to Extend these displays",
@@ -464,6 +470,21 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
             ProblemCode::DisplayWaking => "The display is waking.",
             ProblemCode::PhysicalMonitorAmbiguous => {
                 "Mirrored displays share one desktop output; brightness control stays off to avoid writing the wrong screen."
+            }
+            ProblemCode::DisplayAmbiguous => {
+                "Two displays match this entry. Name its connector in config.toml, then reload."
+            }
+            ProblemCode::BusSelectorOnly => {
+                "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload."
+            }
+            ProblemCode::DuplicateDisplay => {
+                "Same panel as another entry, which drives it. Disable this entry in config.toml."
+            }
+            ProblemCode::Contested => {
+                "Another program keeps changing this display. Stop it, or set a value here."
+            }
+            ProblemCode::ReadbackStale => {
+                "This display reports an old brightness, so it is written unchecked. Switch it off and on again."
             }
             ProblemCode::Unknown => "This display cannot be driven.",
         }),

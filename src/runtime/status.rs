@@ -58,10 +58,15 @@ impl DaemonRuntime {
                     }
                 }),
             }),
+            // The reason is not persisted; a backoff that outlived a restart
+            // still says that writes fail.
             ReconcileAction::Present => state
                 .filter(|state| state.backoff.is_some())
-                .and_then(|state| state.last_problem),
-            _ => None,
+                .map(|state| state.last_problem.unwrap_or(ProblemCode::WriteFailed)),
+            ReconcileAction::AmbiguousOrUnsafe => Some(ProblemCode::DisplayAmbiguous),
+            ReconcileAction::TopologyRetargetingDisabled => Some(ProblemCode::BusSelectorOnly),
+            ReconcileAction::SuppressedProvenAlias => Some(ProblemCode::DuplicateDisplay),
+            ReconcileAction::UnconfiguredObserved => None,
         }
     }
 
@@ -78,10 +83,14 @@ impl DaemonRuntime {
         }
         let problem = self.monitor_problem(monitor, action);
         match self.display_wait(&monitor.logical_id) {
-            (Some(wait), last_known) if !problem.is_some_and(ProblemCode::is_access) => (
-                Some(crate::diagnosis::waiting(wait, last_known)),
-                last_known,
-            ),
+            (Some(wait), last_known)
+                if !problem.is_some_and(|code| code.is_access() || code.is_left_alone()) =>
+            {
+                (
+                    Some(crate::diagnosis::waiting(wait, last_known)),
+                    last_known,
+                )
+            }
             _ => (problem.map(crate::diagnosis::problem), None),
         }
     }
@@ -174,7 +183,9 @@ impl DaemonRuntime {
             control_path: control_path_of(monitor),
             control_path_note: control_path_note(monitor),
             manual_deferred_until_epoch_s: self.state.health.deferred_manual_until(id, now_epoch_s),
-            problem: self.config_problem(Some(id)).or(problem),
+            problem: self.config_problem(Some(id)).or(problem).or_else(|| {
+                contested_until.map(|_| crate::diagnosis::problem(ProblemCode::Contested))
+            }),
             state: None,
             drivable: None,
             target_percent,
