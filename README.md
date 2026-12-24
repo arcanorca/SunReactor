@@ -5,16 +5,6 @@
 SunReactor sets the brightness of your monitors from the sun's elevation where you live.
 It is a user service: no root, no account, and no network unless you turn on weather.
 
-```console
-$ sunreactorctl status
-…
-monitors:
-  - logical_id=Desk … last_applied_percent=49 … state=following
-  - logical_id=Laptop … last_applied_percent=78 … state=following
-```
-
-<sub>Demo data, printed by the real client; most fields are cut.</sub>
-
 - **Works with** external monitors over DDC/CI and laptop backlights.
 - **Needs** `ddcutil` 1.4.1 or newer and access to `/dev/i2c-*` for monitors. DDC/CI must be on in the monitor's menu.
 - **Tested on** real monitors on one machine: CachyOS, KDE Plasma, two DDC monitors. Installation is checked
