@@ -189,9 +189,8 @@ Item {
                 color: root.style.backlightSoft
             }
 
-            Shape {
+            CurveShape {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeWidth: -1

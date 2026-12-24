@@ -35,6 +35,12 @@ fn main() -> anyhow::Result<()> {
 fn try_main() -> anyhow::Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
 
+    // It has its own options and help.
+    #[cfg(target_os = "linux")]
+    if args.first().is_some_and(|arg| arg == "setup") {
+        process::exit(i32::from(sunreactor::setup::main(&args[1..])));
+    }
+
     if args.iter().any(|arg| arg == "-h" || arg == "--help") {
         print!("{}", cli_help());
         return Ok(());
@@ -99,7 +105,13 @@ fn run_command(command: CliCommand) -> anyhow::Result<String> {
         CliCommand::Doctor {
             report: Some(dest), ..
         } => run_doctor_report_command(&dest),
-        #[cfg(target_os = "linux")]
+        #[cfg(not(target_os = "linux"))]
+        CliCommand::Doctor {
+            report: Some(_), ..
+        } => anyhow::bail!(
+            "doctor --report is currently Linux-only; use `sunreactorctl doctor` or `--json`"
+        ),
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         CliCommand::Doctor { json, report: None } => run_doctor_command(json),
         #[cfg(feature = "tui")]
         CliCommand::Tui => sunreactor::tui::run().map_err(|e| anyhow::anyhow!("{e}")),
@@ -217,7 +229,7 @@ fn run_doctor_report_command(dest: &parse::DoctorReportDest) -> anyhow::Result<S
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn run_doctor_command(json: bool) -> anyhow::Result<String> {
     let report = sunreactor::doctor::run_diagnostics();
     let rendered = if json {

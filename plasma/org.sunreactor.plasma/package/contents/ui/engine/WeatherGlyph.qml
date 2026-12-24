@@ -24,6 +24,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "WeatherGlyphs.js" as G
+import "../components"
 
 Item {
     id: root
@@ -88,10 +89,9 @@ Item {
         PathSvg { path: piece.el ? piece.el.d : "" }
     }
 
-    Shape {
+    CurveShape {
         anchors.fill: parent
         antialiasing: true
-        preferredRendererType: Shape.CurveRenderer
 
         Piece { slot: 0 }
         Piece { slot: 1 }

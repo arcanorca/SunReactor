@@ -204,6 +204,11 @@ if (BUILD_TESTING)
         Qt6::Test
     )
 
+    # A CurveRenderer shape goes through components/CurveShape.qml (see there).
+    add_test(NAME curve_shapes_shared
+        COMMAND sh -c "test \"$(grep -rl Shape.CurveRenderer --include=*.qml .)\" = ./components/CurveShape.qml"
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/ui)
+
     add_test(NAME test_sunreactorclient COMMAND test_sunreactorclient)
     set_tests_properties(test_sunreactorclient PROPERTIES
         ENVIRONMENT "XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
@@ -276,6 +281,13 @@ if (BUILD_TESTING)
                     -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
         set_tests_properties(test_datarules PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
+        # The same rules under Turkish casing (i -> İ), which display ids must not follow.
+        add_test(NAME test_datarules_tr
+            COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_datarules.qml
+                    -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
+        set_tests_properties(test_datarules_tr PROPERTIES
+            ENVIRONMENT "LC_ALL=tr_TR.UTF-8;QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
         # Copy-command field of the not-connected notice.
         add_test(NAME test_copycmd

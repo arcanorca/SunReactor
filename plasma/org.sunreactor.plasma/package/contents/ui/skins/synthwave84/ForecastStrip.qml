@@ -22,6 +22,7 @@ import "../../components/weathericons"
 import "../../modules" as Mod
 import "../../Format.js" as Format
 import "../../modules/ForecastRules.js" as ForecastRules
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -78,10 +79,9 @@ ColumnLayout {
         }
 
         // The trace through the temperatures.
-        Shape {
+        CurveShape {
             anchors.fill: parent
             visible: strip.count > 1
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeColor: root.style.pink

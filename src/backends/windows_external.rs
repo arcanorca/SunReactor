@@ -1,6 +1,7 @@
-//! Windows native external monitor brightness backend implementation.
+//! Windows native brightness backend bridges (DXVA2 external + WMI internal panel).
 //!
-//! Bridges native DXVA2 Monitor Configuration APIs to SunReactor's apply/reconcile engine.
+//! Bridges native DXVA2 Monitor Configuration APIs and WMI
+//! `WmiMonitorBrightness` / `WmiSetBrightness` to SunReactor's apply/reconcile engine.
 
 use crate::backends::{BackendError, BackendKind, BackendObservation, BackendWrite};
 use crate::config::MonitorConfig;
@@ -8,6 +9,81 @@ use crate::platform::windows::brightness::{
     apply_external_brightness_with_api, read_external_brightness_with_api, Win32MonitorConfigApi,
     WindowsExternalBrightnessError,
 };
+use crate::platform::windows::wmi_panel::{
+    apply_panel_brightness_with_api, read_panel_brightness_with_api, Win32WmiPanelApi,
+    WmiPanelError,
+};
+
+/// Applies brightness to a Windows internal panel via WMI.
+pub(crate) fn apply_windows_panel_brightness(
+    monitor: &MonitorConfig,
+    applied_percent: u8,
+) -> Result<BackendWrite, BackendError> {
+    let api = Win32WmiPanelApi;
+    let selector = monitor.selector.sysfs_path.as_deref();
+    match apply_panel_brightness_with_api(&api, selector, applied_percent) {
+        Ok(result) => {
+            let detail = if result.applied {
+                format!(
+                    "WMI WmiSetBrightness: applied {}% (was {}%) on {}",
+                    result.desired_level, result.previous_level, result.instance_name
+                )
+            } else {
+                format!(
+                    "WMI redundant write suppressed: panel already at {}% on {}",
+                    result.desired_level, result.instance_name
+                )
+            };
+            Ok(BackendWrite {
+                backend: BackendKind::Backlight,
+                applied_percent: result.desired_level,
+                attempts: 1,
+                detail,
+            })
+        }
+        Err(err) => Err(map_wmi_error_to_backend_error(&err)),
+    }
+}
+
+/// Reads current brightness from a Windows internal panel via WMI.
+pub(crate) fn read_windows_panel_brightness(
+    monitor: &MonitorConfig,
+) -> Result<BackendObservation, BackendError> {
+    let api = Win32WmiPanelApi;
+    let selector = monitor.selector.sysfs_path.as_deref();
+    match read_panel_brightness_with_api(&api, selector) {
+        Ok(percent) => Ok(BackendObservation { percent }),
+        Err(err) => Err(map_wmi_error_to_backend_error(&err)),
+    }
+}
+
+fn map_wmi_error_to_backend_error(err: &WmiPanelError) -> BackendError {
+    match err {
+        WmiPanelError::AmbiguousPanels { .. } | WmiPanelError::InstanceNotFound(_) => {
+            BackendError::InvalidSelector {
+                backend: BackendKind::Backlight,
+                field: "sysfs_path",
+                message: err.to_string(),
+            }
+        }
+        WmiPanelError::NoActivePanel | WmiPanelError::ComError { .. } => {
+            BackendError::CommandFailed {
+                backend: BackendKind::Backlight,
+                program: String::from("WMI"),
+                exit_code: None,
+                detail: err.to_string(),
+                transient: true,
+                attempts: 1,
+            }
+        }
+        WmiPanelError::Unavailable(_) | WmiPanelError::InvalidData(_) => BackendError::Io {
+            backend: BackendKind::Backlight,
+            program: String::from("WMI"),
+            message: err.to_string(),
+            attempts: 1,
+        },
+    }
+}
 
 /// Applies brightness to a Windows external monitor using native DXVA2 high-level APIs.
 pub(crate) fn apply_windows_external_brightness(

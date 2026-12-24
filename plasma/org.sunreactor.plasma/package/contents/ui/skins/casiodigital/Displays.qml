@@ -67,7 +67,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: channel.entry.name.toLocaleUpperCase()
+                text: channel.entry.master ? channel.entry.name.toLocaleUpperCase() : channel.entry.name.toUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap * 1.15)
                 color: root.style.ink

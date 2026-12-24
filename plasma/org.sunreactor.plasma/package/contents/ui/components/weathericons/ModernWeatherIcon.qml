@@ -19,6 +19,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "ModernGeometry.js" as G
+import ".."
 
 Item {
     id: root
@@ -89,10 +90,9 @@ Item {
         y2: box[3]
     }
 
-    Shape {
+    CurveShape {
         anchors.fill: parent
         antialiasing: true
-        preferredRendererType: Shape.CurveRenderer
 
         // Halo behind the sun or the moon.
         Fill {

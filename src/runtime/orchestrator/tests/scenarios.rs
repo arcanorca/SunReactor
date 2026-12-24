@@ -404,6 +404,7 @@ impl Sim {
                     connector: None,
                     brightness_vcp_supported: Some(true),
                     backend_viable: true,
+                    problem: None,
                     note: None,
                 });
             }

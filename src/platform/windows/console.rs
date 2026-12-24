@@ -18,12 +18,14 @@ unsafe extern "system" fn console_ctrl_handler(ctrl_type: u32) -> i32 {
             if let Some(flag) = SHUTDOWN_FLAG.get() {
                 flag.store(true, Ordering::SeqCst);
             }
+            crate::runtime::waker::wake_loop();
             1 // TRUE: signal handled, prevent abrupt process termination
         }
         CTRL_LOGOFF_EVENT | CTRL_SHUTDOWN_EVENT => {
             if let Some(flag) = SHUTDOWN_FLAG.get() {
                 flag.store(true, Ordering::SeqCst);
             }
+            crate::runtime::waker::wake_loop();
             0 // FALSE: notify daemon loop, then allow OS shutdown machinery to continue
         }
         _ => 0,

@@ -29,6 +29,7 @@ import "../../modules" as Mod
 import "../../Format.js" as Format
 import "../../modules/DayCurve.js" as DayCurve
 import "../instrument" as Instrument
+import "../../components"
 
 ColumnLayout {
     id: root
@@ -292,7 +293,7 @@ ColumnLayout {
                 strength: root.style.glow
                 tint: root.style.pink
             }
-            Shape {
+            CurveShape {
                 id: sunShape
 
                 readonly property real centreY: day.targetNow >= 0 ? plot.yAt(day.targetNow) : plot.horizonY
@@ -304,7 +305,6 @@ ColumnLayout {
                 // part, so the box stops at the horizon rather than leaving the sky.
                 height: Math.max(1, Math.min(2 * plot.sunR, plot.horizonY - y))
                 visible: day.targetNow >= 0
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeWidth: -1
@@ -327,12 +327,11 @@ ColumnLayout {
                 strength: root.style.glow
                 tint: root.style.cyan
             }
-            Shape {
+            CurveShape {
                 id: curveShape
 
                 width: sky.width
                 height: sky.height
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeColor: root.style.cyan
@@ -388,9 +387,8 @@ ColumnLayout {
             height: plot.groundH
             clip: true
 
-            Shape {
+            CurveShape {
                 anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
                     strokeColor: root.style.alpha(root.style.cyan, 0.42)

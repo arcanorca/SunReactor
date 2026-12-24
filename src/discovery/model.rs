@@ -75,6 +75,8 @@ pub struct DdcMonitorDiscovery {
     pub connector: Option<String>,
     pub brightness_vcp_supported: Option<bool>,
     pub backend_viable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<crate::ipc::ProblemCode>,
     pub note: Option<String>,
 }
 
@@ -226,6 +228,7 @@ impl RawDdcMonitor {
             connector: self.connector,
             brightness_vcp_supported: None,
             backend_viable: false,
+            problem: None,
             note: None,
         }
     }
