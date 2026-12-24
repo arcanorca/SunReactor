@@ -17,7 +17,7 @@ import org.sunreactor.plasma
 import "../modules"
 import "../modules/Modules.js" as Modules
 import "../components"
-import "../components/weathericons"
+import "../panel"
 import "../engine"
 import "../Format.js" as Format
 
@@ -141,6 +141,7 @@ KCM.SimpleKCM {
         desktop: i18ndc(root.domain, "Theme group", "Desktop"),
         editor: i18ndc(root.domain, "Theme group", "Editor palettes"),
         hardware: i18ndc(root.domain, "Theme group", "Hardware"),
+        scifi: i18ndc(root.domain, "Theme group", "Sci-Fi"),
         retro: i18ndc(root.domain, "Theme group", "Retro"),
     })
     readonly property var sortedThemes: {
@@ -285,25 +286,21 @@ KCM.SimpleKCM {
                     anchors.centerIn: parent
                     spacing: Kirigami.Units.smallSpacing
 
-                    // The current condition in the chosen style, at a panel size and a popup size.
-                    ThemedWeatherIcon {
-                        Layout.alignment: Qt.AlignVCenter
-                        theme: previewTheme
-                        condition: root.previewCondition
-                        night: root.previewNight
-                        size: Math.round(32 * previewTheme.scaleFactor)
-                        surface: Kirigami.Theme.backgroundColor
-                        ink: Kirigami.Theme.textColor
-                    }
+                    // The current condition as the panel draws it, at two panel heights.
+                    Repeater {
+                        model: [32, 22]
 
-                    ThemedWeatherIcon {
-                        Layout.alignment: Qt.AlignVCenter
-                        theme: previewTheme
-                        condition: root.previewCondition
-                        night: root.previewNight
-                        size: Math.round(22 * previewTheme.scaleFactor)
-                        surface: Kirigami.Theme.backgroundColor
-                        ink: Kirigami.Theme.textColor
+                        delegate: PanelArt {
+                            required property int modelData
+
+                            Layout.alignment: Qt.AlignVCenter
+                            theme: previewTheme
+                            condition: root.previewCondition
+                            night: root.previewNight
+                            size: Math.round(modelData * previewTheme.scaleFactor)
+                            panelBackground: Kirigami.Theme.backgroundColor
+                            panelText: Kirigami.Theme.textColor
+                        }
                     }
 
                     ColumnLayout {

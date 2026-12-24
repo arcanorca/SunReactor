@@ -46,6 +46,9 @@ Item {
 
     /*! The caller's own auto drawing: children are shown while the style is auto. */
     default property alias autoArt: autoSlot.data
+    /*! The panel only has the registry file: a popup drawing of its own would
+        be another picture there (test_skins). */
+    readonly property bool ownArt: autoSlot.children.length > 0
 
     width: size
     height: size

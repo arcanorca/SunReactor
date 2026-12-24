@@ -63,13 +63,6 @@ ColumnLayout {
             night: root.client.weatherIsNight
             Layout.alignment: Qt.AlignTop
             visible: root.client.hasWeatherReading
-            Ps3Icon {
-                anchors.centerIn: parent
-                theme: root.theme
-                size: root.style.snap(root.style.sizeHero * 1.1)
-                condition: root.client.weatherCondition
-                night: root.client.weatherIsNight
-            }
         }
 
         ColumnLayout {

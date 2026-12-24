@@ -414,7 +414,7 @@ pub struct ThemeStatus {
     pub palette: Option<ThemePaletteStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widget: Option<ThemeWidgetStatus>,
-    /// Picker group: `desktop`, `editor`, `hardware` or `retro`.
+    /// Picker group: `desktop`, `editor`, `hardware`, `scifi` or `retro`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
     /// Light variant; `palette` is then the dark one.

@@ -1,8 +1,6 @@
 /*
- * Panel "sky" mode: the weather the policy reacts to, drawn in the style the user
- * chose (components/weathericons/ThemedWeatherIcon): the theme's own icon by
- * default, or the modern, outline, filled or pixel icon in every theme. The panel's
- * own colours are the surface. A paused daemon shows the pause symbol instead; on
+ * Panel "sky" mode: the weather the policy reacts to, as the popup draws it
+ * (PanelArt). A paused daemon shows the pause symbol instead; on
  * the Game Boy DMG (handheld) the pause symbol is drawn from its pixel atlas in the
  * four shades of its ramp, on a tile of the lightest shade, like its LCD.
  */
@@ -13,10 +11,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
-import "../components/weathericons"
-import "../engine"
 import "../skins/pixel/Sprites.js" as Sprites
-import "../Icons.js" as Icons
 
 Item {
     id: root
@@ -38,47 +33,16 @@ Item {
     implicitWidth: paused ? (mono ? monoPause.implicitWidth : icon.implicitWidth) : themedIcon.implicitWidth
     implicitHeight: paused ? (mono ? monoPause.implicitHeight : icon.implicitHeight) : themedIcon.implicitHeight
 
-    // The ground of an LCD or dot-matrix theme, under its drawing.
-    Rectangle {
-        anchors.fill: themedIcon
-        visible: !root.paused && root.view.ownGround
-        color: root.view.theme.bg
-        radius: root.view.theme.isPixel ? 0 : width * 0.18
-    }
-
-    ThemedWeatherIcon {
+    PanelArt {
         id: themedIcon
 
-        visible: !root.paused && root.view.themedArt
+        visible: !root.paused
         theme: root.view.theme
         condition: root.condition
         night: root.night
         size: root.view.graphicSize
-        surface: root.view.ownGround ? root.view.theme.bg : root.view.panelBackground
-        ink: root.view.ownGround ? root.view.tileInk : root.view.panelText
-    }
-
-    // The native family: the system's symbolic icon in the panel's text colour,
-    // as Plasma's own panel icons are.
-    Kirigami.Icon {
-        id: symbolic
-
-        anchors.fill: themedIcon
-        visible: !root.paused && !root.view.themedArt && root.view.theme.isNative && valid
-        source: Icons.themeIcon(root.condition, root.night)
-        isMask: true
-        color: root.view.panelText
-    }
-
-    WeatherGlyph {
-        anchors.centerIn: themedIcon
-        visible: !root.paused && !root.view.themedArt && !symbolic.visible
-        condition: root.condition
-        night: root.night
-        size: root.view.graphicSize
-        inks: ({ fg: String(root.view.panelText), text_muted: String(root.view.panelText),
-                 accent: String(root.view.dataInk), secondary_accent: String(root.view.dataInk),
-                 warning: String(root.view.dataInk), bg: String(root.view.panelBackground) })
+        panelBackground: root.view.panelBackground
+        panelText: root.view.panelText
     }
 
     /*! The DMG while paused: the pause symbol on its LCD tile, in the four shades. */
@@ -106,7 +70,7 @@ Item {
             frame: Sprites.symbol("pause")
             frameWidth: 8
             frameHeight: 8
-            colors: { const c = Sprites.monoColors("pause", root.shades); c[8] = "transparent"; return c; }
+            colors: Sprites.monoColors("pause", root.shades)
             artScale: 2 * monoPause.artPx / monoPause.dpr
         }
     }

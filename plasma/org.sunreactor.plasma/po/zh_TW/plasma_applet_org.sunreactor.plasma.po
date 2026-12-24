@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 15:12+0300\n"
+"POT-Creation-Date: 2026-12-24 16:30+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -32,55 +32,60 @@ msgctxt "Percentage"
 msgid "%1%"
 msgstr "%1%"
 
-#: package/contents/ui/FullRepresentation.qml:345
+#: package/contents/ui/FullRepresentation.qml:266
+#: package/contents/ui/config/ConfigGeneral.qml:717
+msgid "Interface scale:"
+msgstr "介面縮放："
+
+#: package/contents/ui/FullRepresentation.qml:403
 msgctxt "Tab title: the weather page"
 msgid "Weather"
 msgstr "天氣"
 
-#: package/contents/ui/FullRepresentation.qml:346
+#: package/contents/ui/FullRepresentation.qml:404
 msgctxt "Tab title: the brightness page"
 msgid "Brightness"
 msgstr "亮度"
 
-#: package/contents/ui/FullRepresentation.qml:423
+#: package/contents/ui/FullRepresentation.qml:481
 msgid "Permission denied"
 msgstr "權限不足"
 
-#: package/contents/ui/FullRepresentation.qml:425
+#: package/contents/ui/FullRepresentation.qml:483
 msgid "Version mismatch"
 msgstr "版本不符"
 
-#: package/contents/ui/FullRepresentation.qml:427
+#: package/contents/ui/FullRepresentation.qml:485
 msgid "Connection timed out"
 msgstr "連線逾時"
 
-#: package/contents/ui/FullRepresentation.qml:429
+#: package/contents/ui/FullRepresentation.qml:487
 msgid "Protocol error"
 msgstr "通訊協定錯誤"
 
-#: package/contents/ui/FullRepresentation.qml:431
+#: package/contents/ui/FullRepresentation.qml:489
 #: package/contents/ui/components/StatusLamp.qml:50
 #: package/contents/ui/main.qml:183
 msgid "Not connected"
 msgstr "未連線"
 
-#: package/contents/ui/FullRepresentation.qml:438
+#: package/contents/ui/FullRepresentation.qml:496
 msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
 msgstr "無法存取 sunreactord 控制 socket。請檢查 socket 權限與使用者工作階段。"
 
-#: package/contents/ui/FullRepresentation.qml:441
+#: package/contents/ui/FullRepresentation.qml:499
 msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
 msgstr "元件與 sunreactord 使用不相容的通訊協定版本。請同時更新兩者。"
 
-#: package/contents/ui/FullRepresentation.qml:444
+#: package/contents/ui/FullRepresentation.qml:502
 msgid "sunreactord did not answer in time. Check its status or restart it with:"
 msgstr "sunreactord 未及時回應。請檢查狀態，或用下列指令重新啟動："
 
-#: package/contents/ui/FullRepresentation.qml:447
+#: package/contents/ui/FullRepresentation.qml:505
 msgid "Received an unexpected or malformed response from sunreactord."
 msgstr "收到 sunreactord 非預期或格式錯誤的回應。"
 
-#: package/contents/ui/FullRepresentation.qml:451
+#: package/contents/ui/FullRepresentation.qml:509
 msgid "The background service is not answering. Start it with:"
 msgstr "背景服務沒有回應。用下列指令啟動："
 
@@ -300,36 +305,42 @@ msgstr "編輯器配色"
 #: package/contents/ui/components/ThemePicker.qml:123
 #: package/contents/ui/config/ConfigGeneral.qml:144
 msgctxt "Theme group"
+msgid "Sci-Fi"
+msgstr "科幻"
+
+#: package/contents/ui/components/ThemePicker.qml:125
+#: package/contents/ui/config/ConfigGeneral.qml:145
+msgctxt "Theme group"
 msgid "Retro"
 msgstr "復古"
 
-#: package/contents/ui/components/ThemePicker.qml:125
+#: package/contents/ui/components/ThemePicker.qml:127
 #: package/contents/ui/config/ConfigGeneral.qml:143
 msgctxt "Theme group"
 msgid "Hardware"
 msgstr "硬體"
 
-#: package/contents/ui/components/ThemePicker.qml:338
+#: package/contents/ui/components/ThemePicker.qml:340
 msgctxt "Placeholder is the theme name"
 msgid "Follow SunReactor (%1)"
 msgstr "跟隨 SunReactor（%1）"
 
-#: package/contents/ui/components/ThemePicker.qml:372
-#: package/contents/ui/config/ConfigGeneral.qml:563
+#: package/contents/ui/components/ThemePicker.qml:374
+#: package/contents/ui/config/ConfigGeneral.qml:560
 msgid "Follow SunReactor"
 msgstr "跟隨 SunReactor"
 
-#: package/contents/ui/components/ThemePicker.qml:383
+#: package/contents/ui/components/ThemePicker.qml:385
 msgctxt "Placeholder is a theme name"
 msgid "Terminal theme: %1"
 msgstr "終端機主題：%1"
 
-#: package/contents/ui/components/ThemePicker.qml:426
-#: package/contents/ui/config/ConfigGeneral.qml:656
+#: package/contents/ui/components/ThemePicker.qml:428
+#: package/contents/ui/config/ConfigGeneral.qml:653
 msgid "Themes not shown because the list is full: %1"
 msgstr "因清單已滿而未顯示的主題：%1"
 
-#: package/contents/ui/components/ThemePicker.qml:520
+#: package/contents/ui/components/ThemePicker.qml:522
 msgctxt "Theme name, then its group"
 msgid "Pin %1 (%2)"
 msgstr "釘選 %1（%2）"
@@ -627,24 +638,24 @@ msgid "Feels like"
 msgstr "體感溫度"
 
 #: package/contents/ui/components/WeatherText.qml:191
-#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:106
 #: package/contents/ui/skins/hackergreen/Forecast.qml:119
 #: package/contents/ui/skins/instrument/Forecast.qml:125
-#: package/contents/ui/skins/macos/Forecast.qml:101
+#: package/contents/ui/skins/macos/Forecast.qml:93
 #: package/contents/ui/skins/macos/Weather.qml:72
 #: package/contents/ui/skins/macos/Weather.qml:122
 #: package/contents/ui/skins/native/Forecast.qml:80
-#: package/contents/ui/skins/nds/Forecast.qml:224
+#: package/contents/ui/skins/nds/Forecast.qml:217
 #: package/contents/ui/skins/nothing/Forecast.qml:119
 #: package/contents/ui/skins/nothing/Telemetry.qml:44
 #: package/contents/ui/skins/nothing/Weather.qml:83
-#: package/contents/ui/skins/nothing/Weather.qml:158
+#: package/contents/ui/skins/nothing/Weather.qml:150
 #: package/contents/ui/skins/pixel/Forecast.qml:65
 #: package/contents/ui/skins/ps3/Forecast.qml:109
 #: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
 #: package/contents/ui/skins/synthwave84/Weather.qml:44
 #: package/contents/ui/skins/terminal/Forecast.qml:162
-#: package/contents/ui/skins/wii/Forecast.qml:88
+#: package/contents/ui/skins/wii/Forecast.qml:81
 #: package/contents/ui/skins/wii/Weather.qml:61
 #: package/contents/ui/skins/winxp/ForecastTable.qml:54
 #: package/contents/ui/skins/xbox360/Forecast.qml:52
@@ -693,7 +704,7 @@ msgstr "風"
 #: package/contents/ui/skins/native/Weather.qml:125
 #: package/contents/ui/skins/nothing/Weather.qml:89
 #: package/contents/ui/skins/synthwave84/Weather.qml:52
-#: package/contents/ui/skins/terminal/Weather.qml:68
+#: package/contents/ui/skins/terminal/Weather.qml:66
 #: package/contents/ui/skins/wii/Weather.qml:69
 #: package/contents/ui/skins/xbox360/Weather.qml:58
 msgctxt "Wind speed in metres per second"
@@ -795,44 +806,44 @@ msgstr[0] "%1 小時"
 msgid "Until I undo it"
 msgstr "直到我取消"
 
-#: package/contents/ui/config/ConfigGeneral.qml:160
+#: package/contents/ui/config/ConfigGeneral.qml:161
 msgctxt "Popup section"
 msgid "Light cycle"
 msgstr "光照週期"
 
-#: package/contents/ui/config/ConfigGeneral.qml:161
+#: package/contents/ui/config/ConfigGeneral.qml:162
 msgctxt "Popup section"
 msgid "Displays"
 msgstr "螢幕"
 
-#: package/contents/ui/config/ConfigGeneral.qml:162
+#: package/contents/ui/config/ConfigGeneral.qml:163
 msgctxt "Popup section"
 msgid "Automation"
 msgstr "自動化"
 
-#: package/contents/ui/config/ConfigGeneral.qml:163
+#: package/contents/ui/config/ConfigGeneral.qml:164
 msgctxt "Popup section"
 msgid "Weather"
 msgstr "天氣"
 
-#: package/contents/ui/config/ConfigGeneral.qml:164
+#: package/contents/ui/config/ConfigGeneral.qml:165
 msgctxt "Popup section"
 msgid "Forecast"
 msgstr "預報"
 
-#: package/contents/ui/config/ConfigGeneral.qml:165
+#: package/contents/ui/config/ConfigGeneral.qml:166
 msgctxt "Popup section"
 msgid "Sun times"
 msgstr "日出日落"
 
-#: package/contents/ui/config/ConfigGeneral.qml:318
+#: package/contents/ui/config/ConfigGeneral.qml:315
 #: package/contents/ui/panel/PanelLabels.qml:36
 msgctxt "Temperature in degrees, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:320
-#: package/contents/ui/config/ConfigGeneral.qml:334
+#: package/contents/ui/config/ConfigGeneral.qml:317
+#: package/contents/ui/config/ConfigGeneral.qml:331
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:167
 #: package/contents/ui/skins/instrument/LightCycle.qml:183
 #: package/contents/ui/skins/instrument/Telemetry.qml:140
@@ -848,378 +859,374 @@ msgctxt "No value is known yet"
 msgid "—"
 msgstr "—"
 
-#: package/contents/ui/config/ConfigGeneral.qml:333
+#: package/contents/ui/config/ConfigGeneral.qml:330
 #: package/contents/ui/panel/PanelLabels.qml:38
 msgctxt "Sun height above the horizon, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:347
+#: package/contents/ui/config/ConfigGeneral.qml:344
 msgid "How the widget looks in the panel right now"
 msgstr "元件目前在面板上的外觀"
 
-#: package/contents/ui/config/ConfigGeneral.qml:348
+#: package/contents/ui/config/ConfigGeneral.qml:345
 msgid "Preview — the background service is not answering"
 msgstr "預覽 — 背景服務沒有回應"
 
-#: package/contents/ui/config/ConfigGeneral.qml:361
+#: package/contents/ui/config/ConfigGeneral.qml:358
 msgid "In the panel"
 msgstr "面板中"
 
-#: package/contents/ui/config/ConfigGeneral.qml:365
+#: package/contents/ui/config/ConfigGeneral.qml:362
 msgid "Show:"
 msgstr "顯示："
 
-#: package/contents/ui/config/ConfigGeneral.qml:368
+#: package/contents/ui/config/ConfigGeneral.qml:365
 msgctxt "Panel item"
 msgid "Weather picture"
 msgstr "天氣圖示"
 
-#: package/contents/ui/config/ConfigGeneral.qml:369
+#: package/contents/ui/config/ConfigGeneral.qml:366
 msgctxt "Panel item"
 msgid "Brightness number"
 msgstr "亮度數值"
 
-#: package/contents/ui/config/ConfigGeneral.qml:370
+#: package/contents/ui/config/ConfigGeneral.qml:367
 msgctxt "Panel item"
 msgid "Today's brightness curve"
 msgstr "今日亮度曲線"
 
-#: package/contents/ui/config/ConfigGeneral.qml:371
+#: package/contents/ui/config/ConfigGeneral.qml:368
 msgctxt "Panel item"
 msgid "Brightness ring"
 msgstr "亮度圓環"
 
-#: package/contents/ui/config/ConfigGeneral.qml:377
+#: package/contents/ui/config/ConfigGeneral.qml:374
 msgid "Display:"
 msgstr "螢幕："
 
-#: package/contents/ui/config/ConfigGeneral.qml:380
+#: package/contents/ui/config/ConfigGeneral.qml:377
 msgid "All displays together"
 msgstr "所有螢幕一起"
 
-#: package/contents/ui/config/ConfigGeneral.qml:387
+#: package/contents/ui/config/ConfigGeneral.qml:384
 msgid "Also show:"
 msgstr "同時顯示："
 
-#: package/contents/ui/config/ConfigGeneral.qml:388
+#: package/contents/ui/config/ConfigGeneral.qml:385
 msgid "The outside temperature"
 msgstr "戶外溫度"
 
-#: package/contents/ui/config/ConfigGeneral.qml:393
+#: package/contents/ui/config/ConfigGeneral.qml:390
 msgid "How high the sun stands"
 msgstr "太陽高度"
 
-#: package/contents/ui/config/ConfigGeneral.qml:398
+#: package/contents/ui/config/ConfigGeneral.qml:395
 msgid "How long your changes last"
 msgstr "手動變更的剩餘時間"
 
-#: package/contents/ui/config/ConfigGeneral.qml:403
+#: package/contents/ui/config/ConfigGeneral.qml:400
 msgid "Brightness you set by hand:"
 msgstr "手動設定的亮度："
 
-#: package/contents/ui/config/ConfigGeneral.qml:414
+#: package/contents/ui/config/ConfigGeneral.qml:411
 msgid "When the time is up, brightness follows the sun again."
 msgstr "時間到後，亮度重新跟隨太陽。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:422
+#: package/contents/ui/config/ConfigGeneral.qml:419
 msgid "Pausing:"
 msgstr "暫停："
 
-#: package/contents/ui/config/ConfigGeneral.qml:433
+#: package/contents/ui/config/ConfigGeneral.qml:430
 msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
 msgstr "用於暫停按鈕與中鍵點擊圖示。彈出視窗中也可暫停到日出或日落。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:441
+#: package/contents/ui/config/ConfigGeneral.qml:438
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
 #: package/contents/ui/skins/nothing/Weather.qml:107
 msgid "Weather"
 msgstr "天氣"
 
-#: package/contents/ui/config/ConfigGeneral.qml:445
-#: package/contents/ui/config/ConfigGeneral.qml:461
+#: package/contents/ui/config/ConfigGeneral.qml:442
+#: package/contents/ui/config/ConfigGeneral.qml:458
 msgid "Maximum cloud dimming:"
 msgstr "雲量最大調暗幅度："
 
-#: package/contents/ui/config/ConfigGeneral.qml:483
-#: package/contents/ui/config/ConfigGeneral.qml:493
+#: package/contents/ui/config/ConfigGeneral.qml:480
+#: package/contents/ui/config/ConfigGeneral.qml:490
 msgid "Daemon offline"
 msgstr "服務離線"
 
-#: package/contents/ui/config/ConfigGeneral.qml:492
+#: package/contents/ui/config/ConfigGeneral.qml:489
 msgid "Applied to the daemon immediately"
 msgstr "已立即套用至服務"
 
-#: package/contents/ui/config/ConfigGeneral.qml:501
+#: package/contents/ui/config/ConfigGeneral.qml:498
 msgid "Location and weather:"
 msgstr "位置與天氣："
 
-#: package/contents/ui/config/ConfigGeneral.qml:502
+#: package/contents/ui/config/ConfigGeneral.qml:499
 msgctxt "@action:button"
 msgid "Open in terminal"
 msgstr "在終端機中開啟"
 
-#: package/contents/ui/config/ConfigGeneral.qml:513
+#: package/contents/ui/config/ConfigGeneral.qml:510
 msgid "Set them on the Location and Weather tabs."
 msgstr "請在「位置」與「天氣」分頁設定。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:546
+#: package/contents/ui/config/ConfigGeneral.qml:543
 msgid "Look"
 msgstr "外觀"
 
-#: package/contents/ui/config/ConfigGeneral.qml:561
+#: package/contents/ui/config/ConfigGeneral.qml:558
 msgid "Theme:"
 msgstr "主題："
 
-#: package/contents/ui/config/ConfigGeneral.qml:576
+#: package/contents/ui/config/ConfigGeneral.qml:573
 msgid "Pick one for this widget"
 msgstr "為此元件挑選"
 
-#: package/contents/ui/config/ConfigGeneral.qml:633
+#: package/contents/ui/config/ConfigGeneral.qml:630
 msgid "Selected"
 msgstr "已選取"
 
-#: package/contents/ui/config/ConfigGeneral.qml:667
+#: package/contents/ui/config/ConfigGeneral.qml:664
 msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
 msgstr "背景服務版本過舊，無法提供其他主題；元件持續跟隨終端機的主題。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:668
+#: package/contents/ui/config/ConfigGeneral.qml:665
 msgid "The theme list appears once the background service answers."
 msgstr "背景服務回應後會顯示主題清單。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:675
+#: package/contents/ui/config/ConfigGeneral.qml:672
 msgid "Accent colour:"
 msgstr "強調色："
 
-#: package/contents/ui/config/ConfigGeneral.qml:691
+#: package/contents/ui/config/ConfigGeneral.qml:688
 msgid "Theme default, or #rrggbb"
 msgstr "主題預設，或 #rrggbb"
 
-#: package/contents/ui/config/ConfigGeneral.qml:698
+#: package/contents/ui/config/ConfigGeneral.qml:695
 msgid "Use the theme's accent"
 msgstr "使用主題的強調色"
 
-#: package/contents/ui/config/ConfigGeneral.qml:708
+#: package/contents/ui/config/ConfigGeneral.qml:705
 msgid "Density:"
 msgstr "密度："
 
-#: package/contents/ui/config/ConfigGeneral.qml:711
-#: package/contents/ui/config/ConfigGeneral.qml:784
+#: package/contents/ui/config/ConfigGeneral.qml:708
+#: package/contents/ui/config/ConfigGeneral.qml:781
 msgid "Theme default"
 msgstr "主題預設"
 
-#: package/contents/ui/config/ConfigGeneral.qml:712
+#: package/contents/ui/config/ConfigGeneral.qml:709
 msgid "Compact"
 msgstr "緊湊"
 
-#: package/contents/ui/config/ConfigGeneral.qml:713
+#: package/contents/ui/config/ConfigGeneral.qml:710
 msgid "Comfortable"
 msgstr "舒適"
 
 #: package/contents/ui/config/ConfigGeneral.qml:720
-msgid "Interface scale:"
-msgstr "介面縮放："
-
-#: package/contents/ui/config/ConfigGeneral.qml:723
 msgctxt "Scale option"
 msgid "Automatic (screen-based)"
 msgstr "自動（依螢幕）"
 
-#: package/contents/ui/config/ConfigGeneral.qml:725
+#: package/contents/ui/config/ConfigGeneral.qml:722
 #, kde-format
 msgctxt "Scale option"
 msgid "%1% (Standard)"
 msgstr "%1%（標準）"
 
-#: package/contents/ui/config/ConfigGeneral.qml:737
-#: package/contents/ui/config/ConfigGeneral.qml:742
+#: package/contents/ui/config/ConfigGeneral.qml:734
+#: package/contents/ui/config/ConfigGeneral.qml:739
 msgid "Fine scale adjustment:"
 msgstr "縮放微調："
 
-#: package/contents/ui/config/ConfigGeneral.qml:754
+#: package/contents/ui/config/ConfigGeneral.qml:751
 #, kde-format
 msgctxt "Scale status"
 msgid "Auto (%1%)"
 msgstr "自動（%1%）"
 
-#: package/contents/ui/config/ConfigGeneral.qml:755
+#: package/contents/ui/config/ConfigGeneral.qml:752
 #, kde-format
 msgctxt "Percentage scale"
 msgid "%1%"
 msgstr "%1%"
 
-#: package/contents/ui/config/ConfigGeneral.qml:762
+#: package/contents/ui/config/ConfigGeneral.qml:759
 msgid "Reset to automatic scale"
 msgstr "恢復自動縮放"
 
-#: package/contents/ui/config/ConfigGeneral.qml:774
+#: package/contents/ui/config/ConfigGeneral.qml:771
 msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
 msgstr "縮放所有主題的文字、圖示與版面。自動模式依螢幕解析度與密度選擇合適大小。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:781
+#: package/contents/ui/config/ConfigGeneral.qml:778
 msgid "Drawing style:"
 msgstr "繪製風格："
 
-#: package/contents/ui/config/ConfigGeneral.qml:785
+#: package/contents/ui/config/ConfigGeneral.qml:782
 msgctxt "Drawing style"
 msgid "Pixel art"
 msgstr "像素畫"
 
-#: package/contents/ui/config/ConfigGeneral.qml:786
+#: package/contents/ui/config/ConfigGeneral.qml:783
 msgctxt "Drawing style"
 msgid "Instrument panel"
 msgstr "儀表板"
 
-#: package/contents/ui/config/ConfigGeneral.qml:787
+#: package/contents/ui/config/ConfigGeneral.qml:784
 msgctxt "Drawing style"
 msgid "Terminal text"
 msgstr "終端機文字"
 
-#: package/contents/ui/config/ConfigGeneral.qml:788
+#: package/contents/ui/config/ConfigGeneral.qml:785
 msgctxt "Drawing style"
 msgid "Normal desktop widget"
 msgstr "一般桌面元件"
 
-#: package/contents/ui/config/ConfigGeneral.qml:796
+#: package/contents/ui/config/ConfigGeneral.qml:793
 msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
 msgstr "「一般桌面元件」以一般控制項與系統字型顯示任何主題的配色，例如 Nord 或 Dracula。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:803
+#: package/contents/ui/config/ConfigGeneral.qml:800
 msgid "Light or dark:"
 msgstr "淺色或深色："
 
-#: package/contents/ui/config/ConfigGeneral.qml:807
+#: package/contents/ui/config/ConfigGeneral.qml:804
 msgctxt "Colour mode"
 msgid "Follow the system colours"
 msgstr "跟隨系統色彩"
 
-#: package/contents/ui/config/ConfigGeneral.qml:808
+#: package/contents/ui/config/ConfigGeneral.qml:805
 msgctxt "Colour mode"
 msgid "Always light"
 msgstr "一律淺色"
 
-#: package/contents/ui/config/ConfigGeneral.qml:809
+#: package/contents/ui/config/ConfigGeneral.qml:806
 msgctxt "Colour mode"
 msgid "Always dark"
 msgstr "一律深色"
 
-#: package/contents/ui/config/ConfigGeneral.qml:810
+#: package/contents/ui/config/ConfigGeneral.qml:807
 msgctxt "Colour mode"
 msgid "Light by day, dark at night"
 msgstr "白天淺色，夜間深色"
 
-#: package/contents/ui/config/ConfigGeneral.qml:819
+#: package/contents/ui/config/ConfigGeneral.qml:816
 msgid "This theme has a single palette."
 msgstr "此主題只有一組配色。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:826
+#: package/contents/ui/config/ConfigGeneral.qml:823
 msgid "Pixel size:"
 msgstr "像素大小："
 
-#: package/contents/ui/config/ConfigGeneral.qml:830
+#: package/contents/ui/config/ConfigGeneral.qml:827
 msgctxt "Pixel size chosen from the screen scale"
 msgid "Automatic"
 msgstr "自動"
 
-#: package/contents/ui/config/ConfigGeneral.qml:831
+#: package/contents/ui/config/ConfigGeneral.qml:828
 msgid "%1 pixel"
 msgid_plural "%1 pixels"
 msgstr[0] "%1 像素"
 
-#: package/contents/ui/config/ConfigGeneral.qml:839
+#: package/contents/ui/config/ConfigGeneral.qml:836
 msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
 msgstr "像素主題將每個像素點畫成整塊螢幕像素，任何縮放比例下都保持銳利。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:846
+#: package/contents/ui/config/ConfigGeneral.qml:843
 msgid "Weather icons:"
 msgstr "天氣圖示："
 
-#: package/contents/ui/config/ConfigGeneral.qml:849
+#: package/contents/ui/config/ConfigGeneral.qml:846
 msgctxt "Weather icon style"
 msgid "Match the theme"
 msgstr "與主題一致"
 
-#: package/contents/ui/config/ConfigGeneral.qml:850
+#: package/contents/ui/config/ConfigGeneral.qml:847
 msgctxt "Weather icon style"
 msgid "Modern (colour)"
 msgstr "現代（彩色）"
 
-#: package/contents/ui/config/ConfigGeneral.qml:851
+#: package/contents/ui/config/ConfigGeneral.qml:848
 msgctxt "Weather icon style"
 msgid "Outline"
 msgstr "線框"
 
-#: package/contents/ui/config/ConfigGeneral.qml:852
+#: package/contents/ui/config/ConfigGeneral.qml:849
 msgctxt "Weather icon style"
 msgid "Filled"
 msgstr "實心"
 
-#: package/contents/ui/config/ConfigGeneral.qml:853
+#: package/contents/ui/config/ConfigGeneral.qml:850
 msgctxt "Weather icon style"
 msgid "Pixel art"
 msgstr "像素畫"
 
-#: package/contents/ui/config/ConfigGeneral.qml:860
+#: package/contents/ui/config/ConfigGeneral.qml:857
 msgid "Popup sections"
 msgstr "彈出視窗區段"
 
-#: package/contents/ui/config/ConfigGeneral.qml:864
+#: package/contents/ui/config/ConfigGeneral.qml:861
 msgid "Status line:"
 msgstr "狀態列："
 
-#: package/contents/ui/config/ConfigGeneral.qml:865
+#: package/contents/ui/config/ConfigGeneral.qml:862
 msgid "Show the status line at the top of the popup"
 msgstr "在彈出視窗頂端顯示狀態列"
 
-#: package/contents/ui/config/ConfigGeneral.qml:871
+#: package/contents/ui/config/ConfigGeneral.qml:868
 msgid "Show and arrange:"
 msgstr "顯示與排序："
 
-#: package/contents/ui/config/ConfigGeneral.qml:899
+#: package/contents/ui/config/ConfigGeneral.qml:896
 msgid "Move up"
 msgstr "上移"
 
-#: package/contents/ui/config/ConfigGeneral.qml:904
+#: package/contents/ui/config/ConfigGeneral.qml:901
 msgid "Move %1 up"
 msgstr "上移 %1"
 
-#: package/contents/ui/config/ConfigGeneral.qml:911
+#: package/contents/ui/config/ConfigGeneral.qml:908
 msgid "Move down"
 msgstr "下移"
 
-#: package/contents/ui/config/ConfigGeneral.qml:916
+#: package/contents/ui/config/ConfigGeneral.qml:913
 msgid "Move %1 down"
 msgstr "下移 %1"
 
-#: package/contents/ui/config/ConfigGeneral.qml:925
+#: package/contents/ui/config/ConfigGeneral.qml:922
 msgid "Use the theme's sections"
 msgstr "使用主題的區段"
 
-#: package/contents/ui/config/ConfigGeneral.qml:931
+#: package/contents/ui/config/ConfigGeneral.qml:928
 msgid "Your own themes"
 msgstr "自訂主題"
 
-#: package/contents/ui/config/ConfigGeneral.qml:937
+#: package/contents/ui/config/ConfigGeneral.qml:934
 msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
 msgstr "自訂主題是家目錄中某資料夾裡的文字檔，每個主題一個。將內建主題複製過去並修改顏色；背景服務重新載入設定後就會出現在清單中。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:943
+#: package/contents/ui/config/ConfigGeneral.qml:940
 msgid "Open themes folder"
 msgstr "開啟主題資料夾"
 
-#: package/contents/ui/config/ConfigGeneral.qml:945
+#: package/contents/ui/config/ConfigGeneral.qml:942
 msgid "The themes folder could not be opened."
 msgstr "無法開啟主題資料夾。"
 
-#: package/contents/ui/config/ConfigGeneral.qml:957
+#: package/contents/ui/config/ConfigGeneral.qml:954
 msgid "Advanced"
 msgstr "進階"
 
-#: package/contents/ui/config/ConfigGeneral.qml:962
+#: package/contents/ui/config/ConfigGeneral.qml:959
 msgid "Service socket:"
 msgstr "服務 socket："
 
-#: package/contents/ui/config/ConfigGeneral.qml:963
+#: package/contents/ui/config/ConfigGeneral.qml:960
 msgid "Leave empty to use the default location"
 msgstr "留空使用預設位置"
 
@@ -1908,13 +1915,13 @@ msgid "PAUSE"
 msgstr "暫停"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:53
-#: package/contents/ui/skins/cyberpunk/Weather.qml:138
+#: package/contents/ui/skins/cyberpunk/Weather.qml:129
 msgctxt "Tag: the weather reading is out of date"
 msgid "STALE"
 msgstr "過時"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:112
-#: package/contents/ui/skins/cyberpunk/Weather.qml:122
+#: package/contents/ui/skins/casiodigital/Weather.qml:104
+#: package/contents/ui/skins/cyberpunk/Weather.qml:113
 #: package/contents/ui/skins/hackergreen/Weather.qml:162
 #: package/contents/ui/skins/instrument/Weather.qml:135
 #: package/contents/ui/skins/native/Weather.qml:36
@@ -1922,28 +1929,28 @@ msgstr "過時"
 #: package/contents/ui/skins/nothing/Weather.qml:56
 #: package/contents/ui/skins/pixel/Weather.qml:29
 #: package/contents/ui/skins/ps3/Weather.qml:129
-#: package/contents/ui/skins/synthwave84/Weather.qml:134
-#: package/contents/ui/skins/terminal/Weather.qml:164
-#: package/contents/ui/skins/wii/Weather.qml:159
-#: package/contents/ui/skins/winxp/Weather.qml:122
+#: package/contents/ui/skins/synthwave84/Weather.qml:126
+#: package/contents/ui/skins/terminal/Weather.qml:150
+#: package/contents/ui/skins/wii/Weather.qml:152
+#: package/contents/ui/skins/winxp/Weather.qml:115
 #: package/contents/ui/skins/xbox360/Weather.qml:147
 msgid "No weather reading"
 msgstr "無天氣資料"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:127
-#: package/contents/ui/skins/cyberpunk/Weather.qml:145
+#: package/contents/ui/skins/casiodigital/Weather.qml:119
+#: package/contents/ui/skins/cyberpunk/Weather.qml:136
 msgctxt "Legend: weather is dimming the displays"
 msgid "DIM"
 msgstr "調暗"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:128
-#: package/contents/ui/skins/cyberpunk/Weather.qml:146
+#: package/contents/ui/skins/casiodigital/Weather.qml:120
+#: package/contents/ui/skins/cyberpunk/Weather.qml:137
 msgctxt "Legend: weather is brightening the displays"
 msgid "BOOST"
 msgstr "調亮"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:129
-#: package/contents/ui/skins/cyberpunk/Weather.qml:147
+#: package/contents/ui/skins/casiodigital/Weather.qml:121
+#: package/contents/ui/skins/cyberpunk/Weather.qml:138
 msgctxt "Legend: weather has no effect now"
 msgid "NO EFFECT"
 msgstr "無影響"
@@ -1979,7 +1986,7 @@ msgctxt "Number of forecast columns"
 msgid "%1 SLOTS"
 msgstr "%1 時段"
 
-#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:143
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:134
 #: package/contents/ui/skins/hackergreen/Weather.qml:62
 msgctxt "Share of the sky covered by cloud"
 msgid "Cloud"
@@ -2117,12 +2124,12 @@ msgctxt "HUD readout label: luminance of display %1, very short"
 msgid "%1.LUM"
 msgstr "%1.LUM"
 
-#: package/contents/ui/skins/cyberpunk/Weather.qml:60
+#: package/contents/ui/skins/cyberpunk/Weather.qml:59
 msgctxt "Panel title: the weather reading"
 msgid "Weather"
 msgstr "天氣"
 
-#: package/contents/ui/skins/cyberpunk/Weather.qml:66
+#: package/contents/ui/skins/cyberpunk/Weather.qml:65
 msgctxt "HUD caption: location"
 msgid "LOC // %1"
 msgstr "LOC // %1"
@@ -2381,13 +2388,13 @@ msgid "Humidity"
 msgstr "濕度"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:65
-#: package/contents/ui/skins/terminal/Weather.qml:68
+#: package/contents/ui/skins/terminal/Weather.qml:66
 msgctxt "Wind speed"
 msgid "Wind"
 msgstr "風"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:68
-#: package/contents/ui/skins/terminal/Weather.qml:71
+#: package/contents/ui/skins/terminal/Weather.qml:69
 msgctxt "US EPA air quality index"
 msgid "AQI"
 msgstr "AQI"
@@ -2663,7 +2670,7 @@ msgstr "天氣"
 
 #: package/contents/ui/skins/instrument/Weather.qml:87
 #: package/contents/ui/skins/nothing/Weather.qml:58
-#: package/contents/ui/skins/synthwave84/Weather.qml:147
+#: package/contents/ui/skins/synthwave84/Weather.qml:139
 msgctxt "Tag: the weather reading is out of date"
 msgid "Stale"
 msgstr "過時"
@@ -2686,14 +2693,14 @@ msgstr "無影響"
 
 #: package/contents/ui/skins/instrument/Weather.qml:186
 #: package/contents/ui/skins/macos/Weather.qml:86
-#: package/contents/ui/skins/winxp/Weather.qml:172
+#: package/contents/ui/skins/winxp/Weather.qml:165
 #, kde-format
 msgctxt "Percent points removed"
 msgid "−%1%"
 msgstr "−%1%"
 
 #: package/contents/ui/skins/instrument/Weather.qml:187
-#: package/contents/ui/skins/winxp/Weather.qml:173
+#: package/contents/ui/skins/winxp/Weather.qml:166
 #, kde-format
 msgctxt "Percent points added"
 msgid "+%1%"
@@ -2839,11 +2846,11 @@ msgctxt "Accessible name of the weather reading"
 msgid "Weather"
 msgstr "天氣"
 
-#: package/contents/ui/skins/macos/Weather.qml:167
+#: package/contents/ui/skins/macos/Weather.qml:159
 msgid "Old reading"
 msgstr "舊資料"
 
-#: package/contents/ui/skins/macos/Weather.qml:169
+#: package/contents/ui/skins/macos/Weather.qml:161
 msgctxt "Today's high and low temperature"
 msgid "H %1°  L %2°"
 msgstr "H %1°  L %2°"
@@ -3350,37 +3357,37 @@ msgctxt "Daemon state in the status line"
 msgid "Idle dimmed"
 msgstr "已調暗"
 
-#: package/contents/ui/skins/terminal/Weather.qml:62
+#: package/contents/ui/skins/terminal/Weather.qml:60
 msgctxt "Short label: apparent temperature"
 msgid "Feels"
 msgstr "體感"
 
-#: package/contents/ui/skins/terminal/Weather.qml:65
+#: package/contents/ui/skins/terminal/Weather.qml:63
 msgctxt "Short label: relative humidity"
 msgid "RH"
 msgstr "濕度"
 
-#: package/contents/ui/skins/terminal/Weather.qml:123
+#: package/contents/ui/skins/terminal/Weather.qml:117
 msgctxt "City weather section title"
 msgid "Weather · %1"
 msgstr "天氣 · %1"
 
-#: package/contents/ui/skins/terminal/Weather.qml:124
+#: package/contents/ui/skins/terminal/Weather.qml:118
 #: package/contents/ui/skins/winxp/Weather.qml:56
 msgid "Current conditions"
 msgstr "目前狀況"
 
-#: package/contents/ui/skins/terminal/Weather.qml:128
+#: package/contents/ui/skins/terminal/Weather.qml:122
 msgctxt "Weather reading state"
 msgid "No reading"
 msgstr "無資料"
 
-#: package/contents/ui/skins/terminal/Weather.qml:131
+#: package/contents/ui/skins/terminal/Weather.qml:125
 msgctxt "Weather reading state"
 msgid "Out of date"
 msgstr "已過期"
 
-#: package/contents/ui/skins/terminal/Weather.qml:133
+#: package/contents/ui/skins/terminal/Weather.qml:127
 msgctxt "Weather reading state"
 msgid "Up to date"
 msgstr "已是最新"
@@ -3584,22 +3591,22 @@ msgctxt "Window title of the weather reading"
 msgid "Weather"
 msgstr "天氣"
 
-#: package/contents/ui/skins/winxp/Weather.qml:136
+#: package/contents/ui/skins/winxp/Weather.qml:129
 msgctxt "Weather effect: the displays are dimmed"
 msgid "Dimming"
 msgstr "調暗"
 
-#: package/contents/ui/skins/winxp/Weather.qml:137
+#: package/contents/ui/skins/winxp/Weather.qml:130
 msgctxt "Weather effect: the displays are brightened"
 msgid "Boosting"
 msgstr "調亮中"
 
-#: package/contents/ui/skins/winxp/Weather.qml:138
+#: package/contents/ui/skins/winxp/Weather.qml:131
 msgctxt "Weather effect: none"
 msgid "No effect"
 msgstr "無影響"
 
-#: package/contents/ui/skins/winxp/Weather.qml:182
+#: package/contents/ui/skins/winxp/Weather.qml:175
 msgctxt "Weather reading is out of date"
 msgid "Out of date"
 msgstr "已過期"

@@ -1,13 +1,11 @@
 /*
  * PlayStation 3 (XMB) crystal-glass weather icons, backed by etched-crystal
- * assets in skins/ps3/assets/weather/. Falls back to a clean white monoline
- * WeatherGlyph below 16 logical px.
+ * assets in skins/ps3/assets/weather/, the same picture at every size.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../engine"
 
 Item {
     id: root
@@ -24,7 +22,6 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property bool iconMode: size >= 16
     readonly property string assetName: {
         switch (condition) {
         case "clear": return night ? "clear_night" : "clear_day";
@@ -42,31 +39,11 @@ Item {
         }
     }
 
-    readonly property var mono: ({
-        bg: theme.hexOf(surface),
-        fg: theme.hexOf(ink),
-        text_muted: theme.hexOf(ink),
-        accent: theme.hexOf(ink),
-        secondary_accent: theme.hexOf(ink),
-        warning: theme.hexOf(ink)
-    })
-
     Image {
-        visible: root.iconMode
         anchors.fill: parent
         source: Qt.resolvedUrl("../../skins/ps3/assets/weather/" + root.assetName + ".png")
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
-    }
-
-    WeatherGlyph {
-        anchors.centerIn: parent
-        visible: !root.iconMode
-        condition: root.condition
-        night: root.night
-        glyphStyle: "line"
-        inks: root.mono
-        size: Math.round(root.size)
     }
 }

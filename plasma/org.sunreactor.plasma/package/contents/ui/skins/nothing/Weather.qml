@@ -126,16 +126,8 @@ Rectangle {
                 size: root.style.snap(root.style.unit * 3.0)
                 condition: root.reading ? root.client.weatherCondition : ""
                 night: root.client.weatherIsNight
-
-                NothingIcon {
-                    anchors.centerIn: parent
-                    theme: root.theme
-                    surface: root.style.surface
-                    ink: root.style.ink
-                    size: root.style.snap(root.style.unit * 3.0)
-                    condition: root.reading ? root.client.weatherCondition : ""
-                    night: root.client.weatherIsNight
-                }
+                surface: root.style.surface
+                ink: root.style.ink
             }
 
             ColumnLayout {

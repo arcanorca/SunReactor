@@ -300,39 +300,6 @@ Item {
             }
         }
 
-        function test_hgArtUniformDimensions() {
-            for (const key of allTokens) {
-                verify(Hg.ART.hasOwnProperty(key), "Hg.ART has " + key);
-                const rows = Hg.ART[key];
-                compare(rows.length, 4, key + " has 4 rows");
-                for (let i = 0; i < rows.length; ++i) {
-                    compare(rows[i].length, 9, key + " row " + i + " is 9 cells wide");
-                }
-            }
-        }
-
-        function test_hgArtCompactUniformDimensions() {
-            for (const key of allTokens) {
-                verify(Hg.ART_COMPACT.hasOwnProperty(key), "ART_COMPACT has " + key);
-                const rows = Hg.ART_COMPACT[key];
-                compare(rows.length, 3, key + " compact has 3 rows");
-                for (let i = 0; i < rows.length; ++i) {
-                    compare(rows[i].length, 7, key + " compact row " + i + " is 7 cells wide");
-                }
-            }
-            compare(Hg.artCompact("partly_cloudy", true), Hg.ART_COMPACT.night_partly_cloudy);
-            compare(Hg.artCompact("bogus", false), Hg.ART_COMPACT.unknown);
-        }
-
-        function test_hgArtNightRouting() {
-            compare(Hg.art("clear", false), Hg.ART.clear);
-            compare(Hg.art("clear", true), Hg.ART.night_clear);
-            compare(Hg.art("partly_cloudy", false), Hg.ART.partly_cloudy);
-            compare(Hg.art("partly_cloudy", true), Hg.ART.night_partly_cloudy);
-            compare(Hg.art("", false), Hg.ART.unknown);
-            compare(Hg.art("bogus", true), Hg.ART.unknown);
-        }
-
         /*! Every condition has its own glyph; only an unknown token falls back. */
         function test_terminalIconTokens() {
             for (const key of allTokens) {

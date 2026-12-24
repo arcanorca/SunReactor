@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 15:12+0300\n"
+"POT-Creation-Date: 2026-12-24 16:30+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -32,55 +32,60 @@ msgctxt "Percentage"
 msgid "%1%"
 msgstr "%%1"
 
-#: package/contents/ui/FullRepresentation.qml:345
+#: package/contents/ui/FullRepresentation.qml:266
+#: package/contents/ui/config/ConfigGeneral.qml:717
+msgid "Interface scale:"
+msgstr "Arayüz ölçeği:"
+
+#: package/contents/ui/FullRepresentation.qml:403
 msgctxt "Tab title: the weather page"
 msgid "Weather"
 msgstr "Hava durumu"
 
-#: package/contents/ui/FullRepresentation.qml:346
+#: package/contents/ui/FullRepresentation.qml:404
 msgctxt "Tab title: the brightness page"
 msgid "Brightness"
 msgstr "Parlaklık"
 
-#: package/contents/ui/FullRepresentation.qml:423
+#: package/contents/ui/FullRepresentation.qml:481
 msgid "Permission denied"
 msgstr "Erişim reddedildi"
 
-#: package/contents/ui/FullRepresentation.qml:425
+#: package/contents/ui/FullRepresentation.qml:483
 msgid "Version mismatch"
 msgstr "Sürüm uyuşmazlığı"
 
-#: package/contents/ui/FullRepresentation.qml:427
+#: package/contents/ui/FullRepresentation.qml:485
 msgid "Connection timed out"
 msgstr "Bağlantı zaman aşımına uğradı"
 
-#: package/contents/ui/FullRepresentation.qml:429
+#: package/contents/ui/FullRepresentation.qml:487
 msgid "Protocol error"
 msgstr "Protokol hatası"
 
-#: package/contents/ui/FullRepresentation.qml:431
+#: package/contents/ui/FullRepresentation.qml:489
 #: package/contents/ui/components/StatusLamp.qml:50
 #: package/contents/ui/main.qml:183
 msgid "Not connected"
 msgstr "Bağlı değil"
 
-#: package/contents/ui/FullRepresentation.qml:438
+#: package/contents/ui/FullRepresentation.qml:496
 msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
 msgstr "sunreactord denetim soketine erişilemiyor. Soket izinlerini ve kullanıcı oturumunuzu denetleyin."
 
-#: package/contents/ui/FullRepresentation.qml:441
+#: package/contents/ui/FullRepresentation.qml:499
 msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
 msgstr "Plasma bileşeni ile sunreactord uyumsuz protokol sürümleri kullanıyor. Bileşeni ve artalan sürecini güncelleyin."
 
-#: package/contents/ui/FullRepresentation.qml:444
+#: package/contents/ui/FullRepresentation.qml:502
 msgid "sunreactord did not answer in time. Check its status or restart it with:"
 msgstr "sunreactord zamanında yanıt vermedi. Durumunu denetleyin ya da şununla yeniden başlatın:"
 
-#: package/contents/ui/FullRepresentation.qml:447
+#: package/contents/ui/FullRepresentation.qml:505
 msgid "Received an unexpected or malformed response from sunreactord."
 msgstr "sunreactord’dan beklenmeyen ya da bozuk bir yanıt alındı."
 
-#: package/contents/ui/FullRepresentation.qml:451
+#: package/contents/ui/FullRepresentation.qml:509
 msgid "The background service is not answering. Start it with:"
 msgstr "Arka plan hizmeti yanıt vermiyor. Şununla başlatın:"
 
@@ -300,36 +305,42 @@ msgstr "Düzenleyici paletleri"
 #: package/contents/ui/components/ThemePicker.qml:123
 #: package/contents/ui/config/ConfigGeneral.qml:144
 msgctxt "Theme group"
+msgid "Sci-Fi"
+msgstr "Bilim kurgu"
+
+#: package/contents/ui/components/ThemePicker.qml:125
+#: package/contents/ui/config/ConfigGeneral.qml:145
+msgctxt "Theme group"
 msgid "Retro"
 msgstr "Retro"
 
-#: package/contents/ui/components/ThemePicker.qml:125
+#: package/contents/ui/components/ThemePicker.qml:127
 #: package/contents/ui/config/ConfigGeneral.qml:143
 msgctxt "Theme group"
 msgid "Hardware"
 msgstr "Donanım"
 
-#: package/contents/ui/components/ThemePicker.qml:338
+#: package/contents/ui/components/ThemePicker.qml:340
 msgctxt "Placeholder is the theme name"
 msgid "Follow SunReactor (%1)"
 msgstr "SunReactor’ı izle (%1)"
 
-#: package/contents/ui/components/ThemePicker.qml:372
-#: package/contents/ui/config/ConfigGeneral.qml:563
+#: package/contents/ui/components/ThemePicker.qml:374
+#: package/contents/ui/config/ConfigGeneral.qml:560
 msgid "Follow SunReactor"
 msgstr "SunReactor’ı izle"
 
-#: package/contents/ui/components/ThemePicker.qml:383
+#: package/contents/ui/components/ThemePicker.qml:385
 msgctxt "Placeholder is a theme name"
 msgid "Terminal theme: %1"
 msgstr "Uçbirim teması: %1"
 
-#: package/contents/ui/components/ThemePicker.qml:426
-#: package/contents/ui/config/ConfigGeneral.qml:656
+#: package/contents/ui/components/ThemePicker.qml:428
+#: package/contents/ui/config/ConfigGeneral.qml:653
 msgid "Themes not shown because the list is full: %1"
 msgstr "Liste dolu olduğu için gösterilmeyen temalar: %1"
 
-#: package/contents/ui/components/ThemePicker.qml:520
+#: package/contents/ui/components/ThemePicker.qml:522
 msgctxt "Theme name, then its group"
 msgid "Pin %1 (%2)"
 msgstr "%1 temasını sabitle (%2)"
@@ -627,24 +638,24 @@ msgid "Feels like"
 msgstr "Hissedilen"
 
 #: package/contents/ui/components/WeatherText.qml:191
-#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:106
 #: package/contents/ui/skins/hackergreen/Forecast.qml:119
 #: package/contents/ui/skins/instrument/Forecast.qml:125
-#: package/contents/ui/skins/macos/Forecast.qml:101
+#: package/contents/ui/skins/macos/Forecast.qml:93
 #: package/contents/ui/skins/macos/Weather.qml:72
 #: package/contents/ui/skins/macos/Weather.qml:122
 #: package/contents/ui/skins/native/Forecast.qml:80
-#: package/contents/ui/skins/nds/Forecast.qml:224
+#: package/contents/ui/skins/nds/Forecast.qml:217
 #: package/contents/ui/skins/nothing/Forecast.qml:119
 #: package/contents/ui/skins/nothing/Telemetry.qml:44
 #: package/contents/ui/skins/nothing/Weather.qml:83
-#: package/contents/ui/skins/nothing/Weather.qml:158
+#: package/contents/ui/skins/nothing/Weather.qml:150
 #: package/contents/ui/skins/pixel/Forecast.qml:65
 #: package/contents/ui/skins/ps3/Forecast.qml:109
 #: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
 #: package/contents/ui/skins/synthwave84/Weather.qml:44
 #: package/contents/ui/skins/terminal/Forecast.qml:162
-#: package/contents/ui/skins/wii/Forecast.qml:88
+#: package/contents/ui/skins/wii/Forecast.qml:81
 #: package/contents/ui/skins/wii/Weather.qml:61
 #: package/contents/ui/skins/winxp/ForecastTable.qml:54
 #: package/contents/ui/skins/xbox360/Forecast.qml:52
@@ -693,7 +704,7 @@ msgstr "Rüzgâr"
 #: package/contents/ui/skins/native/Weather.qml:125
 #: package/contents/ui/skins/nothing/Weather.qml:89
 #: package/contents/ui/skins/synthwave84/Weather.qml:52
-#: package/contents/ui/skins/terminal/Weather.qml:68
+#: package/contents/ui/skins/terminal/Weather.qml:66
 #: package/contents/ui/skins/wii/Weather.qml:69
 #: package/contents/ui/skins/xbox360/Weather.qml:58
 msgctxt "Wind speed in metres per second"
@@ -797,44 +808,44 @@ msgstr[1] "%1 saat"
 msgid "Until I undo it"
 msgstr "Ben geri alana kadar"
 
-#: package/contents/ui/config/ConfigGeneral.qml:160
+#: package/contents/ui/config/ConfigGeneral.qml:161
 msgctxt "Popup section"
 msgid "Light cycle"
 msgstr "Işık döngüsü"
 
-#: package/contents/ui/config/ConfigGeneral.qml:161
+#: package/contents/ui/config/ConfigGeneral.qml:162
 msgctxt "Popup section"
 msgid "Displays"
 msgstr "Ekranlar"
 
-#: package/contents/ui/config/ConfigGeneral.qml:162
+#: package/contents/ui/config/ConfigGeneral.qml:163
 msgctxt "Popup section"
 msgid "Automation"
 msgstr "Otomasyon"
 
-#: package/contents/ui/config/ConfigGeneral.qml:163
+#: package/contents/ui/config/ConfigGeneral.qml:164
 msgctxt "Popup section"
 msgid "Weather"
 msgstr "Hava durumu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:164
+#: package/contents/ui/config/ConfigGeneral.qml:165
 msgctxt "Popup section"
 msgid "Forecast"
 msgstr "Tahmin"
 
-#: package/contents/ui/config/ConfigGeneral.qml:165
+#: package/contents/ui/config/ConfigGeneral.qml:166
 msgctxt "Popup section"
 msgid "Sun times"
 msgstr "Güneş saatleri"
 
-#: package/contents/ui/config/ConfigGeneral.qml:318
+#: package/contents/ui/config/ConfigGeneral.qml:315
 #: package/contents/ui/panel/PanelLabels.qml:36
 msgctxt "Temperature in degrees, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:320
-#: package/contents/ui/config/ConfigGeneral.qml:334
+#: package/contents/ui/config/ConfigGeneral.qml:317
+#: package/contents/ui/config/ConfigGeneral.qml:331
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:167
 #: package/contents/ui/skins/instrument/LightCycle.qml:183
 #: package/contents/ui/skins/instrument/Telemetry.qml:140
@@ -850,379 +861,375 @@ msgctxt "No value is known yet"
 msgid "—"
 msgstr "—"
 
-#: package/contents/ui/config/ConfigGeneral.qml:333
+#: package/contents/ui/config/ConfigGeneral.qml:330
 #: package/contents/ui/panel/PanelLabels.qml:38
 msgctxt "Sun height above the horizon, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:347
+#: package/contents/ui/config/ConfigGeneral.qml:344
 msgid "How the widget looks in the panel right now"
 msgstr "Bileşen şu anda panelde böyle görünüyor"
 
-#: package/contents/ui/config/ConfigGeneral.qml:348
+#: package/contents/ui/config/ConfigGeneral.qml:345
 msgid "Preview — the background service is not answering"
 msgstr "Önizleme — arka plan hizmeti yanıt vermiyor"
 
-#: package/contents/ui/config/ConfigGeneral.qml:361
+#: package/contents/ui/config/ConfigGeneral.qml:358
 msgid "In the panel"
 msgstr "Panelde"
 
-#: package/contents/ui/config/ConfigGeneral.qml:365
+#: package/contents/ui/config/ConfigGeneral.qml:362
 msgid "Show:"
 msgstr "Göster:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:368
+#: package/contents/ui/config/ConfigGeneral.qml:365
 msgctxt "Panel item"
 msgid "Weather picture"
 msgstr "Hava durumu resmi"
 
-#: package/contents/ui/config/ConfigGeneral.qml:369
+#: package/contents/ui/config/ConfigGeneral.qml:366
 msgctxt "Panel item"
 msgid "Brightness number"
 msgstr "Parlaklık sayısı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:370
+#: package/contents/ui/config/ConfigGeneral.qml:367
 msgctxt "Panel item"
 msgid "Today's brightness curve"
 msgstr "Bugünün parlaklık eğrisi"
 
-#: package/contents/ui/config/ConfigGeneral.qml:371
+#: package/contents/ui/config/ConfigGeneral.qml:368
 msgctxt "Panel item"
 msgid "Brightness ring"
 msgstr "Parlaklık halkası"
 
-#: package/contents/ui/config/ConfigGeneral.qml:377
+#: package/contents/ui/config/ConfigGeneral.qml:374
 msgid "Display:"
 msgstr "Ekran:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:380
+#: package/contents/ui/config/ConfigGeneral.qml:377
 msgid "All displays together"
 msgstr "Tüm ekranlar birlikte"
 
-#: package/contents/ui/config/ConfigGeneral.qml:387
+#: package/contents/ui/config/ConfigGeneral.qml:384
 msgid "Also show:"
 msgstr "Ayrıca göster:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:388
+#: package/contents/ui/config/ConfigGeneral.qml:385
 msgid "The outside temperature"
 msgstr "Dış sıcaklık"
 
-#: package/contents/ui/config/ConfigGeneral.qml:393
+#: package/contents/ui/config/ConfigGeneral.qml:390
 msgid "How high the sun stands"
 msgstr "Güneşin yüksekliği"
 
-#: package/contents/ui/config/ConfigGeneral.qml:398
+#: package/contents/ui/config/ConfigGeneral.qml:395
 msgid "How long your changes last"
 msgstr "Değişiklikleriniz ne kadar sürer"
 
-#: package/contents/ui/config/ConfigGeneral.qml:403
+#: package/contents/ui/config/ConfigGeneral.qml:400
 msgid "Brightness you set by hand:"
 msgstr "Elle ayarladığınız parlaklık:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:414
+#: package/contents/ui/config/ConfigGeneral.qml:411
 msgid "When the time is up, brightness follows the sun again."
 msgstr "Süre dolunca parlaklık yeniden güneşi izler."
 
-#: package/contents/ui/config/ConfigGeneral.qml:422
+#: package/contents/ui/config/ConfigGeneral.qml:419
 msgid "Pausing:"
 msgstr "Duraklatma:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:433
+#: package/contents/ui/config/ConfigGeneral.qml:430
 msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
 msgstr "Duraklat düğmesi ve panel simgesine orta tık bunu kullanır. Açılır pencerede gün doğumuna ya da gün batımına kadar da duraklatabilirsiniz."
 
-#: package/contents/ui/config/ConfigGeneral.qml:441
+#: package/contents/ui/config/ConfigGeneral.qml:438
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
 #: package/contents/ui/skins/nothing/Weather.qml:107
 msgid "Weather"
 msgstr "Hava durumu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:445
-#: package/contents/ui/config/ConfigGeneral.qml:461
+#: package/contents/ui/config/ConfigGeneral.qml:442
+#: package/contents/ui/config/ConfigGeneral.qml:458
 msgid "Maximum cloud dimming:"
 msgstr "En çok bulut kısması:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:483
-#: package/contents/ui/config/ConfigGeneral.qml:493
+#: package/contents/ui/config/ConfigGeneral.qml:480
+#: package/contents/ui/config/ConfigGeneral.qml:490
 msgid "Daemon offline"
 msgstr "Artalan süreci çevrimdışı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:492
+#: package/contents/ui/config/ConfigGeneral.qml:489
 msgid "Applied to the daemon immediately"
 msgstr "Artalan sürecine hemen uygulanır"
 
-#: package/contents/ui/config/ConfigGeneral.qml:501
+#: package/contents/ui/config/ConfigGeneral.qml:498
 msgid "Location and weather:"
 msgstr "Konum ve hava durumu:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:502
+#: package/contents/ui/config/ConfigGeneral.qml:499
 msgctxt "@action:button"
 msgid "Open in terminal"
 msgstr "Uçbirimde aç"
 
-#: package/contents/ui/config/ConfigGeneral.qml:513
+#: package/contents/ui/config/ConfigGeneral.qml:510
 msgid "Set them on the Location and Weather tabs."
 msgstr "Uçbirimde Location ve Weather sekmelerinden ayarlayın."
 
-#: package/contents/ui/config/ConfigGeneral.qml:546
+#: package/contents/ui/config/ConfigGeneral.qml:543
 msgid "Look"
 msgstr "Görünüm"
 
-#: package/contents/ui/config/ConfigGeneral.qml:561
+#: package/contents/ui/config/ConfigGeneral.qml:558
 msgid "Theme:"
 msgstr "Tema:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:576
+#: package/contents/ui/config/ConfigGeneral.qml:573
 msgid "Pick one for this widget"
 msgstr "Bu bileşen için bir tema seçin"
 
-#: package/contents/ui/config/ConfigGeneral.qml:633
+#: package/contents/ui/config/ConfigGeneral.qml:630
 msgid "Selected"
 msgstr "Seçili"
 
-#: package/contents/ui/config/ConfigGeneral.qml:667
+#: package/contents/ui/config/ConfigGeneral.qml:664
 msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
 msgstr "Arka plan hizmeti başka tema sunamayacak kadar eski; bileşen uçbirim uygulamasının temasını izlemeyi sürdürüyor."
 
-#: package/contents/ui/config/ConfigGeneral.qml:668
+#: package/contents/ui/config/ConfigGeneral.qml:665
 msgid "The theme list appears once the background service answers."
 msgstr "Arka plan hizmeti yanıt verince tema listesi görünür."
 
-#: package/contents/ui/config/ConfigGeneral.qml:675
+#: package/contents/ui/config/ConfigGeneral.qml:672
 msgid "Accent colour:"
 msgstr "Vurgu rengi:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:691
+#: package/contents/ui/config/ConfigGeneral.qml:688
 msgid "Theme default, or #rrggbb"
 msgstr "Tema varsayılanı ya da #rrggbb"
 
-#: package/contents/ui/config/ConfigGeneral.qml:698
+#: package/contents/ui/config/ConfigGeneral.qml:695
 msgid "Use the theme's accent"
 msgstr "Temanın vurgu rengini kullan"
 
-#: package/contents/ui/config/ConfigGeneral.qml:708
+#: package/contents/ui/config/ConfigGeneral.qml:705
 msgid "Density:"
 msgstr "Yoğunluk:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:711
-#: package/contents/ui/config/ConfigGeneral.qml:784
+#: package/contents/ui/config/ConfigGeneral.qml:708
+#: package/contents/ui/config/ConfigGeneral.qml:781
 msgid "Theme default"
 msgstr "Tema varsayılanı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:712
+#: package/contents/ui/config/ConfigGeneral.qml:709
 msgid "Compact"
 msgstr "Sıkışık"
 
-#: package/contents/ui/config/ConfigGeneral.qml:713
+#: package/contents/ui/config/ConfigGeneral.qml:710
 msgid "Comfortable"
 msgstr "Rahat"
 
 #: package/contents/ui/config/ConfigGeneral.qml:720
-msgid "Interface scale:"
-msgstr "Arayüz ölçeği:"
-
-#: package/contents/ui/config/ConfigGeneral.qml:723
 msgctxt "Scale option"
 msgid "Automatic (screen-based)"
 msgstr "Otomatik (ekrana göre)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:725
+#: package/contents/ui/config/ConfigGeneral.qml:722
 #, kde-format
 msgctxt "Scale option"
 msgid "%1% (Standard)"
 msgstr "%%1 (Standart)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:737
-#: package/contents/ui/config/ConfigGeneral.qml:742
+#: package/contents/ui/config/ConfigGeneral.qml:734
+#: package/contents/ui/config/ConfigGeneral.qml:739
 msgid "Fine scale adjustment:"
 msgstr "İnce ölçek ayarı:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:754
+#: package/contents/ui/config/ConfigGeneral.qml:751
 #, kde-format
 msgctxt "Scale status"
 msgid "Auto (%1%)"
 msgstr "Otomatik (%%1)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:755
+#: package/contents/ui/config/ConfigGeneral.qml:752
 #, kde-format
 msgctxt "Percentage scale"
 msgid "%1%"
 msgstr "%%1"
 
-#: package/contents/ui/config/ConfigGeneral.qml:762
+#: package/contents/ui/config/ConfigGeneral.qml:759
 msgid "Reset to automatic scale"
 msgstr "Otomatik ölçeğe dön"
 
-#: package/contents/ui/config/ConfigGeneral.qml:774
+#: package/contents/ui/config/ConfigGeneral.qml:771
 msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
 msgstr "Tüm temalarda metni, simgeleri ve yerleşimi ölçekler. Otomatik, ekran çözünürlüğünüze ve yoğunluğunuza en uygun boyutu seçer."
 
-#: package/contents/ui/config/ConfigGeneral.qml:781
+#: package/contents/ui/config/ConfigGeneral.qml:778
 msgid "Drawing style:"
 msgstr "Çizim biçemi:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:785
+#: package/contents/ui/config/ConfigGeneral.qml:782
 msgctxt "Drawing style"
 msgid "Pixel art"
 msgstr "Piksel sanatı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:786
+#: package/contents/ui/config/ConfigGeneral.qml:783
 msgctxt "Drawing style"
 msgid "Instrument panel"
 msgstr "Gösterge paneli"
 
-#: package/contents/ui/config/ConfigGeneral.qml:787
+#: package/contents/ui/config/ConfigGeneral.qml:784
 msgctxt "Drawing style"
 msgid "Terminal text"
 msgstr "Uçbirim metni"
 
-#: package/contents/ui/config/ConfigGeneral.qml:788
+#: package/contents/ui/config/ConfigGeneral.qml:785
 msgctxt "Drawing style"
 msgid "Normal desktop widget"
 msgstr "Olağan masaüstü bileşeni"
 
-#: package/contents/ui/config/ConfigGeneral.qml:796
+#: package/contents/ui/config/ConfigGeneral.qml:793
 msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
 msgstr "“Olağan masaüstü bileşeni”, Nord ya da Dracula gibi her temanın renklerini olağan masaüstü denetimleri ve sistem yazı tipinizle gösterir."
 
-#: package/contents/ui/config/ConfigGeneral.qml:803
+#: package/contents/ui/config/ConfigGeneral.qml:800
 msgid "Light or dark:"
 msgstr "Açık ya da koyu:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:807
+#: package/contents/ui/config/ConfigGeneral.qml:804
 msgctxt "Colour mode"
 msgid "Follow the system colours"
 msgstr "Sistem renklerini izle"
 
-#: package/contents/ui/config/ConfigGeneral.qml:808
+#: package/contents/ui/config/ConfigGeneral.qml:805
 msgctxt "Colour mode"
 msgid "Always light"
 msgstr "Her zaman açık"
 
-#: package/contents/ui/config/ConfigGeneral.qml:809
+#: package/contents/ui/config/ConfigGeneral.qml:806
 msgctxt "Colour mode"
 msgid "Always dark"
 msgstr "Her zaman koyu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:810
+#: package/contents/ui/config/ConfigGeneral.qml:807
 msgctxt "Colour mode"
 msgid "Light by day, dark at night"
 msgstr "Gündüz açık, gece koyu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:819
+#: package/contents/ui/config/ConfigGeneral.qml:816
 msgid "This theme has a single palette."
 msgstr "Bu temanın tek paleti var."
 
-#: package/contents/ui/config/ConfigGeneral.qml:826
+#: package/contents/ui/config/ConfigGeneral.qml:823
 msgid "Pixel size:"
 msgstr "Piksel boyutu:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:830
+#: package/contents/ui/config/ConfigGeneral.qml:827
 msgctxt "Pixel size chosen from the screen scale"
 msgid "Automatic"
 msgstr "Otomatik"
 
-#: package/contents/ui/config/ConfigGeneral.qml:831
+#: package/contents/ui/config/ConfigGeneral.qml:828
 msgid "%1 pixel"
 msgid_plural "%1 pixels"
 msgstr[0] "%1 piksel"
 msgstr[1] "%1 piksel"
 
-#: package/contents/ui/config/ConfigGeneral.qml:839
+#: package/contents/ui/config/ConfigGeneral.qml:836
 msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
 msgstr "Piksel temaları her sanat pikselini tam bir ekran pikseli bloğu olarak çizer; böylece her ekran ölçeğinde keskin kalır."
 
-#: package/contents/ui/config/ConfigGeneral.qml:846
+#: package/contents/ui/config/ConfigGeneral.qml:843
 msgid "Weather icons:"
 msgstr "Hava durumu simgeleri:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:849
+#: package/contents/ui/config/ConfigGeneral.qml:846
 msgctxt "Weather icon style"
 msgid "Match the theme"
 msgstr "Temaya uy"
 
-#: package/contents/ui/config/ConfigGeneral.qml:850
+#: package/contents/ui/config/ConfigGeneral.qml:847
 msgctxt "Weather icon style"
 msgid "Modern (colour)"
 msgstr "Modern (renkli)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:851
+#: package/contents/ui/config/ConfigGeneral.qml:848
 msgctxt "Weather icon style"
 msgid "Outline"
 msgstr "Ana hatlı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:852
+#: package/contents/ui/config/ConfigGeneral.qml:849
 msgctxt "Weather icon style"
 msgid "Filled"
 msgstr "Dolu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:853
+#: package/contents/ui/config/ConfigGeneral.qml:850
 msgctxt "Weather icon style"
 msgid "Pixel art"
 msgstr "Piksel sanatı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:860
+#: package/contents/ui/config/ConfigGeneral.qml:857
 msgid "Popup sections"
 msgstr "Açılır pencere bölümleri"
 
-#: package/contents/ui/config/ConfigGeneral.qml:864
+#: package/contents/ui/config/ConfigGeneral.qml:861
 msgid "Status line:"
 msgstr "Durum satırı:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:865
+#: package/contents/ui/config/ConfigGeneral.qml:862
 msgid "Show the status line at the top of the popup"
 msgstr "Açılır pencerenin üstünde durum satırını göster"
 
-#: package/contents/ui/config/ConfigGeneral.qml:871
+#: package/contents/ui/config/ConfigGeneral.qml:868
 msgid "Show and arrange:"
 msgstr "Göster ve sırala:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:899
+#: package/contents/ui/config/ConfigGeneral.qml:896
 msgid "Move up"
 msgstr "Yukarı taşı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:904
+#: package/contents/ui/config/ConfigGeneral.qml:901
 msgid "Move %1 up"
 msgstr "%1 bölümünü yukarı taşı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:911
+#: package/contents/ui/config/ConfigGeneral.qml:908
 msgid "Move down"
 msgstr "Aşağı taşı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:916
+#: package/contents/ui/config/ConfigGeneral.qml:913
 msgid "Move %1 down"
 msgstr "%1 bölümünü aşağı taşı"
 
-#: package/contents/ui/config/ConfigGeneral.qml:925
+#: package/contents/ui/config/ConfigGeneral.qml:922
 msgid "Use the theme's sections"
 msgstr "Temanın bölümlerini kullan"
 
-#: package/contents/ui/config/ConfigGeneral.qml:931
+#: package/contents/ui/config/ConfigGeneral.qml:928
 msgid "Your own themes"
 msgstr "Kendi temalarınız"
 
-#: package/contents/ui/config/ConfigGeneral.qml:937
+#: package/contents/ui/config/ConfigGeneral.qml:934
 msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
 msgstr "Kendi temalarınız ev dizininizdeki bir klasörde duran metin dosyalarıdır; her tema bir dosyadır. Kendinizinkini yapmak için yerleşik bir temayı oraya kopyalayıp renklerini değiştirin; arka plan hizmeti ayarlarını yeniden yükleyince listede görünür."
 
-#: package/contents/ui/config/ConfigGeneral.qml:943
+#: package/contents/ui/config/ConfigGeneral.qml:940
 msgid "Open themes folder"
 msgstr "Tema klasörünü aç"
 
-#: package/contents/ui/config/ConfigGeneral.qml:945
+#: package/contents/ui/config/ConfigGeneral.qml:942
 msgid "The themes folder could not be opened."
 msgstr "Tema klasörü açılamadı."
 
-#: package/contents/ui/config/ConfigGeneral.qml:957
+#: package/contents/ui/config/ConfigGeneral.qml:954
 msgid "Advanced"
 msgstr "Gelişmiş"
 
-#: package/contents/ui/config/ConfigGeneral.qml:962
+#: package/contents/ui/config/ConfigGeneral.qml:959
 msgid "Service socket:"
 msgstr "Hizmet soketi:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:963
+#: package/contents/ui/config/ConfigGeneral.qml:960
 msgid "Leave empty to use the default location"
 msgstr "Varsayılan konum için boş bırakın"
 
@@ -1911,13 +1918,13 @@ msgid "PAUSE"
 msgstr "DUR"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:53
-#: package/contents/ui/skins/cyberpunk/Weather.qml:138
+#: package/contents/ui/skins/cyberpunk/Weather.qml:129
 msgctxt "Tag: the weather reading is out of date"
 msgid "STALE"
 msgstr "ESKİ"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:112
-#: package/contents/ui/skins/cyberpunk/Weather.qml:122
+#: package/contents/ui/skins/casiodigital/Weather.qml:104
+#: package/contents/ui/skins/cyberpunk/Weather.qml:113
 #: package/contents/ui/skins/hackergreen/Weather.qml:162
 #: package/contents/ui/skins/instrument/Weather.qml:135
 #: package/contents/ui/skins/native/Weather.qml:36
@@ -1925,28 +1932,28 @@ msgstr "ESKİ"
 #: package/contents/ui/skins/nothing/Weather.qml:56
 #: package/contents/ui/skins/pixel/Weather.qml:29
 #: package/contents/ui/skins/ps3/Weather.qml:129
-#: package/contents/ui/skins/synthwave84/Weather.qml:134
-#: package/contents/ui/skins/terminal/Weather.qml:164
-#: package/contents/ui/skins/wii/Weather.qml:159
-#: package/contents/ui/skins/winxp/Weather.qml:122
+#: package/contents/ui/skins/synthwave84/Weather.qml:126
+#: package/contents/ui/skins/terminal/Weather.qml:150
+#: package/contents/ui/skins/wii/Weather.qml:152
+#: package/contents/ui/skins/winxp/Weather.qml:115
 #: package/contents/ui/skins/xbox360/Weather.qml:147
 msgid "No weather reading"
 msgstr "Hava ölçümü yok"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:127
-#: package/contents/ui/skins/cyberpunk/Weather.qml:145
+#: package/contents/ui/skins/casiodigital/Weather.qml:119
+#: package/contents/ui/skins/cyberpunk/Weather.qml:136
 msgctxt "Legend: weather is dimming the displays"
 msgid "DIM"
 msgstr "KIS"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:128
-#: package/contents/ui/skins/cyberpunk/Weather.qml:146
+#: package/contents/ui/skins/casiodigital/Weather.qml:120
+#: package/contents/ui/skins/cyberpunk/Weather.qml:137
 msgctxt "Legend: weather is brightening the displays"
 msgid "BOOST"
 msgstr "ARTIR"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:129
-#: package/contents/ui/skins/cyberpunk/Weather.qml:147
+#: package/contents/ui/skins/casiodigital/Weather.qml:121
+#: package/contents/ui/skins/cyberpunk/Weather.qml:138
 msgctxt "Legend: weather has no effect now"
 msgid "NO EFFECT"
 msgstr "ETKİ YOK"
@@ -1982,7 +1989,7 @@ msgctxt "Number of forecast columns"
 msgid "%1 SLOTS"
 msgstr "%1 DİLİM"
 
-#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:143
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:134
 #: package/contents/ui/skins/hackergreen/Weather.qml:62
 msgctxt "Share of the sky covered by cloud"
 msgid "Cloud"
@@ -2120,12 +2127,12 @@ msgctxt "HUD readout label: luminance of display %1, very short"
 msgid "%1.LUM"
 msgstr "%1.PARL"
 
-#: package/contents/ui/skins/cyberpunk/Weather.qml:60
+#: package/contents/ui/skins/cyberpunk/Weather.qml:59
 msgctxt "Panel title: the weather reading"
 msgid "Weather"
 msgstr "Hava durumu"
 
-#: package/contents/ui/skins/cyberpunk/Weather.qml:66
+#: package/contents/ui/skins/cyberpunk/Weather.qml:65
 msgctxt "HUD caption: location"
 msgid "LOC // %1"
 msgstr "KONUM // %1"
@@ -2385,13 +2392,13 @@ msgid "Humidity"
 msgstr "Nem"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:65
-#: package/contents/ui/skins/terminal/Weather.qml:68
+#: package/contents/ui/skins/terminal/Weather.qml:66
 msgctxt "Wind speed"
 msgid "Wind"
 msgstr "Rüzgâr"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:68
-#: package/contents/ui/skins/terminal/Weather.qml:71
+#: package/contents/ui/skins/terminal/Weather.qml:69
 msgctxt "US EPA air quality index"
 msgid "AQI"
 msgstr "HKİ"
@@ -2667,7 +2674,7 @@ msgstr "Hava durumu"
 
 #: package/contents/ui/skins/instrument/Weather.qml:87
 #: package/contents/ui/skins/nothing/Weather.qml:58
-#: package/contents/ui/skins/synthwave84/Weather.qml:147
+#: package/contents/ui/skins/synthwave84/Weather.qml:139
 msgctxt "Tag: the weather reading is out of date"
 msgid "Stale"
 msgstr "Eski"
@@ -2690,14 +2697,14 @@ msgstr "Etki yok"
 
 #: package/contents/ui/skins/instrument/Weather.qml:186
 #: package/contents/ui/skins/macos/Weather.qml:86
-#: package/contents/ui/skins/winxp/Weather.qml:172
+#: package/contents/ui/skins/winxp/Weather.qml:165
 #, kde-format
 msgctxt "Percent points removed"
 msgid "−%1%"
 msgstr "−%%1"
 
 #: package/contents/ui/skins/instrument/Weather.qml:187
-#: package/contents/ui/skins/winxp/Weather.qml:173
+#: package/contents/ui/skins/winxp/Weather.qml:166
 #, kde-format
 msgctxt "Percent points added"
 msgid "+%1%"
@@ -2843,11 +2850,11 @@ msgctxt "Accessible name of the weather reading"
 msgid "Weather"
 msgstr "Hava durumu"
 
-#: package/contents/ui/skins/macos/Weather.qml:167
+#: package/contents/ui/skins/macos/Weather.qml:159
 msgid "Old reading"
 msgstr "Eski ölçüm"
 
-#: package/contents/ui/skins/macos/Weather.qml:169
+#: package/contents/ui/skins/macos/Weather.qml:161
 msgctxt "Today's high and low temperature"
 msgid "H %1°  L %2°"
 msgstr "Y %1°  D %2°"
@@ -3354,37 +3361,37 @@ msgctxt "Daemon state in the status line"
 msgid "Idle dimmed"
 msgstr "Boşta kısıldı"
 
-#: package/contents/ui/skins/terminal/Weather.qml:62
+#: package/contents/ui/skins/terminal/Weather.qml:60
 msgctxt "Short label: apparent temperature"
 msgid "Feels"
 msgstr "Hissed."
 
-#: package/contents/ui/skins/terminal/Weather.qml:65
+#: package/contents/ui/skins/terminal/Weather.qml:63
 msgctxt "Short label: relative humidity"
 msgid "RH"
 msgstr "NEM"
 
-#: package/contents/ui/skins/terminal/Weather.qml:123
+#: package/contents/ui/skins/terminal/Weather.qml:117
 msgctxt "City weather section title"
 msgid "Weather · %1"
 msgstr "Hava · %1"
 
-#: package/contents/ui/skins/terminal/Weather.qml:124
+#: package/contents/ui/skins/terminal/Weather.qml:118
 #: package/contents/ui/skins/winxp/Weather.qml:56
 msgid "Current conditions"
 msgstr "Güncel koşullar"
 
-#: package/contents/ui/skins/terminal/Weather.qml:128
+#: package/contents/ui/skins/terminal/Weather.qml:122
 msgctxt "Weather reading state"
 msgid "No reading"
 msgstr "Ölçüm yok"
 
-#: package/contents/ui/skins/terminal/Weather.qml:131
+#: package/contents/ui/skins/terminal/Weather.qml:125
 msgctxt "Weather reading state"
 msgid "Out of date"
 msgstr "Eski"
 
-#: package/contents/ui/skins/terminal/Weather.qml:133
+#: package/contents/ui/skins/terminal/Weather.qml:127
 msgctxt "Weather reading state"
 msgid "Up to date"
 msgstr "Güncel"
@@ -3588,22 +3595,22 @@ msgctxt "Window title of the weather reading"
 msgid "Weather"
 msgstr "Hava durumu"
 
-#: package/contents/ui/skins/winxp/Weather.qml:136
+#: package/contents/ui/skins/winxp/Weather.qml:129
 msgctxt "Weather effect: the displays are dimmed"
 msgid "Dimming"
 msgstr "Kısma"
 
-#: package/contents/ui/skins/winxp/Weather.qml:137
+#: package/contents/ui/skins/winxp/Weather.qml:130
 msgctxt "Weather effect: the displays are brightened"
 msgid "Boosting"
 msgstr "Artırma"
 
-#: package/contents/ui/skins/winxp/Weather.qml:138
+#: package/contents/ui/skins/winxp/Weather.qml:131
 msgctxt "Weather effect: none"
 msgid "No effect"
 msgstr "Etki yok"
 
-#: package/contents/ui/skins/winxp/Weather.qml:182
+#: package/contents/ui/skins/winxp/Weather.qml:175
 msgctxt "Weather reading is out of date"
 msgid "Out of date"
 msgstr "Eski"

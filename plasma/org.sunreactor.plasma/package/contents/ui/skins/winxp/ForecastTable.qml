@@ -148,13 +148,6 @@ ColumnLayout {
                                 visible: cell.index === 0
                                 x: root.ui.pad
                                 anchors.verticalCenter: parent.verticalCenter
-                                WinXpWeatherIcon {
-                                    anchors.centerIn: parent
-                                    theme: root.theme
-                                    condition: interval.modelData.condition
-                                    night: interval.modelData.isNight
-                                    size: 22
-                                }
                             }
 
                             Text {

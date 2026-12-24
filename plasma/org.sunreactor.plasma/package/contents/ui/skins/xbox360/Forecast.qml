@@ -71,13 +71,6 @@ RowLayout {
                     size: root.style.snap(root.style.unit * 1.45)
                     condition: slot.modelData.condition
                     night: slot.modelData.isNight
-                    Xbox360Icon {
-                        anchors.centerIn: parent
-                        theme: root.theme
-                        size: root.style.snap(root.style.unit * 1.45)
-                        condition: slot.modelData.condition
-                        night: slot.modelData.isNight
-                    }
                 }
                 Text {
                     Layout.fillWidth: true

@@ -377,7 +377,6 @@ var WEATHERICON = {
     "id:winxp": WEATHERICON_DIR + "WinXpWeatherIcon.qml",
     "id:cyberpunk": WEATHERICON_DIR + "CyberpunkIcon.qml",
     "id:synthwave84": WEATHERICON_DIR + "SynthwaveIcon.qml",
-    "id:hackergreen": WEATHERICON_DIR + "HackergreenIcon.qml",
     "id:nds": WEATHERICON_DIR + "NdsWeatherIcon.qml",
     "id:xbox360": WEATHERICON_DIR + "Xbox360Icon.qml",
     "pixel": WEATHERICON_DIR + "PixelIcon.qml",

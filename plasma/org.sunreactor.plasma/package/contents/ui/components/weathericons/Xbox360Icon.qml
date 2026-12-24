@@ -1,13 +1,11 @@
 /*
  * Xbox 360 glossy metallic-glass weather icons, backed by pre-rendered HiDPI
- * assets in skins/xbox360/assets/weather/. Below 16 logical px it falls back
- * to the clean WeatherGlyph so panel strips stay crisp.
+ * assets in skins/xbox360/assets/weather/, the same picture at every size.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../engine"
 
 Item {
     id: root
@@ -24,8 +22,8 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property bool iconMode: size >= 16
-    readonly property bool isDark: theme.luminance(surface) < 0.35
+    // The theme's variant picks the asset set, so the panel shows the popup's.
+    readonly property bool isDark: theme.luminance(theme.bg) < 0.35
     readonly property string assetName: {
         switch (condition) {
         case "clear": return night ? "clear_night" : "clear_day";
@@ -43,22 +41,21 @@ Item {
         }
     }
 
-    Image {
-        visible: root.iconMode
+    readonly property url source: Qt.resolvedUrl("../../skins/xbox360/assets/"
+        + (isDark ? "dark/weather/" : "weather/") + assetName + ".png")
+
+    ArtRim {
         anchors.fill: parent
-        source: Qt.resolvedUrl("../../skins/xbox360/assets/" + (root.isDark ? "dark/weather/" : "weather/") + root.assetName + ".png")
+        source: root.source
+        theme: root.theme
+        surface: root.surface
+    }
+
+    Image {
+        anchors.fill: parent
+        source: root.source
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
-    }
-
-    WeatherGlyph {
-        anchors.centerIn: parent
-        visible: !root.iconMode
-        condition: root.condition
-        night: root.night
-        glyphStyle: "solid"
-        inks: root.theme.glyphColours(root.surface, root.ink)
-        size: Math.round(root.size)
     }
 }

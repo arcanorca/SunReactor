@@ -1,13 +1,11 @@
 /*
  * Wii Forecast Channel glossy 3D weather icons, backed by pre-rendered HiDPI
- * assets in skins/wii/assets/weather/. Below 16 logical px it falls back to
- * WeatherGlyph so tiny panel icons remain readable.
+ * assets in skins/wii/assets/weather/, the same picture at every size.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../engine"
 
 Item {
     id: root
@@ -24,7 +22,6 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property bool iconMode: size >= 16
     readonly property string assetName: {
         switch (condition) {
         case "clear": return night ? "clear_night" : "clear_day";
@@ -42,22 +39,20 @@ Item {
         }
     }
 
-    Image {
-        visible: root.iconMode
+    readonly property url source: Qt.resolvedUrl("../../skins/wii/assets/weather/" + assetName + ".png")
+
+    ArtRim {
         anchors.fill: parent
-        source: Qt.resolvedUrl("../../skins/wii/assets/weather/" + root.assetName + ".png")
+        source: root.source
+        theme: root.theme
+        surface: root.surface
+    }
+
+    Image {
+        anchors.fill: parent
+        source: root.source
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
-    }
-
-    WeatherGlyph {
-        anchors.centerIn: parent
-        visible: !root.iconMode
-        condition: root.condition
-        night: root.night
-        glyphStyle: "solid"
-        inks: root.theme.glyphColours(root.surface, root.ink)
-        size: Math.round(root.size)
     }
 }

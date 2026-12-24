@@ -35,7 +35,7 @@ id      = "moss_console"        # required; [a-z0-9_]+, max 48 chars, == file st
 name    = "Moss Console"        # required; 1..=64 printable characters
 aliases = ["moss"]              # optional; max 16, each [a-z0-9_]+, unique
 family  = "terminal"            # required; pixel | instrument | terminal | desktop
-group   = "editor"              # optional; desktop | editor | hardware | retro
+group   = "editor"              # optional; desktop | editor | hardware | scifi | retro
 extends = "gruvbox"             # optional; id or alias of another theme
 
 [palette]                       # every key required, "#rrggbb"
@@ -81,7 +81,7 @@ modules     = ["telemetry", "curve", "displays", "automation", "weather", "forec
   base when omitted.
 - **`group`** is the heading the theme is listed under in the widget's picker and
   settings, the terminal UI and `theme list`, in the order Desktop, Editor
-  palettes, Hardware, Retro. When omitted it follows the family: `desktop` →
+  palettes, Hardware, Sci-Fi, Retro. When omitted it follows the family: `desktop` →
   `desktop`, `terminal` → `editor`, `instrument` → `hardware`, `pixel` → `retro`.
 
 ### 2.2 `[palette]`
@@ -470,12 +470,12 @@ The registry contains the built-in themes below, in list order:
 | `thinkpad` | ThinkPad | Hardware | instrument | vector | instrument skin, own flavour |
 | `vfd_hifi` | VFD Hi-Fi | Hardware | instrument | vector | instrument skin, own flavour |
 | `xbox360` | Xbox 360 | Hardware | instrument | vector | flagship skin |
+| `cyberpunk` | Cyberpunk | Sci-Fi | instrument | vector | flagship skin |
+| `hackergreen` | Hacker Green | Sci-Fi | terminal | terminal | flagship skin |
 | `amber` | Amber | Retro | instrument | vector | family default |
 | `amiga` | Amiga | Retro | pixel | pixel | family default, own weather icons |
 | `classicmacintosh` | Classic Macintosh | Retro | pixel | pixel | family default |
 | `commodore64` | Commodore 64 | Retro | pixel | pixel | family default, own frame and weather icons |
-| `cyberpunk` | Cyberpunk | Retro | instrument | vector | flagship skin |
-| `hackergreen` | Hacker Green | Retro | terminal | terminal | flagship skin |
 | `handheld` | Handheld | Retro | pixel | pixel | family default |
 | `phosphorblue` | Phosphor Blue | Retro | instrument | vector | family default |
 | `synthwave84` | Synthwave '84 | Retro | instrument | vector | flagship skin |

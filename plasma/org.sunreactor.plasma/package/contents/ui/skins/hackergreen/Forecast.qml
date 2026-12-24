@@ -1,13 +1,6 @@
 /*
  * hackergreen forecast: the next intervals the daemon fetched for its own policy,
- * one ASCII sky per slot, the temperature under it.
- *
- *   == FORECAST ===========================================  next 5 h
- *     15:00     16:00     17:00     18:00     19:00
- *      .-.       .-.     ' ' '
- *     (   )     (   )     ...
- *     (___)     (___)
- *      15°       14°       13°
+ * one weather icon per slot, the temperature under it.
  */
 
 pragma ComponentBehavior: Bound
@@ -20,7 +13,6 @@ import "../../components/weathericons"
 import "../../modules"
 import "../../Format.js" as Format
 import "../terminal"
-import "Hg.js" as Hg
 import "../../modules/ForecastRules.js" as ForecastRules
 
 Item {
@@ -70,7 +62,6 @@ Item {
                 required property int index
 
                 readonly property int w: Math.floor(term.cols(root.width) / root.slots)
-                readonly property var rows: Hg.artCompact(modelData.condition, modelData.isNight)
                 x: term.cx(index * w)
                 width: term.cx(w)
                 height: term.cy(5)
@@ -87,29 +78,13 @@ Item {
                     color: root.theme.textMuted
                 }
 
-                // The three compact art rows, or the chosen Weather icons style in their place.
                 ThemedWeatherIcon {
-                    x: slot.centred(7)
+                    x: Math.round((slot.width - size) / 2)
                     y: term.cy(1)
                     theme: root.theme
                     condition: slot.modelData.condition
                     night: slot.modelData.isNight
                     size: Math.min(term.cy(4) - term.cy(1), term.cx(7))
-
-                    Repeater {
-                        model: slot.rows
-
-                        delegate: TermText {
-                            required property string modelData
-                            required property int index
-
-                            tm: term
-                            x: 0
-                            y: term.cy(1 + index) - term.cy(1)
-                            value: modelData
-                            color: root.theme.fg
-                        }
-                    }
                 }
 
                 TermText {

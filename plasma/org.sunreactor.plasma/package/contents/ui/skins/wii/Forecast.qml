@@ -75,13 +75,6 @@ ColumnLayout {
                         condition: slot.modelData.condition
                         night: slot.modelData.isNight
                         Layout.alignment: Qt.AlignHCenter
-                        WiiWeatherIcon {
-                            anchors.centerIn: parent
-                            theme: root.theme
-                            size: root.style.snap(root.style.unit * 1.55)
-                            condition: slot.modelData.condition
-                            night: slot.modelData.isNight
-                        }
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter

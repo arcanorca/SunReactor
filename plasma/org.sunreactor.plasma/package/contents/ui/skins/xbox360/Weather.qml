@@ -90,13 +90,6 @@ ColumnLayout {
                 condition: root.client.weatherCondition
                 night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignVCenter
-                Xbox360Icon {
-                    anchors.centerIn: parent
-                    theme: root.theme
-                    size: root.style.snap(root.style.unit * 2.4)
-                    condition: root.client.weatherCondition
-                    night: root.client.weatherIsNight
-                }
             }
 
             RowLayout {
