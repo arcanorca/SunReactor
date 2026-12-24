@@ -54,7 +54,8 @@ inline QFont pixelFont(const QString &family, int pixelSize)
 inline bool draws(const QString &family, int pixelSize, const QString &text)
 {
     const QRawFont raw = QRawFont::fromFont(pixelFont(family, pixelSize));
-    if (raw.familyName() != family) {
+    // Without any system font Qt's box engine stands in, nameless and claiming every character.
+    if (family.isEmpty() || raw.familyName() != family) {
         return false;
     }
     for (const uint c : text.toUcs4()) {
