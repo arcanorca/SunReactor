@@ -11,7 +11,8 @@ use crate::platform::windows::brightness::{
 };
 use crate::platform::windows::display::WindowsDisplayKind;
 use crate::platform::windows::topology::{
-    capture_topology_snapshot, IdentityQuality, WindowsMonitorObservation,
+    capture_topology_snapshot, current_change_seq, mark_topology_failed, store_topology_snapshot,
+    IdentityQuality, WindowsMonitorObservation, WindowsTopologySnapshot,
 };
 use crate::platform::windows::wmi_panel::{
     PanelBrightnessApi, Win32WmiPanelApi, DEFAULT_PANEL_MAX_PCT, DEFAULT_PANEL_MIN_PCT,
@@ -19,18 +20,82 @@ use crate::platform::windows::wmi_panel::{
 
 #[must_use]
 pub fn windows_discover_report() -> DiscoveryReport {
+    let seq = current_change_seq();
     let snapshot = match capture_topology_snapshot() {
         Ok(s) => s,
-        Err(e) => return topology_error_report(&e),
+        Err(e) => {
+            mark_topology_failed(seq);
+            return topology_error_report(&e);
+        }
     };
+    let report = report_from_snapshot(&snapshot, BrightnessView::probe, || {
+        Win32WmiPanelApi.list_panels()
+    });
+    store_topology_snapshot(snapshot, seq);
+    report
+}
+
+/// Builds a [`DiscoveryReport`] from a captured snapshot without touching
+/// Win32 APIs directly (shared by production discovery and fake-topology tests).
+fn report_from_snapshot(
+    snapshot: &WindowsTopologySnapshot,
+    mut probe_brightness: impl FnMut(&WindowsMonitorObservation) -> BrightnessView,
+    list_wmi_panels: impl FnOnce() -> Result<
+        Vec<crate::platform::windows::wmi_panel::PanelBrightnessState>,
+        crate::platform::windows::wmi_panel::WmiPanelError,
+    >,
+) -> DiscoveryReport {
+    if snapshot.remote_session {
+        let mut notes = snapshot.notes.clone();
+        notes.push(String::from(
+            "Remote desktop session detected; display observation is incomplete and nothing is added or forgotten.",
+        ));
+        return DiscoveryReport {
+            summary: DiscoverySummary {
+                ddc_monitors: 0,
+                backlight_devices: 0,
+                viable_targets: 0,
+            },
+            backends: DiscoveryBackends {
+                ddcutil: BackendStatus {
+                    backend: String::from("DXVA2 / DDC"),
+                    available: false,
+                    status: BackendStatusKind::Unavailable,
+                    message: String::from("Skipped inside a remote desktop session"),
+                    guidance: None,
+                },
+                brightnessctl: BackendStatus {
+                    backend: String::from("WMI"),
+                    available: false,
+                    status: BackendStatusKind::Unavailable,
+                    message: String::from("Skipped inside a remote desktop session"),
+                    guidance: None,
+                },
+                sysfs: BackendStatus {
+                    backend: String::from("CCD / SetupAPI"),
+                    available: true,
+                    status: BackendStatusKind::Ok,
+                    message: String::from("Remote desktop session active"),
+                    guidance: None,
+                },
+            },
+            ddc_monitors: Vec::new(),
+            backlight_devices: Vec::new(),
+            ddc_observation_complete: false,
+            ddc_problem: None,
+            windows_displays: Vec::new(),
+            notes,
+            config_snippet: String::new(),
+        };
+    }
 
     let mut ddc_monitors = Vec::new();
     let mut backlight_devices = Vec::new();
     let mut windows_displays = Vec::new();
-    let wmi_panels = Win32WmiPanelApi.list_panels();
+    let wmi_panels = list_wmi_panels();
 
     for mon in &snapshot.monitors {
-        let brightness = BrightnessView::probe(mon);
+        let brightness = probe_brightness(mon);
         windows_displays.push(display_discovery(mon, &brightness));
         if mon.kind == WindowsDisplayKind::ExternalMonitor {
             ddc_monitors.push(external_monitor_discovery(mon, brightness));
@@ -53,7 +118,7 @@ pub fn windows_discover_report() -> DiscoveryReport {
         .iter()
         .find_map(|m| m.problem)
         .or_else(|| (summary.viable_targets == 0).then_some(ProblemCode::DisplayNotFound));
-    let mut notes = snapshot.notes;
+    let mut notes = snapshot.notes.clone();
     notes.push(String::from(
         "Windows discovery: CCD/SetupAPI topology, DXVA2 external monitors, and WMI internal panel.",
     ));
@@ -63,10 +128,8 @@ pub fn windows_discover_report() -> DiscoveryReport {
     DiscoveryReport {
         summary,
         backends: active_backends(&wmi_panels),
-        ddc_observation_complete: !matches!(
-            ddc_problem,
-            Some(ProblemCode::PhysicalMonitorAmbiguous)
-        ),
+        ddc_observation_complete: snapshot.complete
+            && !matches!(ddc_problem, Some(ProblemCode::PhysicalMonitorAmbiguous)),
         ddc_problem,
         ddc_monitors,
         backlight_devices,
@@ -310,16 +373,23 @@ fn external_monitor_discovery(
     let problem = brightness.problem.or_else(|| {
         (mon.physical_monitors_count > 1).then_some(ProblemCode::PhysicalMonitorAmbiguous)
     });
+    let stable_id = mon
+        .stable_id
+        .clone()
+        .unwrap_or_else(|| format!("win-disp-{}", mon.display_number));
+    // Only unique hardware/device identities become `serial`, matching the
+    // candidate config entry verbatim; port-bound/ambiguous displays stay
+    // without a serial so `runtime::known` never guesses across ports.
+    let serial = (identity_status == PhysicalIdentityStatus::Unique)
+        .then(|| mon.stable_id.clone())
+        .flatten();
     DdcMonitorDiscovery {
         occurrence_id: format!("win-disp-{}", mon.display_number),
-        stable_id: mon
-            .stable_id
-            .clone()
-            .unwrap_or_else(|| format!("win-disp-{}", mon.display_number)),
+        stable_id,
         identity_status,
         manufacturer: mon.edid_manufacturer.clone(),
         model: mon.name.clone(),
-        serial: mon.container_id.clone(),
+        serial,
         display_number: mon.display_number,
         bus_number: None,
         connector: Some(mon.output_technology.clone()),
@@ -412,6 +482,9 @@ fn generate_candidate_windows_config(
         if mon.identity_status != PhysicalIdentityStatus::Unique {
             continue;
         }
+        let Some(serial) = mon.serial.clone() else {
+            continue;
+        };
         monitors.push(MonitorConfig {
             logical_id: mon.stable_id.clone(),
             backend: BackendKind::Ddc,
@@ -420,7 +493,7 @@ fn generate_candidate_windows_config(
             max_pct: defaults.max_pct,
             gain: 1.0,
             selector: MonitorSelector {
-                serial: Some(mon.stable_id.clone()),
+                serial: Some(serial),
                 ..MonitorSelector::default()
             },
             ..MonitorConfig::default()
@@ -566,5 +639,202 @@ mod tests {
             assert_eq!(mon.selector.serial.as_deref(), Some(id));
         }
         assert_eq!((defaults.min_pct, defaults.max_pct), (15, 50));
+    }
+
+    fn capable_view() -> BrightnessView {
+        BrightnessView {
+            capable: true,
+            native_min: Some(0),
+            native_current: Some(50),
+            native_max: Some(100),
+            normalized_pct: Some(50),
+            problem: None,
+            note: String::from("ok"),
+        }
+    }
+
+    fn snap(monitors: Vec<WindowsMonitorObservation>, remote: bool) -> WindowsTopologySnapshot {
+        WindowsTopologySnapshot {
+            gdi_count: monitors.len(),
+            ccd_paths_count: monitors.len(),
+            complete: !remote,
+            remote_session: remote,
+            monitors,
+            notes: Vec::new(),
+        }
+    }
+
+    fn make_report(monitors: Vec<WindowsMonitorObservation>, remote: bool) -> DiscoveryReport {
+        report_from_snapshot(
+            &snap(monitors, remote),
+            |_| capable_view(),
+            || Ok(Vec::new()),
+        )
+    }
+
+    #[test]
+    fn everything_and_candidates_share_stable_id_not_container_id() {
+        let mut mon = sample_monitor(
+            1,
+            "win-del-4198-8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c",
+            "Dell U2723QE",
+            WindowsDisplayKind::ExternalMonitor,
+            IdentityQuality::Strong,
+        );
+        mon.container_id = Some(String::from("{8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c}"));
+        let report = make_report(vec![mon], false);
+        assert_eq!(
+            report.ddc_monitors[0].serial.as_deref(),
+            Some("win-del-4198-8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c")
+        );
+        let candidates = crate::runtime::known::candidates(&report);
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].selector.serial, report.ddc_monitors[0].serial);
+        assert_eq!((candidates[0].min_pct, candidates[0].max_pct), (15, 50));
+        // First observation after an update records the exact matching identity.
+        let seen = crate::runtime::known::everything(&report);
+        assert!(seen.iter().all(|s| {
+            s.selector.serial.as_deref()
+                == Some("win-del-4198-8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c")
+        }));
+    }
+
+    fn strong_dell(display_number: u32, id: &str, guid: &str) -> WindowsMonitorObservation {
+        let mut mon = sample_monitor(
+            display_number,
+            id,
+            "Dell U2723QE",
+            WindowsDisplayKind::ExternalMonitor,
+            IdentityQuality::Strong,
+        );
+        mon.container_id = Some(guid.to_owned());
+        mon
+    }
+
+    #[test]
+    fn fake_topologies_cover_unplug_move_and_port_bound() {
+        use crate::runtime::known::{self, Standing};
+
+        let id_a = "win-del-4198-aaaaaaaa-1111-2222-3333-444444444444";
+        let a = strong_dell(1, id_a, "{aaaaaaaa-1111-2222-3333-444444444444}");
+        let r_a = make_report(vec![a.clone()], false);
+        let configured = known::candidates(&r_a);
+        let seen = known::everything(&r_a);
+
+        // Unplugged and back on the same port: still configured.
+        assert!(known::candidates(&make_report(Vec::new(), false)).is_empty());
+        assert_eq!(
+            known::standings(&known::candidates(&r_a), &configured, &seen),
+            vec![Standing::Configured(id_a.to_owned())]
+        );
+
+        // Strong id moved to another port / behind a dock: recognized as the old one.
+        let mut a_dock = a;
+        a_dock.output_technology = String::from("HDMI");
+        let r_dock = make_report(vec![a_dock], false);
+        assert_eq!(
+            known::standings(&known::candidates(&r_dock), &configured, &seen),
+            vec![Standing::Configured(id_a.to_owned())]
+        );
+
+        // Port-bound id has no serial, so moving ports is never guessed or added.
+        let port_old = sample_monitor(
+            1,
+            "win-port-1_0-1",
+            "Generic Monitor",
+            WindowsDisplayKind::ExternalMonitor,
+            IdentityQuality::PortBound,
+        );
+        let r_port = make_report(vec![port_old], false);
+        assert!(r_port.ddc_monitors[0].serial.is_none());
+        assert!(known::candidates(&r_port).is_empty());
+        let port_cfg = crate::config::MonitorConfig {
+            logical_id: String::from("generic"),
+            backend: crate::backends::BackendKind::Ddc,
+            selector: crate::config::MonitorSelector {
+                model: Some(String::from("Generic Monitor")),
+                connector: Some(String::from("DisplayPort")),
+                ..crate::config::MonitorSelector::default()
+            },
+            ..crate::config::MonitorConfig::default()
+        };
+        let port_moved = crate::config::MonitorConfig {
+            logical_id: String::from("generic-moved"),
+            backend: crate::backends::BackendKind::Ddc,
+            selector: crate::config::MonitorSelector {
+                model: Some(String::from("Generic Monitor")),
+                connector: Some(String::from("HDMI")),
+                ..crate::config::MonitorSelector::default()
+            },
+            ..crate::config::MonitorConfig::default()
+        };
+        assert_eq!(
+            known::standings(&[port_moved], &[port_cfg], &[]),
+            vec![Standing::Unsure(Some(String::from("generic")))]
+        );
+    }
+
+    #[test]
+    fn fake_topologies_cover_twins_removed_new_clone_and_rdp() {
+        use crate::runtime::known::{self, Standing};
+
+        let id_a = "win-del-4198-aaaaaaaa-1111-2222-3333-444444444444";
+        let id_b = "win-del-4198-bbbbbbbb-1111-2222-3333-444444444444";
+        let id_new = "win-len-2200-cccccccc-1111-2222-3333-444444444444";
+        let a = strong_dell(1, id_a, "{aaaaaaaa-1111-2222-3333-444444444444}");
+        let b = strong_dell(2, id_b, "{bbbbbbbb-1111-2222-3333-444444444444}");
+        let r_a = make_report(vec![a.clone()], false);
+        let configured = known::candidates(&r_a);
+        let seen = known::everything(&r_a);
+
+        // Two identical models: distinct Container IDs stay separate; colliding ones fail closed.
+        assert_eq!(
+            known::candidates(&make_report(vec![a.clone(), b], false)).len(),
+            2
+        );
+        let mut twin_ambig = a.clone();
+        twin_ambig.identity_quality = IdentityQuality::Ambiguous;
+        let r_ambig = make_report(vec![twin_ambig], false);
+        assert!(r_ambig.ddc_monitors[0].serial.is_none());
+        assert!(known::candidates(&r_ambig).is_empty());
+
+        // Removed display stays out; new display gets 15-50%.
+        assert_eq!(
+            known::standings(&known::candidates(&r_a), &[], &seen),
+            vec![Standing::LeftOut]
+        );
+        let mon_new = sample_monitor(
+            2,
+            id_new,
+            "Lenovo P24h",
+            WindowsDisplayKind::ExternalMonitor,
+            IdentityQuality::Strong,
+        );
+        let new_candidates = known::candidates(&make_report(vec![mon_new], false));
+        assert_eq!(
+            known::standings(&new_candidates, &configured, &seen),
+            vec![Standing::New]
+        );
+        assert_eq!(
+            (new_candidates[0].min_pct, new_candidates[0].max_pct),
+            (15, 50)
+        );
+
+        // Duplicate/clone mode: >1 physical monitor handle -> ambiguous, incomplete, nothing added.
+        let mut cloned = a.clone();
+        cloned.physical_monitors_count = 2;
+        let r_clone = make_report(vec![cloned], false);
+        assert!(!r_clone.ddc_observation_complete);
+        assert_eq!(
+            r_clone.ddc_problem,
+            Some(ProblemCode::PhysicalMonitorAmbiguous)
+        );
+        assert!(known::candidates(&r_clone).is_empty());
+
+        // Remote desktop session: incomplete, empty candidates, adds and forgets nothing.
+        let r_rdp = make_report(vec![a], true);
+        assert!(!r_rdp.ddc_observation_complete);
+        assert!(known::candidates(&r_rdp).is_empty());
+        assert!(known::everything(&r_rdp).is_empty());
     }
 }

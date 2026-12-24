@@ -12,11 +12,15 @@
 //!   truncation to 32 bits is strictly forbidden in production matching logic.
 
 use std::collections::HashMap;
+use std::sync::{Mutex, PoisonError};
 
 use super::display::{query_active_ccd_paths, WindowsDisplayError, WindowsDisplayKind};
 use super::gdi::{enumerate_gdi_monitors, GdiMonitorInfo};
 use super::physical_monitors::query_physical_monitors;
 use super::pnp::{query_pnp_device_info, PnpDeviceInfo};
+use crate::backends::BackendKind;
+use crate::config::MonitorConfig;
+use crate::runtime::presence::Session;
 
 /// Quality classification of derived monitor stable identity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -159,8 +163,154 @@ pub struct WindowsTopologySnapshot {
     pub gdi_count: usize,
     /// Total CCD active paths enumerated.
     pub ccd_paths_count: usize,
+    /// True when CCD succeeded without GDI fallback and not in a remote session.
+    #[serde(default)]
+    pub complete: bool,
+    /// True when captured inside a Remote Desktop / Terminal Services session.
+    #[serde(default)]
+    pub remote_session: bool,
     /// Global diagnostic notes or warnings.
     pub notes: Vec<String>,
+}
+
+/// Cached topology state read synchronously by `apply::connector::connection`
+/// without triggering a new Win32 capture per monitor per status call.
+#[derive(Debug, Default)]
+struct CachedTopology {
+    snapshot: Option<WindowsTopologySnapshot>,
+    /// Incremented on every `WM_DISPLAYCHANGE`; cleared only when a snapshot
+    /// whose capture started at or after the latest change completes.
+    change_seq: u64,
+    display_change_in_progress: bool,
+    session_transitional: bool,
+    lid_closed: bool,
+}
+
+static CACHED_TOPOLOGY: Mutex<CachedTopology> = Mutex::new(CachedTopology {
+    snapshot: None,
+    change_seq: 0,
+    display_change_in_progress: false,
+    session_transitional: false,
+    lid_closed: false,
+});
+
+fn lock_cache() -> std::sync::MutexGuard<'static, CachedTopology> {
+    CACHED_TOPOLOGY
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Returns true when the current process runs inside a Windows remote session.
+#[must_use]
+pub fn is_remote_session() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION};
+    // SAFETY: GetSystemMetrics takes a plain integer constant with no pointers.
+    unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
+}
+
+/// Marks a display change in progress so `connection()` returns `None` until
+/// the subsequent topology capture finishes.
+pub fn mark_display_change() {
+    let mut cache = lock_cache();
+    cache.change_seq = cache.change_seq.wrapping_add(1);
+    cache.display_change_in_progress = true;
+}
+
+/// Reads the current display-change sequence before starting a capture.
+#[must_use]
+pub fn current_change_seq() -> u64 {
+    lock_cache().change_seq
+}
+
+/// Stores the latest discovery snapshot; clears `display_change_in_progress`
+/// only if no newer `WM_DISPLAYCHANGE` arrived while capturing.
+pub fn store_topology_snapshot(snapshot: WindowsTopologySnapshot, seq: u64) {
+    let mut cache = lock_cache();
+    if cache.change_seq == seq {
+        cache.display_change_in_progress = false;
+    }
+    cache.snapshot = Some(snapshot);
+}
+
+/// Clears the cached snapshot after a failed capture so `connection()` fails
+/// safe to `None` instead of answering from stale state.
+pub fn mark_topology_failed(seq: u64) {
+    let mut cache = lock_cache();
+    if cache.change_seq == seq {
+        cache.display_change_in_progress = false;
+    }
+    cache.snapshot = None;
+}
+
+/// Updates session-level flags used to treat lock/off/sleep transitions as
+/// unknown (`None`) rather than unplugged.
+pub(crate) fn set_session_state(session: Session) {
+    let mut cache = lock_cache();
+    cache.session_transitional =
+        session.sleeping || session.inactive || (session.locked && session.screens_off);
+    cache.lid_closed = session.lid_closed;
+}
+
+/// Answers whether `monitor` is attached according to the cached snapshot.
+/// Never performs a Win32 topology query.
+#[must_use]
+pub(crate) fn cached_connection(monitor: &MonitorConfig) -> Option<bool> {
+    let cache = lock_cache();
+    if cache.display_change_in_progress || cache.session_transitional {
+        return None;
+    }
+    if cache.lid_closed && monitor.backend == BackendKind::Backlight {
+        return None;
+    }
+    let snapshot = cache.snapshot.as_ref()?;
+    connection_in_snapshot(snapshot, monitor)
+}
+
+/// Pure attachment verdict from one topology snapshot:
+/// - `Some(true)`: an active, available target with this entry's stable id exists.
+/// - `Some(false)`: a complete non-remote snapshot has no target with this stable id.
+/// - `None`: snapshot incomplete/remote, target transiently unavailable, entry has no
+///   stable id, or a built-in laptop panel is absent (lid closed / external-only).
+#[must_use]
+pub fn connection_in_snapshot(
+    snapshot: &WindowsTopologySnapshot,
+    monitor: &MonitorConfig,
+) -> Option<bool> {
+    if !snapshot.complete || snapshot.remote_session {
+        return None;
+    }
+    let stable_id = match monitor.backend {
+        BackendKind::Ddc => monitor.selector.serial.as_deref(),
+        BackendKind::Backlight => Some(monitor.logical_id.as_str()),
+    }
+    .map(str::trim)
+    .filter(|id| !id.is_empty())?;
+
+    let mut matched = false;
+    let mut transitional = false;
+    for obs in &snapshot.monitors {
+        let obs_id = obs.canonical_id.as_deref().or(obs.stable_id.as_deref());
+        if !obs_id.is_some_and(|id| id.trim().eq_ignore_ascii_case(stable_id)) {
+            continue;
+        }
+        matched = true;
+        if obs.active && obs.target_available {
+            return Some(true);
+        }
+        if obs.active && !obs.target_available {
+            transitional = true;
+        }
+    }
+    if transitional {
+        return None;
+    }
+    // A laptop's built-in panel absent from active CCD paths (lid closed or
+    // "external only") is not unplugged for good and must not be forgettable.
+    if monitor.backend == BackendKind::Backlight {
+        return None;
+    }
+    let _ = matched;
+    Some(false)
 }
 
 /// Deterministic 128-bit FNV-1a composite hash returning a 32-character hexadecimal string.
@@ -315,11 +465,12 @@ pub fn capture_topology_snapshot() -> Result<WindowsTopologySnapshot, WindowsDis
     let mut notes = Vec::new();
 
     // 1. Query CCD Active Paths
-    let ccd_paths = match query_active_ccd_paths() {
-        Ok(paths) => paths,
+    let remote_session = is_remote_session();
+    let (ccd_paths, ccd_ok) = match query_active_ccd_paths() {
+        Ok(paths) => (paths, true),
         Err(err) => {
             notes.push(format!("CCD query returned: {err}"));
-            Vec::new()
+            (Vec::new(), false)
         }
     };
 
@@ -415,7 +566,8 @@ pub fn capture_topology_snapshot() -> Result<WindowsTopologySnapshot, WindowsDis
 
     // 4. Fallback: If CCD paths were empty but GDI returned monitors (e.g. Wine or simple RDP),
     // represent GDI monitors as fallback observations
-    if observations.is_empty() && !gdi_monitors.is_empty() {
+    let used_gdi_fallback = observations.is_empty() && !gdi_monitors.is_empty();
+    if used_gdi_fallback {
         notes.push(String::from(
             "CCD paths unavailable; populating fallback observations from GDI enumeration",
         ));
@@ -500,6 +652,8 @@ pub fn capture_topology_snapshot() -> Result<WindowsTopologySnapshot, WindowsDis
     Ok(WindowsTopologySnapshot {
         gdi_count: gdi_monitors.len(),
         ccd_paths_count: ccd_paths.len(),
+        complete: ccd_ok && !used_gdi_fallback && !remote_session,
+        remote_session,
         monitors: observations,
         notes,
     })
@@ -682,6 +836,8 @@ mod tests {
             monitors: vec![obs1, obs2],
             gdi_count: 1,
             ccd_paths_count: 2,
+            complete: true,
+            remote_session: false,
             notes: Vec::new(),
         };
 
@@ -1187,5 +1343,113 @@ mod tests {
         assert!(!json.contains("hPhysicalMonitor"));
         assert!(json.contains("win-del-4198-8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c"));
         assert!(json.contains("automatic_eligible"));
+    }
+
+    fn test_obs(
+        id: &str,
+        kind: WindowsDisplayKind,
+        active: bool,
+        avail: bool,
+    ) -> WindowsMonitorObservation {
+        WindowsMonitorObservation {
+            display_number: 1,
+            canonical_id: Some(id.to_owned()),
+            display_label: Some(id.to_owned()),
+            stable_id: Some(id.to_owned()),
+            identity_quality: IdentityQuality::Strong,
+            mutation_eligibility: W3MutationEligibility::AutomaticEligible,
+            name: None,
+            kind,
+            active,
+            target_available: avail,
+            is_primary: true,
+            output_technology: String::from("DisplayPort"),
+            gdi_device_name: None,
+            adapter_luid: (1, 0),
+            source_id: 0,
+            target_id: 1,
+            connector_instance: 0,
+            container_id: None,
+            device_instance_id: None,
+            hardware_ids: Vec::new(),
+            edid_manufacturer: None,
+            edid_product_code: None,
+            physical_monitors_count: 1,
+            physical_monitor_description: None,
+            desktop_rect: None,
+            note: None,
+        }
+    }
+
+    #[test]
+    fn connection_in_snapshot_answers_active_missing_transitional_and_panel() {
+        let ext_id = "win-del-4198-8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c";
+        let panel_id = "win-dev-panel-11112222333344445555666677778888";
+        let ext = MonitorConfig {
+            logical_id: ext_id.to_owned(),
+            backend: BackendKind::Ddc,
+            selector: crate::config::MonitorSelector {
+                serial: Some(ext_id.to_owned()),
+                ..crate::config::MonitorSelector::default()
+            },
+            ..MonitorConfig::default()
+        };
+        let no_serial = MonitorConfig {
+            logical_id: String::from("legacy"),
+            backend: BackendKind::Ddc,
+            ..MonitorConfig::default()
+        };
+        let panel = MonitorConfig {
+            logical_id: panel_id.to_owned(),
+            backend: BackendKind::Backlight,
+            ..MonitorConfig::default()
+        };
+        let snap = |monitors: Vec<WindowsMonitorObservation>, complete, remote_session| {
+            let count = monitors.len();
+            WindowsTopologySnapshot {
+                monitors,
+                gdi_count: count,
+                ccd_paths_count: count,
+                complete,
+                remote_session,
+                notes: Vec::new(),
+            }
+        };
+
+        let active = snap(
+            vec![
+                test_obs(ext_id, WindowsDisplayKind::ExternalMonitor, true, true),
+                test_obs(panel_id, WindowsDisplayKind::InternalPanel, true, true),
+            ],
+            true,
+            false,
+        );
+        assert_eq!(connection_in_snapshot(&active, &ext), Some(true));
+        assert_eq!(connection_in_snapshot(&active, &panel), Some(true));
+        assert_eq!(connection_in_snapshot(&active, &no_serial), None);
+
+        let absent = snap(Vec::new(), true, false);
+        assert_eq!(connection_in_snapshot(&absent, &ext), Some(false));
+        assert_eq!(connection_in_snapshot(&absent, &panel), None);
+
+        let transitional = snap(
+            vec![test_obs(
+                ext_id,
+                WindowsDisplayKind::ExternalMonitor,
+                true,
+                false,
+            )],
+            true,
+            false,
+        );
+        assert_eq!(connection_in_snapshot(&transitional, &ext), None);
+        assert_eq!(
+            connection_in_snapshot(&snap(active.monitors, true, true), &ext),
+            None
+        );
+        assert_eq!(
+            connection_in_snapshot(&snap(Vec::new(), false, false), &ext),
+            None
+        );
     }
 }

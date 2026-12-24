@@ -33,7 +33,11 @@ pub(crate) fn connection(monitor: &MonitorConfig) -> Option<bool> {
         let path = monitor.selector.sysfs_path.as_deref()?;
         (path.contains("ddcci") && !std::path::Path::new(path).exists()).then_some(false)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
+    {
+        crate::platform::windows::topology::cached_connection(monitor)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
         let _ = monitor;
         None

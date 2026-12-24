@@ -70,6 +70,7 @@ impl EventState {
     /// Returns true when state changed or a recovery request was queued.
     pub fn apply_display_change(&self) -> bool {
         let mut inner = self.lock();
+        super::topology::mark_display_change();
         inner.pending = Some(DisplayRecoveryRequest {
             reason: DisplayRecoveryReason::DrmHotplug,
         });
@@ -82,9 +83,11 @@ impl EventState {
         let before = inner.session;
         if suspend {
             inner.session.sleeping = true;
+            super::topology::set_session_state(inner.session);
             inner.session != before
         } else {
             inner.session.sleeping = false;
+            super::topology::set_session_state(inner.session);
             inner.pending = Some(DisplayRecoveryRequest {
                 reason: DisplayRecoveryReason::Resume,
             });
@@ -105,7 +108,11 @@ impl EventState {
                 inner.session.lid_closed = value == 0;
             }
         }
-        inner.session != before
+        let changed = inner.session != before;
+        if changed {
+            super::topology::set_session_state(inner.session);
+        }
+        changed
     }
 
     /// Handles `WM_WTSSESSION_CHANGE`.
@@ -118,7 +125,11 @@ impl EventState {
             SessionEvent::Disconnect => inner.session.inactive = true,
             SessionEvent::Connect => inner.session.inactive = false,
         }
-        inner.session != before
+        let changed = inner.session != before;
+        if changed {
+            super::topology::set_session_state(inner.session);
+        }
+        changed
     }
 }
 
