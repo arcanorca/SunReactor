@@ -232,99 +232,124 @@ impl TrayApp {
         (icon_rect, work, mon)
     }
 
-    pub(super) fn show_context_menu(&mut self, v4_wparam: Option<usize>) {
+/// Snapshot of everything `TrackPopupMenu` needs so the modal loop runs
+/// completely outside `with_app`.
+pub(super) struct MenuSnapshot {
+    host_hwnd: windows_sys::Win32::Foundation::HWND,
+    auto_checked: bool,
+    paused: bool,
+    autostart: bool,
+}
+
+impl TrayApp {
+    pub(super) fn prepare_context_menu(&mut self) -> MenuSnapshot {
         self.click.on_explicit_close();
         self.close_panel();
         let paused = self.last_status.as_ref().is_some_and(|s| s.suspended);
+        let auto_checked = self
+            .last_status
+            .as_ref()
+            .is_some_and(|s| !s.suspended && !s.manual_override_active);
         let autostart = is_autostart_enabled(AUTOSTART_VALUE_NAME).unwrap_or(false);
+        MenuSnapshot {
+            host_hwnd: self.host_hwnd,
+            auto_checked,
+            paused,
+            autostart,
+        }
+    }
 
-        unsafe {
-            let menu = CreatePopupMenu();
-            if menu.is_null() {
-                return;
-            }
-            let append = |id: u32, label: &str, checked: bool| {
-                let wide = to_wide_null(label);
-                let flags = MF_STRING | if checked { MF_CHECKED } else { MF_UNCHECKED };
-                AppendMenuW(menu, flags, id as usize, wide.as_ptr());
-            };
-            append(
-                MENU_AUTO,
-                "Automatic",
-                self.last_status
-                    .as_ref()
-                    .is_some_and(|s| !s.suspended && !s.manual_override_active),
-            );
-            append(
-                MENU_PAUSE_1H,
-                if paused { "Resume" } else { "Pause for 1 hour" },
-                paused,
-            );
-            append(MENU_TERMINAL, "Terminal interface", false);
-            append(MENU_AUTOSTART, "Start at login", autostart);
-            AppendMenuW(menu, MF_SEPARATOR, 0, null());
-            append(MENU_QUIT, "Quit", false);
-
-            let pt = match v4_wparam.filter(|&w| w != 0) {
-                Some(w) => POINT {
-                    x: (w as u32 & 0xFFFF) as i16 as i32,
-                    y: ((w as u32 >> 16) & 0xFFFF) as i16 as i32,
-                },
-                None => {
-                    let mut p = POINT::default();
-                    let _ = GetCursorPos(&raw mut p);
-                    p
-                }
-            };
-            SetForegroundWindow(self.host_hwnd);
-            let cmd = TrackPopupMenu(
-                menu,
-                TPM_RETURNCMD | TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON,
-                pt.x,
-                pt.y,
-                0,
-                self.host_hwnd,
-                null(),
-            ) as u32;
-            // Required by Microsoft's TrackPopupMenu contract so the menu
-            // dismisses cleanly on subsequent clicks.
-            PostMessageW(self.host_hwnd, WM_NULL, 0, 0);
-            DestroyMenu(menu);
-
-            match cmd {
-                MENU_AUTO => {
-                    for req in automatic_requests(self.last_status.as_ref()) {
-                        self.pipe.send(None, req);
-                    }
-                    self.pipe.request_status_now();
-                }
-                MENU_PAUSE_1H => {
-                    let req = if paused {
-                        Request::Resume
-                    } else {
-                        Request::Suspend { minutes: Some(60) }
-                    };
+    pub(super) fn apply_context_menu_command(&mut self, cmd: u32, snapshot: &MenuSnapshot) {
+        match cmd {
+            MENU_AUTO => {
+                for req in automatic_requests(self.last_status.as_ref()) {
                     self.pipe.send(None, req);
-                    self.pipe.request_status_now();
                 }
-                MENU_TERMINAL => {
-                    let _ = spawn_sibling("sunreactorctl.exe", &[], false);
-                }
-                MENU_AUTOSTART => {
-                    if autostart {
-                        let _ = disable_autostart(AUTOSTART_VALUE_NAME);
-                    } else if let Ok(exe) = std::env::current_exe() {
-                        if let Some(daemon) = sibling_exe_in_own_dir(&exe, "sunreactord.exe") {
-                            let _ = enable_autostart(AUTOSTART_VALUE_NAME, &daemon);
-                        }
+                self.pipe.request_status_now();
+            }
+            MENU_PAUSE_1H => {
+                let req = if snapshot.paused {
+                    Request::Resume
+                } else {
+                    Request::Suspend { minutes: Some(60) }
+                };
+                self.pipe.send(None, req);
+                self.pipe.request_status_now();
+            }
+            MENU_TERMINAL => {
+                let _ = spawn_sibling("sunreactorctl.exe", &[], false);
+            }
+            MENU_AUTOSTART => {
+                if snapshot.autostart {
+                    let _ = disable_autostart(AUTOSTART_VALUE_NAME);
+                } else if let Ok(exe) = std::env::current_exe() {
+                    if let Some(daemon) = sibling_exe_in_own_dir(&exe, "sunreactord.exe") {
+                        let _ = enable_autostart(AUTOSTART_VALUE_NAME, &daemon);
                     }
                 }
-                MENU_QUIT => {
-                    self.remove_tray_icon();
+            }
+            MENU_QUIT => {
+                self.remove_tray_icon();
+                unsafe {
                     PostQuitMessage(0);
                 }
-                _ => {}
             }
+            _ => {}
         }
+    }
+}
+
+pub(super) fn track_context_menu(snapshot: &MenuSnapshot, v4_wparam: Option<usize>) -> u32 {
+    unsafe {
+        let menu = CreatePopupMenu();
+        if menu.is_null() {
+            return 0;
+        }
+        let append = |id: u32, label: &str, checked: bool| {
+            let wide = to_wide_null(label);
+            let flags = MF_STRING | if checked { MF_CHECKED } else { MF_UNCHECKED };
+            AppendMenuW(menu, flags, id as usize, wide.as_ptr());
+        };
+        append(MENU_AUTO, "Automatic", snapshot.auto_checked);
+        append(
+            MENU_PAUSE_1H,
+            if snapshot.paused {
+                "Resume"
+            } else {
+                "Pause for 1 hour"
+            },
+            snapshot.paused,
+        );
+        append(MENU_TERMINAL, "Terminal interface", false);
+        append(MENU_AUTOSTART, "Start at login", snapshot.autostart);
+        AppendMenuW(menu, MF_SEPARATOR, 0, null());
+        append(MENU_QUIT, "Quit", false);
+
+        let pt = match v4_wparam.filter(|&w| w != 0) {
+            Some(w) => POINT {
+                x: (w as u32 & 0xFFFF) as i16 as i32,
+                y: ((w as u32 >> 16) & 0xFFFF) as i16 as i32,
+            },
+            None => {
+                let mut p = POINT::default();
+                let _ = GetCursorPos(&raw mut p);
+                p
+            }
+        };
+        SetForegroundWindow(snapshot.host_hwnd);
+        let cmd = TrackPopupMenu(
+            menu,
+            TPM_RETURNCMD | TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON,
+            pt.x,
+            pt.y,
+            0,
+            snapshot.host_hwnd,
+            null(),
+        ) as u32;
+        // Required by Microsoft's TrackPopupMenu contract so the menu
+        // dismisses cleanly on subsequent clicks.
+        PostMessageW(snapshot.host_hwnd, WM_NULL, 0, 0);
+        DestroyMenu(menu);
+        cmd
     }
 }

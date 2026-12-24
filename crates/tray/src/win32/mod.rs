@@ -42,6 +42,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::click::{map_tray_message, ClickTracker, ToggleAction, TrayIconAction};
 use crate::icon::IconState;
+use crate::pending::{PendingEvent, PendingQueue};
 use crate::pipe_client::{PipeClient, PipeEvent, WindowsPipeBackend};
 use paint::DibSurface;
 use system::{
@@ -60,11 +61,28 @@ const TIMER_TEST_HOOK: usize = 2;
 
 thread_local! {
     static APP: RefCell<Option<TrayApp>> = const { RefCell::new(None) };
+    static PENDING: RefCell<PendingQueue> = const { RefCell::new(PendingQueue::new()) };
+    static MSG_TASKBAR_CREATED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static MSG_OPEN_PANEL: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+fn enqueue_pending(event: PendingEvent) {
+    PENDING.with(|q| {
+        if let Ok(mut queue) = q.try_borrow_mut() {
+            queue.push(event);
+        }
+    });
+}
+
+fn take_pending() -> Option<PendingEvent> {
+    PENDING.with(|q| q.try_borrow_mut().ok()?.pop_front())
 }
 
 /// Temporarily takes `TrayApp` out of the thread-local slot so re-entrant Win32
 /// messages dispatched synchronously by `ShowWindow`, `SetForegroundWindow`, or
-/// `TrackPopupMenu` never panic on a nested `RefCell` borrow.
+/// `SetWindowPos` never panic on a nested `RefCell` borrow. Any nested messages
+/// that arrive while `TrayApp` is taken out are queued and drained right after
+/// it returns.
 fn with_app<R>(f: impl FnOnce(&mut TrayApp) -> R) -> Option<R> {
     struct Restore(Option<TrayApp>);
     impl Drop for Restore {
@@ -80,8 +98,16 @@ fn with_app<R>(f: impl FnOnce(&mut TrayApp) -> R) -> Option<R> {
     }
     let taken = APP.with(|cell| cell.try_borrow_mut().ok()?.take())?;
     let mut guard = Restore(Some(taken));
-    let app = guard.0.as_mut()?;
-    Some(f(app))
+    let out = {
+        let app = guard.0.as_mut()?;
+        f(app)
+    };
+    while let Some(ev) = take_pending() {
+        if let Some(app) = guard.0.as_mut() {
+            app.apply_pending_event(ev);
+        }
+    }
+    Some(out)
 }
 
 fn guid_eq(a: &GUID, b: &GUID) -> bool {
@@ -122,6 +148,32 @@ pub(super) struct TrayApp {
 }
 
 impl TrayApp {
+    fn apply_pending_event(&mut self, event: PendingEvent) {
+        match event {
+            PendingEvent::TaskbarCreated => self.add_tray_icon(),
+            PendingEvent::OpenPanel => {
+                if self.click.on_external_open() == ToggleAction::Open {
+                    self.open_panel(false);
+                }
+            }
+            PendingEvent::PipeEvent => self.drain_pipe_events(),
+            PendingEvent::SessionLocked(locked) => self.pipe.set_session_locked(locked),
+            PendingEvent::DisplayOff(off) => self.pipe.set_display_off(off),
+            PendingEvent::SystemSettingsChanged | PendingEvent::DpiChanged => {
+                self.refresh_system_settings();
+                if self.panel.is_some() {
+                    self.present_panel(false);
+                }
+            }
+            PendingEvent::Destroy => {
+                self.remove_tray_icon();
+                unsafe {
+                    PostQuitMessage(0);
+                }
+            }
+        }
+    }
+
     fn drain_pipe_events(&mut self) {
         let now = Instant::now();
         let mut icon_dirty = false;
@@ -206,6 +258,28 @@ impl TrayApp {
     }
 }
 
+unsafe fn decode_power_display_off(wparam: WPARAM, lparam: LPARAM) -> Option<bool> {
+    match wparam as u32 {
+        PBT_APMSUSPEND => Some(true),
+        PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND => Some(false),
+        PBT_POWERSETTINGCHANGE if lparam != 0 => {
+            let setting = &*(lparam as *const POWERBROADCAST_SETTING);
+            if (guid_eq(&setting.PowerSetting, &GUID_CONSOLE_DISPLAY_STATE)
+                || guid_eq(&setting.PowerSetting, &GUID_MONITOR_POWER_ON))
+                && setting.DataLength >= 4
+            {
+                // SAFETY: `POWERBROADCAST_SETTING::Data` is a trailing flexible byte
+                // array whose length is guaranteed by `DataLength >= 4`.
+                let val = std::ptr::read_unaligned(setting.Data.as_ptr().cast::<u32>());
+                Some(val == 0)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
 unsafe extern "system" fn host_wndproc(
     hwnd: HWND,
     msg: u32,
@@ -221,8 +295,9 @@ unsafe extern "system" fn host_wndproc(
 
     let mut handled = false;
     let mut result = 0isize;
+    let mut deferred_menu: Option<(tray_icon::MenuSnapshot, Option<usize>)> = None;
 
-    let _ = with_app(|app| {
+    let entered = with_app(|app| {
         if msg == app.msg_taskbar_created {
             app.add_tray_icon();
             handled = true;
@@ -256,7 +331,7 @@ unsafe extern "system" fn host_wndproc(
                     },
                     TrayIconAction::ContextMenu => {
                         let anchor = app.notify_version_4.then_some(wparam);
-                        app.show_context_menu(anchor);
+                        deferred_menu = Some((app.prepare_context_menu(), anchor));
                     }
                     TrayIconAction::None => {}
                 }
@@ -275,24 +350,8 @@ unsafe extern "system" fn host_wndproc(
                 handled = true;
             }
             WM_POWERBROADCAST => {
-                match wparam as u32 {
-                    PBT_APMSUSPEND => app.pipe.set_display_off(true),
-                    PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND => {
-                        app.pipe.set_display_off(false);
-                    }
-                    PBT_POWERSETTINGCHANGE if lparam != 0 => {
-                        let setting = &*(lparam as *const POWERBROADCAST_SETTING);
-                        if (guid_eq(&setting.PowerSetting, &GUID_CONSOLE_DISPLAY_STATE)
-                            || guid_eq(&setting.PowerSetting, &GUID_MONITOR_POWER_ON))
-                            && setting.DataLength >= 4
-                        {
-                            // SAFETY: `POWERBROADCAST_SETTING::Data` is a trailing flexible byte
-                            // array whose length is guaranteed by `DataLength >= 4`.
-                            let val = std::ptr::read_unaligned(setting.Data.as_ptr().cast::<u32>());
-                            app.pipe.set_display_off(val == 0);
-                        }
-                    }
-                    _ => {}
+                if let Some(off) = decode_power_display_off(wparam, lparam) {
+                    app.pipe.set_display_off(off);
                 }
                 handled = true;
                 result = 1;
@@ -327,6 +386,58 @@ unsafe extern "system" fn host_wndproc(
         }
     });
 
+    if entered.is_none() {
+        // Queue nested events that arrive while `TrayApp` is borrowed out.
+        let taskbar_msg = MSG_TASKBAR_CREATED.with(std::cell::Cell::get);
+        let open_msg = MSG_OPEN_PANEL.with(std::cell::Cell::get);
+        if taskbar_msg != 0 && msg == taskbar_msg {
+            enqueue_pending(PendingEvent::TaskbarCreated);
+            return 0;
+        }
+        if open_msg != 0 && msg == open_msg {
+            enqueue_pending(PendingEvent::OpenPanel);
+            return 0;
+        }
+        match msg {
+            WM_PIPE_EVENT => {
+                enqueue_pending(PendingEvent::PipeEvent);
+                return 0;
+            }
+            WM_WTSSESSION_CHANGE => {
+                if wparam as u32 == WTS_SESSION_LOCK {
+                    enqueue_pending(PendingEvent::SessionLocked(true));
+                } else if wparam as u32 == WTS_SESSION_UNLOCK {
+                    enqueue_pending(PendingEvent::SessionLocked(false));
+                }
+                return 0;
+            }
+            WM_POWERBROADCAST => {
+                if let Some(off) = decode_power_display_off(wparam, lparam) {
+                    enqueue_pending(PendingEvent::DisplayOff(off));
+                }
+                return 1;
+            }
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_DWMCOLORIZATIONCOLORCHANGED => {
+                enqueue_pending(PendingEvent::SystemSettingsChanged);
+                return 0;
+            }
+            WM_DESTROY => {
+                enqueue_pending(PendingEvent::Destroy);
+                return 0;
+            }
+            _ => {}
+        }
+    }
+
+    // Run the modal context menu outside `with_app` so pipe answers, session
+    // events, and TaskbarCreated are processed while the menu stays open.
+    if let Some((snapshot, anchor)) = deferred_menu {
+        let cmd = tray_icon::track_context_menu(&snapshot, anchor);
+        if cmd != 0 {
+            let _ = with_app(|app| app.apply_context_menu_command(cmd, &snapshot));
+        }
+    }
+
     if handled {
         result
     } else {
@@ -345,7 +456,7 @@ unsafe extern "system" fn popup_wndproc(
     }
 
     let mut handled = false;
-    let _ = with_app(|app| {
+    let entered = with_app(|app| {
         if app.handle_popup_input_msg(hwnd, msg, wparam, lparam) {
             handled = true;
             return;
@@ -379,6 +490,11 @@ unsafe extern "system" fn popup_wndproc(
         }
     });
 
+    if entered.is_none() && msg == WM_DPICHANGED {
+        enqueue_pending(PendingEvent::DpiChanged);
+        return 0;
+    }
+
     if handled {
         0
     } else {
@@ -399,6 +515,8 @@ pub fn run() -> i32 {
     unsafe {
         let msg_open_panel = RegisterWindowMessageW(open_msg_name.as_ptr());
         let msg_taskbar_created = RegisterWindowMessageW(taskbar_msg_name.as_ptr());
+        MSG_OPEN_PANEL.with(|c| c.set(msg_open_panel));
+        MSG_TASKBAR_CREATED.with(|c| c.set(msg_taskbar_created));
 
         let mutex = CreateMutexW(null(), 0, mutex_name.as_ptr());
         if !mutex.is_null() && GetLastError() == ERROR_ALREADY_EXISTS {

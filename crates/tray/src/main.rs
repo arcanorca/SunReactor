@@ -3,6 +3,7 @@
 mod actions;
 mod click;
 mod icon;
+mod pending;
 mod pipe_client;
 mod placement;
 mod tooltip;
