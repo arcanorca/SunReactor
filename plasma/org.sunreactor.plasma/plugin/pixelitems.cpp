@@ -379,6 +379,8 @@ void PixelDither::setLevelTo(qreal level)
 
 void PixelDither::setOrientation(Qt::Orientation orientation)
 {
+    // QML can assign any number to an enum property.
+    orientation = orientation == Qt::Vertical ? Qt::Vertical : Qt::Horizontal;
     if (m_orientation == orientation) {
         return;
     }
