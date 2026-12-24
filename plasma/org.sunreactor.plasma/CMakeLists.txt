@@ -282,6 +282,13 @@ if (BUILD_TESTING)
         set_tests_properties(test_datarules PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
+        # The same rules under Turkish casing (i -> İ), which display ids must not follow.
+        add_test(NAME test_datarules_tr
+            COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_datarules.qml
+                    -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
+        set_tests_properties(test_datarules_tr PROPERTIES
+            ENVIRONMENT "LC_ALL=tr_TR.UTF-8;QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
         # Copy-command field of the not-connected notice.
         add_test(NAME test_copycmd
             COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_copycmd.qml
