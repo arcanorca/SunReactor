@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 14:48+0300\n"
+"POT-Creation-Date: 2026-12-24 15:12+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -1611,54 +1611,90 @@ msgstr "Vaknar"
 
 #: package/contents/ui/modules/ModuleSettings.qml:106
 msgctxt "Short label for a display problem"
+msgid "Which one?"
+msgstr "Vilken?"
+
+#: package/contents/ui/modules/ModuleSettings.qml:107
+msgctxt "Short label for a display problem"
+msgid "Bus only"
+msgstr "Endast buss"
+
+#: package/contents/ui/modules/ModuleSettings.qml:108
+msgctxt "Short label for a display problem"
+msgid "Duplicate"
+msgstr "Dubblett"
+
+#: package/contents/ui/modules/ModuleSettings.qml:110
+msgctxt "Short label for a display problem"
+msgid "Unchecked"
+msgstr "Okontrollerad"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
+msgctxt "Short label for a display problem"
 msgid "Error"
 msgstr "Fel"
 
-#: package/contents/ui/modules/ModuleSettings.qml:115
+#: package/contents/ui/modules/ModuleSettings.qml:120
 msgid "ddcutil is not installed."
 msgstr "ddcutil är inte installerat."
 
-#: package/contents/ui/modules/ModuleSettings.qml:116
+#: package/contents/ui/modules/ModuleSettings.qml:121
 msgid "i2c-dev module not loaded."
 msgstr "Modulen i2c-dev är inte inläst."
 
-#: package/contents/ui/modules/ModuleSettings.qml:117
+#: package/contents/ui/modules/ModuleSettings.qml:122
 msgid "Permission denied: /dev/i2c bus."
 msgstr "Åtkomst nekad: bussen /dev/i2c."
 
-#: package/contents/ui/modules/ModuleSettings.qml:118
+#: package/contents/ui/modules/ModuleSettings.qml:123
 msgid "Display not found."
 msgstr "Skärmen hittades inte."
 
-#: package/contents/ui/modules/ModuleSettings.qml:120
+#: package/contents/ui/modules/ModuleSettings.qml:125
 msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
 msgstr "Inget DDC/CI-svar. Slå på DDC/CI i skärmens meny."
 
-#: package/contents/ui/modules/ModuleSettings.qml:122
+#: package/contents/ui/modules/ModuleSettings.qml:127
 msgid "Monitor timed out."
 msgstr "Skärmen svarade inte i tid."
 
-#: package/contents/ui/modules/ModuleSettings.qml:123
+#: package/contents/ui/modules/ModuleSettings.qml:128
 msgid "Permission denied: backlight."
 msgstr "Åtkomst nekad: bakgrundsbelysningen."
 
-#: package/contents/ui/modules/ModuleSettings.qml:124
+#: package/contents/ui/modules/ModuleSettings.qml:129
 msgid "Brightness write failed."
 msgstr "Kunde inte ändra ljusstyrkan."
 
-#: package/contents/ui/modules/ModuleSettings.qml:125
+#: package/contents/ui/modules/ModuleSettings.qml:130
 msgid "The display is off."
 msgstr "Skärmen är av."
 
-#: package/contents/ui/modules/ModuleSettings.qml:126
+#: package/contents/ui/modules/ModuleSettings.qml:131
 msgid "Waiting for the display."
 msgstr "Väntar på skärmen."
 
-#: package/contents/ui/modules/ModuleSettings.qml:127
+#: package/contents/ui/modules/ModuleSettings.qml:132
 msgid "The display is waking."
 msgstr "Skärmen vaknar."
 
-#: package/contents/ui/modules/ModuleSettings.qml:131
+#: package/contents/ui/modules/ModuleSettings.qml:134
+msgid "Two displays match this entry. Name its connector in config.toml, then reload."
+msgstr "Två skärmar matchar posten. Ange kontakten i config.toml och läs in igen."
+
+#: package/contents/ui/modules/ModuleSettings.qml:137
+msgid "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload."
+msgstr "Posten anger bara en I2C-buss, som en annan skärm kan ta över. Ange modell eller serienummer i config.toml och läs in igen."
+
+#: package/contents/ui/modules/ModuleSettings.qml:140
+msgid "Same panel as another entry, which drives it. Disable this entry in config.toml."
+msgstr "Samma panel som en annan post, som styr den. Inaktivera den här posten i config.toml."
+
+#: package/contents/ui/modules/ModuleSettings.qml:144
+msgid "This display reports an old brightness, so it is written unchecked. Switch it off and on again."
+msgstr "Skärmen rapporterar gammal ljusstyrka och skrivs därför utan kontroll. Stäng av och slå på den igen."
+
+#: package/contents/ui/modules/ModuleSettings.qml:149
 #, kde-format
 msgid "Last known brightness: %1%."
 msgstr "Senast kända ljusstyrka: %1 %."
@@ -1782,39 +1818,39 @@ msgctxt "Forecast horizon in hours"
 msgid "%1 H"
 msgstr "%1 H"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:68
 msgid "Light cycle"
 msgstr "Ljuscykel"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:70
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
 #: package/contents/ui/skins/native/LightCycle.qml:123
 msgid "Today"
 msgstr "I dag"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:95
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:94
 msgctxt "@action:button"
 msgid "Show the curve of %1"
 msgstr "Visa kurvan för %1"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:118
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:117
 msgid "Brightness the curve targets now"
 msgstr "Ljusstyrkan kurvan siktar på nu"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:129
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:128
 #: package/contents/ui/skins/macos/LightCycle.qml:125
 msgid "Target now"
 msgstr "Mål nu"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:165
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:164
 #, kde-format
 msgid "Applied %1%"
 msgstr "Satt %1 %"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:166
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:165
 msgid "Applied: unknown"
 msgstr "Satt: okänt"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:181
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:180
 #: package/contents/ui/skins/cyberpunk/LightCycle.qml:58
 #: package/contents/ui/skins/hackergreen/LightCycle.qml:248
 #: package/contents/ui/skins/instrument/LightCycle.qml:64

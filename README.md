@@ -95,7 +95,7 @@ Details are in [CHANGELOG.md](CHANGELOG.md). The main points:
 
 ## // ARCHITECTURE
 
-The runtime is built around failure isolation and non-blocking hardware access, with few dependencies.
+The runtime is built around failure isolation, with few dependencies.
 
 ```text
  ┌────────────────────────────────────────────────────────────────────────┐
@@ -133,7 +133,7 @@ The runtime is built around failure isolation and non-blocking hardware access, 
 - Wake notifications can be lost, so a probe runs every `probe_seconds` (default 15 s). After a monitor comes back, a 60 s window of faster probes re-applies the target if the compositor reset it.
 
 ### 2. Failures and backoff
-- Errors are tracked per monitor, so one slow display does not delay the others.
+- Errors are tracked per monitor and DDC traffic is serialized per bus. A hung monitor still holds the control loop until its command times out ([docs/RELIABILITY.md](docs/RELIABILITY.md)).
 - A failing monitor backs off exponentially (5 s, 10 s, 20 s, up to 300 s) and recovers on its first successful write.
 
 ### 3. IPC limits
@@ -328,6 +328,10 @@ theme = "breeze"       # any id or alias from `sunreactorctl theme list`
 effects = "instrument"
 show_logo = true
 ```
+
+### Two identical monitors
+
+Monitors of one model without a serial number differ only by the socket they are plugged into, so `discover --apply` writes each with its `connector`. Settings belong to the socket: swapping the two cables swaps them. An entry without `connector` keeps the socket its monitor was on when a second identical one appears; if that is not known (both were there from the start), neither is written and `status` says so. Add `connector` to the entry then.
 
 ### Themes
 

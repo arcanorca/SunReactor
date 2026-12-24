@@ -95,6 +95,11 @@ fn problem_tag(code: ProblemCode) -> &'static str {
         ProblemCode::DisplayNotAnswering => "Waiting",
         ProblemCode::DisplayWaking => "Waking",
         ProblemCode::PhysicalMonitorAmbiguous => "Mirrored",
+        ProblemCode::DisplayAmbiguous => "Which one?",
+        ProblemCode::BusSelectorOnly => "Bus only",
+        ProblemCode::DuplicateDisplay => "Duplicate",
+        ProblemCode::Contested => "Contested",
+        ProblemCode::ReadbackStale => "Unchecked",
         ProblemCode::Unknown => "Unavailable",
     }
 }

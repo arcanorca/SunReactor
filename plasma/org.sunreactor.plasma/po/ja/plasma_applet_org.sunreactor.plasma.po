@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 14:48+0300\n"
+"POT-Creation-Date: 2026-12-24 15:12+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -1608,54 +1608,90 @@ msgstr "復帰中"
 
 #: package/contents/ui/modules/ModuleSettings.qml:106
 msgctxt "Short label for a display problem"
+msgid "Which one?"
+msgstr "どれ？"
+
+#: package/contents/ui/modules/ModuleSettings.qml:107
+msgctxt "Short label for a display problem"
+msgid "Bus only"
+msgstr "バスのみ"
+
+#: package/contents/ui/modules/ModuleSettings.qml:108
+msgctxt "Short label for a display problem"
+msgid "Duplicate"
+msgstr "重複"
+
+#: package/contents/ui/modules/ModuleSettings.qml:110
+msgctxt "Short label for a display problem"
+msgid "Unchecked"
+msgstr "未確認"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
+msgctxt "Short label for a display problem"
 msgid "Error"
 msgstr "エラー"
 
-#: package/contents/ui/modules/ModuleSettings.qml:115
+#: package/contents/ui/modules/ModuleSettings.qml:120
 msgid "ddcutil is not installed."
 msgstr "ddcutil がインストールされていません。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:116
+#: package/contents/ui/modules/ModuleSettings.qml:121
 msgid "i2c-dev module not loaded."
 msgstr "i2c-dev モジュールが読み込まれていません。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:117
+#: package/contents/ui/modules/ModuleSettings.qml:122
 msgid "Permission denied: /dev/i2c bus."
 msgstr "アクセス拒否: /dev/i2c バス。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:118
+#: package/contents/ui/modules/ModuleSettings.qml:123
 msgid "Display not found."
 msgstr "画面が見つかりません。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:120
+#: package/contents/ui/modules/ModuleSettings.qml:125
 msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
 msgstr "DDC/CI の応答がありません。モニターのメニューで DDC/CI を有効にしてください。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:122
+#: package/contents/ui/modules/ModuleSettings.qml:127
 msgid "Monitor timed out."
 msgstr "モニターが時間内に応答しません。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:123
+#: package/contents/ui/modules/ModuleSettings.qml:128
 msgid "Permission denied: backlight."
 msgstr "アクセス拒否: バックライト。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:124
+#: package/contents/ui/modules/ModuleSettings.qml:129
 msgid "Brightness write failed."
 msgstr "明るさを設定できませんでした。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:125
+#: package/contents/ui/modules/ModuleSettings.qml:130
 msgid "The display is off."
 msgstr "画面の電源がオフです。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:126
+#: package/contents/ui/modules/ModuleSettings.qml:131
 msgid "Waiting for the display."
 msgstr "画面を待っています。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:127
+#: package/contents/ui/modules/ModuleSettings.qml:132
 msgid "The display is waking."
 msgstr "画面が復帰中です。"
 
-#: package/contents/ui/modules/ModuleSettings.qml:131
+#: package/contents/ui/modules/ModuleSettings.qml:134
+msgid "Two displays match this entry. Name its connector in config.toml, then reload."
+msgstr "この項目に一致する画面が 2 台あります。config.toml でコネクタを指定して再読み込みしてください。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:137
+msgid "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload."
+msgstr "この項目は I2C バスしか指定していないため、別のモニターに入れ替わる可能性があります。config.toml で型番かシリアルを指定して再読み込みしてください。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:140
+msgid "Same panel as another entry, which drives it. Disable this entry in config.toml."
+msgstr "別の項目と同じパネルで、そちらが制御しています。config.toml でこの項目を無効にしてください。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:144
+msgid "This display reports an old brightness, so it is written unchecked. Switch it off and on again."
+msgstr "この画面は古い明るさを返すため、確認せずに書き込みます。電源を入れ直してください。"
+
+#: package/contents/ui/modules/ModuleSettings.qml:149
 #, kde-format
 msgid "Last known brightness: %1%."
 msgstr "最後に確認した明るさ: %1%。"
@@ -1779,39 +1815,39 @@ msgctxt "Forecast horizon in hours"
 msgid "%1 H"
 msgstr "%1 H"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:68
 msgid "Light cycle"
 msgstr "光のサイクル"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:70
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
 #: package/contents/ui/skins/native/LightCycle.qml:123
 msgid "Today"
 msgstr "今日"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:95
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:94
 msgctxt "@action:button"
 msgid "Show the curve of %1"
 msgstr "%1 の曲線を表示"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:118
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:117
 msgid "Brightness the curve targets now"
 msgstr "曲線が今めざす明るさ"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:129
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:128
 #: package/contents/ui/skins/macos/LightCycle.qml:125
 msgid "Target now"
 msgstr "現在の目標"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:165
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:164
 #, kde-format
 msgid "Applied %1%"
 msgstr "適用 %1%"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:166
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:165
 msgid "Applied: unknown"
 msgstr "適用: 不明"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:181
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:180
 #: package/contents/ui/skins/cyberpunk/LightCycle.qml:58
 #: package/contents/ui/skins/hackergreen/LightCycle.qml:248
 #: package/contents/ui/skins/instrument/LightCycle.qml:64

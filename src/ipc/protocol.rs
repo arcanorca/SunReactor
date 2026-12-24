@@ -737,6 +737,16 @@ pub enum ProblemCode {
     /// Windows: more than one physical monitor handle shares one HMONITOR
     /// (mirrored/duplicated screens), so SunReactor stays fail-closed.
     PhysicalMonitorAmbiguous,
+    /// Two connected displays match one entry and nothing tells which is meant.
+    DisplayAmbiguous,
+    /// The entry names only an I2C bus, and retargeting is not allowed.
+    BusSelectorOnly,
+    /// The same panel as another entry, which is the one driven.
+    DuplicateDisplay,
+    /// Another program keeps changing the display; automatic writes pause.
+    Contested,
+    /// The display keeps reading an old value and is written unchecked.
+    ReadbackStale,
     /// A code sent by a newer daemon.
     #[serde(other)]
     Unknown,
@@ -749,6 +759,19 @@ impl ProblemCode {
         matches!(
             self,
             Self::DisplayOff | Self::DisplayNotAnswering | Self::DisplayWaking
+        )
+    }
+
+    /// Why a display is left alone by the daemon's own choice. The `state`
+    /// says which; the code only adds the reason and the next step.
+    #[must_use]
+    pub fn is_left_alone(self) -> bool {
+        matches!(
+            self,
+            Self::DisplayAmbiguous
+                | Self::BusSelectorOnly
+                | Self::DuplicateDisplay
+                | Self::Contested
         )
     }
 

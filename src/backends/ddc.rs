@@ -8,8 +8,9 @@ use std::path::Path;
 #[cfg(unix)]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
 #[cfg(unix)]
+use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::time::Duration;
 use std::time::Instant;
 
 use crate::config::{MonitorConfig, MonitorSelector};
@@ -30,21 +31,39 @@ const DEFAULT_DDC_ADDRESS: u16 = 0x37;
 const DDC_LOCK_FILE_NAME: &str = "sunreactor_i2c.lock";
 #[cfg(unix)]
 static DDC_LOCK_OPEN_WARNED: AtomicBool = AtomicBool::new(false);
-/// Serializes DDC traffic between threads of this process. The apply engine
-/// dispatches monitors concurrently; without this queue sibling writers would
+/// DDC traffic is serialized per bus: ddcutil itself takes a flock per
+/// `/dev/i2c` device (2.0 and later), and two buses are two cables. A command
+/// that names no bus (`detect`, an identity search) walks all of them, so it
+/// runs alone. Threads queue here: without the queue sibling writers would
 /// burn their per-command timeout polling the flock and fail into backoff.
 #[cfg(unix)]
-static DDC_PROCESS_LOCK: Mutex<()> = Mutex::new(());
+struct Queues {
+    all: RwLock<()>,
+    buses: [Mutex<()>; 256],
+}
+
+#[cfg(unix)]
+impl Queues {
+    const fn new() -> Self {
+        Self {
+            all: RwLock::new(()),
+            buses: [const { Mutex::new(()) }; 256],
+        }
+    }
+}
+
+#[cfg(unix)]
+static QUEUES: Queues = Queues::new();
 
 /// VCP 0x10 maximum learned from the last successful read, per monitor.
 /// Writes scale percent to this range; an unknown monitor is assumed to use
 /// the common 0..=100 range.
 static VCP_MAX_CACHE: Mutex<BTreeMap<String, u16>> = Mutex::new(BTreeMap::new());
 
-/// Monitors whose VCP maximum was already looked up by the write path. The
-/// lookup (one bounded getvcp) happens at most once per monitor per process,
-/// whether or not it succeeded, so an unreadable monitor is never polled.
-static VCP_MAX_PROBED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+/// When the write path last looked a VCP maximum up, per monitor. A monitor
+/// that did not answer (asleep, waking) is asked again, but not often.
+static VCP_MAX_ASKED: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());
+const VCP_MAX_RETRY: Duration = Duration::from_mins(15);
 
 fn max_cache() -> MutexGuard<'static, BTreeMap<String, u16>> {
     VCP_MAX_CACHE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -88,19 +107,30 @@ fn raw_to_percent(current: u16, max: u16) -> u8 {
     u8::try_from(percent.min(100)).unwrap_or(100)
 }
 
-/// Exclusive DDC access held for one ddcutil invocation.
+/// DDC access held for one ddcutil invocation: one bus, or all of them.
 ///
-/// Fields drop in declaration order: the cross-process flock is released
+/// Fields drop in declaration order: the cross-process flocks are released
 /// before the next in-process writer is let through. The lock is reentrant per
-/// thread: a thread already holding it gets a no-op guard, so nested helpers
+/// thread: a thread already holding one gets a no-op guard, so nested helpers
 /// (a read inside a write, a locked runner inside a locked section) can never
-/// deadlock on the non-reentrant process mutex.
+/// deadlock on the non-reentrant process locks.
 #[cfg(unix)]
 #[derive(Debug)]
+// The guards are only held, until the drop.
+#[allow(dead_code)]
 struct DdcLock {
-    _file: Option<File>,
-    _process: Option<MutexGuard<'static, ()>>,
+    files: Vec<File>,
+    bus: Option<MutexGuard<'static, ()>>,
+    shared: Option<RwLockReadGuard<'static, ()>>,
+    alone: Option<RwLockWriteGuard<'static, ()>>,
     owner: bool,
+}
+
+/// The bus a ddcutil command line names, if it names one.
+#[cfg(unix)]
+fn bus_of(args: &[String]) -> Option<u8> {
+    let at = args.iter().position(|arg| arg == "--bus")?;
+    args.get(at + 1)?.parse().ok()
 }
 
 #[cfg(unix)]
@@ -117,9 +147,9 @@ thread_local! {
     static DDC_LOCK_HELD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Runner decorator that serializes every `ddcutil` invocation (detect,
-/// capabilities, getvcp, setvcp) through the DDC process lock, so discovery
-/// and reads never interleave with writes on the I2C bus. Other programs pass
+/// Runner decorator that takes the DDC lock around every `ddcutil` invocation
+/// (detect, capabilities, getvcp, setvcp), so discovery and reads never
+/// interleave with writes on the same I2C bus. Other programs pass
 /// through untouched. Safe to nest inside an already locked section.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) struct DdcLockedRunner<'a, R: ProcessRunner> {
@@ -158,8 +188,8 @@ impl<R: ProcessRunner> ProcessRunner for DdcLockedRunner<'_, R> {
         let _lock = if program == "ddcutil" {
             Some(
                 match &self.lock_path {
-                    Some(path) => acquire_ddc_lock_at(path, timeout),
-                    None => acquire_ddc_lock(timeout),
+                    Some(path) => acquire_ddc_lock_at(path, bus_of(args), timeout),
+                    None => acquire_ddc_lock(bus_of(args), timeout),
                 }
                 .map_err(|error| crate::process::CommandError::Io {
                     program: program.to_owned(),
@@ -202,6 +232,7 @@ fn apply_with_runner_in<R: ProcessRunner>(
     let identity_selection = build_selector(&monitor.selector)?;
     let bus_selection = verified_bus_selection(&identity_selection, &monitor.selector, drm);
     let mut use_bus = bus_selection.is_some();
+    refuse_other_model_on_bus(&monitor.selector, &identity_selection, drm)?;
     let cache_key = max_cache_key(&monitor.selector, &identity_selection);
 
     let mut attempts = 0u8;
@@ -217,7 +248,8 @@ fn apply_with_runner_in<R: ProcessRunner>(
         // One lock section per attempt: the maximum lookup, the write and the
         // post-failure readback must not interleave with other DDC traffic.
         #[cfg(unix)]
-        let _lock = acquire_ddc_lock(timeout).map_err(|error| error.with_attempts(attempts))?;
+        let _lock = acquire_ddc_lock(bus_of(&selection.args), timeout)
+            .map_err(|error| error.with_attempts(attempts))?;
 
         ensure_max_known(runner, monitor, selection, &cache_key, timeout, drm);
         let max = learned_max(&cache_key);
@@ -257,9 +289,16 @@ fn apply_with_runner_in<R: ProcessRunner>(
                 });
             }
             // A bus that stopped answering falls back to ddcutil's own
-            // identity matching for the retry.
-            use_bus = false;
-            continue;
+            // identity matching for the retry, where that names one display.
+            // Among twins only the bus is safe, and a refused fallback must
+            // not replace the error that was really met.
+            if refuse_ambiguous_identity(&monitor.selector, drm).is_ok() {
+                use_bus = false;
+                continue;
+            }
+            if should_retry(&error) {
+                continue;
+            }
         }
         return Err(error.with_attempts(attempts));
     }
@@ -273,11 +312,23 @@ fn getvcp_args(selection: &DdcSelectorPlan) -> Vec<String> {
     args
 }
 
+/// Whether the maximum is due to be asked for, noting that it now is.
+fn ask_for_max_now(cache_key: &str, now: Instant) -> bool {
+    let mut asked = VCP_MAX_ASKED.lock().unwrap_or_else(PoisonError::into_inner);
+    let due = asked
+        .get(cache_key)
+        .is_none_or(|last| now.saturating_duration_since(*last) >= VCP_MAX_RETRY);
+    if due {
+        asked.insert(cache_key.to_owned(), now);
+    }
+    due
+}
+
 /// Learns the monitor's VCP maximum before its first write, so a forced first
 /// write to a max=255 monitor does not use the 0..=100 assumption. At most one
-/// bounded getvcp per monitor per process; it is skipped when the maximum is
+/// bounded getvcp per monitor per [`VCP_MAX_RETRY`]; it is skipped when the maximum is
 /// already known from a read, or the display is powered off. Failure keeps the
-/// 100 default (the pre-existing behaviour) and is never retried.
+/// 100 default until a later write asks again.
 fn ensure_max_known<R: ProcessRunner>(
     runner: &R,
     monitor: &MonitorConfig,
@@ -289,11 +340,7 @@ fn ensure_max_known<R: ProcessRunner>(
     if max_cache().contains_key(cache_key) {
         return;
     }
-    if !VCP_MAX_PROBED
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(cache_key.to_owned())
-    {
+    if !ask_for_max_now(cache_key, Instant::now()) {
         return;
     }
     if connector_is_powered_off(&monitor.selector, drm) {
@@ -340,7 +387,7 @@ fn readback_matches_target<R: ProcessRunner>(
 }
 
 #[cfg(unix)]
-fn acquire_ddc_lock(timeout: Duration) -> Result<DdcLock, BackendError> {
+fn acquire_ddc_lock(bus: Option<u8>, timeout: Duration) -> Result<DdcLock, BackendError> {
     // Unit tests must not contend with (or touch) a real daemon's lock file.
     #[cfg(test)]
     let lock_path = std::env::temp_dir().join(format!(
@@ -355,69 +402,113 @@ fn acquire_ddc_lock(timeout: Duration) -> Result<DdcLock, BackendError> {
         },
         |path| path.join(DDC_LOCK_FILE_NAME),
     );
-    acquire_ddc_lock_at(&lock_path, timeout)
+    acquire_ddc_lock_at(&lock_path, bus, timeout)
 }
 
 #[cfg(unix)]
 /// Waits (unbounded) for the in-process DDC queue, then takes the
-/// cross-process flock within `timeout`.
-fn acquire_ddc_lock_at(lock_path: &Path, timeout: Duration) -> Result<DdcLock, BackendError> {
+/// cross-process flocks within `timeout`: the file at `lock_path` shared with
+/// a file of the bus's own, or, without a bus, that file alone.
+fn acquire_ddc_lock_at(
+    lock_path: &Path,
+    bus: Option<u8>,
+    timeout: Duration,
+) -> Result<DdcLock, BackendError> {
+    acquire_ddc_lock_in(&QUEUES, lock_path, bus, timeout)
+}
+
+#[cfg(unix)]
+fn acquire_ddc_lock_in(
+    queues: &'static Queues,
+    lock_path: &Path,
+    bus: Option<u8>,
+    timeout: Duration,
+) -> Result<DdcLock, BackendError> {
+    use rustix::fs::FlockOperation::{NonBlockingLockExclusive, NonBlockingLockShared};
+
+    let mut lock = DdcLock {
+        files: Vec::new(),
+        bus: None,
+        shared: None,
+        alone: None,
+        owner: false,
+    };
     if DDC_LOCK_HELD.with(std::cell::Cell::get) {
-        return Ok(DdcLock {
-            _file: None,
-            _process: None,
-            owner: false,
-        });
+        return Ok(lock);
     }
-    // The mutex guards no data, so a panic in a previous holder leaves nothing
+    // The locks guard no data, so a panic in a previous holder leaves nothing
     // inconsistent; recover the guard instead of propagating the poison.
-    let process = DDC_PROCESS_LOCK
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let lock_file = match OpenOptions::new()
+    if let Some(bus) = bus {
+        lock.shared = Some(queues.all.read().unwrap_or_else(PoisonError::into_inner));
+        lock.bus = Some(
+            queues.buses[usize::from(bus)]
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+    } else {
+        lock.alone = Some(queues.all.write().unwrap_or_else(PoisonError::into_inner));
+    }
+    let deadline = Instant::now()
+        .checked_add(timeout)
+        .unwrap_or_else(Instant::now);
+    let mut wanted = vec![(
+        lock_path.to_path_buf(),
+        if bus.is_some() {
+            NonBlockingLockShared
+        } else {
+            NonBlockingLockExclusive
+        },
+    )];
+    if let Some(bus) = bus {
+        let mut name = lock_path.as_os_str().to_owned();
+        name.push(format!(".{bus}"));
+        wanted.push((name.into(), NonBlockingLockExclusive));
+    }
+    for (path, operation) in wanted {
+        match flock_by(&path, operation, deadline, timeout)? {
+            Some(file) => lock.files.push(file),
+            None => break,
+        }
+    }
+    DDC_LOCK_HELD.with(|held| held.set(true));
+    lock.owner = true;
+    Ok(lock)
+}
+
+/// Flocks `path` before `deadline`. `None`: the file cannot be opened, and DDC
+/// goes on without the cross-process lock.
+#[cfg(unix)]
+fn flock_by(
+    path: &Path,
+    operation: rustix::fs::FlockOperation,
+    deadline: Instant,
+    timeout: Duration,
+) -> Result<Option<File>, BackendError> {
+    let file = match OpenOptions::new()
         .create(true)
         .write(true)
         .truncate(false)
-        .open(lock_path)
+        .open(path)
     {
         Ok(file) => file,
         Err(error) => {
             if !DDC_LOCK_OPEN_WARNED.swap(true, Ordering::AcqRel) {
-                tracing::warn!(path = %lock_path.display(), error = %error, "ddc_lock_unavailable_continuing_without_lock");
+                tracing::warn!(path = %path.display(), error = %error, "ddc_lock_unavailable_continuing_without_lock");
             }
-            DDC_LOCK_HELD.with(|held| held.set(true));
-            return Ok(DdcLock {
-                _file: None,
-                _process: Some(process),
-                owner: true,
-            });
+            return Ok(None);
         }
     };
-
-    let deadline = Instant::now()
-        .checked_add(timeout)
-        .unwrap_or_else(Instant::now);
     loop {
-        match rustix::fs::flock(
-            &lock_file,
-            rustix::fs::FlockOperation::NonBlockingLockExclusive,
-        ) {
-            Ok(()) => {
-                DDC_LOCK_HELD.with(|held| held.set(true));
-                return Ok(DdcLock {
-                    _file: Some(lock_file),
-                    _process: Some(process),
-                    owner: true,
-                });
-            }
+        match rustix::fs::flock(&file, operation) {
+            Ok(()) => return Ok(Some(file)),
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 let remaining = deadline.saturating_duration_since(Instant::now());
-                if remaining.is_zero() {
+                if remaining.is_zero() || crate::process::stopping() {
                     return Err(BackendError::CommandTimeout {
                         backend: BackendKind::Ddc,
                         program: String::from(DDC_LOCK_FILE_NAME),
                         after: timeout,
-                        detail: format!("timed out acquiring {}", lock_path.display()),
+                        detail: format!("timed out acquiring {}", path.display()),
                         attempts: 1,
                     });
                 }
@@ -427,7 +518,7 @@ fn acquire_ddc_lock_at(lock_path: &Path, timeout: Duration) -> Result<DdcLock, B
                 return Err(BackendError::Io {
                     backend: BackendKind::Ddc,
                     program: String::from(DDC_LOCK_FILE_NAME),
-                    message: format!("failed to acquire {}: {error}", lock_path.display()),
+                    message: format!("failed to acquire {}: {error}", path.display()),
                     attempts: 1,
                 });
             }
@@ -453,6 +544,7 @@ fn read_with_runner_in<R: ProcessRunner>(
 ) -> Result<super::BackendObservation, BackendError> {
     let runner = &DdcLockedRunner::new(runner);
     let identity_selection = build_selector(&monitor.selector)?;
+    refuse_other_model_on_bus(&monitor.selector, &identity_selection, drm)?;
     let cache_key = max_cache_key(&monitor.selector, &identity_selection);
     let read = |selection: &DdcSelectorPlan| {
         let mut args = vec![String::from("--noconfig"), String::from("--terse")];
@@ -462,13 +554,16 @@ fn read_with_runner_in<R: ProcessRunner>(
         DdcutilClient::run_with_compatible_arguments(runner, &args, timeout)
     };
     let bus_output = verified_bus_selection(&identity_selection, &monitor.selector, drm)
-        .map(|selection| read(&selection))
-        .filter(|output| output.as_ref().is_ok_and(CommandOutput::success));
-    let output = if let Some(output) = bus_output {
-        output
-    } else {
-        refuse_ambiguous_identity(&monitor.selector, drm)?;
-        read(&identity_selection)
+        .map(|selection| read(&selection));
+    let output = match bus_output {
+        Some(output) if output.as_ref().is_ok_and(CommandOutput::success) => output,
+        // Among twins there is no identity search to fall back to: what the
+        // bus said is the answer.
+        Some(output) if refuse_ambiguous_identity(&monitor.selector, drm).is_err() => output,
+        _ => {
+            refuse_ambiguous_identity(&monitor.selector, drm)?;
+            read(&identity_selection)
+        }
     }
     .map_err(|error| map_command_error(BackendKind::Ddc, error))?;
     parse_and_learn(&output, &cache_key)
@@ -557,6 +652,40 @@ fn parse_brightness_output(
         },
         value.maximum,
     ))
+}
+
+/// A model beside `ddc_bus` says which monitor was meant on that bus. A
+/// connector that owns the bus and names another one stops every command; a
+/// bus no connector owns is judged by the topology observation alone.
+fn refuse_other_model_on_bus(
+    selector: &MonitorSelector,
+    plan: &DdcSelectorPlan,
+    root: &Path,
+) -> Result<(), BackendError> {
+    let (DdcSelectorKind::Bus(bus), Some(model)) = (&plan.kind, normalized(&selector.model)) else {
+        return Ok(());
+    };
+    let other = std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| connector_bus(path) == Some(*bus))
+        .filter_map(|path| EdidIdentity::parse(&std::fs::read(path.join("edid")).ok()?))
+        .any(|found| {
+            found
+                .model
+                .is_some_and(|found| !found.eq_ignore_ascii_case(&model))
+        });
+    if other {
+        return Err(BackendError::Io {
+            backend: BackendKind::Ddc,
+            program: String::from("ddcutil"),
+            message: format!("display not found: bus {bus} holds another model than `{model}`"),
+            attempts: 0,
+        });
+    }
+    Ok(())
 }
 
 /// ddcutil's own identity search (`--model`, `--sn`, `--edid`) silently picks
@@ -675,7 +804,6 @@ enum DdcSelectorKind {
     Serial(String),
     SerialModel { serial: String, model: String },
     Model(String),
-    Edid(String),
 }
 
 fn normalize_compare(value: &str) -> String {
@@ -881,12 +1009,13 @@ fn build_selector(selector: &MonitorSelector) -> Result<DdcSelectorPlan, Backend
         }
     }
 
-    if let Some(edid) = edid {
-        validate_edid(&edid)?;
-        return Ok(DdcSelectorPlan {
-            args: vec![String::from("--edid"), edid.clone()],
-            description: String::from("EDID"),
-            kind: DdcSelectorKind::Edid(normalize_compare(&edid)),
+    if edid.is_some() {
+        return Err(BackendError::InvalidSelector {
+            backend: BackendKind::Ddc,
+            field: "edid",
+            message: String::from(
+                "not supported; name the monitor with `serial` or `model`, and `connector`",
+            ),
         });
     }
 
@@ -934,14 +1063,13 @@ fn build_selector(selector: &MonitorSelector) -> Result<DdcSelectorPlan, Backend
     if connector.is_some() {
         return Err(BackendError::MissingSelector {
             backend: BackendKind::Ddc,
-            expected:
-                "serial, model, edid, or ddc_bus; connector alone is not stable enough for apply",
+            expected: "serial, model, or ddc_bus; connector alone is not stable enough for apply",
         });
     }
 
     Err(BackendError::MissingSelector {
         backend: BackendKind::Ddc,
-        expected: "serial, model, edid, or ddc_bus",
+        expected: "serial, model, or ddc_bus",
     })
 }
 
@@ -959,8 +1087,16 @@ pub(crate) fn selector_relation(
     left: &MonitorSelector,
     right: &MonitorSelector,
 ) -> Result<DdcSelectorRelation, BackendError> {
+    let connectors = (normalized(&left.connector), normalized(&right.connector));
     let left = selector_plan(left)?.kind;
     let right = selector_plan(right)?.kind;
+    // Two connectors are two displays, whatever their EDIDs have in common.
+    let by_bus = |kind: &DdcSelectorKind| matches!(kind, DdcSelectorKind::Bus(_));
+    if let (Some(a), Some(b)) = connectors {
+        if a != b && !by_bus(&left) && !by_bus(&right) {
+            return Ok(DdcSelectorRelation::ProvablyDisjoint);
+        }
+    }
     Ok(match (&left, &right) {
         (DdcSelectorKind::Bus(a), DdcSelectorKind::Bus(b)) => {
             if a == b {
@@ -970,13 +1106,6 @@ pub(crate) fn selector_relation(
             }
         }
         (DdcSelectorKind::Serial(a), DdcSelectorKind::Serial(b)) => {
-            if a == b {
-                DdcSelectorRelation::Equal
-            } else {
-                DdcSelectorRelation::ProvablyDisjoint
-            }
-        }
-        (DdcSelectorKind::Edid(a), DdcSelectorKind::Edid(b)) => {
             if a == b {
                 DdcSelectorRelation::Equal
             } else {
@@ -1032,7 +1161,12 @@ pub(crate) fn selector_matches_discovery(
 ) -> Result<bool, BackendError> {
     let plan = selector_plan(selector)?;
     let matches = match &plan.kind {
-        DdcSelectorKind::Bus(bus) => monitor.bus_number == Some(u32::from(*bus)),
+        DdcSelectorKind::Bus(bus) => {
+            monitor.bus_number == Some(u32::from(*bus))
+                && normalized_compare(&selector.model).is_none_or(|model| {
+                    normalized_compare(&monitor.model).is_none_or(|found| found == model)
+                })
+        }
         DdcSelectorKind::Serial(serial) => {
             normalized_compare(&monitor.serial).is_some_and(|value| value == *serial)
         }
@@ -1043,22 +1177,58 @@ pub(crate) fn selector_matches_discovery(
         DdcSelectorKind::Model(model) => {
             normalized_compare(&monitor.model).is_some_and(|value| value == *model)
         }
-        DdcSelectorKind::Edid(_) => false,
     };
     Ok(matches)
+}
+
+/// The connected connectors whose EDID the selector's identity fields match,
+/// whether or not the display on them answers.
+pub(crate) fn edid_connectors(selector: &MonitorSelector) -> BTreeSet<String> {
+    #[cfg(target_os = "linux")]
+    {
+        let identified = [&selector.edid, &selector.serial, &selector.model]
+            .into_iter()
+            .any(|field| normalized(field).is_some());
+        if identified {
+            return connected_displays(selector, drm_root())
+                .into_iter()
+                .filter(|display| display.matches)
+                .map(|display| display.directory)
+                .collect();
+        }
+    }
+    let _ = selector;
+    BTreeSet::new()
+}
+
+/// The observed displays `selector` addresses: those its identity fields
+/// match, and among several of them the one on the connector it names.
+pub(crate) fn addressed_displays<'a>(
+    selector: &MonitorSelector,
+    monitors: &'a [crate::discovery::DdcMonitorDiscovery],
+) -> Result<Vec<&'a crate::discovery::DdcMonitorDiscovery>, BackendError> {
+    let mut matching = Vec::new();
+    for monitor in monitors {
+        if selector_matches_discovery(selector, monitor)? {
+            matching.push(monitor);
+        }
+    }
+    if let Some(connector) = normalized(&selector.connector) {
+        let here = |monitor: &&crate::discovery::DdcMonitorDiscovery| {
+            monitor.connector.as_deref() == Some(connector.as_str())
+        };
+        if matching.iter().any(here) {
+            matching.retain(here);
+        }
+    }
+    Ok(matching)
 }
 
 pub(crate) fn selector_match_count(
     selector: &MonitorSelector,
     monitors: &[crate::discovery::DdcMonitorDiscovery],
 ) -> Result<usize, BackendError> {
-    let mut count = 0;
-    for monitor in monitors {
-        if selector_matches_discovery(selector, monitor)? {
-            count += 1;
-        }
-    }
-    Ok(count)
+    Ok(addressed_displays(selector, monitors)?.len())
 }
 
 fn normalized(value: &Option<String>) -> Option<String> {
@@ -1071,18 +1241,6 @@ fn normalized(value: &Option<String>) -> Option<String> {
 
 fn normalized_compare(value: &Option<String>) -> Option<String> {
     value.as_deref().map(normalize_compare)
-}
-
-fn validate_edid(edid: &str) -> Result<(), BackendError> {
-    if edid.len() != 256 || !edid.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(BackendError::InvalidSelector {
-            backend: BackendKind::Ddc,
-            field: "edid",
-            message: String::from("expected exactly 256 hexadecimal characters"),
-        });
-    }
-
-    Ok(())
 }
 
 fn should_retry(error: &BackendError) -> bool {
@@ -1129,7 +1287,7 @@ mod tests {
             .expect("holder should acquire lock");
 
         let started = std::time::Instant::now();
-        let error = super::acquire_ddc_lock_at(&lock_path, Duration::from_millis(60))
+        let error = super::acquire_ddc_lock_at(&lock_path, Some(200), Duration::from_millis(60))
             .expect_err("contended lock should time out");
         assert!(matches!(error, super::BackendError::CommandTimeout { .. }));
         assert!(started.elapsed() < Duration::from_secs(1));
@@ -1146,8 +1304,9 @@ mod tests {
         let holder_path = lock_path.clone();
         let (held_tx, held_rx) = std::sync::mpsc::channel();
         let holder = std::thread::spawn(move || {
-            let lock = super::acquire_ddc_lock_at(&holder_path, Duration::from_millis(60))
-                .expect("first writer acquires the lock");
+            let lock =
+                super::acquire_ddc_lock_at(&holder_path, Some(202), Duration::from_millis(60))
+                    .expect("first writer acquires the lock");
             held_tx.send(()).expect("signal held");
             // Longer than the second writer's timeout, like a slow setvcp.
             std::thread::sleep(Duration::from_millis(200));
@@ -1155,7 +1314,7 @@ mod tests {
         });
         held_rx.recv().expect("holder took the lock");
 
-        let second = super::acquire_ddc_lock_at(&lock_path, Duration::from_millis(60));
+        let second = super::acquire_ddc_lock_at(&lock_path, Some(202), Duration::from_millis(60));
         holder.join().expect("holder thread");
         assert!(
             second.is_ok(),
@@ -1349,8 +1508,8 @@ mod tests {
         // Reentrant: running a locked ddcutil call inside a locked section on
         // the same thread must not deadlock.
         {
-            let _held =
-                super::acquire_ddc_lock_at(&lock_path, Duration::from_secs(1)).expect("outer lock");
+            let _held = super::acquire_ddc_lock_at(&lock_path, None, Duration::from_secs(1))
+                .expect("outer lock");
             let runner = super::DdcLockedRunner::with_lock_path(&inner, lock_path.clone());
             runner
                 .run("ddcutil", &[String::from("detect")], Duration::from_secs(1))
@@ -1359,7 +1518,8 @@ mod tests {
 
         // Cross-thread: the call waits for the holder.
         let inner = FakeRunner::new().with_success("ddcutil", &["detect"], "ok");
-        let held = super::acquire_ddc_lock_at(&lock_path, Duration::from_secs(1)).expect("lock");
+        let held =
+            super::acquire_ddc_lock_at(&lock_path, None, Duration::from_secs(1)).expect("lock");
         let worker_path = lock_path.clone();
         std::thread::scope(|scope| {
             let handle = scope.spawn(|| {
@@ -2125,6 +2285,80 @@ mod tests {
 
     const NO_DRM: &str = "/nonexistent-drm";
 
+    /// One display taking seconds per command holds up its own bus, not the
+    /// other one.
+    #[cfg(unix)]
+    #[test]
+    fn a_slow_bus_does_not_delay_another() {
+        // Queues of its own: another test's `detect` waiting in the shared ones
+        // would hold this second bus back while the first is held.
+        static QUEUES: super::Queues = super::Queues::new();
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("ddc.lock");
+        let lock = |bus| super::acquire_ddc_lock_in(&QUEUES, &path, bus, Duration::from_millis(60));
+        std::thread::scope(|scope| {
+            let (held_tx, held_rx) = std::sync::mpsc::channel();
+            let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+            scope.spawn(move || {
+                let _slow = lock(Some(210)).expect("first bus");
+                held_tx.send(()).expect("held");
+                let _ = done_rx.recv();
+            });
+            held_rx.recv().expect("held");
+            let started = std::time::Instant::now();
+            drop(lock(Some(211)).expect("another bus"));
+            assert!(started.elapsed() < Duration::from_secs(1));
+            done_tx.send(()).expect("done");
+        });
+    }
+
+    /// `detect` walks every bus, so it waits for all and all wait for it.
+    #[cfg(unix)]
+    #[test]
+    fn a_command_without_a_bus_runs_alone() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("ddc.lock");
+        let hold = |name: &str| {
+            let file = OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(temp.path().join(name))
+                .expect("lock file");
+            rustix::fs::flock(&file, rustix::fs::FlockOperation::LockExclusive).expect("holder");
+            file
+        };
+        let lock = |bus| super::acquire_ddc_lock_at(&path, bus, Duration::from_millis(40));
+        // Another process's command on bus 212.
+        let other = hold("ddc.lock.212");
+        lock(Some(212)).expect_err("its bus is taken");
+        drop(lock(Some(213)).expect("another is free"));
+        drop(other);
+        // Another process's detect.
+        let detect = hold("ddc.lock");
+        lock(Some(212)).expect_err("every bus is taken");
+        lock(None).expect_err("so is detect");
+        drop(detect);
+        drop(lock(None).expect("free again"));
+        let args = |line: &str| line.split(' ').map(String::from).collect::<Vec<_>>();
+        assert_eq!(
+            super::bus_of(&args("--noconfig --bus 7 getvcp 10")),
+            Some(7)
+        );
+        assert_eq!(super::bus_of(&args("--noconfig --terse detect")), None);
+    }
+
+    #[test]
+    fn an_unanswered_maximum_is_asked_for_again_later() {
+        let start = std::time::Instant::now();
+        let ask =
+            |after: u64| super::ask_for_max_now("retry-test", start + Duration::from_secs(after));
+        assert!(ask(0));
+        assert!(!ask(899));
+        assert!(ask(900));
+        assert!(!ask(901));
+    }
+
     #[test]
     fn percent_raw_scaling_round_trips_exactly_for_max_100() {
         for percent in 0..=100u8 {
@@ -2335,6 +2569,70 @@ mod tests {
         }
     }
 
+    /// Two panels with the same EDID and no serial, on buses 7 and 8.
+    fn twins(root: &std::path::Path) {
+        for (name, bus) in [("card1-DP-1", "i2c-7"), ("card1-DP-2", "i2c-8")] {
+            let dir = connector(root, name, "connected", &edid("Twin", ""));
+            std::fs::create_dir(dir.join(bus)).unwrap();
+        }
+    }
+
+    const TWIN_GET: [&str; 6] = ["--noconfig", "--terse", "--bus", "7", "getvcp", "10"];
+    const TWIN_SET: [&str; 7] = [
+        "--noconfig",
+        "--noverify",
+        "--bus",
+        "7",
+        "setvcp",
+        "10",
+        "40",
+    ];
+
+    #[test]
+    fn a_twin_monitor_stays_on_its_bus_after_a_transient_write_failure() {
+        let root = tempfile::tempdir().unwrap();
+        twins(root.path());
+        let runner = FakeRunner::new()
+            .with_success("ddcutil", &TWIN_GET, "VCP 10 C 60 100\n")
+            .with_output(
+                "ddcutil",
+                &TWIN_SET,
+                Some(1),
+                "",
+                "DDC communication failed",
+            )
+            .with_output(
+                "ddcutil",
+                &TWIN_GET,
+                Some(1),
+                "",
+                "DDC communication failed",
+            )
+            .with_success("ddcutil", &TWIN_SET, "");
+        let monitor = ddc_monitor(identified("card1-DP-1", "Twin", None));
+        let write =
+            apply_with_runner_in(&runner, &monitor, 40, Duration::from_secs(1), root.path())
+                .expect("the second try on the same bus lands");
+        assert_eq!(write.attempts, 2);
+    }
+
+    #[test]
+    fn a_twin_monitor_read_reports_the_real_error() {
+        let root = tempfile::tempdir().unwrap();
+        twins(root.path());
+        let runner = FakeRunner::new().with_output(
+            "ddcutil",
+            &TWIN_GET,
+            Some(1),
+            "",
+            "EACCES(13): Permission denied /dev/i2c-7",
+        );
+        let monitor = ddc_monitor(identified("card1-DP-1", "Twin", None));
+        let error = read_with_runner_in(&runner, &monitor, Duration::from_secs(1), root.path())
+            .expect_err("fails");
+        assert!(error.to_string().contains("Permission"), "got: {error}");
+    }
+
     #[test]
     fn identical_serialless_monitors_never_fall_back_to_the_first_match() {
         let root = tempfile::tempdir().unwrap();
@@ -2369,13 +2667,15 @@ mod tests {
             .expect("bus write");
         assert!(write.detail.contains("bus 9"));
 
-        // If that bus fails, `--model` would hit either monitor: refuse.
-        let failing =
-            FakeRunner::new().with_output("ddcutil", &bus_args, Some(1), "", "No monitor");
+        // If that bus fails, `--model` would hit either monitor: the bus's
+        // own error stands and nothing else is tried.
+        let failing = FakeRunner::new()
+            .with_output("ddcutil", &bus_args, Some(1), "", "No monitor")
+            .with_output("ddcutil", &bus_args, Some(1), "", "No monitor");
         let error =
             apply_with_runner_in(&failing, &monitor, 40, Duration::from_secs(4), root.path())
                 .expect_err("ambiguous fallback must fail");
-        assert!(error.to_string().contains("several connected displays"));
+        assert!(error.to_string().contains("No monitor"), "got: {error}");
         assert!(failing.calls().iter().all(|call| !call.contains("--model")));
 
         // Same for reads.
@@ -2388,7 +2688,7 @@ mod tests {
         );
         let error = read_with_runner_in(&read, &monitor, Duration::from_secs(4), root.path())
             .expect_err("ambiguous read fallback must fail");
-        assert!(error.to_string().contains("several connected displays"));
+        assert!(error.to_string().contains("No monitor"), "got: {error}");
         assert!(read.calls().iter().all(|call| !call.contains("--model")));
     }
 
@@ -2421,17 +2721,11 @@ mod tests {
             ddc_bus: Some(bus),
             ..MonitorSelector::default()
         };
-        let edid = |digit: &str| MonitorSelector {
-            edid: Some(digit.repeat(256)),
-            ..MonitorSelector::default()
-        };
         for (left, right, expected) in [
             (on_bus(4), on_bus(4), Equal),
             (on_bus(4), on_bus(5), ProvablyDisjoint),
             (named("S1", ""), named("s1", ""), Equal),
             (named("S1", ""), named("S2", ""), ProvablyDisjoint),
-            (edid("a"), edid("A"), Equal),
-            (edid("a"), edid("b"), ProvablyDisjoint),
             (named("", "M1"), named("", "m1"), Equal),
             (named("", "M1"), named("", "M2"), ProvablyDisjoint),
             (named("S1", "M1"), named("S1", "M1"), Equal),
@@ -2442,7 +2736,6 @@ mod tests {
             (named("S1", ""), named("S1", "M1"), MayOverlap),
             (named("S2", ""), named("S1", "M1"), ProvablyDisjoint),
             (named("S1", ""), named("", "M1"), MayOverlap),
-            (on_bus(4), edid("a"), MayOverlap),
         ] {
             for (first, second) in [(&left, &right), (&right, &left)] {
                 assert_eq!(
@@ -2455,11 +2748,35 @@ mod tests {
     }
 
     #[test]
-    fn an_edid_selector_is_exactly_one_block_of_hex() {
-        assert!(super::validate_edid(&"0f".repeat(128)).is_ok());
-        for wrong in ["", &"0".repeat(255), &"0".repeat(257), &"g".repeat(256)] {
-            assert!(super::validate_edid(wrong).is_err(), "{}", wrong.len());
+    fn an_edid_selector_is_refused_with_the_keys_to_use_instead() {
+        let error = super::selector_plan(&MonitorSelector {
+            edid: Some("0f".repeat(128)),
+            model: Some(String::from("Twin")),
+            ..MonitorSelector::default()
+        })
+        .expect_err("an EDID never selected anything");
+        for key in ["edid", "serial", "model", "connector"] {
+            assert!(error.to_string().contains(key), "{error}");
         }
+    }
+
+    /// A bus number outlives the monitor that had it: with a model beside it,
+    /// what the connector's EDID says is checked before any command.
+    #[test]
+    fn a_bus_selector_with_a_model_never_writes_another_model() {
+        let root = tempfile::tempdir().unwrap();
+        let dp = connector(root.path(), "card1-DP-1", "connected", &edid("Other", ""));
+        std::fs::create_dir(dp.join("i2c-7")).unwrap();
+        let monitor = ddc_monitor(MonitorSelector {
+            model: Some(String::from("Twin")),
+            ddc_bus: Some(7),
+            ..MonitorSelector::default()
+        });
+        let runner = FakeRunner::new();
+        let timeout = Duration::from_secs(1);
+        apply_with_runner_in(&runner, &monitor, 40, timeout, root.path()).expect_err("write");
+        read_with_runner_in(&runner, &monitor, timeout, root.path()).expect_err("read");
+        assert!(runner.calls().is_empty(), "{:?}", runner.calls());
     }
 
     #[test]
@@ -2573,7 +2890,8 @@ mod tests {
     fn a_released_lock_is_really_taken_again() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("lock");
-        let take = || super::acquire_ddc_lock_at(&path, Duration::from_secs(1)).expect("lock");
+        let take =
+            || super::acquire_ddc_lock_at(&path, None, Duration::from_secs(1)).expect("lock");
         drop(take());
         let outer = take();
         assert!(outer.owner);

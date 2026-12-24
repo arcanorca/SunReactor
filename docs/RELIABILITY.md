@@ -44,6 +44,34 @@ sunreactor does not remove configured monitors when hardware disappears temporar
 - the daemon keeps evaluating solar/policy state and keeps applying healthy monitors
 - when the device returns, the next successful write clears backoff automatically
 
+### Readback That Stays Old
+
+A readback that stays at one value, far from the target, through three writes at least 60
+seconds apart is no longer believed: ticks treat the monitor as write-only, probes leave it,
+and `status` reports `readback_stale`. Any other value, or a power cycle, ends this.
+
+### Stopping With a Hung Command
+
+On `SIGTERM` or `SIGINT` the daemon kills the command it is running, starts no other one and
+exits within two seconds.
+
+While it runs, a hung display still delays the others: the daemon does its hardware work on
+one thread. Until the hung command times out (`ddc_timeout_seconds`, default 4, and it may be
+tried twice), no other monitor is written and ticks, lock, sleep and hotplug wait. `status`
+keeps answering after 5 seconds, with what it last knew.
+
+### Identical Monitors
+
+A configured `connector` is part of a monitor's identity once the EDID behind it matches the
+rest of the selector. Ticks, fades, manual values and wake probes then use that connector's bus
+only; a failed command reports its own error and is never retried by ddcutil's identity search,
+which would take the first match.
+
+An entry without `connector` remembers, in the state file, where its only match was. When the
+kernel shows a second connector with a matching EDID, answering or not, the entry stays on the
+remembered one, and the memory is not moved while either is off or unplugged. With nothing
+remembered the entry is ambiguous: no write, no probe. `config.toml` is never changed by this.
+
 ### Stale State Repair
 
 Runtime state is pruned against the current configured monitor set on:

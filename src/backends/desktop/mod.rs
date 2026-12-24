@@ -218,7 +218,22 @@ pub(crate) fn connect() {
     DAEMON_LINK.get_or_init(|| Arc::new(Link::from_environment()));
 }
 
+#[cfg(test)]
+thread_local! {
+    static TEST_LINK: std::cell::Cell<Option<&'static Link>> = const { std::cell::Cell::new(None) };
+}
+
+/// Gives this thread's [`link`] a mock desktop.
+#[cfg(test)]
+pub(crate) fn use_link_for_test(link: Option<&'static Link>) {
+    TEST_LINK.set(link);
+}
+
 pub(crate) fn link() -> Option<&'static Link> {
+    #[cfg(test)]
+    if let Some(link) = TEST_LINK.get() {
+        return Some(link);
+    }
     DAEMON_LINK.get().map(Arc::as_ref)
 }
 

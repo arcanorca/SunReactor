@@ -34,6 +34,7 @@ pub mod paths;
 pub mod platform;
 pub mod policy;
 mod process;
+pub use process::cancel_commands_on;
 pub mod runtime;
 #[cfg(target_os = "linux")]
 pub mod setup;

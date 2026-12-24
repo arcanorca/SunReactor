@@ -229,6 +229,14 @@ pub(super) fn baseline_gate<R: ProcessRunner>(
     let Ok(observation) = read_monitor_percent(runner, monitor, settings) else {
         return ControlFlow::Continue(());
     };
+    if sinks.state.stale_readback(
+        &monitor.logical_id,
+        observation.percent,
+        facts.requested_percent,
+        facts.now_epoch_s,
+    ) {
+        return ControlFlow::Continue(());
+    }
     if !matches_within_quantization(observation.percent, facts.requested_percent) {
         return ControlFlow::Continue(());
     }
@@ -309,7 +317,17 @@ pub(super) fn external_hold_gate<R: ProcessRunner>(
     }
 
     if !settings.dry_run {
-        if let Ok(observation) = read_monitor_percent(runner, monitor, settings) {
+        let believed = read_monitor_percent(runner, monitor, settings)
+            .ok()
+            .filter(|observation| {
+                !sinks.state.stale_readback(
+                    &monitor.logical_id,
+                    observation.percent,
+                    requested_percent,
+                    facts.now_epoch_s,
+                )
+            });
+        if let Some(observation) = believed {
             if sinks.fade_engine.as_deref_mut().is_some_and(|engine| {
                 engine.maybe_enqueue_with(
                     &monitor.logical_id,
@@ -373,6 +391,16 @@ pub(super) fn unattended_gate<R: ProcessRunner>(
         match read() {
             Err(_) if recently_silent || (idle && sinks.state.health.stopped_answering(id)) => {
                 "waiting for the display: it does not answer"
+            }
+            Ok(observation)
+                if sinks.state.stale_readback(
+                    id,
+                    observation.percent,
+                    facts.requested_percent,
+                    facts.now_epoch_s,
+                ) =>
+            {
+                return ControlFlow::Continue(())
             }
             Ok(observation) => {
                 let as_left = shows_as_left(
@@ -441,7 +469,20 @@ pub(super) fn integrity_gate<R: ProcessRunner>(
         return ControlFlow::Continue(reassert_is_due);
     }
 
-    let read = read_monitor_percent(runner, monitor, settings);
+    // An old value says as little as no answer.
+    let read = read_monitor_percent(runner, monitor, settings)
+        .map_err(|error| error.to_string())
+        .and_then(|observation| {
+            let stale = sinks.state.stale_readback(
+                &monitor.logical_id,
+                observation.percent,
+                requested_percent,
+                now_epoch_s,
+            );
+            (!stale)
+                .then_some(observation)
+                .ok_or_else(|| String::from("the display reads an old value"))
+        });
     if read.is_ok() {
         // Consumed after the verdict below: `facts.ownership` already holds
         // the evidence this readback is judged with.

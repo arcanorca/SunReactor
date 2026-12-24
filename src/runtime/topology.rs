@@ -19,6 +19,8 @@
 //! supplied by the caller. The runtime boundary owns the only
 //! command/hardware-touching entry points (`observe`).
 
+use std::collections::BTreeSet;
+
 use crate::backends::BackendKind;
 use crate::config::MonitorConfig;
 use crate::discovery::{BacklightDeviceDiscovery, DdcMonitorDiscovery};
@@ -59,6 +61,14 @@ impl ReconcileAction {
         matches!(self, Self::Present)
     }
 
+    /// Whether a wake probe may look at the display. A display that is gone
+    /// is probed, to see it come back before the next observation; one that
+    /// cannot be told apart is left alone.
+    #[must_use]
+    pub fn allows_probe(self) -> bool {
+        matches!(self, Self::Present | Self::TemporarilyUnavailable)
+    }
+
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
@@ -86,6 +96,9 @@ pub struct CapabilitySnapshot {
     pub ddc_problem: Option<crate::ipc::ProblemCode>,
     /// ddcutil saw a display on the bus that it could not talk to.
     pub ddc_unanswered: bool,
+    /// Entries without a connector that two connected displays match, with no
+    /// remembered one to choose by.
+    pub look_alikes: BTreeSet<String>,
 }
 
 impl CapabilitySnapshot {
@@ -96,6 +109,7 @@ impl CapabilitySnapshot {
             backlights_present: report.backlight_devices.clone(),
             ddc_problem: report.ddc_problem,
             ddc_unanswered: !report.ddc_observation_complete && report.ddc_problem.is_none(),
+            look_alikes: BTreeSet::new(),
         }
     }
 
@@ -131,7 +145,7 @@ pub fn reconcile(
 ) -> Vec<ReconcileAction> {
     configured
         .iter()
-        .map(|monitor| classify_monitor(monitor, observed))
+        .map(|monitor| classify_monitor(monitor, configured, observed))
         .collect()
 }
 
@@ -149,30 +163,29 @@ pub(crate) fn changed_monitors(
     }
     configured
         .iter()
-        .filter(|monitor| monitor_evidence(monitor, before) != monitor_evidence(monitor, after))
+        .filter(|monitor| {
+            monitor_evidence(monitor, configured, before)
+                != monitor_evidence(monitor, configured, after)
+        })
         .map(|monitor| monitor.logical_id.clone())
         .collect()
 }
 
 fn monitor_evidence(
     monitor: &MonitorConfig,
+    configured: &[MonitorConfig],
     snapshot: &CapabilitySnapshot,
 ) -> (
     ReconcileAction,
     Vec<DdcMonitorDiscovery>,
     Vec<BacklightDeviceDiscovery>,
 ) {
-    let action = classify_monitor(monitor, snapshot);
+    let action = classify_monitor(monitor, configured, snapshot);
     match monitor.backend {
         BackendKind::Ddc => (
             action,
-            snapshot
-                .ddc_present
-                .iter()
-                .filter(|observed| {
-                    crate::backends::ddc::selector_matches_discovery(&monitor.selector, observed)
-                        .unwrap_or(false)
-                })
+            ddc_targets(monitor, configured, snapshot)
+                .into_iter()
                 .cloned()
                 .collect(),
             Vec::new(),
@@ -197,6 +210,51 @@ fn monitor_evidence(
     }
 }
 
+/// The observed displays a DDC entry may mean. A connector it names picks one
+/// of several look-alikes; an entry whose monitor moved is found by identity,
+/// but never where another entry says its own monitor is.
+pub(crate) fn ddc_targets<'a>(
+    monitor: &MonitorConfig,
+    configured: &[MonitorConfig],
+    observed: &'a CapabilitySnapshot,
+) -> Vec<&'a DdcMonitorDiscovery> {
+    let addressed =
+        crate::backends::ddc::addressed_displays(&monitor.selector, &observed.ddc_present)
+            .unwrap_or_default();
+    let Some(connector) = connector_of(monitor) else {
+        return addressed;
+    };
+    if addressed
+        .iter()
+        .any(|display| display.connector.as_deref() == Some(connector))
+    {
+        return addressed;
+    }
+    addressed
+        .into_iter()
+        .filter(|display| {
+            !configured.iter().any(|other| {
+                other.logical_id != monitor.logical_id
+                    && other.enabled
+                    && other.backend == BackendKind::Ddc
+                    && connector_of(other) == display.connector.as_deref()
+                    && connector_of(other).is_some()
+                    && crate::backends::ddc::selector_matches_discovery(&other.selector, display)
+                        .unwrap_or(false)
+            })
+        })
+        .collect()
+}
+
+fn connector_of(monitor: &MonitorConfig) -> Option<&str> {
+    monitor
+        .selector
+        .connector
+        .as_deref()
+        .map(str::trim)
+        .filter(|connector| !connector.is_empty())
+}
+
 /// Classifies one configured monitor against the snapshot.
 ///
 /// Evidence rules (do NOT infer sameness from names/ordering/serial
@@ -207,7 +265,11 @@ fn monitor_evidence(
 /// - A configured backlight proven (via the kernel/driver `ddcci_backlight`
 ///   symlink convergence annotated on the *observed* device) to alias a
 ///   *present and viable* discovered DDC monitor is suppressed per DDC-primary.
-fn classify_monitor(monitor: &MonitorConfig, observed: &CapabilitySnapshot) -> ReconcileAction {
+fn classify_monitor(
+    monitor: &MonitorConfig,
+    configured: &[MonitorConfig],
+    observed: &CapabilitySnapshot,
+) -> ReconcileAction {
     match monitor.backend {
         BackendKind::Ddc => {
             let bus_only = crate::backends::ddc::selector_plan(&monitor.selector)
@@ -216,20 +278,15 @@ fn classify_monitor(monitor: &MonitorConfig, observed: &CapabilitySnapshot) -> R
                 return ReconcileAction::TopologyRetargetingDisabled;
             }
 
-            // A selector that matches multiple distinct discovered displays is
-            // ambiguous: choosing one would manufacture identity. Fail closed.
-            let matches = observed
-                .ddc_present
-                .iter()
-                .filter(|observed| {
-                    observed.backend_viable
-                        && crate::backends::ddc::selector_matches_discovery(
-                            &monitor.selector,
-                            observed,
-                        )
-                        .unwrap_or(false)
-                })
+            // Several displays it cannot tell apart: choosing one would
+            // manufacture identity. Fail closed.
+            let matches = ddc_targets(monitor, configured, observed)
+                .into_iter()
+                .filter(|display| display.backend_viable)
                 .count();
+            if observed.look_alikes.contains(&monitor.logical_id) {
+                return ReconcileAction::AmbiguousOrUnsafe;
+            }
             match matches {
                 0 => ReconcileAction::TemporarilyUnavailable,
                 1 => ReconcileAction::Present,
@@ -379,6 +436,59 @@ mod tests {
     // BASIC / AMBIGUITY
     // -----------------------------------------------------------------
 
+    fn twins_on(connectors: [&str; 2]) -> (Vec<MonitorConfig>, CapabilitySnapshot) {
+        let configured = ["card1-DP-1", "card1-DP-2"]
+            .map(|connector| {
+                let mut monitor = ddc_monitor(connector, "unused");
+                monitor.selector = crate::config::MonitorSelector {
+                    model: Some(String::from("Twin")),
+                    connector: Some(String::from(connector)),
+                    ..crate::config::MonitorSelector::default()
+                };
+                monitor
+            })
+            .to_vec();
+        let observed = CapabilitySnapshot {
+            ddc_present: connectors
+                .iter()
+                .zip([7, 8])
+                .filter(|(connector, _)| !connector.is_empty())
+                .map(|(connector, bus)| {
+                    ddc_observed_with_fields("Twin", None, connector, bus, true)
+                })
+                .collect(),
+            ..CapabilitySnapshot::default()
+        };
+        (configured, observed)
+    }
+
+    #[test]
+    fn two_identical_monitors_on_their_own_connectors_can_be_driven() {
+        let (configured, observed) = twins_on(["card1-DP-1", "card1-DP-2"]);
+        assert_eq!(
+            reconcile(&configured, &observed),
+            vec![ReconcileAction::Present, ReconcileAction::Present]
+        );
+    }
+
+    #[test]
+    fn an_entry_never_takes_the_display_on_another_entrys_connector() {
+        let (configured, observed) = twins_on(["", "card1-DP-2"]);
+        assert_eq!(
+            reconcile(&configured, &observed),
+            vec![
+                ReconcileAction::TemporarilyUnavailable,
+                ReconcileAction::Present
+            ]
+        );
+        // Moved to a port nobody names, it is found again.
+        let (configured, observed) = twins_on(["card1-DP-3", "card1-DP-2"]);
+        assert_eq!(
+            reconcile(&configured, &observed),
+            vec![ReconcileAction::Present, ReconcileAction::Present]
+        );
+    }
+
     #[test]
     fn internal_plus_external_present_both_apply() {
         let configured = vec![
@@ -388,6 +498,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -416,6 +527,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: Vec::new(),
         };
@@ -467,6 +579,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed_with_fields("Mi Monitor", None, "card1-DP-1", 7, true),
@@ -514,6 +627,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![],
         };
@@ -536,6 +650,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -555,6 +670,7 @@ mod tests {
         let snapshot_a = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -569,6 +685,7 @@ mod tests {
         let snapshot_b = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_LEFT", Some("card1-DP-1"), true)],
         };
@@ -583,6 +700,7 @@ mod tests {
         let snapshot_c = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -616,6 +734,7 @@ mod tests {
         let ambiguous_return = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_RIGHT", Some("card1-DP-2"), true),
@@ -649,6 +768,7 @@ mod tests {
         let snapshot_a = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("A", Some("card1-DP-1"), true)],
         };
@@ -666,6 +786,7 @@ mod tests {
         let snapshot_c = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -692,6 +813,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -720,6 +842,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-1"), true)],
         };
@@ -739,6 +862,7 @@ mod tests {
         let snapshot = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-2"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-2"))],
         };
@@ -770,6 +894,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![observed_monitor],
         };
@@ -785,6 +910,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_DIFFERENT", Some("card1-DP-1"), true)],
         };
@@ -806,6 +932,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -832,6 +959,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -861,6 +989,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![observed_backlight],
         };
@@ -879,6 +1008,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("unexpected_panel", None)],
         };

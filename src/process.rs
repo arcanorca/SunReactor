@@ -3,7 +3,7 @@ use std::io::{self, Read};
 use std::process::{Child, Command, Stdio};
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::thread::{self, JoinHandle};
 
 #[cfg(target_os = "linux")]
@@ -93,6 +93,21 @@ pub(crate) trait ProcessRunner {
     }
 }
 
+static STOPPING: OnceLock<Arc<AtomicBool>> = OnceLock::new();
+
+/// Once `stopping` is set (a signal handler may do that at any moment), the
+/// running command is killed and no new one is started. For the daemon, so
+/// that a hung `ddcutil` does not hold up its exit. Set once per process.
+pub fn cancel_commands_on(stopping: Arc<AtomicBool>) {
+    let _ = STOPPING.set(stopping);
+}
+
+pub(crate) fn stopping() -> bool {
+    STOPPING
+        .get()
+        .is_some_and(|flag| flag.load(Ordering::Relaxed))
+}
+
 pub(crate) struct RealProcessRunner;
 
 impl ProcessRunner for RealProcessRunner {
@@ -107,6 +122,12 @@ impl ProcessRunner for RealProcessRunner {
         args: &[String],
         timeout: Duration,
     ) -> Result<CommandOutput, CommandError> {
+        if stopping() {
+            return Err(CommandError::Io {
+                program: program.to_owned(),
+                message: String::from("not started: stopping"),
+            });
+        }
         let mut command = Command::new(program);
         // Parsers read what the programs print: keep it untranslated.
         command.args(args).env("LC_ALL", "C");
@@ -114,7 +135,7 @@ impl ProcessRunner for RealProcessRunner {
             .checked_add(timeout)
             .unwrap_or_else(Instant::now);
         supervise(command, program, timeout, &mut || {
-            Instant::now() >= deadline
+            Instant::now() >= deadline || stopping()
         })
     }
 }

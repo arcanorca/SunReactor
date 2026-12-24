@@ -294,9 +294,10 @@ impl DaemonRuntime {
             );
         }
         let settings = self.force_apply_settings();
+        let excluded = self.unprobed_monitors();
         let summary = apply::probe_and_correct_with_external_state(
             &apply::ProbeInputs {
-                monitors: &self.config.monitors,
+                monitors: live_monitors!(self),
                 policy: &computed.policy,
                 now_epoch_s,
                 dry_run: settings.dry_run,
@@ -304,6 +305,7 @@ impl DaemonRuntime {
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
                 presence: self.presence(),
                 smooth_transition: self.fades_corrections(),
+                excluded: &excluded,
             },
             apply::ProbeSinks {
                 state: &mut self.state,
@@ -656,6 +658,7 @@ impl DaemonRuntime {
         }
 
         self.config_problem = None;
+        self.settle_connectors();
         self.apply_log_level();
         self.weather_engine
             .sync_config(&self.config.weather, &self.config.location);

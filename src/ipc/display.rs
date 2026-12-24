@@ -66,7 +66,7 @@ impl MonitorStatus {
             DisplayState::Waiting
         } else if later(self.backoff_until_epoch_s) || topology == Some("temporarily_unavailable") {
             DisplayState::Unavailable
-        } else if code.is_some() {
+        } else if code.is_some_and(|code| !code.is_left_alone()) {
             DisplayState::Failing
         } else if self.contested {
             DisplayState::Contested
@@ -93,7 +93,14 @@ impl MonitorStatus {
     /// even while gone or backing off: the value is applied when it is back.
     #[must_use]
     pub fn is_drivable(&self, now_epoch_s: u64) -> bool {
-        self.enabled && self.display_state(now_epoch_s) != DisplayState::Unavailable
+        self.enabled
+            && !matches!(
+                self.display_state(now_epoch_s),
+                DisplayState::Unavailable
+                    | DisplayState::Duplicate
+                    | DisplayState::Ambiguous
+                    | DisplayState::Retargeted
+            )
     }
 }
 

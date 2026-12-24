@@ -15,6 +15,21 @@ pub(crate) const CLOCK_SKEW_TOLERANCE_S: u64 = 5;
 const MAX_PERSISTED_BUDGET_EVENTS: usize = 64;
 
 impl RuntimeState {
+    /// [`Health::is_stale_readback`] with this monitor's write count.
+    pub(crate) fn stale_readback(
+        &mut self,
+        logical_id: &str,
+        observed: u8,
+        wanted: u8,
+        now_epoch_s: u64,
+    ) -> bool {
+        let writes = self
+            .monitor(logical_id)
+            .map_or(0, |state| state.ledger.writes_total);
+        self.health
+            .is_stale_readback(logical_id, observed, wanted, writes, now_epoch_s)
+    }
+
     #[must_use]
     pub fn monitor(&self, logical_id: &str) -> Option<&MonitorRuntimeState> {
         self.monitors.get(logical_id)

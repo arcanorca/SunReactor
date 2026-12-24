@@ -120,6 +120,7 @@ fn zero_readback_after_reset_is_corrected_not_held() {
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
             smooth_transition: false,
+            excluded: &[],
         },
         ProbeSinks {
             state: &mut state,
@@ -198,6 +199,7 @@ fn unreadable_confirmation_skips_without_hold_or_write() {
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
             smooth_transition: false,
+            excluded: &[],
         },
         ProbeSinks {
             state: &mut state,
@@ -295,6 +297,7 @@ fn own_recent_write_with_lagging_readback_is_not_external() {
             recovery_until_epoch_s: None,
             presence: crate::apply::types::Presence::default(),
             smooth_transition: false,
+            excluded: &[],
         },
         ProbeSinks {
             state: &mut state,

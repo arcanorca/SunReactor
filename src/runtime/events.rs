@@ -621,13 +621,14 @@ mod tests {
         use crate::backends::desktop::testkit::PrivateBus;
         use std::sync::atomic::{AtomicBool, Ordering};
 
-        struct Manager(Arc<AtomicBool>);
+        /// The lid, and whether a sleep is being prepared.
+        struct Manager(Arc<AtomicBool>, bool);
 
         #[zbus::interface(name = "org.freedesktop.login1.Manager")]
         impl Manager {
             #[zbus(property)]
             fn preparing_for_sleep(&self) -> bool {
-                false
+                self.1
             }
             #[zbus(property)]
             fn lid_closed(&self) -> bool {
@@ -668,6 +669,27 @@ mod tests {
         }
 
         #[test]
+        fn the_lid_and_a_sleep_under_way_are_read_from_logind() {
+            let Some(bus) = PrivateBus::start() else {
+                return;
+            };
+            let lid = Arc::new(AtomicBool::new(true));
+            let _logind = PrivateBus::build(
+                bus.builder()
+                    .serve_at("/org/freedesktop/login1", Manager(lid, true))
+                    .unwrap()
+                    .serve_at("/org/freedesktop/login1/user/self", User)
+                    .unwrap(),
+                "org.freedesktop.login1",
+            );
+            let client = zbus::block_on(bus.builder().build()).unwrap();
+
+            assert!(zbus::block_on(read_lid(&client)).unwrap());
+            let session = zbus::block_on(read_session(&client)).unwrap();
+            assert!(session.sleeping && session.lid_closed);
+        }
+
+        #[test]
         fn the_seat_is_read_when_logind_says_it_changed() {
             let Some(bus) = PrivateBus::start() else {
                 return;
@@ -675,7 +697,7 @@ mod tests {
             let lid = Arc::new(AtomicBool::new(false));
             let logind = PrivateBus::build(
                 bus.builder()
-                    .serve_at("/org/freedesktop/login1", Manager(Arc::clone(&lid)))
+                    .serve_at("/org/freedesktop/login1", Manager(Arc::clone(&lid), false))
                     .unwrap()
                     .serve_at("/org/freedesktop/login1/user/self", User)
                     .unwrap(),
