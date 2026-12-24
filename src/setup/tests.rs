@@ -1132,19 +1132,26 @@ fn archives_with_links_or_escaping_members_are_refused() {
     }
 }
 
-/// Real processes, copies of `sleep`: only the installed daemon is stopped.
+/// Real processes: only the installed daemon is stopped. They are copies of
+/// `bash`; a multi-call `sleep` goes by its name and would end at once.
 #[test]
 fn only_the_daemon_setup_installed_is_stopped_or_restarted() {
+    use std::os::unix::process::ExitStatusExt;
+
     let world = World::new();
     let installed = world.at("bin");
     let other = world.at("other");
-    let sleep = RealRunner.find("sleep").expect("sleep");
+    let bash = RealRunner.find("bash").expect("bash");
+    let never = world.at("never");
+    let made = std::process::Command::new("mkfifo").arg(&never).status();
+    assert!(made.expect("mkfifo").success());
     let start = |dir: &Path| {
         fs::create_dir_all(dir).expect("dir");
-        fs::copy(&sleep, dir.join("sunreactord")).expect("copy");
+        fs::copy(&bash, dir.join("sunreactord")).expect("copy");
         loop {
             match std::process::Command::new(dir.join("sunreactord"))
-                .arg("30")
+                .args(["-c", "read -r -t 30 _ <>\"$0\"; exit 0"])
+                .arg(&never)
                 .spawn()
             {
                 // Another test's fork still holds the copy open for writing.
@@ -1177,7 +1184,7 @@ fn only_the_daemon_setup_installed_is_stopped_or_restarted() {
     let mut ours = start(&installed);
     let mut theirs = start(&other);
     service::stop_running_daemon(&ctx, &installed);
-    assert!(!ours.wait().expect("wait").success());
+    assert_eq!(ours.wait().expect("wait").signal(), Some(15));
     assert!(theirs.try_wait().expect("wait").is_none());
 
     let mut old = start(&installed);
@@ -1186,7 +1193,7 @@ fn only_the_daemon_setup_installed_is_stopped_or_restarted() {
     fs::rename(&new, installed.join("sunreactord")).expect("replace");
     let waiter = std::thread::spawn(move || old.wait().expect("wait"));
     service::restart_replaced_daemon(&ctx, &installed);
-    assert!(!waiter.join().expect("join").success());
+    assert_eq!(waiter.join().expect("join").signal(), Some(15));
     assert!(world.fake.called("bin/sunreactord"));
     theirs.kill().expect("kill");
     theirs.wait().expect("wait");
