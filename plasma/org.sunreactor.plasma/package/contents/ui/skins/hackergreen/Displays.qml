@@ -71,6 +71,8 @@ FocusScope {
     }
 
     activeFocusOnTab: true
+    Accessible.role: Accessible.Table
+    Accessible.name: i18nd(domain, "Displays")
     implicitHeight: section.implicitHeight
 
     Keys.onUpPressed: event => ctl.up()

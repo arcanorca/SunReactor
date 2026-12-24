@@ -252,6 +252,7 @@ Item {
         tm: term
         theme: root.theme
         visible: root.tabs
+        accessibleName: i18nd(root.domain, "Displays")
         width: term.cx(term.cols(root.width))
         labels: day.curves.map(c => DayCurve.shortName(c.monitorId))
             .concat([i18ndc(root.domain, "Show the curves of every display", "All")])

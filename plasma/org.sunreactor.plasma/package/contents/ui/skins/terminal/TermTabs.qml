@@ -21,6 +21,8 @@ FocusScope {
     required property Theme theme
 
     property var labels: []
+    /*! What the strip chooses between, for a screen reader. */
+    property string accessibleName: ""
     property int current: 0
     property int cells: tm.cols(width)
 
@@ -42,6 +44,8 @@ FocusScope {
 
     implicitHeight: tm.cy(2)
     activeFocusOnTab: labels.length > 1
+    Accessible.role: Accessible.PageTabList
+    Accessible.name: accessibleName
 
     Keys.onLeftPressed: root.activated((current + labels.length - 1) % labels.length)
     Keys.onRightPressed: root.activated((current + 1) % labels.length)

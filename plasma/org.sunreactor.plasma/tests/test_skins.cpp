@@ -208,6 +208,7 @@ struct Stage {
     QObject *client = nullptr;
     QQuickItem *module = nullptr;
 
+    /*! Loads a skin's module; without a file, the theme's tab bar. */
     bool load(const QString &skin, const QString &file, const QString &themeId, const QString &renderer)
     {
         daemon.themeId = themeId;
@@ -217,13 +218,16 @@ struct Stage {
         view.rootContext()->setContextProperty(QStringLiteral("testSocket"),
                                                dir.filePath(QStringLiteral("control.sock")));
         view.rootContext()->setContextProperty(QStringLiteral("moduleUrl"),
-                                               QStringLiteral("skins/%1/%2").arg(skin, file));
+                                               file.isEmpty() ? QString() : QStringLiteral("skins/%1/%2").arg(skin, file));
+        view.rootContext()->setContextProperty(QStringLiteral("testThemeId"), themeId);
+        view.rootContext()->setContextProperty(QStringLiteral("testRenderer"), renderer);
         auto *component = new QQmlComponent(view.engine(), &view);
         component->setData(R"(
             import QtQuick
             import org.sunreactor.plasma
             import "engine"
             import "modules"
+            import "modules/Modules.js" as Modules
 
             Item {
                 id: root
@@ -238,8 +242,13 @@ struct Stage {
                 Loader {
                     id: loader
                     width: parent.width
-                    Component.onCompleted: setSource(Qt.resolvedUrl(moduleUrl),
-                                                     { theme: theme, client: client, settings: settings })
+                    Component.onCompleted: moduleUrl.length > 0
+                        ? setSource(Qt.resolvedUrl(moduleUrl), { theme: theme, client: client, settings: settings })
+                        : setSource(Qt.resolvedUrl(Modules.tabBarSource(testThemeId, testRenderer)), { theme: theme })
+                    onLoaded: if (moduleUrl.length === 0) {
+                        item.tabs = [{ id: "brightness", text: "Brightness" }, { id: "weather", text: "Weather" }];
+                        item.current = "brightness";
+                    }
                 }
             }
         )", QUrl::fromLocalFile(QStringLiteral(PLASMA_UI_DIR "/SkinStage.qml")));
@@ -549,6 +558,28 @@ void capsAudit(QQuickItem *item, QStringList &out)
     }
 }
 
+/*! Whatever Tab stops at, and every slider, tab bar, tab and table, that a
+    screen reader would announce without a name. */
+void unnamed(QQuickItem *item, QStringList &out)
+{
+    if (!item->isVisible() || !item->isEnabled() || item->opacity() == 0) {
+        return;
+    }
+    QAccessibleInterface *face = QAccessible::queryAccessibleInterface(item);
+    const QAccessible::Role role = face ? face->role() : QAccessible::NoRole;
+    const bool control = item->activeFocusOnTab() || role == QAccessible::Slider || role == QAccessible::PageTabList
+        || role == QAccessible::PageTab || role == QAccessible::Table || role == QAccessible::List;
+    if (control && item->width() > 0 && (!face || face->text(QAccessible::Name).trimmed().isEmpty())) {
+        out.append(QStringLiteral("%1 %2x%3 role %4")
+                       .arg(QString::fromLatin1(item->metaObject()->className()).section(u'_', 0, 0))
+                       .arg(qRound(item->width())).arg(qRound(item->height())).arg(int(role)));
+    }
+    const auto children = item->childItems();
+    for (QQuickItem *child : children) {
+        unnamed(child, out);
+    }
+}
+
 /*! Every weather drawing under `item`: whatever takes a condition and a night. */
 void skies(QQuickItem *item, QList<bool> &nights)
 {
@@ -589,6 +620,9 @@ private:
     }
 
 private Q_SLOTS:
+    // As with a screen reader running: only then do buttons name themselves.
+    void initTestCase() { QAccessible::setActive(true); }
+
     void init()
     {
         QTest::failOnWarning(QRegularExpression(QStringLiteral("TypeError|ReferenceError|Binding loop")));
@@ -694,6 +728,37 @@ private Q_SLOTS:
             audit(stage.module, stage.module, found);
             for (const QString &one : std::as_const(found)) {
                 wrong.append(QString::fromLatin1(file) + QStringLiteral(": ") + one);
+            }
+        }
+        wrong.removeDuplicates();
+        QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("\n") + wrong.join(u'\n')));
+    }
+
+    void focusableControlsAreNamed_data() { skinRows(); }
+    void focusableControlsAreNamed()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        const QString skin = QString::fromLatin1(QTest::currentDataTag());
+        QStringList wrong;
+        QStringList files{QString()};
+        for (const char *file : moduleFiles) {
+            if (QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                files.append(QString::fromLatin1(file));
+            }
+        }
+        for (const QString &file : std::as_const(files)) {
+            const QString label = file.isEmpty() ? QStringLiteral("tab bar") : file;
+            Stage stage;
+            QVERIFY2(stage.load(skin, file, themeId, renderer), qPrintable(label));
+            if (file == QLatin1String("Displays.qml")) {
+                openLimits(stage.module);
+            }
+            QTest::qWait(200);
+            QStringList found;
+            unnamed(stage.module, found);
+            for (const QString &one : std::as_const(found)) {
+                wrong.append(label + QStringLiteral(": ") + one);
             }
         }
         wrong.removeDuplicates();

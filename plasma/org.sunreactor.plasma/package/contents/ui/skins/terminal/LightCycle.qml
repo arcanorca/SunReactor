@@ -121,6 +121,7 @@ Item {
         tm: term
         theme: root.theme
         visible: root.tabs
+        accessibleName: i18nd(root.domain, "Displays")
         x: term.inset(root.width)
         width: term.cx(term.cols(root.width))
         labels: day.curves.map(c => DayCurve.shortName(c.monitorId))

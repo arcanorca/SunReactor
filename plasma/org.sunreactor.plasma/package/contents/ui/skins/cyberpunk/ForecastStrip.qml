@@ -140,6 +140,7 @@ ColumnLayout {
                         style: root.style
                         cells: 5
                         value: column.pct
+                        accessibleName: i18ndc(root.domain, "Share of the sky covered by cloud", "Cloud")
                         litColor: root.style.cyan
                     }
                     Bracket {

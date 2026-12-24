@@ -35,6 +35,7 @@ FocusScope {
     implicitHeight: barRow.implicitHeight
 
     Accessible.role: Accessible.PageTabList
+    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     RowLayout {
         id: barRow
