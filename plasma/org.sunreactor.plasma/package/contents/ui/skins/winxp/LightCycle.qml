@@ -15,6 +15,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../modules/DayCurve.js" as DayCurve
+import "../../components"
 
 WinWindow {
     id: root
@@ -158,14 +159,13 @@ WinWindow {
             Repeater {
                 model: !root.available ? [] : (day.showAll ? day.curves : (day.current ? [day.current] : []))
 
-                delegate: Shape {
+                delegate: CurveShape {
                     id: trace
 
                     required property var modelData
                     required property int index
 
                     anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
 
                     ShapePath {
                         strokeColor: root.curveColors[trace.index % root.curveColors.length]

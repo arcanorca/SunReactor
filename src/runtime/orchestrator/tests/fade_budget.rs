@@ -2,11 +2,41 @@
 //! final target when it is spent; user (IPC) fades are exempt.
 
 use super::*;
+use crate::apply::bench::{self, Display, Handle};
 use crate::apply::types::{MAX_WRITES_PER_WINDOW, WRITE_BUDGET_WINDOW_SECONDS};
 use crate::runtime::fade::FadeStep;
 use crate::runtime::topology::reconcile;
+use std::sync::atomic::AtomicU64;
 
 const NOW: u64 = 1_800_000_000;
+
+struct BenchGuard {
+    key: String,
+    handle: Handle,
+}
+
+impl BenchGuard {
+    fn attach(key: String) -> Self {
+        let handle = bench::attach(key.clone(), Display::new(20));
+        Self { key, handle }
+    }
+
+    fn writes(&self) -> Vec<u8> {
+        self.handle
+            .lock()
+            .expect("display")
+            .writes
+            .iter()
+            .map(|&(_, percent, _, _)| percent)
+            .collect()
+    }
+}
+
+impl Drop for BenchGuard {
+    fn drop(&mut self) {
+        bench::detach(&self.key);
+    }
+}
 
 fn utc(epoch: u64) -> chrono::DateTime<Utc> {
     Utc.timestamp_opt(epoch as i64, 0)
@@ -14,27 +44,26 @@ fn utc(epoch: u64) -> chrono::DateTime<Utc> {
         .expect("valid time")
 }
 
-fn writes(runner: &RecordingRunner) -> Vec<String> {
-    runner
-        .calls()
-        .into_iter()
-        .filter(|call| call.contains("|set|"))
-        .collect()
-}
-
-fn runtime_with_fade(temp: &TempDir, exempt: bool) -> DaemonRuntime {
+fn runtime_with_fade(temp: &TempDir, exempt: bool) -> (DaemonRuntime, BenchGuard) {
+    static SERIAL: AtomicU64 = AtomicU64::new(0);
+    let run = SERIAL.fetch_add(1, Ordering::Relaxed);
+    let key = format!("/sys/class/backlight/fade_budget_{run}");
+    let mut report = test_config_report();
+    report.config.monitors[0].selector.sysfs_path = Some(key.clone());
     let mut runtime = DaemonRuntime::bootstrap_with_paths(
-        test_config_report(),
+        report,
         temp.path().join("state/runtime-state.json"),
         temp.path().join("run/control.sock"),
     )
     .expect("runtime should bootstrap");
-    runtime.last_capabilities = Some(test_capability_snapshot());
+    let mut caps = test_capability_snapshot();
+    caps.backlights_present[0].sysfs_path = key.clone();
+    runtime.last_capabilities = Some(caps);
     runtime.state.record_apply_success("internal", 20, NOW - 1);
     assert!(runtime
         .fade_engine
         .maybe_enqueue_with("internal", 20, 80, exempt));
-    runtime
+    (runtime, BenchGuard::attach(key))
 }
 
 fn spend_budget(runtime: &mut DaemonRuntime) {
@@ -65,13 +94,13 @@ fn apply(runtime: &mut DaemonRuntime, runner: &RecordingRunner, step: &FadeStep,
 #[test]
 fn exhausted_budget_collapses_fade_and_writes_only_the_final_target_later() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, false);
+    let (mut runtime, panel) = runtime_with_fade(&temp, false);
     spend_budget(&mut runtime);
     let runner = RecordingRunner::new();
 
     apply(&mut runtime, &runner, &step(30, false, false), NOW);
 
-    assert!(writes(&runner).is_empty(), "no intermediate write");
+    assert!(panel.writes().is_empty(), "no intermediate write");
     let parked = runtime.fade_engine.active_fades["internal"].clone();
     assert_eq!((parked.target_percent, parked.steps_total), (80, 1));
     let resume_at = parked.resume_at_epoch_s.expect("parked");
@@ -89,23 +118,21 @@ fn exhausted_budget_collapses_fade_and_writes_only_the_final_target_later() {
     let final_step = steps.remove(0);
     assert_eq!((final_step.percent, final_step.is_final), (80, true));
     apply(&mut runtime, &runner, &final_step, resume_at);
-    let calls = writes(&runner);
-    assert_eq!(calls.len(), 1, "{calls:?}");
-    assert!(calls[0].ends_with("80%"), "{calls:?}");
+    assert_eq!(panel.writes(), vec![80]);
     assert!(!runtime.fade_engine.is_fading());
 }
 
 #[test]
 fn exhausted_budget_never_drops_a_final_step() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, false);
+    let (mut runtime, panel) = runtime_with_fade(&temp, false);
     spend_budget(&mut runtime);
     let runner = RecordingRunner::new();
     runtime.fade_engine.cancel_all();
 
     apply(&mut runtime, &runner, &step(80, true, false), NOW);
 
-    assert!(writes(&runner).is_empty());
+    assert!(panel.writes().is_empty());
     assert_eq!(
         runtime.fade_engine.active_fades["internal"].target_percent,
         80
@@ -115,13 +142,13 @@ fn exhausted_budget_never_drops_a_final_step() {
 #[test]
 fn every_fade_step_is_counted_in_the_budget_and_ledger() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, false);
+    let (mut runtime, panel) = runtime_with_fade(&temp, false);
     let runner = RecordingRunner::new();
 
     apply(&mut runtime, &runner, &step(35, false, false), NOW);
     apply(&mut runtime, &runner, &step(50, false, false), NOW + 1);
 
-    assert_eq!(writes(&runner).len(), 2);
+    assert_eq!(panel.writes(), vec![35, 50]);
     assert_eq!(
         runtime
             .state
@@ -142,19 +169,19 @@ fn every_fade_step_is_counted_in_the_budget_and_ledger() {
 #[test]
 fn user_fades_are_exempt_from_the_write_budget() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, true);
+    let (mut runtime, panel) = runtime_with_fade(&temp, true);
     spend_budget(&mut runtime);
     let runner = RecordingRunner::new();
 
     apply(&mut runtime, &runner, &step(35, false, true), NOW);
 
-    assert_eq!(writes(&runner).len(), 1);
+    assert_eq!(panel.writes(), vec![35]);
 }
 
 #[test]
 fn fade_step_for_unknown_or_unsafe_monitor_is_never_written() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, false);
+    let (mut runtime, panel) = runtime_with_fade(&temp, false);
     let runner = RecordingRunner::new();
 
     // Monitor vanished from the config.
@@ -182,14 +209,14 @@ fn fade_step_for_unknown_or_unsafe_monitor_is_never_written() {
     });
     apply(&mut runtime, &runner, &step(35, false, false), NOW);
 
-    assert!(writes(&runner).is_empty());
+    assert!(panel.writes().is_empty());
     assert!(!runtime.fade_engine.active_fades.contains_key("internal"));
 }
 
 #[test]
 fn automatic_fade_step_stops_and_drops_when_monitor_is_contested() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, false);
+    let (mut runtime, panel) = runtime_with_fade(&temp, false);
     let runner = RecordingRunner::new();
     for at in [NOW - 300, NOW - 200, NOW - 100] {
         runtime
@@ -205,14 +232,14 @@ fn automatic_fade_step_stops_and_drops_when_monitor_is_contested() {
 
     apply(&mut runtime, &runner, &step(35, false, false), NOW);
 
-    assert!(writes(&runner).is_empty());
+    assert!(panel.writes().is_empty());
     assert!(!runtime.fade_engine.active_fades.contains_key("internal"));
 }
 
 #[test]
 fn failed_fade_step_with_zero_attempts_consumes_no_budget() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, false);
+    let (mut runtime, _panel) = runtime_with_fade(&temp, false);
     // Missing sysfs_path causes BackendError::MissingSelector with attempts == 0.
     runtime.config.monitors[0].selector.sysfs_path = None;
     let runner = RecordingRunner::new();
@@ -239,7 +266,7 @@ fn failed_fade_step_with_zero_attempts_consumes_no_budget() {
 #[test]
 fn a_parked_fade_wakes_the_loop_when_its_budget_is_back() {
     let temp = TempDir::new();
-    let mut runtime = runtime_with_fade(&temp, false);
+    let (mut runtime, _panel) = runtime_with_fade(&temp, false);
     let desktop_idle = crate::runtime::idle::DesktopIdleSync::new(false, 60, 5);
     let in_seconds = |seconds| std::time::Instant::now() + Duration::from_secs(seconds);
     // Something else is always due later: the next probe.

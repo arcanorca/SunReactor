@@ -68,7 +68,8 @@ Column {
             readOnly: true
             selectByMouse: true
             wrapMode: TextEdit.WrapAnywhere
-            font.family: Kirigami.Theme.fixedWidthFont.family
+            // Kirigami.Theme.fixedWidthFont is undefined with Plasma 6.3.
+            font.family: "monospace"
             font.pixelSize: root.pixelSize
             color: root.ink
             selectionColor: root.ink

@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
 
 ### Changed
+- Installing and removing is done by `sunreactorctl setup`; `install.sh` downloads, verifies and unpacks the release and hands over to it, and `uninstall.sh` calls `setup --remove --widget`. `install.sh` is POSIX shell and no longer needs Bash. After a package install, `sunreactorctl setup` does the per-user part and names an older per-user installation that would take precedence.
+- Updates keep only the two newest widget backups, and `--purge` removes them.
 - **Mornings:** brightness now starts to rise at dawn (`twilight_elevation_start`, -6° by default) instead of jumping part of the way up at sunrise. Milestone times and the day curve show the same.
 - Saving a setting rewrites only the changed key; your comments and order in `config.toml` stay.
 - A wrong value in `config.toml` no longer stops the daemon: a bad monitor is left alone while the others work, and the reason is shown in status until you fix the file and reload.
@@ -35,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Uninstalling without a systemd user manager stops the running daemon, and upgrading restarts it on the new version.
 - Fix commands for Alpine, Void and eudev systems run as printed.
 - Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.
+- `sunreactorctl doctor` reports an error, not OK, when refused I2C access left no monitor.
 
 ### Brightness defaults
 - A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.
@@ -42,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Plasma widget
 - Fixed: the widget did not load at all with Qt 6.8 (Debian 13, Plasma 6.3).
+- Fixed with Qt 6.8: the day curve in a freshly opened popup was squeezed into part of its width.
+- Fixed with Plasma 6.3: a QML error in the notice for a blocked display (skins other than the default).
 
 ### Terminal interface
 - The terminal is restored after a crash, `kill` and `Ctrl+Z`.

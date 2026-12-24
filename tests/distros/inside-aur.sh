@@ -43,6 +43,21 @@ for name in sunreactor sunreactor-git; do
     sunreactord --version
     grep -E '^ExecStart' /usr/lib/systemd/user/sunreactord.service
     ls /usr/lib/qt6/qml/org/sunreactor/plasma/*.so
+    # The per-user part of a packaged installation, beside an older per-user one.
+    (
+        cd /home/builder
+        as_builder() { su builder -c "HOME=/home/builder $1"; }
+        find . ! -type d | sort >/tmp/home-before
+        as_builder "sunreactorctl setup --no-plasma --quiet"
+        grep -qx 'Exec=/usr/bin/sunreactord' .config/autostart/sunreactord.desktop
+        [[ ! -e .local/bin ]]
+        as_builder "mkdir -p .local/bin && cp /usr/bin/sunreactord .local/bin/"
+        ! as_builder "sunreactorctl setup --no-plasma" >/tmp/shadow.log 2>&1
+        grep -q 'setup --remove' /tmp/shadow.log
+        as_builder "sunreactorctl setup --remove --purge --quiet"
+        find . ! -type d | sort | diff /tmp/home-before -
+    ) || { cat /tmp/shadow.log; echo "RESULT FAIL per-user setup of $name"; exit 1; }
+    echo "per-user setup: autostart, shadowing refused, removal leaves nothing"
     mapfile -t installed < <(pacman -Qq | grep sunreactor)
     pacman -Qlq "${installed[@]}" | grep -v '/$' >/tmp/files
     pacman -R --noconfirm "${installed[@]}" >/dev/null

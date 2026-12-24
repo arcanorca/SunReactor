@@ -45,6 +45,12 @@ cargo test --workspace --all-targets --all-features
 cargo test --workspace --no-default-features
 ```
 
+When cross-checking Windows compilation from Linux (with `cargo-xwin` installed):
+
+```bash
+cargo xwin clippy --target x86_64-pc-windows-msvc --all-targets -- -D warnings -D clippy::dbg_macro -D clippy::todo
+```
+
 ## Lint Policy
 
 The lint baseline is strict enough to catch obvious mistakes without turning the repo into a lint-tuning project:

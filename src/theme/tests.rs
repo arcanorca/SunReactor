@@ -1040,6 +1040,168 @@ fn extends_chains_through_user_themes_and_detects_cycles() {
 }
 
 #[test]
+fn a_chain_of_eight_user_themes_loads_and_a_ninth_is_refused() {
+    // t0 extends t1 and so on; the last one extends a built-in.
+    let chain = |length: usize| {
+        let sources = (0..length)
+            .map(|index| {
+                let base = if index + 1 == length {
+                    String::from("nord")
+                } else {
+                    format!("t{}", index + 1)
+                };
+                let id = format!("t{index}");
+                user(
+                    &id,
+                    &format!("id=\"{id}\"\nname=\"{id}\"\nextends=\"{base}\"\n"),
+                )
+            })
+            .collect();
+        Registry::with_user_sources(sources)
+    };
+    assert!(chain(8).get("t0").is_some());
+    assert!(matches!(
+        errors_for(&chain(9), "t0"),
+        [ThemeError::ExtendsCycle { .. }]
+    ));
+}
+
+#[test]
+fn a_mistyped_base_is_matched_against_the_other_user_themes() {
+    let registry = Registry::with_user_sources(vec![
+        user("harbour", "id=\"harbour\"\nname=\"H\"\nextends=\"nord\"\n"),
+        user("harbor", "id=\"harbor\"\nname=\"T\"\nextends=\"harbuor\"\n"),
+    ]);
+    match errors_for(&registry, "harbor") {
+        [ThemeError::UnknownExtends { suggestions, .. }] => {
+            assert_eq!(suggestions, &["harbour"]);
+        }
+        other => panic!("unexpected {other:?}"),
+    }
+}
+
+/// `theme validate` judges the one file, among the others as they are.
+#[test]
+fn validating_a_file_sees_its_neighbours_but_reports_only_itself() {
+    let scratch = Scratch::new("validate");
+    let write = |name: &str, text: &str| {
+        let path = scratch.0.join(name);
+        std::fs::write(&path, text).expect("write");
+        path
+    };
+    write(
+        "base.toml",
+        "id=\"base\"\nname=\"Base\"\nextends=\"nord\"\n",
+    );
+    let broken = write("broken.toml", "id=\"broken\"\n");
+    let child = write("child.toml", "id=\"child\"\nname=\"C\"\nextends=\"base\"\n");
+
+    let theme = validate_file(&child, Some(&scratch.0)).expect("its base is a neighbour");
+    assert_eq!(theme.id, "child");
+    let error = validate_file(&broken, Some(&scratch.0)).expect_err("broken");
+    assert_eq!(error.stem, "broken");
+}
+
+#[test]
+fn a_typo_is_reported_on_one_line_with_its_line_number() {
+    let registry = Registry::with_user_sources(vec![user("typo", "id = \"typo\"\nname = = 3\n")]);
+    let errors = errors_for(&registry, "typo");
+    let [error @ ThemeError::Parse { .. }] = errors else {
+        panic!("{errors:?}");
+    };
+    let message = error.to_string();
+    assert!(
+        message.starts_with("invalid TOML: line 2: ") && message.contains("; expected"),
+        "{message}"
+    );
+    assert!(
+        !message.contains('\n') && !message.contains("\\u{"),
+        "{message}"
+    );
+}
+
+/// A base the user wrote and broke is not quietly replaced by the built-in.
+#[test]
+fn extending_a_broken_user_theme_says_so() {
+    let child = |base: &str| format!("id=\"child\"\nname=\"C\"\nextends=\"{base}\"\n");
+    // `nord` shadows a built-in, `mine` does not.
+    for base in ["nord", "mine"] {
+        let registry =
+            Registry::with_user_sources(vec![user(base, "not toml"), user("child", &child(base))]);
+        assert!(registry.get("child").is_none());
+        assert_eq!(
+            errors_for(&registry, "child"),
+            [ThemeError::BrokenBase { base: base.into() }]
+        );
+        let message = ThemeError::BrokenBase { base: base.into() }.to_string();
+        assert!(
+            message.contains(base) && message.contains("fix that file"),
+            "{message}"
+        );
+    }
+    // Extending one's own id still means the built-in.
+    let own = Registry::with_user_sources(vec![user("nord", "id=\"nord\"\nextends=\"nord\"\n")]);
+    assert_eq!(own.diagnostics(), []);
+}
+
+#[test]
+fn invisible_characters_are_refused_in_names_and_spelled_out_in_messages() {
+    for hidden in [
+        '\u{202e}',
+        '\u{2066}',
+        '\u{200f}',
+        '\u{200b}',
+        '\u{feff}',
+        '\u{2028}',
+        '\u{e0041}',
+    ] {
+        let complaint = complaint(&format!("name=\"a{hidden}b\""));
+        assert!(complaint.contains("name"), "{hidden:?}: {complaint}");
+        assert!(!complaint.contains(hidden), "{hidden:?}: {complaint}");
+        assert!(
+            complaint.contains(&hidden.escape_unicode().to_string()),
+            "{complaint}"
+        );
+    }
+    // Persian and Indic words and emoji are spelled with the joiners.
+    for name in ["می\u{200c}خانه", "क\u{94d}\u{200d}ष", "👩\u{200d}🚀"] {
+        assert_eq!(complaint(&format!("name=\"{name}\"")), "", "{name}");
+    }
+}
+
+#[test]
+fn an_upper_case_extension_is_reported_and_not_loaded() {
+    let scratch = Scratch::new("case");
+    let path = scratch.0.join("loud.TOML");
+    std::fs::write(&path, "id=\"loud\"\nname=\"L\"\nextends=\"nord\"\n").expect("write");
+
+    let registry = Registry::load_dir(&scratch.0);
+    assert!(registry.get("loud").is_none());
+    let message = registry.diagnostics()[0].to_string();
+    assert!(
+        message.contains("loud.TOML") && message.contains("lower case"),
+        "{message}"
+    );
+    let error = validate_file(&path, Some(&scratch.0)).expect_err("not loaded either");
+    assert!(error.to_string().contains("lower case"), "{error}");
+}
+
+#[test]
+fn an_overfull_directory_is_not_read_to_its_end() {
+    let scratch = Scratch::new("entries");
+    let add = |range: std::ops::Range<usize>| {
+        for index in range {
+            std::fs::write(scratch.0.join(format!("{index}.txt")), "").expect("write");
+        }
+    };
+    add(0..4096);
+    assert_eq!(Registry::load_dir(&scratch.0).diagnostics(), []);
+    add(4096..4097);
+    let message = Registry::load_dir(&scratch.0).diagnostics()[0].to_string();
+    assert!(message.contains("more than 4096 entries"), "{message}");
+}
+
+#[test]
 fn unknown_extends_reports_suggestions() {
     let registry = Registry::with_user_sources(vec![user(
         "t",
@@ -1281,6 +1443,7 @@ fn fallback_resolution_never_fails_and_explains_why() {
 #[test]
 fn levenshtein_basics() {
     use super::registry::levenshtein_for_tests as lev;
+    assert_eq!(lev("xxnord", "nord"), 2);
     assert_eq!(lev("nord", "nord"), 0);
     assert_eq!(lev("nrod", "nord"), 2);
     assert_eq!(lev("", "abc"), 3);
@@ -1341,4 +1504,275 @@ fn light_palettes_and_groups_come_from_theme_data() {
     assert_eq!(registry.get("nord").unwrap().group, Group::Editor);
     assert_eq!(registry.get("amber").unwrap().group, Group::Retro);
     assert_eq!(registry.get("braun").unwrap().group, Group::Hardware);
+}
+
+/// A scratch directory that is removed again.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("sr-theme-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        Self(dir)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_fifo_among_the_themes_is_turned_away_without_waiting_for_a_writer() {
+    let scratch = Scratch::new("fifo");
+    let made = std::process::Command::new("mkfifo")
+        .arg(scratch.0.join("pipe.toml"))
+        .status()
+        .expect("mkfifo");
+    assert!(made.success());
+
+    let (send, receive) = std::sync::mpsc::channel();
+    let dir = scratch.0.clone();
+    std::thread::spawn(move || send.send(Registry::load_dir(&dir).diagnostics().to_vec()));
+    let diagnostics = receive
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("loading must not wait on the FIFO");
+    assert!(diagnostics[0].to_string().contains("not a regular file"));
+}
+
+fn diagnostic_for(text: String) -> String {
+    let registry = Registry::with_user_sources(vec![UserThemeSource {
+        stem: String::from("x"),
+        path: PathBuf::from("x.toml"),
+        text: Ok(text),
+    }]);
+    registry.diagnostics()[0].to_string()
+}
+
+#[test]
+fn a_hostile_file_cannot_flood_or_drive_the_terminal() {
+    let escape = diagnostic_for(String::from(
+        "id = \"x\"\nname = \"x\"\nfamily = \"\\u001b]0;owned\\u0007\"",
+    ));
+    assert!(escape.contains("\\u{1b}]0;owned\\u{7}"), "{escape}");
+    assert!(!escape.chars().any(|ch| ch.is_control() && ch != '\n'));
+
+    let modules = vec!["\"q\""; 15_000].join(",");
+    let many = diagnostic_for(format!(
+        "id=\"x\"\nname=\"x\"\nfamily=\"pixel\"\n[widget]\nmodules=[{modules}]"
+    ));
+    assert!(many.len() < 4_000, "{} bytes", many.len());
+    assert!(many.ends_with("more"), "{many}");
+
+    let long = diagnostic_for(format!("{} = 1", "k".repeat(60_000)));
+    assert!(long.len() < 1_000, "{} bytes", long.len());
+    assert!(long.contains('…'));
+
+    let unknown = Registry::builtin()
+        .resolve(&"breeze".repeat(100_000))
+        .expect_err("no such theme");
+    assert_eq!(unknown.suggestions, Vec::<String>::new());
+    assert!(unknown.to_string().len() < 300);
+}
+
+/// Parsing stops at the TOML parser's nesting limit instead of running out of
+/// stack.
+#[test]
+fn deeply_nested_files_are_refused() {
+    let depth = 30_000;
+    for text in [
+        format!("x = {}", "[".repeat(depth)),
+        format!("x = {}", "{a=".repeat(depth)),
+        format!("{}a = 1", "a.".repeat(depth)),
+        format!("[{}a]", "a.".repeat(depth)),
+    ] {
+        assert!(diagnostic_for(text).contains("recursion limit"));
+    }
+}
+
+#[test]
+fn a_theme_file_may_be_exactly_the_size_limit() {
+    let scratch = Scratch::new("size");
+    let path = scratch.0.join("full.toml");
+    // What matters is at the very end: a short read loses it.
+    let theme = "\nid=\"full\"\nname=\"Full\"\nextends=\"nord\"";
+    let limit = 64 * 1024;
+    let write = |size: usize| {
+        let padding = "#".repeat(size - theme.len());
+        std::fs::write(&path, format!("{padding}{theme}")).expect("write");
+    };
+    write(limit);
+    assert_eq!(validate_file(&path, None).expect("fits").name, "Full");
+    write(limit + 1);
+    let error = validate_file(&path, None).expect_err("one byte over");
+    assert!(error.to_string().contains("65537 bytes"), "{error}");
+}
+
+/// A file whose size the file system does not tell is still read to the limit
+/// and no further.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_that_hides_its_size_is_refused_at_the_limit() {
+    let error = super::registry::read_theme_file(std::path::Path::new("/proc/kallsyms"))
+        .expect_err("megabytes behind a size of zero");
+    assert!(
+        matches!(error, ThemeError::TooLarge { bytes: 65_537, .. }),
+        "{error}"
+    );
+}
+
+/// A user theme `x` over nord with `lines` added: what is wrong with it, or "".
+fn complaint(lines: &str) -> String {
+    let registry = Registry::with_user_sources(vec![user(
+        "x",
+        &format!("id=\"x\"\nextends=\"nord\"\n{lines}\n"),
+    )]);
+    registry
+        .diagnostics()
+        .first()
+        .map(ToString::to_string)
+        .unwrap_or_default()
+}
+
+#[test]
+fn each_field_rule_holds_at_its_boundary() {
+    let name = |value: &str| complaint(&format!("name=\"{value}\""));
+    assert_eq!(name(&"n".repeat(64)), "");
+    for bad in ["", "   ", &"n".repeat(65), "a\\u0007b"] {
+        assert!(name(bad).contains("name"), "{bad:?}");
+    }
+
+    let aliases = |list: Vec<String>| {
+        let quoted: Vec<String> = list.iter().map(|alias| format!("\"{alias}\"")).collect();
+        complaint(&format!("name=\"x\"\naliases=[{}]", quoted.join(",")))
+    };
+    let numbered = |count: usize| (0..count).map(|n| format!("x_{n}")).collect();
+    assert_eq!(aliases(numbered(16)), "");
+    assert!(aliases(numbered(17)).contains("at most 16"));
+    assert!(aliases(vec!["x".into()]).contains("aliases"));
+    assert!(aliases(vec!["y".into(), "y".into()]).contains("aliases"));
+
+    let widget = |line: &str| complaint(&format!("name=\"x\"\n[widget]\n{line}"));
+    assert_eq!(widget("glow=1.0"), "");
+    assert!(widget("glow=1.5").contains("glow"));
+    assert!(widget("glow=nan").contains("glow"));
+    assert!(widget("modules=[\"curve\",\"curve\"]").contains("at most once"));
+
+    let id = diagnostic_for(String::from("id=\"Bad\"\nname=\"x\"\nextends=\"nord\""));
+    assert!(id.contains("must match [a-z0-9_]+"), "{id}");
+}
+
+#[test]
+fn ids_are_lower_case_words_of_bounded_length() {
+    use super::file::is_valid_id;
+    assert!(is_valid_id("a_1"));
+    assert!(is_valid_id(&"a".repeat(48)));
+    for bad in ["", "A", "a-b", "a b", "é", &"a".repeat(49)] {
+        assert!(!is_valid_id(bad), "{bad:?}");
+    }
+}
+
+#[test]
+fn widget_settings_are_inherited_through_extends() {
+    let registry = Registry::with_user_sources(vec![
+        user(
+            "base",
+            "id=\"base\"\nname=\"B\"\nextends=\"nord\"\n[widget]\nrenderer=\"vector\"\n\
+             font=\"display\"\npixel_scale=3\nshades=[\"#000000\",\"#ffffff\"]\n\
+             density=\"comfortable\"\nborder=\"bevel\"\nradius=7\ndither=\"bayer2\"\n\
+             glow=0.5\nmodules=[\"curve\"]\n",
+        ),
+        user("child", "id=\"child\"\nname=\"C\"\nextends=\"base\"\n"),
+        user(
+            "own",
+            "id=\"own\"\nname=\"O\"\nextends=\"base\"\n[widget]\nradius=2\n",
+        ),
+    ]);
+    let base = &registry.get("base").expect("loads").widget;
+    assert_ne!(base, &registry.get("nord").expect("built in").widget);
+    assert_eq!(&registry.get("child").expect("loads").widget, base);
+
+    // A [widget] table of its own overrides only what it names.
+    let own = &registry.get("own").expect("loads").widget;
+    let mut expected = base.clone();
+    expected.radius = 2;
+    assert_eq!(own, &expected);
+}
+
+#[test]
+fn colours_and_labels_read_as_documented() {
+    assert_eq!(Rgb::new(10, 11, 255).to_string(), "#0a0bff");
+    // Rec. 601 weights; the shade ramp is ordered by this.
+    for (colour, expected) in [
+        (Rgb::new(255, 0, 0), 76.245),
+        (Rgb::new(0, 255, 0), 149.685),
+        (Rgb::new(0, 0, 255), 29.07),
+        (Rgb::new(255, 255, 255), 255.0),
+    ] {
+        assert!((colour.luminance() - expected).abs() < 1e-9, "{colour}");
+    }
+    let titles: Vec<&str> = Group::ALL.iter().map(|group| group.title()).collect();
+    assert_eq!(titles, ["Desktop", "Editor palettes", "Hardware", "Retro"]);
+    assert_eq!(ThemeSource::Builtin.label(), "builtin");
+    assert_eq!(ThemeSource::User(PathBuf::from("x")).label(), "user");
+}
+
+#[test]
+fn suggestions_are_few_distinct_and_only_for_name_sized_input() {
+    let builtin = Registry::builtin();
+    // Matched by its name and by an alias, still offered once.
+    assert_eq!(builtin.suggestions("handheld_gameboy"), ["handheld"]);
+    let dark = builtin.suggestions("dark");
+    assert_eq!(dark.len(), 3, "{dark:?}");
+    assert!(dark[0] != dark[1] && dark[1] != dark[2] && dark[0] != dark[2]);
+    // A long name may be further off: a third of its letters.
+    assert_eq!(builtin.suggestions("oscillosxxxx"), ["oscilloscope"]);
+    let padded = |length: usize| format!("dracula{}", "x".repeat(length - 7));
+    assert_eq!(builtin.suggestions(&padded(96)), ["dracula"]);
+    assert_eq!(builtin.suggestions(&padded(97)), Vec::<String>::new());
+}
+
+#[test]
+fn the_theme_directory_reports_what_it_leaves_out() {
+    let scratch = Scratch::new("many");
+    let theme = |id: &str| format!("id = \"{id}\"\nname = \"{id}\"\nextends = \"dracula\"\n");
+    let add = |range: std::ops::Range<usize>| {
+        for index in range {
+            let id = format!("t{index:03}");
+            std::fs::write(scratch.0.join(format!("{id}.toml")), theme(&id)).expect("write");
+        }
+    };
+    add(0..256);
+    assert_eq!(Registry::load_dir(&scratch.0).diagnostics(), []);
+    add(256..300);
+
+    let registry = Registry::load_dir(&scratch.0);
+    assert!(registry.get("t255").is_some() && registry.get("t256").is_none());
+    let message = registry.diagnostics()[0].to_string();
+    assert!(
+        message.contains("`300` is invalid; expected at most 256"),
+        "{message}"
+    );
+
+    // A file outside the full directory is still the one that gets checked.
+    let other = Scratch::new("extra");
+    let path = other.0.join("zz.toml");
+    std::fs::write(&path, theme("zz")).expect("write");
+    assert_eq!(
+        validate_file(&path, Some(&scratch.0)).expect("valid").id,
+        "zz"
+    );
+
+    // Something that is not a directory is not an empty theme directory.
+    let registry = Registry::load_dir(&path);
+    assert!(registry.diagnostics()[0]
+        .to_string()
+        .contains("cannot read file"));
+    assert_eq!(
+        Registry::load_dir(&scratch.0.join("absent")).diagnostics(),
+        []
+    );
 }

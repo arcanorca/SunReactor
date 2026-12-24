@@ -136,7 +136,8 @@ Item {
                                 theme: root.theme
                                 style: pstyle
                                 y: head.wrapped ? 0 : Math.floor((head.height - height) / 2)
-                                text: row.entry.name
+                                // A display id takes no language's casing rules.
+                                text: capitals && !row.entry.master ? row.entry.name.toUpperCase() : row.entry.name
                                 maximumArtWidth: head.wrapped || actions.width === 0 ? row.width : row.width - actions.width - 8
                                 maximumLines: 2
                             }

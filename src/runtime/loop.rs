@@ -27,8 +27,8 @@ struct IpcDrainOutcome {
 }
 
 const DEFERRED_KICK_MIN_GAP: Duration = Duration::from_secs(5);
-/// Where nothing can end a sleep early (not Linux), the longest one.
-#[cfg(not(target_os = "linux"))]
+/// Where nothing can end a sleep early (neither Linux nor Windows), the longest one.
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 const SHUTDOWN_SLEEP_SLICE: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,7 +105,7 @@ impl LoopCadence {
         if let Some(deadline) = extra_deadline {
             remaining = remaining.min(deadline.saturating_duration_since(Instant::now()));
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         let remaining = remaining.min(SHUTDOWN_SLEEP_SLICE);
         remaining
     }
@@ -435,7 +435,7 @@ impl DaemonRuntime {
             .as_ref()
             .map(DisplayEventSources::session)
             .unwrap_or_default();
-        session.screens_off = desktop_idle.screens_off();
+        session.screens_off |= desktop_idle.screens_off();
         self.observe_presence(
             session,
             desktop_idle.user_idle(),
@@ -860,5 +860,70 @@ mod loop_timing_tests {
             .checked_sub(Duration::from_mins(1))
             .expect("instant subtraction should work");
         assert_eq!(cadence.next_action(None, false), LoopAction::RunTick);
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod sleep_and_deferred_tests {
+    use super::*;
+    use crate::runtime::orchestrator::tests::{ddc_runtime, TempDir};
+
+    /// A zero sleep would spin the daemon.
+    #[test]
+    fn the_loop_sleeps_until_the_tick_or_an_earlier_deadline() {
+        let mut cadence = LoopCadence::new(60);
+        cadence.note_tick_attempt();
+        let slept = |deadline| match cadence.next_action(deadline, false) {
+            LoopAction::Sleep(duration) => duration,
+            other => panic!("{other:?}"),
+        };
+        assert!(slept(None) > Duration::from_secs(50));
+        let soon = slept(Some(Instant::now() + Duration::from_secs(5)));
+        assert!(soon > Duration::from_secs(3) && soon <= Duration::from_secs(5));
+    }
+
+    #[test]
+    fn waiting_for_a_client_takes_the_time_it_was_given() {
+        let temp = TempDir::new();
+        let socket = ControlSocket {
+            path: temp.path().join("w.sock"),
+        };
+        let listener = socket.bind_listener().expect("listener");
+        let started = Instant::now();
+        wait_for_ipc_or_sleep(&listener, Duration::from_millis(40));
+        assert!(started.elapsed() >= Duration::from_millis(40));
+    }
+
+    #[test]
+    fn a_rate_limited_manual_write_is_queued_once_when_the_limiter_allows() {
+        let temp = TempDir::new();
+        let mut runtime = ddc_runtime(temp.path().join("state.json"), temp.path().join("s.sock"));
+        assert_eq!(runtime.deferred_manual_deadline(), None);
+        runtime.queue_deferred_manual_apply();
+        assert!(!runtime.has_pending_apply());
+
+        let now = crate::state::current_epoch_s();
+        // Spend the limiter, so the next write has to wait.
+        for _ in 0..64 {
+            runtime.state.health.record_manual_write("desk", now);
+        }
+        runtime.state.health.defer_manual_write("desk");
+        let at = runtime
+            .state
+            .health
+            .next_deferred_manual_at(now)
+            .expect("deferred");
+        assert!(at > now, "the limiter holds it back");
+        let wait = runtime
+            .deferred_manual_deadline()
+            .expect("a deadline")
+            .saturating_duration_since(Instant::now());
+        let expected = Duration::from_secs(at - now).max(DEFERRED_KICK_MIN_GAP);
+        assert!(
+            wait <= expected && wait + Duration::from_secs(2) > expected,
+            "{wait:?}"
+        );
+        runtime.queue_deferred_manual_apply();
+        assert!(!runtime.has_pending_apply(), "not before it is allowed");
     }
 }

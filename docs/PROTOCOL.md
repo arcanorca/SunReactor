@@ -32,3 +32,11 @@ here is a sentence.
 `failing`, though it is disabled. The rules are in `src/ipc/display.rs`;
 `MonitorStatus::display_state` applies them to the answer of a daemon that
 sends no `state`.
+
+## Problem codes
+
+`ProblemCode` values are serialized in `snake_case`:
+
+| Code | Meaning |
+| --- | --- |
+| `physical_monitor_ambiguous` | Windows: more than one physical monitor handle shares one `HMONITOR` (mirrored/duplicated screens), so SunReactor stays fail-closed until the display is extended or separated. |

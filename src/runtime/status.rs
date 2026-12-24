@@ -43,11 +43,17 @@ impl DaemonRuntime {
             ReconcileAction::TemporarilyUnavailable => Some(match monitor.backend {
                 BackendKind::Backlight => ProblemCode::DisplayNotFound,
                 BackendKind::Ddc => observed.ddc_problem.unwrap_or_else(|| {
-                    let listed = observed.ddc_present.iter().any(|display| {
-                        crate::backends::ddc::selector_matches_discovery(&monitor.selector, display)
+                    let matched = observed.ddc_present.iter().find(|display| {
+                        display.stable_id == monitor.logical_id
+                            || crate::backends::ddc::selector_matches_discovery(
+                                &monitor.selector,
+                                display,
+                            )
                             .unwrap_or(false)
                     });
-                    if listed || observed.ddc_unanswered {
+                    if let Some(problem) = matched.and_then(|display| display.problem) {
+                        problem
+                    } else if matched.is_some() || observed.ddc_unanswered {
                         ProblemCode::DdcNotResponding
                     } else {
                         ProblemCode::DisplayNotFound
@@ -644,6 +650,19 @@ mod tests {
     }
 
     #[test]
+    fn each_monitor_is_told_its_own_target() {
+        let (_temp, mut runtime) = runtime();
+        let mut second = runtime.config.monitors[0].clone();
+        second.logical_id = String::from("low");
+        second.max_pct = 30;
+        runtime.config.monitors.push(second);
+        let status = runtime.status_response(NOON);
+        let targets: Vec<_> = status.monitors.iter().map(|m| m.target_percent).collect();
+        assert_eq!(targets[1], Some(30));
+        assert!(targets[0] > Some(30), "{targets:?}");
+    }
+
+    #[test]
     fn sunrise_and_sunset_are_today_s() {
         let (_temp, runtime) = runtime();
         let status = runtime.status_response(NOON);
@@ -675,5 +694,64 @@ mod tests {
             assert_eq!(weather.provider.as_deref(), named.then_some(provider));
             assert_eq!(weather.valid_at_epoch_s, named.then_some(valid_at));
         }
+    }
+}
+
+#[cfg(test)]
+mod status_problem_tests {
+    use super::*;
+    use crate::runtime::topology::CapabilitySnapshot;
+
+    #[test]
+    fn mirrored_display_problem_surfaces_in_status_reason() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut config = crate::config::Config::default();
+        config.monitors.push(crate::config::MonitorConfig {
+            logical_id: String::from("win-del-4198-00000000-0000-0000-0000-000000000001"),
+            backend: BackendKind::Ddc,
+            enabled: true,
+            selector: crate::config::MonitorSelector {
+                serial: Some(String::from("SN1")),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        let report = crate::config::ConfigReport {
+            path: dir.path().join("config.toml"),
+            source: crate::config::ConfigSource::Defaults,
+            config,
+            warnings: Vec::new(),
+        };
+        let mut runtime = DaemonRuntime::bootstrap_with_paths(
+            report,
+            dir.path().join("state.json"),
+            dir.path().join("control.sock"),
+        )
+        .expect("bootstrap");
+        runtime.last_capabilities = Some(CapabilitySnapshot {
+            ddc_present: vec![crate::discovery::DdcMonitorDiscovery {
+                occurrence_id: String::from("win-disp-1"),
+                stable_id: String::from("win-del-4198-00000000-0000-0000-0000-000000000001"),
+                identity_status: crate::discovery::PhysicalIdentityStatus::Unique,
+                manufacturer: Some(String::from("DEL")),
+                model: Some(String::from("Dell")),
+                serial: Some(String::from("SN1")),
+                display_number: 1,
+                bus_number: None,
+                connector: Some(String::from("HDMI")),
+                brightness_vcp_supported: Some(false),
+                backend_viable: false,
+                problem: Some(ProblemCode::PhysicalMonitorAmbiguous),
+                note: None,
+            }],
+            backlights_present: Vec::new(),
+            ddc_problem: None,
+            ddc_unanswered: false,
+        });
+        let status = runtime.status_response(1_800_000_000);
+        assert_eq!(
+            status.monitors[0].problem.as_ref().map(|p| p.code),
+            Some(ProblemCode::PhysicalMonitorAmbiguous)
+        );
     }
 }

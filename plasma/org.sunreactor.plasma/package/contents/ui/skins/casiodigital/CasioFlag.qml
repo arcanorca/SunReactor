@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Shapes
+import "../../components"
 
 Item {
     id: root
@@ -52,11 +53,10 @@ Item {
         spacing: root.style.snap(root.style.sizeCap * 0.45)
 
         // A marker like the little triangles on a watch face.
-        Shape {
+        CurveShape {
             anchors.verticalCenter: parent.verticalCenter
             width: root.markSize
             height: root.markSize
-            preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
                 strokeWidth: -1

@@ -1,3 +1,4 @@
+#[cfg(not(all(target_os = "windows", not(test))))]
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
@@ -100,6 +101,12 @@ impl CapabilityRefreshState {
         self.handle = Some(std::thread::spawn(move || {
             let _active_guard = CapabilityRefreshGuard(active);
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                #[cfg(all(target_os = "windows", not(test)))]
+                let report = {
+                    let _ = &runner;
+                    crate::discovery::windows_discover_report()
+                };
+                #[cfg(not(all(target_os = "windows", not(test))))]
                 let report = crate::discovery::discover_with_runner(
                     &runner,
                     Path::new("/sys/class/backlight"),

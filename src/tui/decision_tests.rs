@@ -1460,7 +1460,7 @@ fn the_day_of_the_preview_starts_at_local_midnight() {
     model.config.location.longitude = 139.7;
     model.config.location.timezone = "Asia/Tokyo".into();
     model.config.location.city = String::new();
-    model.timezone_cache = tz::TimeZone::from_posix_tz("Asia/Tokyo").ok();
+    model.timezone_cache = crate::timezone::resolve_timezone("Asia/Tokyo");
     model.refresh_monitor_milestones();
     let samples = &model.monitor_curves[0].samples;
     assert!(

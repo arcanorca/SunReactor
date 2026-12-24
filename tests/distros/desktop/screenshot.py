@@ -1,8 +1,5 @@
-def screenshot(path):
-    """The whole virtual screen, through KWin, as a PNG. Pasted by
-    inside-widget.sh into the nest driver, whose imports it uses."""
-    import struct
-    import zlib
+def capture(path):
+    """One picture of the virtual screen from KWin: its size and raw pixels."""
     read, write = os.pipe()
     # Another process drains the pipe: a blocking D-Bus call here must not stop it.
     with open(path + ".raw", "wb") as raw:
@@ -15,7 +12,21 @@ def screenshot(path):
     reader.wait(60)
     data = pathlib.Path(path + ".raw").read_bytes()
     os.unlink(path + ".raw")
-    width, height, stride = int(meta["width"]), int(meta["height"]), int(meta["stride"])
+    return int(meta["width"]), int(meta["height"]), int(meta["stride"]), data
+
+
+def screenshot(path):
+    """The whole virtual screen, through KWin, as a PNG. Pasted by
+    inside-widget.sh into the nest driver, whose imports it uses."""
+    import struct
+    import zlib
+    for _ in range(3):
+        width, height, stride, data = capture(path)
+        if len(data) >= stride * height:
+            break
+        print("short picture from KWin: %d of %d bytes" % (len(data), stride * height))
+    else:
+        raise RuntimeError("KWin sent no whole picture in three tries")
     rows = bytearray()
     for y in range(height):
         line = data[y * stride : y * stride + width * 4]

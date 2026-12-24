@@ -40,18 +40,20 @@ Built-ins are embedded (`include_str!`) from `src/theme/builtin/*.toml`.
 id      = "handheld"            # == file stem, [a-z0-9_]+ ; value of tui.theme
 name    = "Handheld"
 aliases = ["gameboy", "dmg"]    # legacy names; "workbench" -> amiga etc.
-family  = "pixel"               # pixel | instrument | terminal
+family  = "pixel"               # pixel | instrument | terminal | desktop
 
 [palette]                        # all required, "#rrggbb"
 bg = "#0f380f"  fg = "#9bbc0f"  accent = "#8b1d42"  secondary_accent = "#306230"
 border_active = "#9bbc0f"  border_inactive = "#306230"  text_muted = "#8bac0f"
 success = "#9bbc0f"  warning = "#8bac0f"  error = "#8b1d42"
 
+# [palette_light]               # optional: the same keys, for themes with a light variant
+
 [tui]                            # optional
 glyph_style = "pixel"           # rounded | pixel
 
 [widget]                         # optional; every key optional, family defaults fill gaps
-renderer   = "pixel"            # pixel | vector | terminal
+renderer   = "pixel"            # pixel | vector | terminal | native
 font       = "bitmap8"          # bitmap8 | bitmap_vga | mono | sans | display
 pixel_scale = 0                 # 0 = auto from DPR; 1..6 = preferred art-pixel size in logical px
 shades     = ["#0f380f","#306230","#8bac0f","#9bbc0f"]   # dark->light, 2..16; derived if absent (see below)
@@ -70,6 +72,7 @@ Family defaults (resolved by the daemon, so TUI-less consumers get them too):
 | pixel | pixel | bitmap8 | line | 0 | bayer4 | 0 | compact |
 | instrument | vector | sans / mono | line | 4 | none | 0 | comfortable |
 | terminal | terminal | mono | line (box-drawing) | 0 | none | 0 | compact |
+| desktop | native | sans | line | 5 | none | 0 | comfortable |
 
 As implemented: `instrument` defaults to `font = "sans"`; `pixel_scale` defaults
 to 0 and `modules` to all seven in the order above. `shades` is always
@@ -249,7 +252,7 @@ legacy, palette{bg, fg, accent, secondaryAccent, borderActive, borderInactive,
 textMuted, success, warning, error}, widget{renderer, font, pixelScale, shades,
 density, border, radius, dither, glow, modules} }`. Colours are lower-case
 `#rrggbb`; every omitted or invalid widget key holds the family default;
-`shades` is empty unless the daemon sent 2..8 valid colours (Theme.qml then
+`shades` is empty unless the daemon sent 2..16 valid colours (Theme.qml then
 derives them: {bg, borderInactive, textMuted, fg} sorted by luminance, so every
 shade is a palette colour). No usable bg/fg -> empty map -> Plasma colours.
 

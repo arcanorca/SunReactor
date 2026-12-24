@@ -62,7 +62,7 @@ impl DaemonRuntime {
 
 /// How the drain loop reacts to an error from `accept()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(not(unix), allow(dead_code))]
+#[cfg_attr(not(any(unix, windows)), allow(dead_code))]
 pub(super) enum AcceptErrorAction {
     /// One connection was bad (foreign UID, peer reset, configure failure):
     /// log it, drop it, keep serving.
@@ -77,7 +77,7 @@ pub(super) enum AcceptErrorAction {
 pub(super) const ACCEPT_BACKOFF: Duration = Duration::from_millis(50);
 
 pub(super) fn classify_ipc_accept_error(error: &ipc::IpcError) -> AcceptErrorAction {
-    #[cfg(not(unix))]
+    #[cfg(not(any(unix, windows)))]
     let _ = error;
     #[cfg(unix)]
     if let ipc::IpcError::Io { source, .. } = error {
@@ -102,7 +102,82 @@ pub(super) fn classify_ipc_accept_error(error: &ipc::IpcError) -> AcceptErrorAct
             _ => {}
         }
     }
+    #[cfg(windows)]
+    if let ipc::IpcError::Io { source, .. } = error {
+        if let Some(code) = source.raw_os_error() {
+            return classify_windows_accept_error_code(code as u32);
+        }
+    }
     AcceptErrorAction::DropConnection
+}
+
+#[cfg(windows)]
+fn classify_windows_accept_error_code(code: u32) -> AcceptErrorAction {
+    use windows_sys::Win32::Foundation::{
+        ERROR_INVALID_FUNCTION, ERROR_INVALID_HANDLE, ERROR_NOT_ENOUGH_MEMORY,
+        ERROR_NO_SYSTEM_RESOURCES, ERROR_OUTOFMEMORY, ERROR_PIPE_BUSY, ERROR_TOO_MANY_OPEN_FILES,
+    };
+    match code {
+        ERROR_TOO_MANY_OPEN_FILES
+        | ERROR_NOT_ENOUGH_MEMORY
+        | ERROR_OUTOFMEMORY
+        | ERROR_NO_SYSTEM_RESOURCES
+        | ERROR_PIPE_BUSY => AcceptErrorAction::BackOff,
+        ERROR_INVALID_HANDLE | ERROR_INVALID_FUNCTION => AcceptErrorAction::ListenerDead,
+        _ => AcceptErrorAction::DropConnection,
+    }
+}
+
+#[cfg(all(test, windows))]
+mod windows_accept_tests {
+    use super::*;
+    use windows_sys::Win32::Foundation::{
+        ERROR_ACCESS_DENIED, ERROR_BROKEN_PIPE, ERROR_INVALID_FUNCTION, ERROR_INVALID_HANDLE,
+        ERROR_NOT_ENOUGH_MEMORY, ERROR_NO_DATA, ERROR_NO_SYSTEM_RESOURCES, ERROR_OUTOFMEMORY,
+        ERROR_PIPE_BUSY, ERROR_PIPE_NOT_CONNECTED, ERROR_TOO_MANY_OPEN_FILES,
+    };
+
+    #[test]
+    fn windows_accept_errors_classify_bad_clients_as_drop_not_dead() {
+        for code in [
+            ERROR_ACCESS_DENIED,
+            ERROR_BROKEN_PIPE,
+            ERROR_NO_DATA,
+            ERROR_PIPE_NOT_CONNECTED,
+        ] {
+            let err = ipc::IpcError::Io {
+                target: String::from(r"\\.\pipe\SunReactor\test"),
+                source: std::io::Error::from_raw_os_error(code as i32),
+            };
+            assert_eq!(
+                classify_ipc_accept_error(&err),
+                AcceptErrorAction::DropConnection
+            );
+        }
+        for code in [
+            ERROR_TOO_MANY_OPEN_FILES,
+            ERROR_NOT_ENOUGH_MEMORY,
+            ERROR_OUTOFMEMORY,
+            ERROR_NO_SYSTEM_RESOURCES,
+            ERROR_PIPE_BUSY,
+        ] {
+            let err = ipc::IpcError::Io {
+                target: String::from(r"\\.\pipe\SunReactor\test"),
+                source: std::io::Error::from_raw_os_error(code as i32),
+            };
+            assert_eq!(classify_ipc_accept_error(&err), AcceptErrorAction::BackOff);
+        }
+        for code in [ERROR_INVALID_HANDLE, ERROR_INVALID_FUNCTION] {
+            let err = ipc::IpcError::Io {
+                target: String::from(r"\\.\pipe\SunReactor\test"),
+                source: std::io::Error::from_raw_os_error(code as i32),
+            };
+            assert_eq!(
+                classify_ipc_accept_error(&err),
+                AcceptErrorAction::ListenerDead
+            );
+        }
+    }
 }
 
 /// Minimum gap between two logged accept errors; the rest are counted.
