@@ -46,6 +46,20 @@ pub enum DiscoveredApplyError {
 pub fn apply_discovered_transaction<F>(
     path: &Path,
     report: &DiscoveryReport,
+    verify: F,
+) -> Result<DiscoveredApplyResult, DiscoveredApplyError>
+where
+    F: FnMut() -> Result<(), String>,
+{
+    apply_selected_transaction(path, report, |_| true, verify)
+}
+
+/// [`apply_discovered_transaction`] for the candidates `wanted` picks, by
+/// their position in the report's list.
+pub(crate) fn apply_selected_transaction<F>(
+    path: &Path,
+    report: &DiscoveryReport,
+    wanted: impl Fn(usize) -> bool,
     mut verify: F,
 ) -> Result<DiscoveredApplyResult, DiscoveredApplyError>
 where
@@ -71,7 +85,11 @@ where
     let mut selected: Vec<MonitorConfig> = Vec::new();
     let mut covered = BTreeMap::new();
 
-    for mut candidate in candidates {
+    for (_, mut candidate) in candidates
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| wanted(*index))
+    {
         let same = |other: &&MonitorConfig| may_be_the_same(other, &candidate);
         if let Some(monitor) = current.monitors.iter().find(same) {
             covered.insert(candidate.logical_id.clone(), monitor.logical_id.clone());

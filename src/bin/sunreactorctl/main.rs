@@ -9,7 +9,9 @@ use std::{env, process};
 use sunreactor::{
     cli_help, config, discovery,
     ipc::{self, Request, RequestEnvelope, Response, ResponseEnvelope},
-    paths, version,
+    paths, runtime,
+    state::RuntimeState,
+    version,
 };
 
 mod parse;
@@ -157,8 +159,23 @@ fn run_discover_command(json: bool, apply: bool) -> anyhow::Result<String> {
     if json {
         Ok(report.render_json())
     } else {
-        Ok(report.render_human())
+        Ok(match displays_said(&report) {
+            Some(said) => format!("{}\n\n{said}", report.render_human()),
+            None => report.render_human(),
+        })
     }
+}
+
+/// How each found display relates to the config and to what the daemon has
+/// seen. Silent when the config cannot be read.
+fn displays_said(report: &discovery::DiscoveryReport) -> Option<String> {
+    let config = config::load().ok()?.config;
+    let seen = paths::state_file()
+        .ok()
+        .and_then(|path| RuntimeState::load_from_path(&path).ok())
+        .and_then(|state| state.seen)
+        .unwrap_or_default();
+    Some(runtime::known::describe(report, &config.monitors, &seen))
 }
 
 /// What the daemon says about the displays should agree with what was just
