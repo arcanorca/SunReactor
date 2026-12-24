@@ -1,5 +1,6 @@
 //! Direct ticks: overrides, suspension, weather and failure backoff.
 
+use super::held;
 use super::*;
 
 #[test]
@@ -14,8 +15,10 @@ fn run_once_applies_manual_override_and_persists_state() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: None,
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 33)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(33, Some(1_800_000_100)),
+        )]),
     });
     runtime.last_capabilities = Some(test_capability_snapshot());
     let runner = FakeRunner::new().with_success(
@@ -74,8 +77,7 @@ fn run_once_without_capability_snapshot_fails_closed() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(33),
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::new(),
-        expires_at_epoch_s: None,
+        monitors: std::collections::BTreeMap::new(),
     });
     let runner = RecordingRunner::new();
 
@@ -107,8 +109,10 @@ fn run_once_skips_apply_while_suspended_even_with_manual_override() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(55),
         global_expires_at_epoch_s: Some(1_800_000_100),
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 33)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(33, Some(1_800_000_100)),
+        )]),
     });
     let runner = FakeRunner::new();
 
@@ -141,8 +145,7 @@ fn run_once_applies_global_override() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(44),
         global_expires_at_epoch_s: Some(1_800_000_100),
-        targets: std::collections::BTreeMap::new(),
-        expires_at_epoch_s: None,
+        monitors: std::collections::BTreeMap::new(),
     });
     runtime.last_capabilities = Some(test_capability_snapshot());
     let runner = FakeRunner::new().with_success(
@@ -206,8 +209,10 @@ fn run_once_uses_persisted_weather_metadata_as_bounded_modifier() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: None,
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 25)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(25, Some(1_800_000_100)),
+        )]),
     });
     let runner = FakeRunner::new().with_success(
         "brightnessctl",
@@ -248,8 +253,10 @@ fn apply_failure_backoff_persists_state() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: None,
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 33)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(33, Some(1_800_000_100)),
+        )]),
     });
     let runner = FakeRunner::new().with_output(
         "brightnessctl",
@@ -301,8 +308,10 @@ fn run_once_expires_manual_override_before_apply() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: None,
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 29)]),
-        expires_at_epoch_s: Some(1_799_999_999),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(29, Some(1_799_999_999)),
+        )]),
     });
 
     let report = runtime
@@ -337,8 +346,10 @@ fn ipc_run_once_executes_tick_and_returns_summary() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: None,
         global_expires_at_epoch_s: None,
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 27)]),
-        expires_at_epoch_s: Some(1_800_000_100),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(27, Some(1_800_000_100)),
+        )]),
     });
     runtime.state.monitor_mut("internal").backoff = Some(FailureBackoffState {
         backend: BackendKind::Backlight,

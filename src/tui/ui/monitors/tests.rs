@@ -383,7 +383,7 @@
 
         let mut model = Model::new();
         let mut status = dummy_status(1);
-        status.monitors[0].backend = crate::backends::BackendKind::Ddc;
+        status.monitors[0].backend = Some(crate::backends::BackendKind::Ddc);
         model.status = Some(status);
         model.daemon_connection = DaemonConnection::Connected;
         model.active_tab = Tab::Monitors;

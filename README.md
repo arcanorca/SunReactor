@@ -175,14 +175,14 @@ SunReactor computes target brightness deterministically without requiring consta
    Where $\gamma$ is a user-tunable easing exponent configured independently per display (`transition_gamma`).
 
 4. **Multi-Factor Clamped Projection:**
-   $$\text{Brightness}_{\text{target}} = \text{clamp}\Big(\text{MinPct} + (\text{MaxPct} - \text{MinPct}) \cdot \text{Curve}(t) \cdot \text{Gain} \cdot W_{\text{mult}}, \;\text{MinPct}, \;\text{MaxPct}\Big)$$
-   Where $W_{\text{mult}} \in [0.75, 1.0]$ is the bounded cloud-cover multiplier derived from OpenWeather forecast intervals.
+   $$\text{Brightness}_{\text{target}} = \text{clamp}\Big(\big(\text{MinPct} + (\text{MaxPct} - \text{MinPct}) \cdot \text{Curve}(t) \cdot W_{\text{mult}}\big) \cdot \text{Gain}, \;\text{MinPct}, \;\text{MaxPct}\Big)$$
+   Gain scales the whole level, night included, and the result stays inside the display's range. $W_{\text{mult}}$ is the cloud-cover multiplier from OpenWeather forecast intervals: $1.0$ under a clear sky, down to $0.75$ under full cloud by default (the maximum dimming is configurable up to 50 %, that is $0.5$).
 
 ### The day schedule
 The brightness curve is one continuous line through the whole year; it never jumps.
 
 - **Morning:** brightness starts to rise at dawn, when the sun climbs past `solar_policy.twilight_elevation_start` (default -6°, civil dawn). This is the *Rise Start* milestone.
-- **Full daylight:** $\theta_{\text{day}}$ is the sun's elevation at solar noon (`use_adaptive_zenith = true`, the default; it glides from one day's noon to the next), or `solar_policy.day_elevation_full` when it is `false`.
+- **Full daylight:** $\theta_{\text{day}}$ is the sun's elevation at solar noon (`use_adaptive_zenith = true`, the default; it glides from one day's noon to the next), or `solar_policy.day_elevation_full` when it is `false`. The adaptive value never goes below the horizon (-0.833°): where the noon sun stays under it, in polar winter, the day peaks below full brightness, and lower the further under it stays.
 - **Evening:** after sunset the level falls linearly to the minimum, reached 90 minutes after sunset or 30 minutes after civil dusk, whichever is later (and no later than the next dawn). This is the *Night Floor* milestone.
 - **Nights that do not get dark** (white nights, polar day: the sun stays above `twilight_elevation_start`, or there is no civil dusk) have no ramp; brightness follows the sun's elevation all night.
 - Moving a milestone re-times the curve between its neighbours; it never changes its shape.

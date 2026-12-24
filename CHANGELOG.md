@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.
+
 ### Added
 - A first run sets itself up: with no monitor configured, the daemon adds the displays it can safely drive, and estimates the location from the timezone (marked approximate) until you set your city.
 - When a display cannot be driven, the widget, the TUI and `sunreactorctl status` say why and give the command that fixes it for your distribution. `sunreactorctl doctor` does the same per check.
@@ -27,6 +30,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- From this release, a client reads replies with error codes or weather, display and unit values it does not know, and a request from a newer protocol version is answered with `unsupported_version`.
+- The day curve no longer fails with more than nine displays: it is sampled more coarsely past six, and any reply over the socket's 64 KiB limit answers with an error instead of closing the connection.
+- A weather server that answers very slowly can no longer hold the weather worker for good: each request has one deadline from connect to the last byte, and a reply over 256 KiB is refused.
+- Asking for a second weather refresh while one is waiting no longer reports an internal error.
+- Where the noon sun stays below the horizon (polar winter), the day's peak now fades toward the night level. It was full brightness up to one date and the minimum the next.
+- The status no longer says clouds are not dimming while a display with moved milestones is still lit and dimmed.
+- Only the three newest set-aside copies of a broken state file (`runtime-state.json.corrupt-*`) are kept.
+- Each display's manual override now ends at its own time. They shared one end, so setting a second display could end, or make permanent, the first one's.
+- A per-display override no longer disappears when the automatic curve passes its value: it lasts as long as you said, like a global one.
+- A save replaced a symlinked `config.toml` (stow, chezmoi, hand-linked dotfiles) with a regular file. The file the link points to is now rewritten, keeping its permissions; a link that leads nowhere is reported as such.
+- `discover --apply` added nothing when one display was already described by hand with another selector. It now adds the new displays and names the ones your entries may already cover, and keeps three backups.
+- A `[[monitors]]` entry with `ddc_bus` but no `backend` was silently treated as a laptop backlight; it is now refused with the line to add.
 - The sun schedule no longer fails or misbehaves where midnight is skipped by daylight saving, at high latitudes, or when the sun sets after midnight.
 - A TUI save no longer turns idle dimming off or rounds a monitor's gamma.
 - A permission problem on `/dev/i2c-*` is no longer reported as "no displays" with ddcutil 3, and the installer no longer warns about group membership when access already works.

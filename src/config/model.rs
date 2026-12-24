@@ -250,7 +250,7 @@ impl MonitorSelector {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct WeatherConfig {
     pub enabled: bool,
@@ -259,6 +259,23 @@ pub struct WeatherConfig {
     pub api_key: Option<String>,
     pub refresh_minutes: u32,
     pub min_multiplier: f64,
+}
+
+/// The key never reaches a log through `{:?}`, wherever it was written.
+impl std::fmt::Debug for WeatherConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WeatherConfig")
+            .field("enabled", &self.enabled)
+            .field("provider", &self.provider)
+            .field(
+                "api_key_env",
+                &self.api_key_env.as_deref().map(super::hide_secrets),
+            )
+            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
+            .field("refresh_minutes", &self.refresh_minutes)
+            .field("min_multiplier", &self.min_multiplier)
+            .finish()
+    }
 }
 
 impl WeatherConfig {

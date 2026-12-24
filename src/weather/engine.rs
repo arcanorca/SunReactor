@@ -59,7 +59,8 @@ impl WeatherEngine {
         // Before the send: the worker may answer at once, and its answer must
         // not be overwritten.
         set_loading(&self.status);
-        tx.try_send(()).is_ok()
+        // A full queue already holds the refresh that was asked for.
+        !matches!(tx.try_send(()), Err(mpsc::TrySendError::Disconnected(())))
     }
 
     /// Restarts the worker when a key, provider, or location changes. A new
@@ -277,7 +278,10 @@ mod tests {
 
         engine.sync_config(&keyless(), &location(29.0));
         assert_eq!(settled(&engine).state, WeatherState::NoApiKey);
-        assert!(engine.request_refresh());
+        // Asking again while one is queued is not a failure.
+        for _ in 0..3 {
+            assert!(engine.request_refresh());
+        }
         assert_eq!(settled(&engine).state, WeatherState::NoApiKey);
 
         engine.sync_config(&WeatherConfig::default(), &location(29.0));

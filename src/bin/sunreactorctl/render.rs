@@ -293,10 +293,15 @@ fn push_monitor_lines(lines: &mut Vec<String>, status: &StatusResponse) {
                 .control_path_note
                 .as_ref()
                 .map_or_else(String::new, |note| format!(" note=\"{note}\""));
+            let until = monitor
+                .override_until_epoch_s
+                .map_or_else(String::new, |until| {
+                    format!(" override_until_epoch_s={until}")
+                });
             lines.push(format!(
-                "  - logical_id={} backend={} enabled={} topology={} override_percent={} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={} state={}{hold}{contested}{manual_cap}{writes}{path}{note}",
+                "  - logical_id={} backend={} enabled={} topology={} override_percent={}{until} last_applied_percent={} last_applied_at_epoch_s={} backoff_until_epoch_s={} state={}{hold}{contested}{manual_cap}{writes}{path}{note}",
                 monitor.logical_id,
-                backend_name(monitor.backend),
+                monitor.backend.map_or("unknown", backend_name),
                 monitor.enabled,
                 optional_text(monitor.topology.as_deref()),
                 optional_u8(monitor.override_percent),
@@ -558,9 +563,10 @@ mod tests {
             monitors: vec![MonitorStatus {
                 problem: None,
                 logical_id: String::from("desk"),
-                backend: BackendKind::Ddc,
+                backend: Some(BackendKind::Ddc),
                 enabled: true,
                 override_percent: None,
+                override_until_epoch_s: None,
                 last_applied_percent: Some(40),
                 last_applied_at_epoch_s: Some(1_700_000_000),
                 backoff_until_epoch_s: None,
@@ -647,9 +653,10 @@ mod tests {
             monitors: vec![MonitorStatus {
                 problem: None,
                 logical_id: String::from("desk"),
-                backend: BackendKind::Ddc,
+                backend: Some(BackendKind::Ddc),
                 enabled: true,
                 override_percent: None,
+                override_until_epoch_s: None,
                 last_applied_percent: Some(40),
                 last_applied_at_epoch_s: Some(990),
                 backoff_until_epoch_s: None,

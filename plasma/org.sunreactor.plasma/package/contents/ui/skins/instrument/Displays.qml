@@ -86,7 +86,7 @@ ColumnLayout {
                 style: root.style
                 channel: String(index + 1).padStart(2, "0")
                 hasOverride: entry.manual || entry.held
-                overrideUntil: entry.manual ? root.client.overrideUntilEpochS : 0
+                overrideUntil: entry.overrideUntil
                 stateText: entry.stateShort
                 stateTone: entry.off ? root.style.inkMuted
                     : (entry.unavailable ? root.style.danger : root.style.warning)

@@ -19,6 +19,7 @@ const REDACTED: &str = "<redacted>";
 const SECRET_KEY_PARTS: &[&str] = &[
     "api_key",
     "apikey",
+    "appid",
     "token",
     "secret",
     "password",
@@ -76,9 +77,32 @@ pub fn redact_text(text: &str, ctx: &RedactionContext) -> String {
     out = redact_home_dirs(&out);
     out = redact_url_credentials(&out);
     out = redact_secret_query_params(&out);
+    out = redact_weather_keys(&out);
     if let Some(user) = ctx.username.as_deref().filter(|user| user.len() >= 3) {
         out = replace_word(&out, user, "<user>");
     }
+    out
+}
+
+/// An OpenWeather key is 32 hex digits, wherever a config has put it.
+fn redact_weather_keys(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut run = String::new();
+    // The extra space closes a run that ends the text.
+    for c in text.chars().chain([' ']) {
+        if c.is_ascii_alphanumeric() {
+            run.push(c);
+            continue;
+        }
+        if run.len() == 32 && run.bytes().all(|b| b.is_ascii_hexdigit()) {
+            out.push_str(REDACTED);
+        } else {
+            out.push_str(&run);
+        }
+        run.clear();
+        out.push(c);
+    }
+    out.pop();
     out
 }
 
@@ -681,6 +705,42 @@ mod tests {
             username: Some(String::from("al")),
         };
         assert_eq!(redact_text("al and also", &ctx), "al and also");
+    }
+
+    /// A report holds the config as written, and an OpenWeather key may be on
+    /// any line of a broken one.
+    #[test]
+    fn a_weather_key_is_redacted_under_any_name() {
+        let key = "0123456789abcdef0123456789ABCDEF";
+        for line in [
+            format!("weather = {{ api_key = \"{key}\" }}"),
+            format!("appid = \"{key}\""),
+            format!("api_key_env = \"{key}\""),
+            format!("aip_key = '{key}'"),
+            key.to_owned(),
+        ] {
+            let out = redact_config(&line, &ctx());
+            assert!(!out.contains(key), "{out}");
+        }
+        // Longer and shorter runs of hex are other things.
+        let commit = "commit 0123456789abcdef0123456789abcdef01234567";
+        assert_eq!(redact_text(commit, &ctx()), commit);
+        assert_eq!(redact_text("é 0123456789ab é", &ctx()), "é 0123456789ab é");
+    }
+
+    /// The doctor puts the config error into the report as it stands.
+    #[test]
+    fn the_report_of_a_broken_config_does_not_carry_the_key() {
+        let error = crate::config::parse_text(
+            "[weather]\napi_key = \"SECRET0123456789\n",
+            std::path::Path::new("c.toml"),
+        )
+        .expect_err("unterminated string")
+        .to_string();
+        let json =
+            serde_json::json!({"checks": [{"id": "SR-CONFIG-ERR", "message": error}]}).to_string();
+        let out = redact_config(&json, &ctx());
+        assert!(!out.contains("SECRET0123456789"), "{out}");
     }
 
     #[test]

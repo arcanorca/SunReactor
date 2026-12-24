@@ -79,13 +79,7 @@ impl DaemonRuntime {
             monitors: &self.config.monitors,
         })?;
 
-        let control = self.state.refresh_effective_control(
-            inputs.now_epoch_s,
-            policy
-                .targets
-                .iter()
-                .map(|target| (target.logical_id.as_str(), target.percent)),
-        );
+        let control = self.state.refresh_effective_control(inputs.now_epoch_s);
         for target in &mut policy.targets {
             let min_pct = self
                 .config

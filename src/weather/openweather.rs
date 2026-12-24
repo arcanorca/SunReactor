@@ -1,3 +1,5 @@
+use std::io::Read;
+
 use serde::Deserialize;
 
 use super::types::redact_api_key;
@@ -9,6 +11,8 @@ use crate::state::{AirQuality, ForecastPoint, WeatherDetails};
 
 /// Intervals kept after the current one (`cnt=9` in the request).
 const FORECAST_POINTS: usize = 8;
+/// Far above a real reply (a few KiB).
+const MAX_BODY_BYTES: u64 = 256 * 1024;
 const OPENWEATHER_ENDPOINT: &str = "https://api.openweathermap.org/data/2.5/forecast";
 const OPENWEATHER_AIR_POLLUTION_ENDPOINT: &str =
     "https://api.openweathermap.org/data/2.5/air_pollution";
@@ -22,30 +26,41 @@ impl WeatherProvider for OpenWeatherProvider {
     }
 
     fn fetch_snapshot(&self, request: &WeatherRequest) -> Result<WeatherSnapshot, WeatherError> {
-        let agent = ureq::AgentBuilder::new()
-            .timeout_connect(request.timeout)
-            .timeout_read(request.timeout)
-            .timeout_write(request.timeout)
-            .build();
-        let url = request_url(request);
-        let response = agent.get(&url).call().map_err(map_request_error)?;
-        let body = response
-            .into_string()
-            .map_err(|_| WeatherError::Transport {
-                provider: self.name(),
-                message: String::from("failed to read HTTPS response body"),
-            })?;
+        let agent = agent(request.timeout);
+        let body = fetch(&agent, &request_url(request))?;
 
         let mut snapshot = parse_snapshot(&body, request.fetched_at_epoch_s)?;
         // Air quality is supplementary: any failure leaves it empty and never
         // fails the weather refresh that drives brightness.
-        snapshot.details.air_quality = agent
-            .get(&air_pollution_url(request))
-            .call()
+        snapshot.details.air_quality = fetch(&agent, &air_pollution_url(request))
             .ok()
-            .and_then(|response| response.into_string().ok())
             .and_then(|body| parse_air_quality(&body));
         Ok(snapshot)
+    }
+}
+
+/// `timeout` bounds each request from connect to the last byte of the body: a
+/// limit per read would let a server that drips hold the one worker forever.
+fn agent(timeout: std::time::Duration) -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(timeout)
+        .timeout(timeout)
+        .build()
+}
+
+fn fetch(agent: &ureq::Agent, url: &str) -> Result<String, WeatherError> {
+    let response = agent.get(url).call().map_err(map_request_error)?;
+    let mut body = String::new();
+    let read = response
+        .into_reader()
+        .take(MAX_BODY_BYTES + 1)
+        .read_to_string(&mut body);
+    match read {
+        Ok(_) if body.len() as u64 <= MAX_BODY_BYTES => Ok(body),
+        _ => Err(WeatherError::Transport {
+            provider: "openweather",
+            message: String::from("failed to read HTTPS response body"),
+        }),
     }
 }
 
@@ -626,5 +641,51 @@ mod tests {
         let message = map_request_error(status).to_string();
         assert!(message.contains("401"), "{message}");
         assert!(!message.contains(SECRET), "{message}");
+    }
+
+    /// Serves one request with `head`, then `pieces` of the body, `pause` apart.
+    fn serve(head: &'static str, pieces: Vec<Vec<u8>>, pause: std::time::Duration) -> String {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let address = listener.local_addr().expect("addr");
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("accept");
+            let _ = stream.read(&mut [0; 1024]);
+            let _ = stream.write_all(head.as_bytes());
+            for piece in pieces {
+                std::thread::sleep(pause);
+                if stream.write_all(&piece).is_err() {
+                    return;
+                }
+            }
+        });
+        format!("http://{address}/")
+    }
+
+    #[test]
+    fn a_dripping_server_does_not_hold_the_worker_past_the_deadline() {
+        let url = serve(
+            "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n",
+            vec![b" ".to_vec(); 12],
+            std::time::Duration::from_millis(600),
+        );
+        let started = std::time::Instant::now();
+        let result = super::fetch(&super::agent(std::time::Duration::from_secs(1)), &url);
+        assert!(result.is_err());
+        assert!(started.elapsed() < std::time::Duration::from_secs(4));
+    }
+
+    #[test]
+    fn a_body_is_read_up_to_its_limit_and_no_further() {
+        let agent = super::agent(std::time::Duration::from_secs(10));
+        let limit = usize::try_from(super::MAX_BODY_BYTES).expect("limit");
+        for (length, fits) in [(limit, true), (limit + 1, false)] {
+            let url = serve(
+                "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n",
+                vec![vec![b'x'; length]],
+                std::time::Duration::ZERO,
+            );
+            assert_eq!(super::fetch(&agent, &url).is_ok(), fits, "{length}");
+        }
     }
 }

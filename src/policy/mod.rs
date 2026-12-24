@@ -118,14 +118,19 @@ pub(crate) fn evaluate(
         });
     }
 
+    // A display with moved milestones can be lit when the unmoved curve is not.
+    let lit = if targets.is_empty() {
+        calendar.factor(now_local, 1.0) > 0.0
+    } else {
+        targets
+            .iter()
+            .any(|target| target.solar_daylight_factor > 0.0)
+    };
+
     Ok(PolicyOutput {
         solar_elevation_deg: f64::from(sample.elevation_deg),
         // Reported only while there is light for the clouds to dim.
-        weather_multiplier: if calendar.factor(now_local, 1.0) > 0.0 {
-            weather_multiplier
-        } else {
-            1.0
-        },
+        weather_multiplier: if lit { weather_multiplier } else { 1.0 },
         targets,
     })
 }
@@ -717,6 +722,33 @@ mod tests {
                 }
             }
             prev_percent = Some(pct);
+        }
+    }
+
+    #[test]
+    fn the_reported_weather_multiplier_is_the_one_applied_to_a_moved_display() {
+        let location =
+            Location::from_timezone_name(41.0, 29.0, "Europe/Istanbul").expect("timezone");
+        let config = SolarPolicyConfig::default();
+        let mut moved = monitor("a", 0, 100, 1.0);
+        moved.milestone_adjustments = vec![MonitorMilestoneAdjustment {
+            milestone: AutomationMilestone::NightFloor,
+            minutes_offset: 180,
+        }];
+        let monitors = [moved];
+        let mut at = Utc.with_ymd_and_hms(2026, 3, 20, 14, 0, 0).unwrap();
+        for _ in 0..600 {
+            let out = compute_policy(&PolicyContext {
+                now_utc: at,
+                location: &location,
+                config: &config,
+                monitors: &monitors,
+                weather_multiplier: Some(0.5),
+            })
+            .expect("policy");
+            let lit = out.targets[0].effective_daylight_factor > 0.0;
+            assert_eq!(out.weather_multiplier < 1.0, lit, "{at}");
+            at += Duration::minutes(1);
         }
     }
 }

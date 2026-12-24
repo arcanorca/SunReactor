@@ -144,9 +144,10 @@ impl DaemonRuntime {
         let contested_until = self.state.health.contested_until(id, now_epoch_s);
         let mut status = ipc::MonitorStatus {
             logical_id: id.clone(),
-            backend: monitor.backend,
+            backend: Some(monitor.backend),
             enabled: monitor.enabled,
             override_percent,
+            override_until_epoch_s: None,
             last_applied_percent: monitor_state
                 .and_then(|state| state.last_applied_percent)
                 .or(last_known),
@@ -242,7 +243,10 @@ impl DaemonRuntime {
                     .iter()
                     .find(|target| target.logical_id == monitor.logical_id)
                     .map(|target| target.percent);
-                self.monitor_status(monitor, action, override_percent, target, now_epoch_s)
+                let mut status =
+                    self.monitor_status(monitor, action, override_percent, target, now_epoch_s);
+                status.override_until_epoch_s = control.monitor_override_until(&monitor.logical_id);
+                status
             })
             .collect();
 
@@ -307,15 +311,15 @@ impl DaemonRuntime {
     /// `day_curve`: today's policy curve for one or all monitors.
     ///
     /// Pure computation over the in-memory config (no hardware, no I/O);
-    /// bounded to one local day at [`DAY_CURVE_STEP_MINUTES`] resolution.
+    /// bounded to one local day at [`served_step_minutes`] resolution.
     ///
-    /// [`DAY_CURVE_STEP_MINUTES`]: crate::policy::preview::DAY_CURVE_STEP_MINUTES
+    /// [`served_step_minutes`]: crate::policy::preview::served_step_minutes
     pub(super) fn day_curve_response(
         &mut self,
         monitor_id: Option<&str>,
         now_utc: chrono::DateTime<chrono::Utc>,
     ) -> ipc::ResponseEnvelope {
-        use crate::policy::preview::{day_curve, PreviewInputs, DAY_CURVE_STEP_MINUTES};
+        use crate::policy::preview::{day_curve, served_step_minutes, PreviewInputs};
 
         let selected: Vec<crate::config::MonitorConfig> = match monitor_id {
             Some(id) => match self.config.monitors.iter().find(|m| m.logical_id == id) {
@@ -358,7 +362,8 @@ impl DaemonRuntime {
             config: &self.config.solar,
             monitors: &selected,
         };
-        match day_curve(&inputs, now_utc, DAY_CURVE_STEP_MINUTES, weather_multiplier) {
+        let step = served_step_minutes(selected.len());
+        match day_curve(&inputs, now_utc, step, weather_multiplier) {
             Ok(curve) => {
                 let response = ipc::DayCurveResponse::from_curve(&curve, now_epoch_s);
                 self.day_curve_cache = cache_key.map(|key| (key, response.clone()));

@@ -1,4 +1,6 @@
-use super::protocol::{IpcError, RequestEnvelope, ResponseEnvelope};
+use super::protocol::{
+    ErrorCode, IpcError, Request, RequestEnvelope, ResponseEnvelope, PROTOCOL_VERSION,
+};
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::thread;
@@ -29,7 +31,23 @@ pub(crate) fn read_request<S: IpcStream>(
     stream: &mut S,
     target: &str,
 ) -> Result<RequestEnvelope, IpcError> {
-    read_json_message(stream, target, SERVER_IO_TIMEOUT)
+    let bytes = read_bounded_message(stream, target, SERVER_IO_TIMEOUT)?;
+    serde_json::from_slice(&bytes).or_else(|source| {
+        // A newer client may send a request we cannot parse. Its version is
+        // the thing to tell it, and `validate` refuses it before the
+        // placeholder request is looked at.
+        #[derive(Deserialize)]
+        struct Versioned {
+            version: u32,
+        }
+        match serde_json::from_slice::<Versioned>(&bytes) {
+            Ok(Versioned { version }) if version != PROTOCOL_VERSION => Ok(RequestEnvelope {
+                version,
+                request: Request::Ping,
+            }),
+            _ => Err(IpcError::Json { source }),
+        }
+    })
 }
 
 pub(crate) fn write_response<S: IpcStream>(
@@ -37,7 +55,13 @@ pub(crate) fn write_response<S: IpcStream>(
     response: &ResponseEnvelope,
     target: &str,
 ) -> Result<(), IpcError> {
-    write_json_message_with_timeout(stream, response, target, SERVER_IO_TIMEOUT)
+    let written = write_json_message_with_timeout(stream, response, target, SERVER_IO_TIMEOUT);
+    // Nothing of a refused frame was sent: say why instead of hanging up.
+    if let Err(IpcError::Protocol { message }) = &written {
+        let refusal = ResponseEnvelope::error(ErrorCode::InternalError, message.clone());
+        write_json_message_with_timeout(stream, &refusal, target, SERVER_IO_TIMEOUT)?;
+    }
+    written
 }
 
 pub(crate) fn read_response<S: IpcStream>(
@@ -361,6 +385,81 @@ mod tests {
             .expect("LF should complete response without EOF");
         assert!(started.elapsed() < Duration::from_secs(1));
         assert_eq!(response.kind_name(), "pong");
+    }
+
+    #[test]
+    fn a_reply_too_large_for_a_frame_answers_with_an_error() {
+        let (mut writer, mut reader) = UnixStream::pair().expect("stream pair should work");
+        let huge = ResponseEnvelope::ack("x".repeat(MAX_IPC_MESSAGE_BYTES));
+        let error = write_response(&mut writer, &huge, "/tmp/control.sock")
+            .expect_err("the reply is over the limit");
+        assert!(error.to_string().contains("exceeds"));
+
+        let reply = read_response(&mut reader, "/tmp/control.sock").expect("an answer arrives");
+        assert_eq!(reply.kind_name(), "error");
+        assert!(serde_json::to_string(&reply)
+            .expect("json")
+            .contains("65536"));
+    }
+
+    #[test]
+    fn a_newer_clients_unknown_request_is_told_about_the_version() {
+        let (mut writer, mut reader) = UnixStream::pair().expect("stream pair should work");
+        writer
+            .write_all(b"{\"version\":2,\"request\":\"teleport\"}\n")
+            .expect("write");
+        let refusal = read_request(&mut reader, "/tmp/control.sock")
+            .expect("readable far enough")
+            .validate()
+            .expect_err("refused");
+        let text = serde_json::to_string(&*refusal).expect("json");
+        assert!(text.contains("unsupported_version"), "{text}");
+
+        writer
+            .write_all(b"{\"version\":1,\"request\":\"teleport\"}\n")
+            .expect("write");
+        assert!(read_request(&mut reader, "/tmp/control.sock").is_err());
+    }
+
+    /// A socket whose timeouts arrive as either of the two kinds the system
+    /// uses, on the calls a real pair cannot be made to fail on demand.
+    struct Stalled(std::io::ErrorKind);
+
+    impl Read for Stalled {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(self.0.into())
+        }
+    }
+
+    impl Write for Stalled {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Err(self.0.into())
+        }
+    }
+
+    impl super::IpcStream for Stalled {
+        fn set_read_timeout(&self, _: Option<Duration>) -> std::io::Result<()> {
+            Ok(())
+        }
+
+        fn set_write_timeout(&self, _: Option<Duration>) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_timeout_of_either_kind_is_reported_as_the_missed_deadline() {
+        for kind in [std::io::ErrorKind::TimedOut, std::io::ErrorKind::WouldBlock] {
+            let read = read_request(&mut Stalled(kind), "t").expect_err("read");
+            assert!(read.to_string().contains("receive deadline"), "{read}");
+            let written = write_response(&mut Stalled(kind), &ResponseEnvelope::pong(), "t")
+                .expect_err("flush");
+            assert!(written.to_string().contains("write deadline"), "{written}");
+        }
     }
 
     #[test]

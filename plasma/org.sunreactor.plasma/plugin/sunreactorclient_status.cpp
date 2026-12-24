@@ -89,7 +89,11 @@ void SunReactorClient::parseStatus(const QJsonObject &statusObj)
     m_sunsetEpochS = optionalEpoch(statusObj, "sunset_epoch_s");
     m_suspendUntilEpochS = optionalEpoch(statusObj, "suspend_until_epoch_s");
     m_globalOverrideUntilEpochS = optionalEpoch(statusObj, "global_override_until_epoch_s");
-    m_perMonitorOverrideUntilEpochS = optionalEpoch(statusObj, "per_monitor_override_until_epoch_s");
+    const qint64 sharedOverrideUntil = optionalEpoch(statusObj, "per_monitor_override_until_epoch_s");
+    // A global override without an end outlasts every timed one.
+    const bool endlessGlobal = m_globalOverrideUntilEpochS == 0
+        && optionalPercent(statusObj, "global_override_percent") != UNKNOWN_PERCENT;
+    m_perMonitorOverrideUntilEpochS = endlessGlobal ? 0 : sharedOverrideUntil;
 
     const QJsonObject themeObj = statusObj.value(QStringLiteral("theme")).toObject();
     m_themeName = displayString(themeObj.value(QStringLiteral("name")));
@@ -358,6 +362,7 @@ void SunReactorClient::parseWeather(const QJsonObject &statusObj)
 void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
 {
     QVariantList monitors;
+    const qint64 sharedOverrideUntil = optionalEpoch(statusObj, "per_monitor_override_until_epoch_s");
     int appliedSum = 0;
     int appliedCount = 0;
 
@@ -392,6 +397,12 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
         map[QStringLiteral("maxPct")] = maxPct;
         map[QStringLiteral("hasOverride")] = overridePercent != UNKNOWN_PERCENT;
         map[QStringLiteral("overridePercent")] = overridePercent;
+        // This display's own end; 0 for none. Older daemons send only the
+        // shared one, which newer ones leave null when a display has no end.
+        map[QStringLiteral("overrideUntilEpochS")] = overridePercent == UNKNOWN_PERCENT ? qint64{0}
+            : monitor.contains(QStringLiteral("override_until_epoch_s"))
+            ? optionalEpoch(monitor, "override_until_epoch_s")
+            : sharedOverrideUntil;
         // What a slider should show: the override the user set, otherwise the
         // value the daemon last wrote, otherwise nothing.
         map[QStringLiteral("percent")] = overridePercent != UNKNOWN_PERCENT ? overridePercent : applied;

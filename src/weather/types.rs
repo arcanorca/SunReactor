@@ -8,8 +8,6 @@ use std::time::Duration;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum WeatherCondition {
-    #[default]
-    Unknown,
     Clear,
     PartlyCloudy,
     Cloudy,
@@ -21,6 +19,10 @@ pub enum WeatherCondition {
     Mist,
     Fog,
     Atmospheric,
+    /// Also a value sent by a newer daemon.
+    #[default]
+    #[serde(other)]
+    Unknown,
 }
 
 impl WeatherCondition {
@@ -71,10 +73,12 @@ pub struct WeatherSnapshot {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum WeatherSourceKind {
-    #[default]
-    Unknown,
     CurrentObservation,
     Forecast,
+    /// Also a value sent by a newer daemon.
+    #[default]
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -110,6 +114,9 @@ pub enum WeatherState {
     NetworkError,
     ProviderError,
     ParseError,
+    /// A state sent by a newer daemon.
+    #[serde(other)]
+    Unknown,
 }
 
 impl WeatherState {
@@ -286,6 +293,7 @@ const fn http_advice(status: u16) -> &'static str {
 
 fn format_missing_api_key(env_var: &Option<String>) -> String {
     match env_var {
+        Some(var) if crate::config::hide_secrets(var) != *var => "weather is enabled but no API key is available; weather.api_key_env holds what looks like the key itself (it takes the name of a variable; put the key in weather.api_key)".to_owned(),
         Some(var) => format!("weather is enabled but no API key is available; set {var} or configure weather.api_key explicitly"),
         None => "weather is enabled but no API key is available; configure weather.api_key_env or weather.api_key".to_owned(),
     }
@@ -308,6 +316,19 @@ impl WeatherError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_key_put_where_a_variable_name_belongs_is_not_printed() {
+        let message = |var: &str| {
+            WeatherError::MissingApiKey {
+                env_var: Some(var.to_owned()),
+            }
+            .to_string()
+        };
+        let key = "0123456789abcdef0123456789abcdef";
+        assert!(!message(key).contains(key), "{}", message(key));
+        assert!(message("OPENWEATHER_API_KEY_2").contains("set OPENWEATHER_API_KEY_2"));
+    }
 
     #[test]
     fn each_http_status_says_what_it_means_and_whether_to_retry() {

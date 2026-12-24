@@ -128,9 +128,16 @@ fn run_discover_command(json: bool, apply: bool) -> anyhow::Result<String> {
         if json {
             return Ok(serde_json::to_string_pretty(&result)?);
         }
+        let kept: String = result
+            .covered
+            .iter()
+            .map(|(display, monitor)| {
+                format!("\nnot added: `{display}` may be the same display as your `{monitor}`")
+            })
+            .collect();
         if result.unchanged {
             return Ok(format!(
-                "no config changes: all viable monitors are already present in {}",
+                "no config changes: all viable monitors are already present in {}{kept}",
                 result.path.display()
             ));
         }
@@ -139,7 +146,7 @@ fn run_discover_command(json: bool, apply: bool) -> anyhow::Result<String> {
             |path| path.display().to_string(),
         );
         return Ok(format!(
-            "added monitor(s): {}\nconfig: {}\nbackup: {}\ndaemon reload and IPC verification: ok",
+            "added monitor(s): {}\nconfig: {}\nbackup: {}\ndaemon reload and IPC verification: ok{kept}",
             result.added_monitor_ids.join(", "),
             result.path.display(),
             backup
@@ -394,7 +401,7 @@ fn set_theme_at(
     reload: impl FnOnce() -> Result<ipc::ResponseEnvelope, ipc::IpcError>,
 ) -> anyhow::Result<String> {
     let theme = registry.resolve(name)?;
-    let before = if path.exists() {
+    let before = if config::config_exists(path)? {
         config::parse_text(&std::fs::read_to_string(path)?, path)?
     } else {
         config::Config::default()
@@ -460,7 +467,7 @@ fn run_ipc_command(request: Request) -> anyhow::Result<String> {
 
 fn validate_config() -> anyhow::Result<String> {
     let path = paths::config_file()?;
-    if !path.exists() {
+    if !config::config_exists(&path)? {
         anyhow::bail!(
             "config file not found at {}. Run `sunreactorctl config init` first.",
             path.display()

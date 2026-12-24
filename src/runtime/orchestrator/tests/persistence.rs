@@ -1,5 +1,6 @@
 //! Runtime state is persisted only when it changes.
 
+use super::held;
 use super::*;
 
 #[test]
@@ -64,8 +65,10 @@ fn override_mutation_persists_state() {
     runtime.state.manual_override = Some(ManualOverrideState {
         global_percent: Some(40),
         global_expires_at_epoch_s: Some(1_800_000_600),
-        targets: std::collections::BTreeMap::from([(String::from("internal"), 27)]),
-        expires_at_epoch_s: Some(1_800_000_600),
+        monitors: std::collections::BTreeMap::from([(
+            String::from("internal"),
+            held(27, Some(1_800_000_600)),
+        )]),
     });
 
     assert!(runtime
