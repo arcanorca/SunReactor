@@ -3,14 +3,13 @@
 
 The drawings are written out below as text rows, one character per art pixel;
 nothing is computed from geometry. They follow Pixelarticons by Gerrit Halfmann
-(MIT, https://github.com/halfmage/pixelarticons): the 24 px cloud and the clear
-night's moon are that set's pixels (the cloud mirrored and made lower), the
-other parts are redrawn by hand after its shapes, on both grids. See
-contents/fonts/FONTS-LICENSES.txt.
+(MIT, https://github.com/halfmage/pixelarticons): the 24 px clear night's moon
+is that set's pixels, the other parts are drawn by hand in its manner, on both
+grids. See contents/fonts/FONTS-LICENSES.txt.
 
-One cloud for every condition: high when something falls out of it, low when
-something is behind it. A body behind it (sun, moon, the second cloud) keeps a
-clear pixel from it.
+One cloud for every condition, of three round lobes: high when something falls
+out of it, low when something is behind it. A body behind it (sun, moon, the
+second cloud) keeps a clear pixel from it.
 
 Each pixel of an atlas is a *role*, not a colour; skins/pixel/Sprites.js holds
 the colours of each machine. Keep ROLES, ATLAS_ORDER and it in step.
@@ -45,21 +44,22 @@ def rows(text: str) -> list[str]:
 # --- 16 px ------------------------------------------------------------------
 
 CLOUD_16 = rows("""
-....###.......
-...#ccc#......
-..#ccccc#.....
-.##cccccc##...
-#cccccccccc##.
+......###.....
+....##ccc##...
+.##.#ccccc#...
+#cc#ccccccc##.
+#ccc#ccccc#cc#
 #cccccccccccc#
-#cccccccccccc#
-.############.
+.#cccccccccc#.
+..##########..
 """)
-SMALL_CLOUD_16 = rows("""
-...###....
-..#ddd#...
-.#ddddd##.
-#dddddddd#
-.########.
+BACK_CLOUD_16 = rows("""
+.........####...
+......##.#ddd#..
+.....#dd#ddddd#.
+.....#dddddddd##
+.....######dddd#
+...........####.
 """)
 SUN_16 = rows("""
 .......r.......
@@ -77,7 +77,6 @@ rr..#sssss#..rr
 .......r.......
 """)
 SUN_PEEK_16 = rows("""
-....r....
 .r.....r.
 ...###...
 ..#sss#..
@@ -142,29 +141,31 @@ nnn
 # --- 24 px ------------------------------------------------------------------
 
 CLOUD_24 = rows("""
-....######..........
-....######..........
-..##cccccc##........
-..##cccccc##........
-..##cccccccc####....
-..##cccccccc####....
-##ccccccccccccc#####
-##cccccccccccccccc##
-##cccccccccccccccc##
-##cccccccccccccccc##
-##cccccccccccccccc##
-..################..
-..################..
+.........######.......
+.......##########.....
+......###cccccc###....
+.....###cccccccc###...
+.....##cccccccccc##...
+..#####cccccccccc##...
+.######cccccccccc####.
+###ccc##cccccccc######
+##cccccc#cccccc#cccc##
+###cccccccccccccccc###
+.###cccccccccccccc###.
+..##################..
+...################...
 """)
-SMALL_CLOUD_24 = rows("""
-.....######.....
-.....######.....
-...##dddddd####.
-.####dddddddd##.
-##dddddddddddd##
-##dddddddddddd##
-..############..
-..############..
+BACK_CLOUD_24 = rows("""
+.............######.....
+...........###dddd###...
+..........##dddddddd##..
+.......#####dddddddd##..
+......######dddddddd###.
+.....##dddd##ddddddddd##
+.....##ddddddddddddddd##
+.....############ddddd##
+.....############ddddd##
+.................######.
 """)
 SUN_24 = rows("""
 .........rr.........
@@ -189,17 +190,14 @@ rrr.##ssssssss##.rrr
 .........rr.........
 """)
 SUN_PEEK_24 = rows("""
-.......rr.......
-.rr....rr....rr.
 .rr..........rr.
+.rr...####...rr.
 ......####......
 ....##ssss##....
+rr..##ssss##..rr
+rr..##ssss##..rr
 ....##ssss##....
-..##ssssssss##..
-..##ssssssss##..
-..##ssssssss##..
-....##ssss##....
-....##ssss##....
+......####......
 ......####......
 """)
 MOON_24 = rows("""
@@ -225,18 +223,15 @@ MOON_24 = rows("""
 ......########......
 """)
 MOON_PEEK_24 = rows("""
-....####....
-....####....
-..##mm##....
-..##mm##....
-##mm##......
-##mm##......
-##mmmm######
-##mmmm######
-..##mmmmmm##
-..##mmmmmm##
-....######..
-....######..
+....####......
+..##mm##......
+..##mm##......
+##mmmm##......
+##mmmm##......
+##mmmmmm##..##
+##mmmmmmmm####
+..##mmmmmm##..
+....######....
 """)
 STAR_24 = rows("""
 ..rr..
@@ -295,7 +290,7 @@ def layouts16() -> dict[str, list]:
         "clear-night": [(MOON_16, 1, 3), (STAR_16, 11, 2)],
         "partly-cloudy-day": [(SUN_PEEK_16, 7, 0), *low],
         "partly-cloudy-night": [(MOON_PEEK_16, 9, 0), *low],
-        "cloudy": [(SMALL_CLOUD_16, 6, 1), *low],
+        "cloudy": [(BACK_CLOUD_16, 0, 1), *low],
         "drizzle": [high, (DRIZZLE_16, 3, 12), (DRIZZLE_16, 7, 12), (DRIZZLE_16, 11, 12)],
         "rain": [high, (STROKE_16, 2, 11), (STROKE_16, 6, 11), (STROKE_16, 10, 11)],
         "heavy-rain": [high, *[(STROKE_16, x, 11) for x in (0, 3, 6, 9, 12)]],
@@ -308,14 +303,14 @@ def layouts16() -> dict[str, list]:
 
 
 def layouts24() -> dict[str, list]:
-    high = (CLOUD_24, 2, 1)
+    high = (CLOUD_24, 1, 1)
     low = ["gap", (CLOUD_24, 1, 10)]
     return {
         "clear-day": [(SUN_24, 2, 2)],
         "clear-night": [(MOON_24, 1, 3), (STAR_24, 16, 3)],
         "partly-cloudy-day": [(SUN_PEEK_24, 8, 0), *low],
-        "partly-cloudy-night": [(MOON_PEEK_24, 12, 0), *low],
-        "cloudy": [(SMALL_CLOUD_24, 7, 1), *low],
+        "partly-cloudy-night": [(MOON_PEEK_24, 10, 0), *low],
+        "cloudy": [(BACK_CLOUD_24, 0, 0), *low],
         "drizzle": [high, (DRIZZLE_24, 4, 17), (DRIZZLE_24, 10, 17), (DRIZZLE_24, 16, 17)],
         "rain": [high, (STROKE_24, 3, 16), (STROKE_24, 9, 16), (STROKE_24, 15, 16)],
         "heavy-rain": [high, *[(STROKE_24, x, 16) for x in (0, 4, 8, 12, 16)]],
@@ -323,7 +318,7 @@ def layouts24() -> dict[str, list]:
         "snow": [high, (FLAKE_24, 2, 16), (FLAKE_24, 9, 17), (FLAKE_24, 16, 16)],
         "mist": [high, *bars((2, 16, 15), (6, 20, 16), thick=2)],
         "fog": bars((4, 4, 17), (1, 9, 18), (5, 14, 17), (2, 19, 18), thick=2),
-        "unknown": [([row.replace("c", "u") for row in CLOUD_24], 2, 6)],
+        "unknown": [([row.replace("c", "u") for row in CLOUD_24], 1, 6)],
     }
 
 

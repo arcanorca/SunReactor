@@ -76,7 +76,9 @@ Item {
                         id: sky
                         theme: root.theme
                         pixels: pstyle
-                        size: pstyle.kind === "plain" ? 16 : 24
+                        // Clearly above the forecast's 24: the 24 px drawing twice where the
+                        // words still fit beside the figure, else the 16 px one twice.
+                        size: pstyle.kind === "plain" ? 16 : (column.width - temp.width - 48 - 16 >= 96 ? 48 : 32)
                         condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
                         night: root.client.weatherIsNight
                     }

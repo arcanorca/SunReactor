@@ -108,7 +108,7 @@ Item {
             return [none, ink, paper, paper, paper, ink, paper, ink, ink, ink, ink, paper];
         case "amiga":
             // Workbench's four: black lines, white, orange and the blue behind.
-            return [none, theme.borderInactive, theme.fg, theme.bg, theme.borderActive, theme.borderActive,
+            return [none, theme.borderInactive, theme.fg, theme.textMuted, theme.borderActive, theme.borderActive,
                     theme.fg, theme.fg, theme.fg, theme.borderActive, theme.fg, theme.bg];
         case "c64":
             return [none, theme.fg, theme.accent, theme.textMuted, theme.accent, theme.accent,
