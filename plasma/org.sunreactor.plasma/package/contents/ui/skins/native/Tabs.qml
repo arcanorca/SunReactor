@@ -64,6 +64,19 @@ PlasmaComponents3.TabBar {
 
             Binding {
                 target: tab
+                property: "width"
+                value: tab.implicitWidth
+                when: root.style.drawn && !root.style.tabsFill
+            }
+            Binding {
+                target: tab
+                property: "icon.name"
+                value: tab.modelData.id === "weather" ? "weather-few-clouds-symbolic" : "brightness-high-symbolic"
+                when: root.style.drawn && root.style.tabIcons
+            }
+
+            Binding {
+                target: tab
                 property: "font.weight"
                 value: root.style.controlWeight
                 when: root.style.drawn

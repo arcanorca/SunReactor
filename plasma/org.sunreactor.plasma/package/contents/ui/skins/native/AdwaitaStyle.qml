@@ -25,6 +25,8 @@ NativeStyle {
     handleSize: Math.round(20 * theme.scaleFactor)
     cardPadding: Math.round(6 * theme.scaleFactor)
     controlWeight: Font.Bold
+    // AdwViewSwitcher, wide: the view's icon beside its name.
+    tabIcons: true
     modeSpacing: 0
     rowSeparators: true
     symbolicWeather: true
