@@ -160,7 +160,11 @@ Item {
                 color: row.emphasised ? row.style.ink : row.style.inkSoft
                 style: Text.Raised
                 styleColor: row.style.textShadow
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: row.style.theme
+                }
             }
 
             // The automatic range: the limits open below.

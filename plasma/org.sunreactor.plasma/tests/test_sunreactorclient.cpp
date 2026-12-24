@@ -992,10 +992,15 @@ void TestSunReactorClient::testOfflineQueueBackoffAndCoalescing()
 
     QVERIFY(client.m_requestQueue.size() <= 16);
     QCOMPARE(client.m_reconnectBackoffMs, 250);
+    // The newest wish is waiting, or is the request just taken off the queue:
+    // which one depends on how fast the socket answered.
+    QList<QJsonObject> wishes{client.m_inFlightRequest};
+    for (const SunReactorClient::QueuedRequest &queued : std::as_const(client.m_requestQueue)) {
+        wishes.append(queued.object);
+    }
     bool sawDesk = false;
     bool sawWall = false;
-    for (const SunReactorClient::QueuedRequest &queued : std::as_const(client.m_requestQueue)) {
-        const QJsonObject request = queued.object;
+    for (const QJsonObject &request : std::as_const(wishes)) {
         if (request.value(QStringLiteral("monitor_id")).toString() == QStringLiteral("desk")) {
             sawDesk = request.value(QStringLiteral("percent")).toInt() == 99;
         }

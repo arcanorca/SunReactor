@@ -105,6 +105,14 @@ Item {
     TestCase {
         name: "DayCurve"
 
+        // Two displays of one maker never read the same.
+        function test_sharedShortNamesUseTheWholeId() {
+            const two = [{ monitorId: "mi-monitor" }, { monitorId: "mi-p24h" }];
+            compare(DayCurve.shortName("mi-monitor", two), "mi-monitor");
+            compare(DayCurve.shortName("mi-p24h", two), "mi-p24h");
+            compare(DayCurve.shortName("mi-monitor", [{ logicalId: "mi-monitor" }, { logicalId: "len-p24h" }]), "MI");
+        }
+
         // A slot at this very moment is the current weather, not a forecast.
         function test_forecastStartsAfterNow() {
             const points = [{ epochS: 100 }, { epochS: 200 }, { epochS: 300 }];

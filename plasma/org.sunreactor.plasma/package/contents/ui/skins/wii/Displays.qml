@@ -208,6 +208,10 @@ ColumnLayout {
                         font: root.style.bodyBoldFont
                         color: strip.controllable ? root.style.ink : root.style.inkSoft
                         elide: Text.ElideMiddle
+
+                        ElideTip {
+                            theme: root.theme
+                        }
                     }
                     Text {
                         Layout.alignment: Qt.AlignVCenter

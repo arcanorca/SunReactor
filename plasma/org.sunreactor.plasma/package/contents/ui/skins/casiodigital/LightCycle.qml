@@ -87,7 +87,7 @@ Item {
 
                     style: root.style
                     onCase: true
-                    text: DayCurve.shortName(chip.modelData.monitorId)
+                    text: DayCurve.shortName(chip.modelData.monitorId, day.curves)
                     lit: root.selected === chip.index
                 }
                 KeyTarget {

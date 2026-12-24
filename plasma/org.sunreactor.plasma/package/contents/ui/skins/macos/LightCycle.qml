@@ -93,7 +93,7 @@ ColumnLayout {
                 Layout.maximumWidth: root.width * 0.6
                 Layout.preferredHeight: root.style.snap(20)
                 style: root.style
-                segments: day.curves.map((curve, i) => ({ id: String(i), text: DayCurve.shortName(curve.monitorId) }))
+                segments: day.curves.map((curve, i) => ({ id: String(i), text: DayCurve.shortName(curve.monitorId, day.curves) }))
                 current: String(root.selected)
 
                 onPicked: id => root.selected = Number(id)

@@ -98,6 +98,10 @@ Rectangle {
                 font: root.style.body
                 color: channel.entry.controllable ? root.style.ink : root.style.muted
                 elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: root.theme
+                }
             }
 
             RowLayout {

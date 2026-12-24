@@ -69,7 +69,11 @@ ColumnLayout {
             textFormat: Text.PlainText
             font: root.style.headFont
             color: root.style.ink
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
+
+            ElideTip {
+                theme: root.style.theme
+            }
         }
         Text {
             visible: root.stateText.length > 0

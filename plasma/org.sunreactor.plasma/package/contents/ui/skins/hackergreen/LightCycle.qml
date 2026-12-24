@@ -255,7 +255,7 @@ Item {
         visible: root.tabs
         accessibleName: i18nd(root.domain, "Displays")
         width: term.cx(term.cols(root.width))
-        labels: day.curves.map(c => DayCurve.shortName(c.monitorId))
+        labels: day.curves.map(c => DayCurve.shortName(c.monitorId, day.curves))
             .concat([i18ndc(root.domain, "Show the curves of every display", "All")])
         current: Math.min(root.selected, day.curves.length)
         onActivated: index => root.selected = index

@@ -134,6 +134,9 @@ class FakeDaemon:
                 {"logical_id": "dell-ultrasharp-u2723qe-left-portrait-hdmi2", "backend": "ddc", "enabled": True,
                  "override_percent": None, "override_until": None, "min_pct": 10, "max_pct": 80,
                  "topology": "temporarily_unavailable"})
+        if scenario == "twins":
+            # Two displays of one maker: their short names must not read the same.
+            self.monitors[1]["logical_id"] = "mi-p24h-7a31"
         if scenario == "longnames":
             self.monitors[0]["logical_id"] = "samsung-odyssey-g9-neo-49-ultrawide-dp1"
             self.monitors[1]["override_percent"] = 33
@@ -466,7 +469,7 @@ def main() -> None:
     ap.add_argument("--old", action="store_true")
     ap.add_argument("--scenario", default="default",
                     choices=["default", "manual", "paused", "single", "empty", "unknown", "noweather",
-                             "triple", "longnames", "offline",
+                             "triple", "longnames", "twins", "offline",
                              "denied", "denied-all", "denied-empty"])
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--theme-warning", default="",

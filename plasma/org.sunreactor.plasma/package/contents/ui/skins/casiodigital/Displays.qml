@@ -71,7 +71,11 @@ Item {
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap * 1.15)
                 color: root.style.ink
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: root.theme
+                }
             }
 
             // A flag that says why: set by hand (click to give it back), off, or silent.

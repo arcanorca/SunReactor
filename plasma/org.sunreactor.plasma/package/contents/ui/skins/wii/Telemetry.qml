@@ -112,7 +112,7 @@ Item {
                     spacing: root.style.snap(root.style.gap * 0.5)
 
                     Text {
-                        text: DayCurve.shortName(channel.modelData.logicalId)
+                        text: DayCurve.shortName(channel.modelData.logicalId, root.client.monitors)
                         textFormat: Text.PlainText
                         font: root.style.captionBoldFont
                         color: root.style.inkSoft

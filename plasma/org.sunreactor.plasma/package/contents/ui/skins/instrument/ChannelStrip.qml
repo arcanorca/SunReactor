@@ -90,6 +90,10 @@ ColumnLayout {
             font: root.style.bodyFont
             color: root.entry.controllable ? root.style.ink : root.style.inkMuted
             elide: Text.ElideMiddle
+
+            ElideTip {
+                theme: root.style.theme
+            }
         }
 
         Tag {

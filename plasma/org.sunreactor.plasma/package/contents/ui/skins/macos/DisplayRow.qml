@@ -64,8 +64,12 @@ Item {
                 // The name tells the rows apart: it wraps before it is cut.
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
                 opacity: root.entry.controllable ? 1 : 0.6
+
+                ElideTip {
+                    theme: root.style.theme
+                }
             }
 
             Text {

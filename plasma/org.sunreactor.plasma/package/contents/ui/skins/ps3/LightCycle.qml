@@ -150,7 +150,7 @@ ColumnLayout {
                         required property int index
 
                         style: root.style
-                        text: DayCurve.shortName(day.curves[index]?.monitorId ?? "")
+                        text: DayCurve.shortName(day.curves[index]?.monitorId ?? "", day.curves)
                         selected: root.selected === index
                         textFont: root.style.legendFont
                         Accessible.name: day.curves[index]?.monitorId ?? ""

@@ -150,12 +150,16 @@ Item {
             x: Math.round(root.gu * 0.8)
             y: Math.round(root.gu * 0.42)
             width: (rangePill.visible ? rangePill.x : valueText.x) - x - Math.round(root.gu * 0.4)
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
             text: panel.name
             font.family: root.style.family
             font.weight: Font.Bold
             font.pixelSize: Math.round(root.gu * 0.9)
             color: panel.controllable ? root.style.ink : root.style.muted
+
+            ElideTip {
+                theme: root.theme
+            }
         }
         Rectangle {
             id: rangePill

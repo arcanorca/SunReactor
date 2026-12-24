@@ -125,7 +125,7 @@ Item {
         accessibleName: i18nd(root.domain, "Displays")
         x: term.inset(root.width)
         width: term.cx(term.cols(root.width))
-        labels: day.curves.map(c => DayCurve.shortName(c.monitorId))
+        labels: day.curves.map(c => DayCurve.shortName(c.monitorId, day.curves))
             .concat([i18ndc(root.domain, "Show the curves of every display", "All")])
         current: Math.min(root.selected, day.curves.length)
         onActivated: index => root.selected = index
@@ -172,7 +172,7 @@ Item {
                     let out = [];
                     day.curves.forEach((c, i) => {
                         out.push({ t: (i > 0 ? "  " : "") + "━ ", c: colors[Math.min(i, 2)] });
-                        out.push({ t: DayCurve.shortName(c.monitorId), c: root.theme.textMuted });
+                        out.push({ t: DayCurve.shortName(c.monitorId, day.curves), c: root.theme.textMuted });
                     });
                     return out;
                 }

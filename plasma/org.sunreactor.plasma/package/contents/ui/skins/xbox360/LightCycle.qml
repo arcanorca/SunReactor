@@ -156,7 +156,7 @@ ColumnLayout {
 
                         Layout.alignment: Qt.AlignVCenter
                         style: root.style
-                        label: DayCurve.shortName(modelData.monitorId)
+                        label: DayCurve.shortName(modelData.monitorId, day.curves)
                         current: index === root.selected
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.monitorId
