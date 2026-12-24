@@ -252,4 +252,20 @@ mod tests {
         assert_eq!(holds["bad"].until_epoch_s, now + 3_600);
         assert_eq!(holds["ok"], hold(now - 60, now + 1_800));
     }
+
+    /// `/proc/uptime` is the same clock, in seconds.
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn the_boot_clock_counts_milliseconds_since_boot() {
+        let uptime = std::fs::read_to_string("/proc/uptime").expect("uptime");
+        let now = boottime_ms();
+        let seconds: f64 = uptime
+            .split_whitespace()
+            .next()
+            .expect("field")
+            .parse()
+            .expect("number");
+        let drift = now - (seconds * 1000.0) as i64;
+        assert!((0..5_000).contains(&drift), "{drift}");
+    }
 }

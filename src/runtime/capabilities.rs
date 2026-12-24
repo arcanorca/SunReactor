@@ -262,4 +262,71 @@ mod tests {
         state.request();
         assert!(!state.due(Instant::now(), false));
     }
+
+    #[test]
+    fn the_next_refresh_is_the_retry_or_the_safety_net_never_sooner_than_the_gap() {
+        let mut state = CapabilityRefreshState::default();
+        let t0 = Instant::now();
+        assert_eq!(state.next_due(true), None, "nothing started yet");
+        state.note_started(t0);
+        let after = |state: &CapabilityRefreshState, has| state.next_due(has).map(|at| at - t0);
+        assert_eq!(after(&state, false), Some(CAPABILITY_REFRESH_MIN_GAP));
+        assert_eq!(
+            after(&state, true),
+            Some(CAPABILITY_SAFETY_REFRESH_INTERVAL)
+        );
+        state.set_retry(Some(ACCESS_RETRY_INTERVAL));
+        assert_eq!(after(&state, true), Some(ACCESS_RETRY_INTERVAL));
+        assert!(state.due(t0 + ACCESS_RETRY_INTERVAL, true));
+        state.set_retry(Some(Duration::from_secs(1)));
+        assert_eq!(after(&state, true), Some(CAPABILITY_REFRESH_MIN_GAP));
+        state.request();
+        state.set_retry(None);
+        assert_eq!(after(&state, true), Some(CAPABILITY_REFRESH_MIN_GAP));
+
+        assert!(!state.is_pending());
+        state.set_pending();
+        assert!(state.is_pending());
+        assert_eq!(state.next_due(true), None, "a result is still to be taken");
+        assert!(state.take_pending());
+        assert!(!state.take_pending() && !state.is_pending());
+    }
+
+    #[test]
+    fn a_report_from_before_an_invalidation_is_not_published() {
+        let mut state = CapabilityRefreshState::default();
+        for (invalidate, published) in [(false, true), (true, false)] {
+            let result = CapabilityRefreshResult::Completed {
+                generation: state.generation.load(Ordering::Acquire),
+                report: Box::new(crate::discovery::discover_with_runner(
+                    &crate::backends::testutil::FakeRunner::default(),
+                    Path::new("/nonexistent/backlight"),
+                )),
+            };
+            state.tx.send(result).expect("room");
+            if invalidate {
+                state.invalidate();
+            }
+            assert_eq!(
+                matches!(
+                    state.publish_completed(),
+                    Some(CapabilityRefreshPublication::Published(_))
+                ),
+                published
+            );
+        }
+    }
+
+    #[test]
+    fn dropping_waits_for_the_running_refresh() {
+        let done = Arc::new(AtomicBool::new(false));
+        let theirs = Arc::clone(&done);
+        let mut state = CapabilityRefreshState::default();
+        state.handle = Some(std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            theirs.store(true, Ordering::Release);
+        }));
+        drop(state);
+        assert!(done.load(Ordering::Acquire));
+    }
 }
