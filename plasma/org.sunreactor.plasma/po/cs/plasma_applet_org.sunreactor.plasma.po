@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 02:19+0300\n"
+"POT-Creation-Date: 2026-12-24 10:52+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -86,62 +86,62 @@ msgid "The background service is not answering. Start it with:"
 msgstr "Služba na pozadí neodpovídá. Spusťte ji:"
 
 #: package/contents/ui/components/CopyCommand.qml:73
-#: package/contents/ui/components/ProblemNote.qml:84
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/ProblemNote.qml:85
+#: package/contents/ui/skins/pixel/Displays.qml:217
 msgid "Copy command"
 msgstr "Kopírovat příkaz"
 
 #: package/contents/ui/components/CopyCommand.qml:76
-#: package/contents/ui/components/ProblemNote.qml:83
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/ProblemNote.qml:84
+#: package/contents/ui/skins/pixel/Displays.qml:217
 msgid "Copied"
 msgstr "Zkopírováno"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:115
 msgid "Displays cannot be controlled"
 msgstr "Obrazovky nelze ovládat"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
 msgid "Your displays can't be reached yet"
 msgstr "Obrazovky zatím nejsou dostupné"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:118
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
 msgid "No displays configured yet"
 msgstr "Zatím žádné nastavené obrazovky"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:128
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:127
 msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
 msgstr "SunReactor přidává ovladatelné obrazovky sám. Chcete-li zjistit, co vidí, vybrat město a nastavit meze jasu, otevřete nastavení:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:144
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:143
 msgid "Run this; SunReactor retries by itself:"
 msgstr "Spusťte toto; SunReactor to zkusí znovu sám:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:169
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:168
 msgid "Interactive setup (displays, city & schedule):"
 msgstr "Interaktivní nastavení (obrazovky, město a rozvrh):"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:195
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:194
 msgid "Or auto-detect displays directly:"
 msgstr "Nebo obrazovky rovnou zjistěte automaticky:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:222
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:221
 msgid "Reporting a problem? Copy a diagnosis to paste into it."
 msgstr "Hlásíte problém? Zkopírujte diagnostiku a vložte ji do hlášení."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:232
 msgid "Copy report"
 msgstr "Kopírovat zprávu"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:236
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:235
 msgid "Collecting the report…"
 msgstr "Sestavuje se zpráva…"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:247
 msgid "Report copied."
 msgstr "Zpráva zkopírována."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:249
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
 msgid "Could not run it here; the command was copied."
 msgstr "Zde nešlo spustit; příkaz byl zkopírován."
 
@@ -165,35 +165,35 @@ msgctxt "@action:inmenu"
 msgid "Until I Resume"
 msgstr "Dokud neobnovím"
 
-#: package/contents/ui/components/SetupGuide.qml:81
+#: package/contents/ui/components/SetupGuide.qml:82
 msgid "Install SunReactor Service"
 msgstr "Nainstalovat službu SunReactor"
 
-#: package/contents/ui/components/SetupGuide.qml:91
+#: package/contents/ui/components/SetupGuide.qml:92
 msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
 msgstr "Tento balíček z KDE Store potřebuje službu SunReactor a C++ modul pro Plasmu. Jeden příkaz nainstaluje vše:"
 
-#: package/contents/ui/components/SetupGuide.qml:107
+#: package/contents/ui/components/SetupGuide.qml:108
 msgid "Start background service:"
 msgstr "Spustit službu na pozadí:"
 
-#: package/contents/ui/components/SetupGuide.qml:129
+#: package/contents/ui/components/SetupGuide.qml:130
 msgid "1. Install daemon and native plugin:"
 msgstr "1. Nainstalujte službu a nativní modul:"
 
-#: package/contents/ui/components/SetupGuide.qml:130
+#: package/contents/ui/components/SetupGuide.qml:131
 msgid "Not installed yet? Single-shot setup:"
 msgstr "Ještě není nainstalováno? Instalace v jednom kroku:"
 
-#: package/contents/ui/components/SetupGuide.qml:151
+#: package/contents/ui/components/SetupGuide.qml:152
 msgid "2. Reload Plasma:"
 msgstr "2. Znovu načtěte Plasmu:"
 
-#: package/contents/ui/components/SetupGuide.qml:172
+#: package/contents/ui/components/SetupGuide.qml:173
 msgid "Still stuck? This report helps with a bug report:"
 msgstr "Stále nefunguje? Tato zpráva pomůže nahlásit chybu:"
 
-#: package/contents/ui/components/SetupGuide.qml:193
+#: package/contents/ui/components/SetupGuide.qml:194
 msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
 msgstr "Kdykoli lze odinstalovat skriptem uninstall.sh (--purge smaže i nastavení)."
 
@@ -316,7 +316,7 @@ msgid "Follow SunReactor (%1)"
 msgstr "Podle SunReactor (%1)"
 
 #: package/contents/ui/components/ThemePicker.qml:372
-#: package/contents/ui/config/ConfigGeneral.qml:546
+#: package/contents/ui/config/ConfigGeneral.qml:563
 msgid "Follow SunReactor"
 msgstr "Podle SunReactor"
 
@@ -811,16 +811,16 @@ msgctxt "Popup section"
 msgid "Sun times"
 msgstr "Časy slunce"
 
-#: package/contents/ui/config/ConfigGeneral.qml:310
+#: package/contents/ui/config/ConfigGeneral.qml:318
 #: package/contents/ui/panel/PanelLabels.qml:36
 msgctxt "Temperature in degrees, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:312
-#: package/contents/ui/config/ConfigGeneral.qml:325
+#: package/contents/ui/config/ConfigGeneral.qml:320
+#: package/contents/ui/config/ConfigGeneral.qml:334
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:163
-#: package/contents/ui/skins/instrument/LightCycle.qml:182
+#: package/contents/ui/skins/instrument/LightCycle.qml:183
 #: package/contents/ui/skins/instrument/Telemetry.qml:156
 #: package/contents/ui/skins/macos/DisplayRow.qml:122
 #: package/contents/ui/skins/native/DisplayItem.qml:66
@@ -834,378 +834,384 @@ msgctxt "No value is known yet"
 msgid "—"
 msgstr "—"
 
-#: package/contents/ui/config/ConfigGeneral.qml:324
+#: package/contents/ui/config/ConfigGeneral.qml:333
 #: package/contents/ui/panel/PanelLabels.qml:38
 msgctxt "Sun height above the horizon, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:337
+#: package/contents/ui/config/ConfigGeneral.qml:347
 msgid "How the widget looks in the panel right now"
 msgstr "Takto teď widget vypadá na panelu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:338
+#: package/contents/ui/config/ConfigGeneral.qml:348
 msgid "Preview — the background service is not answering"
 msgstr "Náhled — služba na pozadí neodpovídá"
 
-#: package/contents/ui/config/ConfigGeneral.qml:351
+#: package/contents/ui/config/ConfigGeneral.qml:361
 msgid "In the panel"
 msgstr "Na panelu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:355
+#: package/contents/ui/config/ConfigGeneral.qml:365
 msgid "Show:"
 msgstr "Zobrazit:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:358
+#: package/contents/ui/config/ConfigGeneral.qml:368
 msgctxt "Panel item"
 msgid "Weather picture"
 msgstr "Ikona počasí"
 
-#: package/contents/ui/config/ConfigGeneral.qml:359
+#: package/contents/ui/config/ConfigGeneral.qml:369
 msgctxt "Panel item"
 msgid "Brightness number"
 msgstr "Hodnota jasu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:360
+#: package/contents/ui/config/ConfigGeneral.qml:370
 msgctxt "Panel item"
 msgid "Today's brightness curve"
 msgstr "Dnešní křivka jasu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:361
+#: package/contents/ui/config/ConfigGeneral.qml:371
 msgctxt "Panel item"
 msgid "Brightness ring"
 msgstr "Prstenec jasu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:367
+#: package/contents/ui/config/ConfigGeneral.qml:377
 msgid "Display:"
 msgstr "Obrazovka:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:370
+#: package/contents/ui/config/ConfigGeneral.qml:380
 msgid "All displays together"
 msgstr "Všechny obrazovky společně"
 
-#: package/contents/ui/config/ConfigGeneral.qml:377
+#: package/contents/ui/config/ConfigGeneral.qml:387
 msgid "Also show:"
 msgstr "Zobrazit také:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:378
+#: package/contents/ui/config/ConfigGeneral.qml:388
 msgid "The outside temperature"
 msgstr "Venkovní teplotu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:383
+#: package/contents/ui/config/ConfigGeneral.qml:393
 msgid "How high the sun stands"
 msgstr "Jak vysoko je slunce"
 
-#: package/contents/ui/config/ConfigGeneral.qml:388
+#: package/contents/ui/config/ConfigGeneral.qml:398
 msgid "How long your changes last"
 msgstr "Jak dlouho platí vaše změny"
 
-#: package/contents/ui/config/ConfigGeneral.qml:393
+#: package/contents/ui/config/ConfigGeneral.qml:403
 msgid "Brightness you set by hand:"
 msgstr "Ručně nastavený jas:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:403
+#: package/contents/ui/config/ConfigGeneral.qml:414
 msgid "When the time is up, brightness follows the sun again."
 msgstr "Po uplynutí času jas zase sleduje slunce."
 
-#: package/contents/ui/config/ConfigGeneral.qml:411
+#: package/contents/ui/config/ConfigGeneral.qml:422
 msgid "Pausing:"
 msgstr "Pozastavení:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:421
+#: package/contents/ui/config/ConfigGeneral.qml:433
 msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
 msgstr "Používá tlačítko Pozastavit a kliknutí prostředním tlačítkem na ikonu. V okně lze pozastavit i do východu či západu slunce."
 
-#: package/contents/ui/config/ConfigGeneral.qml:429
+#: package/contents/ui/config/ConfigGeneral.qml:441
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
 #: package/contents/ui/skins/nothing/Weather.qml:109
 msgid "Weather"
 msgstr "Počasí"
 
-#: package/contents/ui/config/ConfigGeneral.qml:433
+#: package/contents/ui/config/ConfigGeneral.qml:445
+#: package/contents/ui/config/ConfigGeneral.qml:461
 msgid "Maximum cloud dimming:"
 msgstr "Nejvyšší ztlumení při oblačnosti:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:469
-#: package/contents/ui/config/ConfigGeneral.qml:478
+#: package/contents/ui/config/ConfigGeneral.qml:483
+#: package/contents/ui/config/ConfigGeneral.qml:493
 msgid "Daemon offline"
 msgstr "Služba je offline"
 
-#: package/contents/ui/config/ConfigGeneral.qml:477
+#: package/contents/ui/config/ConfigGeneral.qml:492
 msgid "Applied to the daemon immediately"
 msgstr "Ve službě použito okamžitě"
 
-#: package/contents/ui/config/ConfigGeneral.qml:486
+#: package/contents/ui/config/ConfigGeneral.qml:501
 msgid "Location and weather:"
 msgstr "Místo a počasí:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:487
+#: package/contents/ui/config/ConfigGeneral.qml:502
 msgctxt "@action:button"
 msgid "Open in terminal"
 msgstr "Otevřít v terminálu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:497
+#: package/contents/ui/config/ConfigGeneral.qml:513
 msgid "Set them on the Location and Weather tabs."
 msgstr "Nastavte je na kartách Místo a Počasí."
 
-#: package/contents/ui/config/ConfigGeneral.qml:529
+#: package/contents/ui/config/ConfigGeneral.qml:546
 msgid "Look"
 msgstr "Vzhled"
 
-#: package/contents/ui/config/ConfigGeneral.qml:544
+#: package/contents/ui/config/ConfigGeneral.qml:561
 msgid "Theme:"
 msgstr "Motiv:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:559
+#: package/contents/ui/config/ConfigGeneral.qml:576
 msgid "Pick one for this widget"
 msgstr "Vybrat pro tento widget"
 
-#: package/contents/ui/config/ConfigGeneral.qml:616
+#: package/contents/ui/config/ConfigGeneral.qml:633
 msgid "Selected"
 msgstr "Vybráno"
 
-#: package/contents/ui/config/ConfigGeneral.qml:639
+#: package/contents/ui/config/ConfigGeneral.qml:656
+msgid "Themes not shown because the list is full: %1"
+msgstr "Nezobrazené motivy, protože je seznam plný: %1"
+
+#: package/contents/ui/config/ConfigGeneral.qml:667
 msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
 msgstr "Služba na pozadí je příliš stará pro další motivy; widget dál používá motiv terminálu."
 
-#: package/contents/ui/config/ConfigGeneral.qml:640
+#: package/contents/ui/config/ConfigGeneral.qml:668
 msgid "The theme list appears once the background service answers."
 msgstr "Seznam motivů se objeví, až služba odpoví."
 
-#: package/contents/ui/config/ConfigGeneral.qml:647
+#: package/contents/ui/config/ConfigGeneral.qml:675
 msgid "Accent colour:"
 msgstr "Barva zvýraznění:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:663
+#: package/contents/ui/config/ConfigGeneral.qml:691
 msgid "Theme default, or #rrggbb"
 msgstr "Z motivu, nebo #rrggbb"
 
-#: package/contents/ui/config/ConfigGeneral.qml:670
+#: package/contents/ui/config/ConfigGeneral.qml:698
 msgid "Use the theme's accent"
 msgstr "Použít zvýraznění motivu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:680
+#: package/contents/ui/config/ConfigGeneral.qml:708
 msgid "Density:"
 msgstr "Hustota:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:683
-#: package/contents/ui/config/ConfigGeneral.qml:753
+#: package/contents/ui/config/ConfigGeneral.qml:711
+#: package/contents/ui/config/ConfigGeneral.qml:784
 msgid "Theme default"
 msgstr "Z motivu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:684
+#: package/contents/ui/config/ConfigGeneral.qml:712
 msgid "Compact"
 msgstr "Kompaktní"
 
-#: package/contents/ui/config/ConfigGeneral.qml:685
+#: package/contents/ui/config/ConfigGeneral.qml:713
 msgid "Comfortable"
 msgstr "Vzdušná"
 
-#: package/contents/ui/config/ConfigGeneral.qml:692
+#: package/contents/ui/config/ConfigGeneral.qml:720
 msgid "Interface scale:"
 msgstr "Měřítko rozhraní:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:695
+#: package/contents/ui/config/ConfigGeneral.qml:723
 msgctxt "Scale option"
 msgid "Automatic (screen-based)"
 msgstr "Automaticky (podle obrazovky)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:697
+#: package/contents/ui/config/ConfigGeneral.qml:725
 #, kde-format
 msgctxt "Scale option"
 msgid "%1% (Standard)"
 msgstr "%1 % (standard)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:709
+#: package/contents/ui/config/ConfigGeneral.qml:737
+#: package/contents/ui/config/ConfigGeneral.qml:742
 msgid "Fine scale adjustment:"
 msgstr "Jemné doladění:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:724
+#: package/contents/ui/config/ConfigGeneral.qml:754
 #, kde-format
 msgctxt "Scale status"
 msgid "Auto (%1%)"
 msgstr "Auto (%1 %)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:725
+#: package/contents/ui/config/ConfigGeneral.qml:755
 #, kde-format
 msgctxt "Percentage scale"
 msgid "%1%"
 msgstr "%1 %"
 
-#: package/contents/ui/config/ConfigGeneral.qml:732
+#: package/contents/ui/config/ConfigGeneral.qml:762
 msgid "Reset to automatic scale"
 msgstr "Obnovit automatické měřítko"
 
-#: package/contents/ui/config/ConfigGeneral.qml:743
+#: package/contents/ui/config/ConfigGeneral.qml:774
 msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
 msgstr "Mění velikost textu, ikon a rozvržení ve všech motivech. Automatika vybere ideální velikost pro rozlišení a hustotu obrazovky."
 
-#: package/contents/ui/config/ConfigGeneral.qml:750
+#: package/contents/ui/config/ConfigGeneral.qml:781
 msgid "Drawing style:"
 msgstr "Styl kreslení:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:754
+#: package/contents/ui/config/ConfigGeneral.qml:785
 msgctxt "Drawing style"
 msgid "Pixel art"
 msgstr "Pixel art"
 
-#: package/contents/ui/config/ConfigGeneral.qml:755
+#: package/contents/ui/config/ConfigGeneral.qml:786
 msgctxt "Drawing style"
 msgid "Instrument panel"
 msgstr "Přístrojová deska"
 
-#: package/contents/ui/config/ConfigGeneral.qml:756
+#: package/contents/ui/config/ConfigGeneral.qml:787
 msgctxt "Drawing style"
 msgid "Terminal text"
 msgstr "Text terminálu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:757
+#: package/contents/ui/config/ConfigGeneral.qml:788
 msgctxt "Drawing style"
 msgid "Normal desktop widget"
 msgstr "Běžný widget"
 
-#: package/contents/ui/config/ConfigGeneral.qml:764
+#: package/contents/ui/config/ConfigGeneral.qml:796
 msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
 msgstr "„Běžný widget“ ukazuje barvy motivu, například Nord nebo Dracula, s obvyklými ovládacími prvky a systémovým písmem."
 
-#: package/contents/ui/config/ConfigGeneral.qml:771
+#: package/contents/ui/config/ConfigGeneral.qml:803
 msgid "Light or dark:"
 msgstr "Světlý, nebo tmavý:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:775
+#: package/contents/ui/config/ConfigGeneral.qml:807
 msgctxt "Colour mode"
 msgid "Follow the system colours"
 msgstr "Podle barev systému"
 
-#: package/contents/ui/config/ConfigGeneral.qml:776
+#: package/contents/ui/config/ConfigGeneral.qml:808
 msgctxt "Colour mode"
 msgid "Always light"
 msgstr "Vždy světlý"
 
-#: package/contents/ui/config/ConfigGeneral.qml:777
+#: package/contents/ui/config/ConfigGeneral.qml:809
 msgctxt "Colour mode"
 msgid "Always dark"
 msgstr "Vždy tmavý"
 
-#: package/contents/ui/config/ConfigGeneral.qml:778
+#: package/contents/ui/config/ConfigGeneral.qml:810
 msgctxt "Colour mode"
 msgid "Light by day, dark at night"
 msgstr "Ve dne světlý, v noci tmavý"
 
-#: package/contents/ui/config/ConfigGeneral.qml:786
+#: package/contents/ui/config/ConfigGeneral.qml:819
 msgid "This theme has a single palette."
 msgstr "Tento motiv má jen jednu paletu."
 
-#: package/contents/ui/config/ConfigGeneral.qml:793
+#: package/contents/ui/config/ConfigGeneral.qml:826
 msgid "Pixel size:"
 msgstr "Velikost pixelu:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:797
+#: package/contents/ui/config/ConfigGeneral.qml:830
 msgctxt "Pixel size chosen from the screen scale"
 msgid "Automatic"
 msgstr "Automaticky"
 
-#: package/contents/ui/config/ConfigGeneral.qml:798
+#: package/contents/ui/config/ConfigGeneral.qml:831
 msgid "%1 pixel"
 msgid_plural "%1 pixels"
 msgstr[0] "%1 pixel"
 msgstr[1] "%1 pixely"
 msgstr[2] "%1 pixelů"
 
-#: package/contents/ui/config/ConfigGeneral.qml:805
+#: package/contents/ui/config/ConfigGeneral.qml:839
 msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
 msgstr "Pixelové motivy kreslí každý pixel jako celý blok pixelů obrazovky, takže jsou ostré v každém měřítku."
 
-#: package/contents/ui/config/ConfigGeneral.qml:812
+#: package/contents/ui/config/ConfigGeneral.qml:846
 msgid "Weather icons:"
 msgstr "Ikony počasí:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:815
+#: package/contents/ui/config/ConfigGeneral.qml:849
 msgctxt "Weather icon style"
 msgid "Match the theme"
 msgstr "Podle motivu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:816
+#: package/contents/ui/config/ConfigGeneral.qml:850
 msgctxt "Weather icon style"
 msgid "Modern (colour)"
 msgstr "Moderní (barevné)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:817
+#: package/contents/ui/config/ConfigGeneral.qml:851
 msgctxt "Weather icon style"
 msgid "Outline"
 msgstr "Obrysové"
 
-#: package/contents/ui/config/ConfigGeneral.qml:818
+#: package/contents/ui/config/ConfigGeneral.qml:852
 msgctxt "Weather icon style"
 msgid "Filled"
 msgstr "Plné"
 
-#: package/contents/ui/config/ConfigGeneral.qml:819
+#: package/contents/ui/config/ConfigGeneral.qml:853
 msgctxt "Weather icon style"
 msgid "Pixel art"
 msgstr "Pixel art"
 
-#: package/contents/ui/config/ConfigGeneral.qml:826
+#: package/contents/ui/config/ConfigGeneral.qml:860
 msgid "Popup sections"
 msgstr "Oddíly okna"
 
-#: package/contents/ui/config/ConfigGeneral.qml:830
+#: package/contents/ui/config/ConfigGeneral.qml:864
 msgid "Status line:"
 msgstr "Stavový řádek:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:831
+#: package/contents/ui/config/ConfigGeneral.qml:865
 msgid "Show the status line at the top of the popup"
 msgstr "Zobrazovat stavový řádek nahoře v okně"
 
-#: package/contents/ui/config/ConfigGeneral.qml:837
+#: package/contents/ui/config/ConfigGeneral.qml:871
 msgid "Show and arrange:"
 msgstr "Zobrazit a seřadit:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:865
+#: package/contents/ui/config/ConfigGeneral.qml:899
 msgid "Move up"
 msgstr "Nahoru"
 
-#: package/contents/ui/config/ConfigGeneral.qml:870
+#: package/contents/ui/config/ConfigGeneral.qml:904
 msgid "Move %1 up"
 msgstr "Posunout %1 nahoru"
 
-#: package/contents/ui/config/ConfigGeneral.qml:877
+#: package/contents/ui/config/ConfigGeneral.qml:911
 msgid "Move down"
 msgstr "Dolů"
 
-#: package/contents/ui/config/ConfigGeneral.qml:882
+#: package/contents/ui/config/ConfigGeneral.qml:916
 msgid "Move %1 down"
 msgstr "Posunout %1 dolů"
 
-#: package/contents/ui/config/ConfigGeneral.qml:891
+#: package/contents/ui/config/ConfigGeneral.qml:925
 msgid "Use the theme's sections"
 msgstr "Použít oddíly motivu"
 
-#: package/contents/ui/config/ConfigGeneral.qml:897
+#: package/contents/ui/config/ConfigGeneral.qml:931
 msgid "Your own themes"
 msgstr "Vlastní motivy"
 
-#: package/contents/ui/config/ConfigGeneral.qml:902
+#: package/contents/ui/config/ConfigGeneral.qml:937
 msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
 msgstr "Vlastní motivy jsou textové soubory ve složce v domovském adresáři, jeden na motiv. Zkopírujte tam vestavěný motiv a změňte barvy; v seznamu se objeví, až služba znovu načte nastavení."
 
-#: package/contents/ui/config/ConfigGeneral.qml:908
+#: package/contents/ui/config/ConfigGeneral.qml:943
 msgid "Open themes folder"
 msgstr "Otevřít složku motivů"
 
-#: package/contents/ui/config/ConfigGeneral.qml:910
+#: package/contents/ui/config/ConfigGeneral.qml:945
 msgid "The themes folder could not be opened."
 msgstr "Složku motivů nelze otevřít."
 
-#: package/contents/ui/config/ConfigGeneral.qml:921
+#: package/contents/ui/config/ConfigGeneral.qml:957
 msgid "Advanced"
 msgstr "Pokročilé"
 
-#: package/contents/ui/config/ConfigGeneral.qml:926
+#: package/contents/ui/config/ConfigGeneral.qml:962
 msgid "Service socket:"
 msgstr "Socket služby:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:927
+#: package/contents/ui/config/ConfigGeneral.qml:963
 msgid "Leave empty to use the default location"
 msgstr "Prázdné znamená výchozí umístění"
 
@@ -1288,43 +1294,43 @@ msgctxt "@action:inmenu"
 msgid "Open in Terminal…"
 msgstr "Otevřít v terminálu…"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:147
+#: package/contents/ui/modules/DisplayRowModel.qml:151
 msgctxt "Display state: excluded from automation"
 msgid "Off"
 msgstr "Vypnuto"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:150
+#: package/contents/ui/modules/DisplayRowModel.qml:154
 msgctxt "Display state: not answering"
 msgid "Unavailable"
 msgstr "Nedostupné"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:156
+#: package/contents/ui/modules/DisplayRowModel.qml:160
 #: package/contents/ui/skins/winxp/Displays.qml:110
 msgctxt "Display state: set by hand"
 msgid "Manual"
 msgstr "Ručně"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:158
+#: package/contents/ui/modules/DisplayRowModel.qml:162
 msgctxt "Display state: changed outside SunReactor"
 msgid "Held · %1"
 msgstr "Drženo · %1"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:163
+#: package/contents/ui/modules/DisplayRowModel.qml:167
 msgctxt "Display state, short: excluded from automation"
 msgid "Off"
 msgstr "Vypnuto"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:166
+#: package/contents/ui/modules/DisplayRowModel.qml:170
 msgctxt "Display state, short: not answering"
 msgid "N/A"
 msgstr "N/A"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:172
+#: package/contents/ui/modules/DisplayRowModel.qml:176
 msgctxt "Display state, short: set by hand"
 msgid "Man"
 msgstr "Ruč."
 
-#: package/contents/ui/modules/DisplayRowModel.qml:174
+#: package/contents/ui/modules/DisplayRowModel.qml:178
 msgctxt "Display state, short: changed outside SunReactor"
 msgid "Held"
 msgstr "Drženo"
@@ -1357,13 +1363,13 @@ msgid "Stop adjusting brightness for a while. The arrow offers other durations"
 msgstr "Na chvíli jas neupravovat. Šipka nabízí jiné doby"
 
 #: package/contents/ui/modules/ModeControl.qml:104
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:73
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:74
 msgctxt "Milestone name, then the brightness it targets"
 msgid "%1 → %2%"
 msgstr "%1 → %2 %"
 
 #: package/contents/ui/modules/ModeControl.qml:106
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:75
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:76
 msgctxt "Time of the next step, then what happens then"
 msgid "Next %1 · %2"
 msgstr "Dále %1 · %2"
@@ -1646,7 +1652,7 @@ msgctxt "Automation mode, printed on the case"
 msgid "Mode"
 msgstr "Režim"
 
-#: package/contents/ui/skins/casiodigital/CasioFlag.qml:34
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:35
 msgctxt "Screen reader: an indicator that is not lit"
 msgid "%1 (off)"
 msgstr "%1 (nesvítí)"
@@ -1654,7 +1660,7 @@ msgstr "%1 (nesvítí)"
 #: package/contents/ui/skins/casiodigital/Displays.qml:93
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
 #: package/contents/ui/skins/hackergreen/Displays.qml:296
-#: package/contents/ui/skins/pixel/Displays.qml:172
+#: package/contents/ui/skins/pixel/Displays.qml:173
 #: package/contents/ui/skins/terminal/Displays.qml:335
 msgctxt "@action:button"
 msgid "Automatic brightness for %1"
@@ -1664,7 +1670,7 @@ msgstr "Automatický jas pro %1"
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
 #: package/contents/ui/skins/hackergreen/Displays.qml:278
 #: package/contents/ui/skins/nds/Displays.qml:184
-#: package/contents/ui/skins/pixel/Displays.qml:181
+#: package/contents/ui/skins/pixel/Displays.qml:182
 #: package/contents/ui/skins/terminal/Displays.qml:317
 #: package/contents/ui/skins/winxp/Displays.qml:83
 msgctxt "@action:button"
@@ -1686,7 +1692,7 @@ msgstr "MIN"
 #: package/contents/ui/skins/native/DisplayItem.qml:366
 #: package/contents/ui/skins/nds/Displays.qml:273
 #: package/contents/ui/skins/nothing/Displays.qml:198
-#: package/contents/ui/skins/pixel/Displays.qml:291
+#: package/contents/ui/skins/pixel/Displays.qml:292
 #: package/contents/ui/skins/synthwave84/Displays.qml:291
 #: package/contents/ui/skins/wii/Displays.qml:373
 #: package/contents/ui/skins/xbox360/Displays.qml:348
@@ -1709,7 +1715,7 @@ msgstr "MAX"
 #: package/contents/ui/skins/native/DisplayItem.qml:401
 #: package/contents/ui/skins/nds/Displays.qml:274
 #: package/contents/ui/skins/nothing/Displays.qml:231
-#: package/contents/ui/skins/pixel/Displays.qml:292
+#: package/contents/ui/skins/pixel/Displays.qml:293
 #: package/contents/ui/skins/synthwave84/Displays.qml:323
 #: package/contents/ui/skins/wii/Displays.qml:341
 #: package/contents/ui/skins/xbox360/Displays.qml:316
@@ -1747,7 +1753,7 @@ msgid "Light cycle"
 msgstr "Cyklus světla"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:69
-#: package/contents/ui/skins/native/LightCycle.qml:122
+#: package/contents/ui/skins/native/LightCycle.qml:123
 msgid "Today"
 msgstr "Dnes"
 
@@ -1775,18 +1781,18 @@ msgid "Applied: unknown"
 msgstr "Nastaveno: neznámo"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:179
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:57
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:58
 #: package/contents/ui/skins/hackergreen/LightCycle.qml:247
-#: package/contents/ui/skins/instrument/LightCycle.qml:63
-#: package/contents/ui/skins/native/LightCycle.qml:62
+#: package/contents/ui/skins/instrument/LightCycle.qml:64
+#: package/contents/ui/skins/native/LightCycle.qml:63
 #: package/contents/ui/skins/nds/LightCycle.qml:112
 #: package/contents/ui/skins/nothing/LightCycle.qml:87
 #: package/contents/ui/skins/pixel/LightCycle.qml:83
-#: package/contents/ui/skins/ps3/LightCycle.qml:57
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:82
+#: package/contents/ui/skins/ps3/LightCycle.qml:58
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:83
 #: package/contents/ui/skins/terminal/LightCycle.qml:116
-#: package/contents/ui/skins/wii/LightCycle.qml:51
-#: package/contents/ui/skins/xbox360/LightCycle.qml:51
+#: package/contents/ui/skins/wii/LightCycle.qml:52
+#: package/contents/ui/skins/xbox360/LightCycle.qml:52
 msgid "Today's brightness curve"
 msgstr "Dnešní křivka jasu"
 
@@ -1881,7 +1887,7 @@ msgid "Automation"
 msgstr "Automatika"
 
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:134
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:189
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:190
 msgctxt "Label before the automatic target value"
 msgid "TARGET"
 msgstr "CÍL"
@@ -1906,76 +1912,76 @@ msgctxt "Number of forecast columns"
 msgid "%1 SLOTS"
 msgstr "%1 ÚSEKŮ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:60
-#: package/contents/ui/skins/instrument/LightCycle.qml:66
-#: package/contents/ui/skins/native/LightCycle.qml:65
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:61
+#: package/contents/ui/skins/instrument/LightCycle.qml:67
+#: package/contents/ui/skins/native/LightCycle.qml:66
 #: package/contents/ui/skins/nds/LightCycle.qml:114
 #: package/contents/ui/skins/nothing/LightCycle.qml:90
 #: package/contents/ui/skins/pixel/LightCycle.qml:85
-#: package/contents/ui/skins/ps3/LightCycle.qml:60
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:85
-#: package/contents/ui/skins/wii/LightCycle.qml:54
-#: package/contents/ui/skins/xbox360/LightCycle.qml:54
+#: package/contents/ui/skins/ps3/LightCycle.qml:61
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:86
+#: package/contents/ui/skins/wii/LightCycle.qml:55
+#: package/contents/ui/skins/xbox360/LightCycle.qml:55
 msgctxt "Display name, then the brightness the curve targets now"
 msgid "%1: %2% now"
 msgstr "%1: teď %2 %"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
 msgctxt "Panel title: today's brightness curve"
 msgid "Light cycle"
 msgstr "Cyklus světla"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:68
 msgctxt "Plot window in hours"
 msgid "%1 H WINDOW"
 msgstr "OKNO %1 H"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:79
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:80
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:89
 msgctxt "Readout caption, then the time under the pointer"
 msgid "CURSOR · %1"
 msgstr "KURZOR · %1"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:86
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:87
 msgctxt "Readout caption: every display is plotted"
 msgid "TODAY · ALL DISPLAYS"
 msgstr "DNES · VŠECHNY OBRAZOVKY"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:91
 msgctxt "Readout caption: what the curve targets right now"
 msgid "TARGET · NOW"
 msgstr "CÍL · TEĎ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:119
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:120
 msgctxt "Channel chip: every display"
 msgid "ALL"
 msgstr "VŠE"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:170
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:211
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:171
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
 msgctxt "Readout: target with a clear sky"
 msgid "CLEAR SKY"
 msgstr "JASNÁ OBLOHA"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:213
 #: package/contents/ui/skins/nothing/LightCycle.qml:198
 msgctxt "Readout: brightness the daemon last applied"
 msgid "APPLIED"
 msgstr "NASTAVENO"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:231
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:232
 #: package/contents/ui/skins/nothing/LightCycle.qml:205
 msgctxt "Readout: brightness the weather takes away"
 msgid "WEATHER"
 msgstr "POČASÍ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:250
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:251
 #: package/contents/ui/skins/nothing/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "RANGE"
 msgstr "ROZSAH"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:546
 msgctxt "Cursor tag: the current time"
 msgid "NOW %1"
 msgstr "TEĎ %1"
@@ -2205,8 +2211,8 @@ msgid "DUSK"
 msgstr "SOUMRAK"
 
 #: package/contents/ui/skins/hackergreen/LightCycle.qml:257
-#: package/contents/ui/skins/instrument/LightCycle.qml:91
-#: package/contents/ui/skins/native/LightCycle.qml:93
+#: package/contents/ui/skins/instrument/LightCycle.qml:92
+#: package/contents/ui/skins/native/LightCycle.qml:94
 #: package/contents/ui/skins/nds/LightCycle.qml:44
 #: package/contents/ui/skins/pixel/LightCycle.qml:131
 #: package/contents/ui/skins/pixel/LightCycle.qml:169
@@ -2357,7 +2363,7 @@ msgstr "Do %1"
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:117
 #: package/contents/ui/skins/macos/DisplayRow.qml:91
 #: package/contents/ui/skins/native/DisplayItem.qml:272
-#: package/contents/ui/skins/pixel/Displays.qml:171
+#: package/contents/ui/skins/pixel/Displays.qml:172
 #: package/contents/ui/skins/ps3/DisplayRow.qml:221
 #: package/contents/ui/skins/wii/Displays.qml:99
 #: package/contents/ui/skins/wii/Displays.qml:102
@@ -2429,7 +2435,7 @@ msgid "%1 ch"
 msgstr "%1 kan."
 
 #: package/contents/ui/skins/instrument/Forecast.qml:44
-#: package/contents/ui/skins/instrument/Forecast.qml:238
+#: package/contents/ui/skins/instrument/Forecast.qml:237
 msgctxt "Forecast row legend: cloud cover"
 msgid "Cloud"
 msgstr "Oblačnost"
@@ -2449,89 +2455,89 @@ msgctxt "Forecast row legend"
 msgid "Temp"
 msgstr "Tepl."
 
-#: package/contents/ui/skins/instrument/Forecast.qml:187
+#: package/contents/ui/skins/instrument/Forecast.qml:186
 msgctxt "Forecast row legend"
 msgid "Sky"
 msgstr "Obloha"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:73
+#: package/contents/ui/skins/instrument/LightCycle.qml:74
 msgctxt "Instrument legend over today's brightness curve"
 msgid "Light cycle"
 msgstr "Cyklus světla"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:126
+#: package/contents/ui/skins/instrument/LightCycle.qml:127
 msgctxt "Readout caption: every display is plotted"
 msgid "Today · all displays"
 msgstr "Dnes · všechny obrazovky"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:128
-#: package/contents/ui/skins/ps3/LightCycle.qml:78
+#: package/contents/ui/skins/instrument/LightCycle.qml:129
+#: package/contents/ui/skins/ps3/LightCycle.qml:79
 msgctxt "Readout caption, then the time under the pointer"
 msgid "Cursor · %1"
 msgstr "Kurzor · %1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:130
-#: package/contents/ui/skins/ps3/LightCycle.qml:80
+#: package/contents/ui/skins/instrument/LightCycle.qml:131
+#: package/contents/ui/skins/ps3/LightCycle.qml:81
 msgctxt "Readout caption: what the curve targets right now"
 msgid "Target · now"
 msgstr "Cíl · teď"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:172
+#: package/contents/ui/skins/instrument/LightCycle.qml:173
 msgctxt "Readout: target with a clear sky"
 msgid "Clear sky"
 msgstr "Jasná obloha"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:173
+#: package/contents/ui/skins/instrument/LightCycle.qml:174
 msgctxt "Readout: brightness the daemon last applied"
 msgid "Applied"
 msgstr "Nastaveno"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:190
+#: package/contents/ui/skins/instrument/LightCycle.qml:191
 msgctxt "Readout: brightness the weather takes away"
 msgid "Weather"
 msgstr "Počasí"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:199
+#: package/contents/ui/skins/instrument/LightCycle.qml:200
 msgctxt "Brightness the weather takes away, in percent points"
 msgid "−%1"
 msgstr "−%1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:209
+#: package/contents/ui/skins/instrument/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "Range"
 msgstr "Rozsah"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:217
+#: package/contents/ui/skins/instrument/LightCycle.qml:218
 msgctxt "Minimum to maximum percent"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:476
+#: package/contents/ui/skins/instrument/LightCycle.qml:477
 msgctxt "Plot label: automatic maximum"
 msgid "Max"
 msgstr "Max"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:477
+#: package/contents/ui/skins/instrument/LightCycle.qml:478
 msgctxt "Plot label: automatic minimum"
 msgid "Min"
 msgstr "Min"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:599
+#: package/contents/ui/skins/instrument/LightCycle.qml:598
 msgctxt "Scope readout: every channel"
 msgid "ALL CH"
 msgstr "VŠE"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:600
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
 msgctxt "Scope readout: channel number and display"
 msgid "CH%1 %2"
 msgstr "CH%1 %2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:603
+#: package/contents/ui/skins/instrument/LightCycle.qml:602
 msgctxt "Scope readout: vertical scale"
 msgid "12.5%/DIV"
 msgstr "12.5%/DIV"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:605
+#: package/contents/ui/skins/instrument/LightCycle.qml:604
 msgctxt "Scope readout: horizontal scale in hours"
 msgid "%1H/DIV"
 msgstr "%1H/DIV"
@@ -2661,12 +2667,12 @@ msgctxt "Brightness the weather takes away, in percent points"
 msgid "Weather %1"
 msgstr "Počasí %1"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:44
+#: package/contents/ui/skins/macos/SunTimes.qml:45
 msgctxt "Length of the day, hours and minutes"
 msgid "%1 h %2 min"
 msgstr "%1 h %2 min"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:68
+#: package/contents/ui/skins/macos/SunTimes.qml:69
 msgctxt "Accessible name of the sun times"
 msgid "Sun"
 msgstr "Slunce"
@@ -2804,20 +2810,20 @@ msgstr "Zrušit držení vnějšího jasu"
 msgid "Return this display to automatic"
 msgstr "Vrátit tuto obrazovku na automatiku"
 
-#: package/contents/ui/skins/native/LightCycle.qml:119
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:463
+#: package/contents/ui/skins/native/LightCycle.qml:120
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:461
 msgctxt "Time of day, then the brightness the curve targets then"
 msgid "%1 · %2%"
 msgstr "%1 · %2 %"
 
-#: package/contents/ui/skins/native/LightCycle.qml:124
+#: package/contents/ui/skins/native/LightCycle.qml:125
 #, kde-format
 msgctxt "Brightness the curve targets now"
 msgid "Now %1%"
 msgstr "Teď %1 %"
 
-#: package/contents/ui/skins/native/LightCycle.qml:135
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:526
+#: package/contents/ui/skins/native/LightCycle.qml:136
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:524
 #: package/contents/ui/skins/terminal/LightCycle.qml:150
 #, kde-format
 msgctxt "Brightness the weather is taking away right now"
@@ -3083,17 +3089,17 @@ msgctxt "Title of the displays panel"
 msgid "Displays"
 msgstr "Obrazovky"
 
-#: package/contents/ui/skins/pixel/Displays.qml:180
+#: package/contents/ui/skins/pixel/Displays.qml:181
 msgctxt "Range limits, compact"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/pixel/Displays.qml:275
+#: package/contents/ui/skins/pixel/Displays.qml:276
 msgctxt "Night minimum boundary, compact"
 msgid "Night"
 msgstr "Noc"
 
-#: package/contents/ui/skins/pixel/Displays.qml:276
+#: package/contents/ui/skins/pixel/Displays.qml:277
 msgctxt "Day maximum boundary, compact"
 msgid "Day"
 msgstr "Den"
@@ -3125,7 +3131,7 @@ msgctxt "Title of the weather panel"
 msgid "Weather"
 msgstr "Počasí"
 
-#: package/contents/ui/skins/ps3/LightCycle.qml:121
+#: package/contents/ui/skins/ps3/LightCycle.qml:122
 msgctxt "Readout caption: the brightness applied now"
 msgid "Applied"
 msgstr "Nastaveno"
@@ -3155,12 +3161,12 @@ msgctxt "Synthwave heading of the forecast"
 msgid "Forecast"
 msgstr "Předpověď"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:160
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:161
 msgctxt "Synthwave heading of the brightness curve"
 msgid "Daylight"
 msgstr "Denní světlo"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:464
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:462
 msgctxt "Label above the hero percentage: the brightness right now"
 msgid "Now"
 msgstr "Teď"
@@ -3242,16 +3248,16 @@ msgstr "Maximum"
 msgid "Today's light cycle"
 msgstr "Dnešní cyklus světla"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:177
+#: package/contents/ui/skins/terminal/LightCycle.qml:167
 msgctxt "Brightness the curve targets at the time under the pointer"
 msgid "target"
 msgstr "cíl"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:181
+#: package/contents/ui/skins/terminal/LightCycle.qml:187
 msgid "Brightness target"
 msgstr "Cílový jas"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:359
+#: package/contents/ui/skins/terminal/LightCycle.qml:369
 msgctxt "The current time on the chart"
 msgid "Now %1"
 msgstr "Teď %1"
@@ -3339,14 +3345,14 @@ msgctxt "Strip legend: what the daemon last wrote"
 msgid "Applied %1"
 msgstr "Nastaveno %1"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:100
-#: package/contents/ui/skins/xbox360/LightCycle.qml:124
+#: package/contents/ui/skins/wii/LightCycle.qml:101
+#: package/contents/ui/skins/xbox360/LightCycle.qml:125
 msgctxt "Brightness the curve targets at the current time"
 msgid "Target now"
 msgstr "Cíl teď"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:108
-#: package/contents/ui/skins/xbox360/LightCycle.qml:136
+#: package/contents/ui/skins/wii/LightCycle.qml:109
+#: package/contents/ui/skins/xbox360/LightCycle.qml:137
 msgctxt "What the daemon last wrote, in percent"
 msgid "Applied %1"
 msgstr "Nastaveno %1"
@@ -3452,17 +3458,17 @@ msgctxt "Forecast column: cloud cover"
 msgid "Cloud"
 msgstr "Oblačnost"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:34
+#: package/contents/ui/skins/winxp/LightCycle.qml:35
 msgctxt "Window title of the light cycle chart"
 msgid "Light cycle"
 msgstr "Cyklus světla"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:61
+#: package/contents/ui/skins/winxp/LightCycle.qml:62
 msgctxt "Light cycle selector: every display"
 msgid "All"
 msgstr "Vše"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:74
+#: package/contents/ui/skins/winxp/LightCycle.qml:75
 #, kde-format
 msgctxt "Light cycle caption: the brightness the curve targets now"
 msgid "Target now %1%"

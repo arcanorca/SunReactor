@@ -7,7 +7,11 @@
 #include <QDir>
 #include <QFontDatabase>
 #include <QSet>
+#include <QSGGeometryNode>
 #include <QTest>
+
+#include <algorithm>
+#include <memory>
 #include <QVariantMap>
 
 #include <climits>
@@ -21,6 +25,7 @@ private Q_SLOTS:
     void smallFaceCoversTheReadout();
     void tinyFaceUppercasesAndCoversDigits();
     void pitchSnapsToWholeDevicePixels();
+    void theSmallestDotIsStillAPixel();
     void capitalIMapsToItsGlyph();
     void descendersAddRows();
     void accentIndexMarksOneCharacter();
@@ -62,6 +67,37 @@ void TestDotMatrix::pitchSnapsToWholeDevicePixels()
     QCOMPARE(DotField::devicePitch(6.0, 2.0), 12);
     QCOMPARE(DotField::devicePitch(4.0, 1.35), 5);
     QCOMPARE(DotField::devicePitch(1.0, 1.0), 3);
+    QCOMPARE(DotField::devicePitch(3.9, 1.0), 4); // to the nearest, not down
+}
+
+namespace
+{
+class TestField : public DotField
+{
+public:
+    QSGNode *paintForTest()
+    {
+        return updatePaintNode(nullptr, nullptr);
+    }
+};
+}
+
+void TestDotMatrix::theSmallestDotIsStillAPixel()
+{
+    TestField field;
+    field.setCols(1);
+    field.setRows(1);
+    field.setPitch(3.0);
+    field.setDotScale(0.1);
+    field.fill(DotField::Lit);
+    const std::unique_ptr<QSGNode> node(field.paintForTest());
+    QVERIFY(node);
+    const QSGGeometry *geometry = static_cast<QSGGeometryNode *>(node.get())->geometry();
+    const auto *vertices = geometry->vertexDataAsColoredPoint2D();
+    const auto [left, right] = std::minmax_element(vertices, vertices + geometry->vertexCount(),
+                                                   [](const auto &a, const auto &b) { return a.x < b.x; });
+    // One device pixel of dot, and one of faded edge around it.
+    QCOMPARE(qRound((right->x - left->x) * 10), 20);
 }
 
 void TestDotMatrix::capitalIMapsToItsGlyph()

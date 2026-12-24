@@ -178,6 +178,8 @@ if (BUILD_TESTING)
     if (Python3_FOUND)
         add_test(NAME test_translations
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
+        add_test(NAME test_settings_plain_text
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_plain_text.py)
     endif()
 
     add_executable(test_sunreactorclient
@@ -251,6 +253,10 @@ if (BUILD_TESTING)
 
     target_include_directories(test_pixelart PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/plugin
+    )
+
+    target_compile_definitions(test_pixelart PRIVATE
+        FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/fonts"
     )
 
     target_link_libraries(test_pixelart PRIVATE

@@ -146,6 +146,8 @@ private:
     Q_PROPERTY(QVariantMap theme READ theme NOTIFY themeChanged)
     /*! `list_themes`: [{ id, name, family, group, bg, fg, accent, secondaryAccent }]. */
     Q_PROPERTY(QVariantList themeList READ themeList NOTIFY themeListChanged)
+    /*! Themes the daemon had no room to list. */
+    Q_PROPERTY(int themeListOmitted READ themeListOmitted NOTIFY themeListChanged)
     /*! Theme id to keep fetched with `get_theme`; empty = nothing pinned. */
     Q_PROPERTY(QString pinnedThemeId READ pinnedThemeId WRITE setPinnedThemeId NOTIFY pinnedThemeIdChanged)
     /*! Normalised pinned theme, empty until fetched or when the fetch failed. */
@@ -223,6 +225,7 @@ public:
 
     [[nodiscard]] QVariantMap theme() const { return m_theme; }
     [[nodiscard]] QVariantList themeList() const { return m_themeList; }
+    [[nodiscard]] int themeListOmitted() const { return m_themeListOmitted; }
     [[nodiscard]] QString pinnedThemeId() const { return m_pinnedThemeId; }
     [[nodiscard]] QVariantMap pinnedTheme() const { return m_pinnedTheme; }
     [[nodiscard]] QString pinnedThemeError() const { return m_pinnedThemeError; }
@@ -329,7 +332,6 @@ private Q_SLOTS:
 private:
     [[nodiscard]] QJsonObject request(const QString &name) const;
     void enqueueRequest(const QJsonObject &requestObj);
-    void prependRequest(const QJsonObject &requestObj);
     void processNextRequest();
     void sendInFlightRequest();
     [[nodiscard]] bool handleResponse(const QJsonObject &responseObj);
@@ -346,7 +348,7 @@ private:
     void parseForecast(const QJsonArray &entries);
     void parseDetails(const QJsonObject &details);
     void parseTheme(const QJsonObject &statusObj);
-    void parseThemeList(const QJsonArray &entries);
+    void parseThemeList(const QJsonArray &entries, int omitted);
     void parseDayCurve(const QJsonObject &curve);
     void handleError(const QJsonObject &responseObj);
     void requestPinnedTheme();
@@ -389,6 +391,10 @@ private:
         qint64 queuedAtMs = 0;
         int attempts = 0;
     };
+    /*! Puts an older request ahead of the queue; false when there is no room. */
+    bool prependRequest(const QueuedRequest &waiting);
+    /*! Queues the held commands that are not already on their way. */
+    void queueHeld();
     QQueue<QueuedRequest> m_requestQueue;
     QList<QueuedRequest> m_held;
     QJsonObject m_inFlightRequest;
@@ -460,6 +466,7 @@ private:
 
     QVariantMap m_theme;
     QVariantList m_themeList;
+    int m_themeListOmitted = 0;
     /*! The list must be read again: connected anew, followed theme or warning changed. */
     bool m_themeListStale = false;
     QString m_pinnedThemeId;

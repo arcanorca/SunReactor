@@ -3,7 +3,8 @@
  *
  * tools/shot.sh --audit makes the harness containment load this file (it copies
  * it next to the containment's main.qml). Once the daemon has data and the
- * theme is in, and 800 ms have passed, it walks the popup's content tree and
+ * theme is in (offline scenario: once the widget has given the daemon up), and
+ * 800 ms have passed, it walks the popup's content tree and
  * prints one marker line per finding, then SUNREACTOR_AUDIT_END. The shell
  * parses those lines from the viewer's log; nothing is written by QML itself.
  *
@@ -32,7 +33,8 @@
  *              and rules of box-drawing or dash characters (a label on a rule).
  *
  * Skipped: items with `auditIgnore: true` (with their subtree), items not
- * visible or with zero opacity (with their subtree). Decorative art that
+ * visible or with zero opacity (with their subtree), and MultiEffect items
+ * (a glow or shadow is larger than what it is drawn from). Decorative art that
  * deliberately paints outside its card (glows, bezels) should carry
  * `property bool auditIgnore: true`; skins are not edited for it here.
  */
@@ -55,9 +57,14 @@ Item {
     readonly property int maxAttempts: 40
 
     readonly property var client: representation ? representation.client : null
+    /*! shot.sh --scenario offline: the daemon answers twice, then no more. */
+    readonly property bool wantsOffline: representation !== null && representation.harness
+        ? representation.harness.auditOffline === 1 : false
+    // A status without monitors is one to measure too (no access, nothing set up).
     readonly property bool ready: representation !== null && client !== null
-        && client.isConnected && client.monitors.length > 0
-        && representation.theme.available === true
+        && (audit.wantsOffline
+            ? !client.isConnected && !client.statusStale && client.lastError.length > 0
+            : client.isConnected && client.nowEpochS > 0 && representation.theme.available === true)
 
     /*! Debugging aid: every visited item as SUNREACTOR_AUDIT_NODE (shot.sh --config "auditDump=1"). */
     readonly property bool dump: representation !== null && representation.harness
@@ -272,7 +279,7 @@ Item {
     function walk(items: var, ctx: var, st: var, vpBox: var): void {
         for (let i = 0; i < items.length; ++i) {
             const c = items[i];
-            if (!c || c.visible !== true || c.auditIgnore === true) {
+            if (!c || c.visible !== true || c.auditIgnore === true || audit.classOf(c) === "MultiEffect") {
                 continue;
             }
             const opacity = ctx.opacity * c.opacity;
