@@ -22,7 +22,8 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property bool isDark: theme.luminance(surface) < 0.35
+    // The theme's variant picks the asset set, so the panel shows the popup's.
+    readonly property bool isDark: theme.luminance(theme.bg) < 0.35
     readonly property string assetName: {
         switch (condition) {
         case "clear": return night ? "clear_night" : "clear_day";
@@ -40,9 +41,19 @@ Item {
         }
     }
 
+    readonly property url source: Qt.resolvedUrl("../../skins/xbox360/assets/"
+        + (isDark ? "dark/weather/" : "weather/") + assetName + ".png")
+
+    ArtRim {
+        anchors.fill: parent
+        source: root.source
+        theme: root.theme
+        surface: root.surface
+    }
+
     Image {
         anchors.fill: parent
-        source: Qt.resolvedUrl("../../skins/xbox360/assets/" + (root.isDark ? "dark/weather/" : "weather/") + root.assetName + ".png")
+        source: root.source
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true

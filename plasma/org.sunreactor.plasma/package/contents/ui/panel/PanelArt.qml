@@ -2,7 +2,7 @@
  * The weather icon as the panel shows it: the popup's own drawing
  * (ThemedWeatherIcon), with its inks pulled to the panel's colours through the
  * icon files' surface/ink contract. A theme whose drawing needs its own ground
- * (LCD, dot matrix, the consoles' glass art on a pale panel) keeps it on a
+ * (LCD, dot matrix, the XMB's glass crystals on a pale panel) keeps it on a
  * small tile of the theme's background. The panel and the settings preview both
  * use this, so neither can show another drawing than the popup.
  */
@@ -29,7 +29,7 @@ Item {
 
     readonly property bool tiled: theme.available && theme.weatherIconStyle !== "modern"
         && (theme.isPixel || theme.themeId === "casiodigital" || theme.themeId === "nothing"
-            || ((theme.themeId === "ps3" || theme.themeId === "xbox360") && theme.weatherIconStyle === "auto"
+            || (theme.themeId === "ps3" && theme.weatherIconStyle === "auto"
                 && PanelData.luminance(panelBackground) > 0.1))
     readonly property color tileInk: PanelData.ink(PanelData.bestOn([theme.fg, theme.accent, theme.secondaryAccent], theme.bg),
                                                    theme.bg, PanelData.bestOn(["#000000", "#ffffff"], theme.bg), 4.5)
