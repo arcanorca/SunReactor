@@ -256,7 +256,7 @@ pub(crate) fn canonical_configured_sysfs_path(raw_path: &str) -> Option<String> 
     }
 
     let path = Path::new(trimmed);
-    if path.is_absolute() {
+    if path.is_absolute() || trimmed.starts_with('/') {
         let root = Path::new(SYSFS_BACKLIGHT_ROOT);
         let relative = path.strip_prefix(root).ok()?;
         if relative.components().count() != 1 {

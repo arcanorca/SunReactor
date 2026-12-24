@@ -102,6 +102,7 @@ impl RecordingRunner {
         }
     }
 
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     fn calls(&self) -> Vec<String> {
         self.calls.lock().unwrap().clone()
     }
