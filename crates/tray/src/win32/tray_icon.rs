@@ -20,9 +20,9 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconIndirect, CreatePopupMenu, DestroyIcon, DestroyMenu, GetCursorPos,
-    PostQuitMessage, SetForegroundWindow, TrackPopupMenu, HICON, ICONINFO, MF_CHECKED,
-    MF_SEPARATOR, MF_STRING, MF_UNCHECKED, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RETURNCMD,
-    TPM_RIGHTBUTTON,
+    PostMessageW, PostQuitMessage, SetForegroundWindow, TrackPopupMenu, HICON, ICONINFO,
+    MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, TPM_BOTTOMALIGN, TPM_LEFTALIGN,
+    TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_NULL,
 };
 
 use super::system::{spawn_sibling, to_wide_null};
@@ -119,7 +119,7 @@ impl TrayApp {
         unsafe {
             Shell_NotifyIconW(NIM_ADD, &raw mut data);
             data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
-            Shell_NotifyIconW(NIM_SETVERSION, &raw mut data);
+            self.notify_version_4 = Shell_NotifyIconW(NIM_SETVERSION, &raw mut data) != 0;
         }
     }
 
@@ -232,7 +232,7 @@ impl TrayApp {
         (icon_rect, work, mon)
     }
 
-    pub(super) fn show_context_menu(&mut self) {
+    pub(super) fn show_context_menu(&mut self, v4_wparam: Option<usize>) {
         self.click.on_explicit_close();
         self.close_panel();
         let paused = self.last_status.as_ref().is_some_and(|s| s.suspended);
@@ -265,8 +265,17 @@ impl TrayApp {
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
             append(MENU_QUIT, "Quit", false);
 
-            let mut pt = POINT::default();
-            let _ = GetCursorPos(&raw mut pt);
+            let pt = match v4_wparam.filter(|&w| w != 0) {
+                Some(w) => POINT {
+                    x: (w as u32 & 0xFFFF) as i16 as i32,
+                    y: ((w as u32 >> 16) & 0xFFFF) as i16 as i32,
+                },
+                None => {
+                    let mut p = POINT::default();
+                    let _ = GetCursorPos(&raw mut p);
+                    p
+                }
+            };
             SetForegroundWindow(self.host_hwnd);
             let cmd = TrackPopupMenu(
                 menu,
@@ -277,6 +286,9 @@ impl TrayApp {
                 self.host_hwnd,
                 null(),
             ) as u32;
+            // Required by Microsoft's TrackPopupMenu contract so the menu
+            // dismisses cleanly on subsequent clicks.
+            PostMessageW(self.host_hwnd, WM_NULL, 0, 0);
             DestroyMenu(menu);
 
             match cmd {

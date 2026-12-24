@@ -29,19 +29,18 @@ use windows_sys::Win32::System::SystemServices::{
     GUID_CONSOLE_DISPLAY_STATE, GUID_MONITOR_POWER_ON,
 };
 use windows_sys::Win32::System::Threading::CreateMutexW;
-use windows_sys::Win32::UI::Shell::NIN_SELECT;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowW, GetMessageW,
     KillTimer, LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassW, RegisterWindowMessageW,
     SetTimer, TranslateMessage, CW_USEDEFAULT, HICON, IDC_ARROW, MSG, PBT_APMRESUMEAUTOMATIC,
     PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, WA_INACTIVE, WM_ACTIVATE, WM_APP,
-    WM_CONTEXTMENU, WM_CREATE, WM_DESTROY, WM_DPICHANGED, WM_DWMCOLORIZATIONCOLORCHANGED,
-    WM_LBUTTONUP, WM_NCCREATE, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_THEMECHANGED,
-    WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+    WM_CREATE, WM_DESTROY, WM_DPICHANGED, WM_DWMCOLORIZATIONCOLORCHANGED, WM_NCCREATE,
+    WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_THEMECHANGED, WM_TIMER, WM_WTSSESSION_CHANGE,
+    WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
 };
 
-use crate::click::{ClickTracker, ToggleAction};
+use crate::click::{map_tray_message, ClickTracker, ToggleAction, TrayIconAction};
 use crate::icon::IconState;
 use crate::pipe_client::{PipeClient, PipeEvent, WindowsPipeBackend};
 use paint::DibSurface;
@@ -58,9 +57,6 @@ const WM_TRAY_ICON: u32 = WM_APP + 1;
 const WM_PIPE_EVENT: u32 = WM_APP + 2;
 const TIMER_PANEL_FRAME: usize = 1;
 const TIMER_TEST_HOOK: usize = 2;
-
-// `shellapi.h`: NIN_KEYSELECT = WM_USER + 1.
-const NIN_KEYSELECT: u32 = 0x0401;
 
 thread_local! {
     static APP: RefCell<Option<TrayApp>> = const { RefCell::new(None) };
@@ -101,6 +97,7 @@ pub(super) struct TrayApp {
     msg_taskbar_created: u32,
     msg_open_panel: u32,
     pub(super) hicon: HICON,
+    pub(super) notify_version_4: bool,
     pub(super) icon_state: IconState,
     pub(super) icon_dark_taskbar: bool,
     pub(super) icon_size: u32,
@@ -242,19 +239,26 @@ unsafe extern "system" fn host_wndproc(
         match msg {
             WM_TRAY_ICON => {
                 let ev = (lparam as u32) & 0xFFFF;
-                match ev {
-                    NIN_SELECT | WM_LBUTTONUP => match app.click.on_icon_activate(Instant::now()) {
+                match map_tray_message(ev, app.notify_version_4) {
+                    TrayIconAction::Activate {
+                        from_keyboard: false,
+                    } => match app.click.on_icon_activate(Instant::now()) {
                         ToggleAction::Open => app.open_panel(false),
                         ToggleAction::Close => app.close_panel(),
                         ToggleAction::Ignore => {}
                     },
-                    NIN_KEYSELECT => match app.click.on_icon_activate(Instant::now()) {
+                    TrayIconAction::Activate {
+                        from_keyboard: true,
+                    } => match app.click.on_icon_key_activate(Instant::now()) {
                         ToggleAction::Open => app.open_panel(true),
                         ToggleAction::Close => app.close_panel(),
                         ToggleAction::Ignore => {}
                     },
-                    WM_CONTEXTMENU | WM_RBUTTONUP => app.show_context_menu(),
-                    _ => {}
+                    TrayIconAction::ContextMenu => {
+                        let anchor = app.notify_version_4.then_some(wparam);
+                        app.show_context_menu(anchor);
+                    }
+                    TrayIconAction::None => {}
                 }
                 handled = true;
             }
@@ -490,6 +494,7 @@ pub fn run() -> i32 {
             msg_taskbar_created,
             msg_open_panel,
             hicon: null_mut(),
+            notify_version_4: true,
             icon_state: IconState::Offline,
             icon_dark_taskbar: system_dark_taskbar(),
             icon_size: icon_pixel_size(host_hwnd),
