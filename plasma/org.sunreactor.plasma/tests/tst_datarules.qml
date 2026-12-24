@@ -333,29 +333,19 @@ Item {
             compare(Hg.art("bogus", true), Hg.ART.unknown);
         }
 
-        function test_terminalIconGridAndTokens() {
-            compare(termIconTest.gridCells, 16);
-            compare(termIconTest.artPx, 2);
+        /*! Every condition has its own glyph; only an unknown token falls back. */
+        function test_terminalIconTokens() {
             for (const key of allTokens) {
-                verify(termIconTest.artTable16.hasOwnProperty(key), "artTable16 has " + key);
-                const g16 = termIconTest.artTable16[key];
-                compare(g16.length, 16, key + " 16x16 rows");
-                for (let y = 0; y < g16.length; ++y) {
-                    compare(g16[y].length, 16, key + " 16x16 row " + y);
-                }
-                verify(termIconTest.artTable11.hasOwnProperty(key), "artTable11 has " + key);
-                const g11 = termIconTest.artTable11[key];
-                compare(g11.length, 11, key + " 11x11 rows");
-                for (let y = 0; y < g11.length; ++y) {
-                    compare(g11[y].length, 11, key + " 11x11 row " + y);
-                }
-                verify(termIconTest.artTable6.hasOwnProperty(key), "artTable6 has " + key);
-                const g6 = termIconTest.artTable6[key];
-                compare(g6.length, 6, key + " 6x6 rows");
-                for (let y = 0; y < g6.length; ++y) {
-                    compare(g6[y].length, 6, key + " 6x6 row " + y);
-                }
+                termIconTest.condition = key;
+                compare(termIconTest.glyphKey, key);
             }
+            termIconTest.condition = "bogus";
+            compare(termIconTest.glyphKey, "unknown");
+            termIconTest.condition = "partly_cloudy";
+            termIconTest.night = true;
+            compare(termIconTest.glyphKey, "night_partly_cloudy");
+            termIconTest.condition = "clear";
+            termIconTest.night = false;
         }
 
         function test_monitorExpandedMapAndExternalHoldHelpers() {
