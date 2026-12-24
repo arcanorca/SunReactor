@@ -23,6 +23,9 @@ display's own value, and one set for a display afterwards applies to that
 display, with its own end. `set_override` also ends the holds on outside changes
 of the displays it names.
 
+`rescan` asks for the displays to be looked at again now. `forget` (`monitor_id`)
+removes a display that is not connected from the config and the state.
+
 A `themes` answer that would not fit one frame leaves out user themes and says
 how many in `omitted`.
 
@@ -31,6 +34,7 @@ here is a sentence.
 
 | Field | Meaning |
 | --- | --- |
+| `monitors[].connected` | `false` for a saved display that is not plugged in; absent when the daemon cannot tell |
 | `monitors[].state` | The one thing to say about the display, see below |
 | `monitors[].drivable` | A control for it may write; false for `unavailable`, `duplicate`, `ambiguous` and `retargeted` |
 | `monitors[].target_percent` | Where the automatic curve wants it now |

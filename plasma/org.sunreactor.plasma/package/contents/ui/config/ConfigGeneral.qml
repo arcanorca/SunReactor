@@ -136,6 +136,9 @@ KCM.SimpleKCM {
     readonly property string monitorKey: preview.monitors.map(m => m.logicalId).join("\n")
     readonly property var monitorIds: monitorKey.length > 0 ? monitorKey.split("\n") : []
 
+    readonly property string awayKey: preview.savedMonitors.filter(m => !m.connected).map(m => m.logicalId).join("\n")
+    readonly property var awayIds: awayKey.length > 0 ? awayKey.split("\n") : []
+
     /*! The themes, by group (the theme's own `group`), then name. */
     readonly property var groupLabels: ({
         desktop: i18ndc(root.domain, "Theme group", "Desktop"),
@@ -921,6 +924,46 @@ KCM.SimpleKCM {
                 icon.name: "edit-undo"
                 text: i18nd(root.domain, "Use the theme's sections")
                 onClicked: root.resetModules()
+            }
+
+            // Saved displays that are not connected, so that one that is
+            // gone for good can be dropped.
+            Item {
+                visible: root.awayIds.length > 0
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18nd(root.domain, "Saved displays")
+            }
+
+            Repeater {
+                model: root.awayIds
+
+                RowLayout {
+                    id: awayRow
+
+                    required property string modelData
+
+                    Layout.minimumWidth: Kirigami.Units.gridUnit * 16
+                    spacing: Kirigami.Units.smallSpacing
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        text: awayRow.modelData
+                    }
+
+                    QQC2.Label {
+                        textFormat: Text.PlainText
+                        text: i18nd(root.domain, "Not connected")
+                        color: Kirigami.Theme.disabledTextColor
+                    }
+
+                    QQC2.Button {
+                        icon.name: "edit-delete"
+                        text: i18nd(root.domain, "Forget")
+                        onClicked: preview.forgetMonitor(awayRow.modelData)
+                    }
+                }
             }
 
             Item {

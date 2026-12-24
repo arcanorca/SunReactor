@@ -382,6 +382,9 @@ class FakeDaemon:
                 if m["logical_id"] == mid:
                     m["override_percent"], m["override_until"] = None, None
             return self.envelope("ack", message="override cleared")
+        if name == "forget":
+            self.monitors = [m for m in self.monitors if m["logical_id"] != req.get("monitor_id")]
+            return self.envelope("ack", message="forgot")
         if name == "set_monitor_limits":
             for m in self.monitors:
                 if m["logical_id"] == req.get("monitor_id"):

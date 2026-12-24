@@ -251,6 +251,8 @@ public Q_SLOTS:
     void setMonitorLimits(const QString &monitorId, int minPct, int maxPct);
     void clearMonitorOverride(const QString &monitorId);
     void clearExternalHold(const QString &monitorId);
+    /*! Drops a saved display that is not connected from the service's config. */
+    Q_INVOKABLE void forgetMonitor(const QString &monitorId);
     void clearAllOverrides();
     void suspend(int minutes);
     void resume();
