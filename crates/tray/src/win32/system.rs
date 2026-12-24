@@ -22,8 +22,8 @@ use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE,
 };
 use windows_sys::Win32::UI::HiDpi::{
-    GetDpiForSystem, GetDpiForWindow, GetSystemMetricsForDpi, SetProcessDpiAwarenessContext,
-    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+    GetDpiForMonitor, GetDpiForSystem, GetDpiForWindow, GetSystemMetricsForDpi,
+    SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, MDT_EFFECTIVE_DPI,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     SystemParametersInfoW, SM_CXSMICON, SPI_GETCLIENTAREAANIMATION,
@@ -32,6 +32,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::TrayApp;
 use crate::actions::{load_theme_pref, sibling_exe_in_own_dir};
 use crate::icon::dpi_icon_size;
+use crate::placement::max_panel_height;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -300,12 +301,22 @@ pub(super) fn write_bmp_bgra(
 
 impl TrayApp {
     pub(super) fn refresh_system_settings(&mut self) {
+        let (_icon_rect, work, _mon, hmon) = self.anchor_and_monitor_handle();
         let dpi = unsafe {
-            let d = GetDpiForWindow(self.popup_hwnd);
-            if d == 0 {
-                GetDpiForSystem().max(96)
+            let mut dpi_x: u32 = 0;
+            let mut dpi_y: u32 = 0;
+            if !hmon.is_null()
+                && GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &raw mut dpi_x, &raw mut dpi_y) == 0
+                && dpi_x >= 96
+            {
+                dpi_x
             } else {
-                d
+                let d = GetDpiForWindow(self.popup_hwnd);
+                if d == 0 {
+                    GetDpiForSystem().max(96)
+                } else {
+                    d
+                }
             }
         };
         self.dpi = dpi;
@@ -322,7 +333,7 @@ impl TrayApp {
             reduced_motion,
             scale,
             clock: system_clock(),
-            max_height: (720.0 * scale).round() as u32,
+            max_height: max_panel_height(work, dpi),
             start_command: String::from("sunreactord.exe"),
             accent,
         };

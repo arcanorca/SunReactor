@@ -10,8 +10,8 @@ use sunreactor::platform::windows::autostart::{
 use windows_sys::Win32::Foundation::{POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     CreateBitmap, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetMonitorInfoW,
-    MonitorFromPoint, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HDC, MONITORINFO,
-    MONITOR_DEFAULTTONEAREST,
+    MonitorFromPoint, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HDC, HMONITOR,
+    MONITORINFO, MONITOR_DEFAULTTONEAREST,
 };
 use windows_sys::Win32::UI::Shell::{
     Shell_NotifyIconGetRect, Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD,
@@ -164,7 +164,9 @@ impl TrayApp {
         }
     }
 
-    pub(super) fn anchor_and_monitor(&self) -> (ScreenRect, ScreenRect, ScreenRect) {
+    pub(super) fn anchor_and_monitor_handle(
+        &self,
+    ) -> (ScreenRect, ScreenRect, ScreenRect, HMONITOR) {
         let mut icon_rc = RECT::default();
         let ident = NOTIFYICONIDENTIFIER {
             cbSize: std::mem::size_of::<NOTIFYICONIDENTIFIER>() as u32,
@@ -229,6 +231,11 @@ impl TrayApp {
             };
             (fallback, fallback)
         };
+        (icon_rect, work, mon, hmon)
+    }
+
+    pub(super) fn anchor_and_monitor(&self) -> (ScreenRect, ScreenRect, ScreenRect) {
+        let (icon_rect, work, mon, _hmon) = self.anchor_and_monitor_handle();
         (icon_rect, work, mon)
     }
 

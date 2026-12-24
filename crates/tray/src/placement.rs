@@ -3,6 +3,19 @@
 
 /// Logical margin (at 96 DPI) between the panel and the taskbar/screen edge.
 const LOGICAL_GAP: f32 = 8.0;
+/// Logical ceiling (at 96 DPI) for the popup height.
+const MAX_LOGICAL_HEIGHT: f32 = 720.0;
+
+/// Maximum popup height in device pixels for `work_area` at `dpi`: the monitor's
+/// work area minus top and bottom gaps, capped at 720 logical pixels.
+#[must_use]
+pub fn max_panel_height(work_area: ScreenRect, dpi: u32) -> u32 {
+    let scale = dpi.max(96) as f32 / 96.0;
+    let gap = (LOGICAL_GAP * scale).round() as i32;
+    let cap = (MAX_LOGICAL_HEIGHT * scale).round() as u32;
+    let available = work_area.height().saturating_sub(gap * 2).max(1) as u32;
+    available.min(cap)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScreenRect {
@@ -249,5 +262,51 @@ mod tests {
         let (x, y) = place_panel(icon, work, mon, 360, 420, 96);
         assert!(x >= mon.left && x + 360 <= mon.right);
         assert_eq!(y, work.bottom - 420 - 8);
+    }
+
+    #[test]
+    fn max_height_respects_100_150_dpi_monitors_and_1366x768_laptop() {
+        // Monitor 1: 1920x1080 at 100% (96 DPI), 48 px taskbar -> work height 1032.
+        let mon_100_work = ScreenRect {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1032,
+        };
+        assert_eq!(max_panel_height(mon_100_work, 96), 720);
+
+        // Monitor 2: 2560x1440 at 150% (144 DPI), 72 px taskbar -> work height 1368.
+        let mon_150_work = ScreenRect {
+            left: 1920,
+            top: 0,
+            right: 4480,
+            bottom: 1368,
+        };
+        assert_eq!(max_panel_height(mon_150_work, 144), 1080);
+
+        // Compact 1366x768 laptop at 100%: 48 px taskbar -> work height 720, minus 2*8 gaps = 704.
+        let laptop_work = ScreenRect {
+            left: 0,
+            top: 0,
+            right: 1366,
+            bottom: 720,
+        };
+        assert_eq!(max_panel_height(laptop_work, 96), 704);
+        let icon = ScreenRect {
+            left: 1200,
+            top: 728,
+            right: 1224,
+            bottom: 752,
+        };
+        let mon_laptop = ScreenRect {
+            left: 0,
+            top: 0,
+            right: 1366,
+            bottom: 768,
+        };
+        let max_h = max_panel_height(laptop_work, 96);
+        let (_x, y) = place_panel(icon, laptop_work, mon_laptop, 360, max_h, 96);
+        assert_eq!(y, laptop_work.top + 8);
+        assert_eq!(y + max_h as i32, laptop_work.bottom - 8);
     }
 }
