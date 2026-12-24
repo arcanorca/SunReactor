@@ -204,7 +204,7 @@ fn fade_step_for_unknown_or_unsafe_monitor_is_never_written() {
     runtime.last_capabilities = Some(CapabilitySnapshot {
         ddc_problem: None,
         ddc_unanswered: false,
-        look_alikes: Default::default(),
+        look_alikes: std::collections::BTreeSet::new(),
         ddc_present: Vec::new(),
         backlights_present: Vec::new(),
     });

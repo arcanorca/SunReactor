@@ -464,7 +464,7 @@ mod tests {
         runtime.last_capabilities = Some(crate::runtime::topology::CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: Vec::new(),
             backlights_present: vec![crate::discovery::BacklightDeviceDiscovery {
                 stable_id: String::from("test:backlight"),

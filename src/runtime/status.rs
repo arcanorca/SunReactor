@@ -559,6 +559,57 @@ mod tests {
     }
 
     #[test]
+    fn a_display_left_alone_says_why_and_takes_no_value() {
+        use crate::ipc::DisplayState;
+
+        let (_temp, mut runtime) = runtime();
+        let monitor = runtime.config.monitors[0].clone();
+        // A dark display still says what only the user can fix.
+        runtime.session.screens_off = true;
+        for (action, code, state) in [
+            (
+                ReconcileAction::AmbiguousOrUnsafe,
+                ProblemCode::DisplayAmbiguous,
+                DisplayState::Ambiguous,
+            ),
+            (
+                ReconcileAction::TopologyRetargetingDisabled,
+                ProblemCode::BusSelectorOnly,
+                DisplayState::Retargeted,
+            ),
+            (
+                ReconcileAction::SuppressedProvenAlias,
+                ProblemCode::DuplicateDisplay,
+                DisplayState::Duplicate,
+            ),
+        ] {
+            let status = runtime.monitor_status(&monitor, Some(action), None, None, NOON);
+            assert_eq!(status.problem.map(|problem| problem.code), Some(code));
+            assert_eq!(status.state, Some(state));
+            assert_eq!(status.drivable, Some(false));
+        }
+    }
+
+    #[test]
+    fn a_backoff_that_outlived_its_reason_still_says_that_writes_fail() {
+        let (_temp, mut runtime) = runtime();
+        let monitor = runtime.config.monitors[0].clone();
+        runtime.state.monitor_mut("desk").backoff = Some(crate::state::FailureBackoffState {
+            backend: BackendKind::Ddc,
+            failure_kind: crate::backends::FailureKind::Transient,
+            consecutive_failures: 1,
+            suppress_until_epoch_s: Some(NOON + 60),
+            ..Default::default()
+        });
+        let status =
+            runtime.monitor_status(&monitor, Some(ReconcileAction::Present), None, None, NOON);
+        assert_eq!(
+            status.problem.map(|problem| problem.code),
+            Some(ProblemCode::WriteFailed)
+        );
+    }
+
+    #[test]
     fn a_discovery_problem_is_shown_where_it_can_matter() {
         let (_temp, mut runtime) = runtime();
         let ddc = runtime.config.monitors[0].clone();
@@ -754,7 +805,7 @@ mod status_problem_tests {
             backlights_present: Vec::new(),
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
         });
         let status = runtime.status_response(1_800_000_000);
         assert_eq!(

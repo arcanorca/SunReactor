@@ -498,7 +498,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -527,7 +527,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: Vec::new(),
         };
@@ -579,7 +579,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed_with_fields("Mi Monitor", None, "card1-DP-1", 7, true),
@@ -627,7 +627,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![backlight_observed("intel_backlight", None)],
             ddc_present: vec![],
         };
@@ -650,7 +650,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
         };
@@ -670,7 +670,7 @@ mod tests {
         let snapshot_a = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -685,7 +685,7 @@ mod tests {
         let snapshot_b = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_LEFT", Some("card1-DP-1"), true)],
         };
@@ -700,7 +700,7 @@ mod tests {
         let snapshot_c = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_LEFT", Some("card1-DP-1"), true),
@@ -734,7 +734,7 @@ mod tests {
         let ambiguous_return = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![
                 ddc_observed("SN_RIGHT", Some("card1-DP-2"), true),
@@ -768,7 +768,7 @@ mod tests {
         let snapshot_a = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("A", Some("card1-DP-1"), true)],
         };
@@ -786,7 +786,7 @@ mod tests {
         let snapshot_c = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -813,7 +813,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("B", Some("card1-HDMI-A-1"), true)],
         };
@@ -842,7 +842,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-1"), true)],
         };
@@ -862,7 +862,7 @@ mod tests {
         let snapshot = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_RIGHT", Some("card1-DP-2"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-2"))],
         };
@@ -894,7 +894,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![observed_monitor],
         };
@@ -910,7 +910,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             backlights_present: vec![],
             ddc_present: vec![ddc_observed("SN_DIFFERENT", Some("card1-DP-1"), true)],
         };
@@ -932,7 +932,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -959,7 +959,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![],
             backlights_present: vec![backlight_observed("ddcci_backlight_0", Some("card1-DP-1"))],
         };
@@ -989,7 +989,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![observed_backlight],
         };
@@ -1008,7 +1008,7 @@ mod tests {
         let observed = CapabilitySnapshot {
             ddc_problem: None,
             ddc_unanswered: false,
-            look_alikes: Default::default(),
+            look_alikes: std::collections::BTreeSet::new(),
             ddc_present: vec![ddc_observed("SN_ABC", Some("card1-DP-1"), true)],
             backlights_present: vec![backlight_observed("unexpected_panel", None)],
         };
