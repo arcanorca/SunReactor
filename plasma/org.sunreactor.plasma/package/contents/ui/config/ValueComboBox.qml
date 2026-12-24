@@ -5,6 +5,8 @@
  * (and the Defaults button moves the box too).
  */
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
