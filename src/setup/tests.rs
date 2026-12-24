@@ -1552,7 +1552,10 @@ fn a_packaged_widget_makes_a_per_user_copy_a_shadow() {
     let source = packaged(&world);
     let copy = world.at(".local/share/plasma/plasmoids/org.sunreactor.plasma");
     fs::create_dir_all(&copy).expect("copy");
-    assert_eq!(world.setup_from(source.clone(), &["--no-plasma"]).code, 0);
+    let ran = world.setup_from(source.clone(), &["--no-plasma"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    // The package brought no widget, so this user still gets the widget step.
+    assert!(ran.err.contains("Plasma widget skipped"), "{}", ran.err);
     fs::create_dir_all(
         world
             .root()
