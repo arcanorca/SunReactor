@@ -99,13 +99,14 @@ impl Column<'_, '_, '_> {
         let field = self.width - button - self.px(4.0);
         let size = self.px(12.0);
         let skin = self.skin;
+        let (top, low) = (self.y + self.px(2.0), self.px(26.0));
         self.s
-            .round(self.x, self.y, field, height, self.px(4.0), skin.ground);
+            .round(self.x, top, field, low, self.px(4.0), skin.ground);
         self.s.frame(
             self.x,
-            self.y,
+            top,
             field,
-            height,
+            low,
             self.px(4.0),
             self.px(1.0).max(1.0),
             skin.border,
@@ -161,29 +162,90 @@ impl Column<'_, '_, '_> {
         self.y += height;
     }
 
-    fn button(&mut self, id: Id, text: &str) {
-        let size = self.px(13.0);
+    /// What the guide says beside its report button, and the button.
+    fn report(&mut self, said: &str, text: &str) {
+        let size = self.view.settings.scale * 13.0;
         let line = self.s.shape(Family::Ui, size, text);
-        let (w, h) = ((line.width + self.px(24.0)).min(self.width), self.px(30.0));
-        let x = self.x + self.width - w;
-        let skin = self.skin;
+        let (w, h) = (
+            (line.width.ceil() + self.px(32.0)).min(self.width),
+            self.px(30.0),
+        );
+        let (x, top) = (self.x + self.width - w, self.y);
+        let room = self.width - w - self.px(4.0);
+        let small = self.px(11.0);
+        let rows = self.s.wrap(Family::Ui, small, said, room, 6).len() as f32;
+        let tall = rows * (small * 1.38).round();
+        self.y = top + ((h - tall) / 2.0).max(0.0).round();
+        let muted = self.skin.muted;
+        self.aligned(Family::Ui, 11.0, said, muted, self.x, room);
+        let after = self.y.max(top + h);
+
+        let (id, skin) = (Id::Report, self.skin);
         let fill = if self.view.hovered(&id) || self.view.pressed(&id) {
             skin.card.mix(skin.ink, 0.1)
         } else {
             skin.card.mix(skin.ink, 0.04)
         };
-        self.s.round(x, self.y, w, h, self.px(4.0), fill);
+        self.s.round(x, top, w, h, self.px(4.0), fill);
         let edge = if self.view.focused(&id) {
             skin.accent
         } else {
             skin.border
         };
         self.s
-            .frame(x, self.y, w, h, self.px(4.0), self.px(1.0).max(1.0), edge);
-        let base = self.y + ((h + size * 0.72) / 2.0).round();
-        self.s.line(line, x + self.px(12.0), base, skin.ink, true);
-        self.s.hit(id, x, self.y, w, h);
-        self.y += h;
+            .frame(x, top, w, h, self.px(4.0), self.px(1.0).max(1.0), edge);
+        // The sheets of a copy, as on the buttons beside the commands.
+        let thin = self.px(1.0).max(1.0);
+        let scale = self.view.settings.scale;
+        let at = |dx: f32, dy: f32| (x + (dx * scale).round(), top + (dy * scale).round());
+        let (x0, y0) = at(11.0, 8.0);
+        let (sheet, long) = (self.px(8.0), self.px(11.0));
+        self.s
+            .frame(x0, y0, sheet, long, self.px(1.0), thin, skin.ink);
+        let points = vec![at(8.0, 11.0), at(8.0, 22.0), at(16.0, 22.0)];
+        self.s.path(points, Some(thin), skin.ink);
+        let base = top + ((h + size * 0.72) / 2.0).round();
+        self.s.line(line, x + self.px(26.0), base, skin.ink, true);
+        self.s.hit(id, x, top, w, h);
+        self.y = after;
+    }
+
+    /// The guide's badge, its title and what is wrong.
+    fn head(&mut self, title: &str, explanation: &str) {
+        let (skin, x, top) = (self.skin, self.x, self.y);
+        let side = self.px(40.0);
+        self.s
+            .round(x, top, side, side, side / 2.0, skin.accent.alpha(0.18));
+        let line = self.px(2.0).max(1.0);
+        self.s.frame(
+            x + self.px(10.0),
+            top + self.px(12.0),
+            self.px(20.0),
+            self.px(13.0),
+            self.px(1.0),
+            line,
+            skin.accent,
+        );
+        self.s.fill(
+            x + self.px(15.0),
+            top + self.px(28.0),
+            self.px(10.0),
+            line,
+            skin.accent,
+        );
+        let (left, room) = (x + self.px(46.0), self.width - self.px(46.0));
+        let (big, small) = (self.view.settings.scale * 13.33, self.px(11.0));
+        let tall = |s: &mut Scene<'_>, family, size: f32, text| {
+            s.wrap(family, size, text, room, 6).len() as f32 * (size * 1.38).round()
+        };
+        let words = tall(self.s, Family::UiStrong, big.round(), title)
+            + self.px(2.0)
+            + tall(self.s, Family::Ui, small, explanation);
+        self.y = top + ((side - words) / 2.0).max(0.0).floor();
+        self.aligned(Family::UiStrong, 13.33, title, skin.ink, left, room);
+        self.gap(2.0);
+        self.aligned(Family::Ui, 11.0, explanation, skin.muted, left, room);
+        self.y = self.y.max(top + side);
     }
 }
 
@@ -196,7 +258,7 @@ fn card(
     body: impl FnOnce(&mut Column<'_, '_, '_>),
 ) -> f32 {
     let [x, y, width] = at;
-    let pad = (12.0 * view.settings.scale).round();
+    let pad = (8.0 * view.settings.scale).round();
     let below = s.ops.len();
     let mut column = Column {
         s: &mut *s,
@@ -301,41 +363,42 @@ pub fn guide(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32, width: f32) -> 
     let fix = problem
         .and_then(|p| p.fix.clone())
         .filter(|f| !f.is_empty());
+    // The guide lies on the page: only its edge sets it apart.
     let skin = themed(view);
+    let skin = Skin {
+        card: skin.ground,
+        ..skin
+    };
     card(s, view, skin, [x, y, width], |c| {
-        c.text(Family::UiStrong, 14.0, &title, skin.ink);
-        c.text(Family::Ui, 12.0, &explanation, skin.muted);
+        c.head(&title, &explanation);
         if let Some(fix) = &fix {
-            c.gap(8.0);
+            c.gap(6.0);
             let label = words.tr("Run this; SunReactor retries by itself:");
-            c.text(Family::Ui, 12.0, &label, skin.ink);
+            c.text(Family::Ui, 11.0, &label, skin.ink);
             c.gap(2.0);
             c.command(fix);
         }
         if !configured {
-            c.gap(8.0);
+            c.gap(6.0);
             let label = words.tr("Interactive setup (displays, city & schedule):");
-            c.text(Family::Ui, 12.0, &label, skin.ink);
+            c.text(Family::Ui, 11.0, &label, skin.ink);
             c.gap(2.0);
             c.command("sunreactorctl tui");
         }
         if problem.is_none() {
-            c.gap(8.0);
+            c.gap(6.0);
             let label = words.tr("Or auto-detect displays directly:");
-            c.text(Family::Ui, 12.0, &label, skin.muted);
+            c.text(Family::Ui, 11.0, &label, skin.muted);
             c.gap(2.0);
             c.command("sunreactorctl discover --apply");
         }
-        c.gap(8.0);
+        c.gap(6.0);
         let label = words.tr(if view.state.report_asked {
             "Collecting the report…"
         } else {
             "Reporting a problem? Copy a diagnosis to paste into it."
         });
-        c.text(Family::Ui, 12.0, &label, skin.muted);
-        c.gap(4.0);
-        let report = words.tr("Copy report");
-        c.button(Id::Report, &report);
+        c.report(&label, &words.tr("Copy report"));
     })
 }
 
