@@ -435,7 +435,7 @@ impl DaemonRuntime {
             .as_ref()
             .map(DisplayEventSources::session)
             .unwrap_or_default();
-        session.screens_off = desktop_idle.screens_off();
+        session.screens_off |= desktop_idle.screens_off();
         self.observe_presence(
             session,
             desktop_idle.user_idle(),
