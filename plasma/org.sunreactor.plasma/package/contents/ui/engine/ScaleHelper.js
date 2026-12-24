@@ -96,12 +96,12 @@ function resolveScale(uiScale, screen) {
 }
 
 /*
- * The popup's corner drag: the start scale times how much farther from the
- * opposite corner the pointer is than at the press, in steps of 5.
+ * The popup's resize: the start scale times how much the window's side grew or
+ * shrank, in whole percent.
  */
-function dragScale(start, startDistance, distance, minimum, maximum) {
-    const step = Math.round(start * distance / Math.max(1, startDistance) / 5) * 5;
-    return Math.max(minimum, Math.min(maximum, step));
+function followScale(start, startSide, side, minimum, maximum) {
+    const wanted = Math.round(start * side / Math.max(1, startSide));
+    return Math.max(minimum, Math.min(maximum, wanted));
 }
 
 /*
