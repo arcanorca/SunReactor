@@ -1,6 +1,7 @@
 // Behaviour every skin must share, run against the real client and a fake daemon.
 #include <QAccessible>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QAccessible>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -725,6 +726,21 @@ private Q_SLOTS:
             names.append(skin.name);
         }
         QCOMPARE(listed.split(','), names);
+    }
+
+    /*! With an icon theme that lacks them, icon-only controls still have one. */
+    void missingThemeIconsHaveAFallback()
+    {
+        Stage stage;
+        QVERIFY(stage.load(QStringLiteral("native"), QStringLiteral("Automation.qml"), QStringLiteral("breeze"),
+                           QStringLiteral("native")));
+        const QString before = QIcon::themeName();
+        const auto restore = qScopeGuard([&]() { QIcon::setThemeName(before); });
+        QIcon::setThemeName(QStringLiteral("hicolor"));
+        for (const char *name : {"arrow-down", "arrow-up", "configure", "view-refresh", "edit-undo",
+                                 "window-close", "draw-watercolor", "dialog-warning", "object-locked"}) {
+            QVERIFY2(!QIcon::fromTheme(QString::fromLatin1(name)).pixmap(16, 16).isNull(), name);
+        }
     }
 
     /*! A full queue is told in the user's language, and says which change went. */

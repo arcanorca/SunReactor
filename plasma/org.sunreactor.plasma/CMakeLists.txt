@@ -99,6 +99,18 @@ target_sources(sunreactorplugin PRIVATE
     plugin/glyphtables.h
     plugin/dotmatrix.cpp
     plugin/dotmatrix.h
+    plugin/iconfallback.cpp
+)
+
+# Drawn here, for icon themes that lack a name an icon-only control asks for.
+set(fallback_icons arrow-down arrow-up configure view-refresh edit-undo window-close
+    draw-watercolor dialog-warning object-locked)
+list(TRANSFORM fallback_icons PREPEND plugin/icons/)
+list(TRANSFORM fallback_icons APPEND .svg)
+qt_add_resources(sunreactorplugin fallback_icons
+    PREFIX /org/sunreactor/plasma/icons
+    BASE plugin/icons
+    FILES ${fallback_icons}
 )
 
 target_include_directories(sunreactorplugin PUBLIC
