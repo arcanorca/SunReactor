@@ -112,7 +112,7 @@ impl Column<'_, '_, '_> {
             skin.border,
         );
         let inner = field - self.px(20.0);
-        let line = self.s.fonts.elided(Family::Ui, size, command, inner);
+        let line = self.s.fonts.elided(Family::Mono, size, command, inner);
         let base = self.y + ((height + size * 0.72) / 2.0).round();
         self.s
             .line(line, self.x + self.px(10.0), base, skin.ink, true);

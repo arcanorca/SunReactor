@@ -42,7 +42,7 @@ pub struct Metrics {
 
 pub fn metrics(scale: f32) -> Metrics {
     Metrics {
-        width: (342.0 * scale).round(),
+        width: (342.0 * scale).floor(),
         inset: (4.0 * scale).round(),
         gutter: 7.0 * unit(scale),
         max_height: (612.0 * scale).round(),
@@ -194,6 +194,19 @@ fn percent(view: &View<'_>, value: Option<u8>) -> String {
     value.map_or_else(|| view.words.no_percent(), |v| view.words.percent(v.into()))
 }
 
+/// A logical length as a whole number of art pixels, in device px; the
+/// widget's `snapped`.
+fn snapped(scale: f32, v: f32) -> f32 {
+    let k = unit(scale);
+    (v * scale / k).round().max(1.0) * k
+}
+
+/// A logical position as Qt's layouts round it: to the nearest pixel, a half
+/// downwards.
+fn whole(v: f32) -> f32 {
+    (v - 0.01).round()
+}
+
 /// The tabs, the lamp and the theme button. Returns where the page begins.
 pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
     let inks = inks(view);
@@ -201,10 +214,11 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
     let m = metrics(scale);
     let k = unit(scale);
     let palette = view.palette();
-    let button = (28.0 * scale).round();
+    // The layout is in logical pixels, as Qt's is.
+    let device = |logical: f32| (logical * scale).round();
+    let button = snapped(scale, 28.0);
     let lamp = (8.0 * scale).round();
-    let beside = lamp + (4.0 * scale).round() + button;
-    let tabs_width = width - 2.0 * m.inset - beside;
+    let tabs_width = width - 2.0 * m.inset - device(whole(8.0 + 4.0 + button / scale));
     let art = (tabs_width / k).floor();
     let top = (4.0 * scale).round();
     let grid = Grid {
@@ -252,6 +266,12 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
         x += w + 4.0;
     }
     let height = y + 16.0;
+    let tabs_high = height * k / scale;
+    let row_high = tabs_high.max(button / scale);
+    let grid = Grid {
+        y: device(4.0 + ((row_high - tabs_high) / 2.0).round()),
+        ..grid
+    };
     grid.fill(s, 0.0, 0.0, art, height, inks.paper);
     grid.fill(s, 0.0, height - 1.0, art, 1.0, inks.ink);
     for (page, caption, x, y, w) in placed {
@@ -267,7 +287,6 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
         s.hit(id, grid.x + x * k, grid.y + y * k, w * k, 16.0 * k);
     }
 
-    let row = (height * k).max(button);
     let lamp_color = match view.session.status.as_ref().map(model::choice) {
         Some(Choice::Paused) => color(palette.text_muted),
         Some(Choice::Manual) => color(palette.warning),
@@ -275,7 +294,7 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
     };
     s.fill(
         m.inset + tabs_width,
-        top + ((row - lamp) / 2.0).round(),
+        device(4.0 + ((row_high - lamp / scale) / 2.0).round()),
         lamp,
         lamp,
         lamp_color,
@@ -284,32 +303,34 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
         s,
         view,
         width - m.inset - button,
-        top + ((row - button) / 2.0).round(),
+        device(4.0 + ((row_high - button / scale) / 2.0).round()),
     );
-    top + row + (8.0 * scale).round()
+    device(whole(4.0 + row_high + 8.0))
 }
 
 fn theme_button(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32) {
     let palette = view.palette();
     let shades = &view.theme.widget.shades;
     let scale = view.settings.scale;
-    let px = |v: f32| (v * scale).round();
+    let px = |v: f32| snapped(scale, v);
+    let line_width = scale.floor().max(1.0);
+    let (boxed, inset) = (px(24.0), px((px(28.0) - px(24.0)) / 2.0 / scale));
     let id = Id::ThemeButton;
     let active = view.focused(&id) || view.hovered(&id) || view.state.picker;
     let fg = color(palette.fg);
     if view.state.picker || view.pressed(&id) {
-        s.fill(x + px(2.0), y + px(2.0), px(24.0), px(24.0), fg.alpha(0.25));
+        s.fill(x + inset, y + inset, boxed, boxed, fg.alpha(0.25));
     } else if view.hovered(&id) {
-        s.fill(x + px(2.0), y + px(2.0), px(24.0), px(24.0), fg.alpha(0.08));
+        s.fill(x + inset, y + inset, boxed, boxed, fg.alpha(0.08));
     }
     let line = if active {
         fg
     } else {
         color(palette.border_inactive)
     };
-    s.frame(x + px(2.0), y + px(2.0), px(24.0), px(24.0), 0.0, 1.0, line);
-    let cell = px(6.0);
-    let at = px(8.0);
+    s.frame(x + inset, y + inset, boxed, boxed, 0.0, line_width, line);
+    let cell = px(6.5);
+    let at = px((px(28.0) - 2.0 * cell) / 2.0 / scale);
     s.frame(
         x + at - 1.0,
         y + at - 1.0,
@@ -329,7 +350,8 @@ fn theme_button(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32) {
             c,
         );
     }
-    let (bx, badge) = (x + px(18.0), px(10.0));
+    let badge = px(10.0);
+    let bx = x + px(28.0) - badge;
     s.fill(bx, y, badge, badge, color(palette.bg));
     s.frame(
         bx,
@@ -340,7 +362,9 @@ fn theme_button(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32) {
         1.0,
         color(palette.border_inactive),
     );
-    s.fill(bx + px(3.0), y + px(3.0), px(4.0), px(4.0), fg);
+    let dot = px(4.0);
+    let off = ((badge - dot) / 2.0).round();
+    s.fill(bx + off, y + off, dot, dot, fg);
     s.hit(id, x, y, px(28.0), px(28.0));
 }
 
@@ -376,19 +400,27 @@ pub fn page(s: &mut Scene<'_>, view: &View<'_>, x: f32, top: f32, width: f32) ->
             ("suntimes", suntimes),
         ],
     };
+    // Positions in logical pixels, from the page's own.
+    let scale = view.settings.scale;
+    let from = (top / scale).round();
+    let at = |logical: f32| ((from + logical) * scale).round() - (from * scale).round();
     let mut y = 0.0;
     for (name, draw) in modules {
         if !view.has(name) {
             continue;
         }
-        let grid = Grid { k, x, y: top + y };
+        let grid = Grid {
+            k,
+            x,
+            y: top + at(y),
+        };
         if let Some(height) = draw(s, view, grid, art) {
-            y += height * k + gap;
+            y += (height * k / scale).ceil() + 8.0;
         }
     }
-    let mut height = (y - gap).max(0.0);
+    let mut height = at((y - 8.0).max(0.0));
     if view.page() == Page::Weather {
-        height += (10.0 * view.settings.scale).round();
+        height += gap + (10.0 * view.settings.scale).round();
     }
     height
 }
@@ -744,12 +776,11 @@ fn automation(s: &mut Scene<'_>, view: &View<'_>, grid: Grid, w: f32) -> Option<
                     caret: true,
                 }
                 .draw(s, view, grid, bw + 6.0, y - 1.0);
-                y += 11.0;
-            } else {
-                y += 11.0;
             }
+            // A row is 10 high (11 with the arrow), 1 apart.
+            y += 11.0;
         }
-        y += 4.0 - 1.0;
+        y += 4.0;
         let text = model::mode_text(
             view.session,
             words,

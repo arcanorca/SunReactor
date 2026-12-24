@@ -264,11 +264,6 @@ pub fn rows(session: &Session, words: Words, expanded: &[String]) -> Vec<Row> {
                 .or(mean),
             controllable: true,
             manual,
-            hint: if manual {
-                words.ctx("Display state, short: set by hand", "Man")
-            } else {
-                String::new()
-            },
             state_text: tag,
             ..Row::default()
         });

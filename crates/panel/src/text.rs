@@ -35,6 +35,8 @@ pub enum Family {
     /// The system's interface font.
     Ui,
     UiStrong,
+    /// For commands.
+    Mono,
 }
 
 struct Face {
@@ -73,10 +75,10 @@ impl Face {
 /// CJK ones depend on the language.
 fn system_files(family: Family, language: &str) -> Vec<(&'static str, u32)> {
     if cfg!(windows) {
-        let first = if family == Family::UiStrong {
-            "seguisb.ttf"
-        } else {
-            "segoeui.ttf"
+        let first = match family {
+            Family::UiStrong => "seguisb.ttf",
+            Family::Mono => "consola.ttf",
+            _ => "segoeui.ttf",
         };
         let mut cjk = [
             ("msyh.ttc", 0),
@@ -102,10 +104,10 @@ fn system_files(family: Family, language: &str) -> Vec<(&'static str, u32)> {
         "ja" => 0,
         _ => 2,
     };
-    let first = if family == Family::UiStrong {
-        "noto/NotoSans-SemiBold.ttf"
-    } else {
-        "noto/NotoSans-Regular.ttf"
+    let first = match family {
+        Family::UiStrong => "noto/NotoSans-SemiBold.ttf",
+        Family::Mono => "noto/NotoSansMono-Regular.ttf",
+        _ => "noto/NotoSans-Regular.ttf",
     };
     vec![
         (first, 0),
