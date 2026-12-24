@@ -367,32 +367,22 @@ impl DaemonRuntime {
     ) -> ipc::ResponseEnvelope {
         use crate::policy::preview::{day_curve, served_step_minutes, PreviewInputs};
 
-        let selected: Vec<crate::config::MonitorConfig> = match monitor_id {
-            Some(id) => match self.config.monitors.iter().find(|m| m.logical_id == id) {
-                Some(monitor) => vec![monitor.clone()],
-                None => {
-                    return ipc::ResponseEnvelope::error(
-                        ipc::ErrorCode::InvalidRequest,
-                        format!("unknown monitor logical_id `{id}`"),
-                    )
-                }
-            },
-            // An unplugged display has no part in the curve.
-            None => {
-                let plugged_in: Vec<_> = self
-                    .config
-                    .monitors
-                    .iter()
-                    .filter(|monitor| crate::apply::connection(monitor) != Some(false))
-                    .cloned()
-                    .collect();
-                if plugged_in.is_empty() {
-                    self.config.monitors.clone()
-                } else {
-                    plugged_in
-                }
+        let mut selected = self.config.monitors.clone();
+        if let Some(id) = monitor_id {
+            selected.retain(|monitor| monitor.logical_id == id);
+            if selected.is_empty() {
+                return ipc::ResponseEnvelope::error(
+                    ipc::ErrorCode::InvalidRequest,
+                    format!("unknown monitor logical_id `{id}`"),
+                );
             }
-        };
+        } else {
+            // An unplugged display has no part in the curve.
+            let away = |monitor: &_| crate::apply::connection(monitor) == Some(false);
+            if !selected.iter().all(away) {
+                selected.retain(|monitor| !away(monitor));
+            }
+        }
         let now_epoch_s = now_utc.timestamp().max(0) as u64;
         let weather_multiplier = self
             .weather_status(now_epoch_s)

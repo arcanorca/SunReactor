@@ -358,14 +358,15 @@ mod tests {
             .iter()
             .enumerate()
             .map(|(index, (model, serial, connector))| {
-                let mut entry = format!(
+                let serial = if serial.is_empty() {
+                    String::new()
+                } else {
+                    format!("serial = \"{serial}\"\n")
+                };
+                format!(
                     "[[monitors]]\nlogical_id = \"{model}-{index}\"\nbackend = \"ddc\"\n\
-                     model = \"{model}\"\nconnector = \"{connector}\"\n"
-                );
-                if !serial.is_empty() {
-                    entry.push_str(&format!("serial = \"{serial}\"\n"));
-                }
-                entry
+                     model = \"{model}\"\nconnector = \"{connector}\"\n{serial}"
+                )
             })
             .collect::<Vec<_>>()
             .concat();
