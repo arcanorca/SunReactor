@@ -1443,3 +1443,117 @@ fn a_directory_in_place_of_a_binary_changes_nothing() {
     assert!(ran.err.contains("Nothing was changed"), "{}", ran.err);
     assert!(world.at(".local/bin/sunreactord/kept").is_dir());
 }
+
+/// Answers every command with one output and records the program names.
+struct Says(Output, RefCell<Vec<String>>, &'static [&'static str]);
+
+impl Runner for Says {
+    fn run(&self, cmd: &Cmd) -> io::Result<Output> {
+        self.1
+            .borrow_mut()
+            .push(cmd.program.to_string_lossy().into_owned());
+        Ok(self.0.clone())
+    }
+    fn find(&self, program: &str) -> Option<PathBuf> {
+        self.2.contains(&program).then(|| program.into())
+    }
+}
+
+fn ctx_over<'a>(world: &World, runner: &'a Says) -> Ctx<'a> {
+    Ctx {
+        vars: world.vars.clone(),
+        root: world.root(),
+        source: PathBuf::new(),
+        runner,
+        system: world.system,
+        tty: false,
+        quiet: true,
+        interrupted: Arc::default(),
+        out: RefCell::new(Box::new(io::sink())),
+        err: RefCell::new(Box::new(io::sink())),
+    }
+}
+
+#[test]
+fn only_a_successful_absolute_answer_names_the_system_qml_directory() {
+    let world = World::new();
+    for (code, stdout, taken) in [
+        (0, "/opt/qt/qml\n", true),
+        (1, "/opt/qt/qml\n", false),
+        (0, "relative/qml\n", false),
+        (0, "/opt/qt/qml\n/other\n", false),
+    ] {
+        let runner = Says(
+            Output {
+                code: Some(code),
+                stdout: stdout.into(),
+                stderr: String::new(),
+            },
+            RefCell::default(),
+            &["qtpaths6"],
+        );
+        let found = super::plasma::system_qml_dir(&ctx_over(&world, &runner));
+        assert_eq!(
+            found == Path::new("/opt/qt/qml"),
+            taken,
+            "{stdout:?} {code}"
+        );
+    }
+}
+
+#[test]
+fn the_icon_cache_is_rebuilt_only_with_the_tool_and_the_icons() {
+    let world = World::new();
+    let ran = |tools: &'static [&'static str], icons: bool| {
+        let layout =
+            super::layout::Layout::new(&ctx_over(&world, &Says(ok(""), RefCell::default(), &[])))
+                .expect("layout");
+        let hicolor = layout.data_home.join("icons/hicolor");
+        let _ = fs::remove_dir_all(&hicolor);
+        if icons {
+            fs::create_dir_all(&hicolor).expect("icons");
+        }
+        let runner = Says(ok(""), RefCell::default(), tools);
+        super::plasma::refresh_caches(&ctx_over(&world, &runner), &layout);
+        let called = runner.1.borrow().clone();
+        called.iter().any(|c| c == "gtk-update-icon-cache")
+    };
+    assert!(ran(&["gtk-update-icon-cache"], true));
+    assert!(!ran(&["gtk-update-icon-cache"], false));
+    assert!(!ran(&[], true));
+}
+
+#[test]
+fn a_packaged_setup_rolls_back_only_what_it_touched() {
+    // Failing before anything is asked of the manager: nothing to restore.
+    for (fails, said) in [
+        ("--user daemon-reload", "Nothing was changed."),
+        // Enabling was attempted, starting was not.
+        ("--user enable", "previous installation was restored"),
+    ] {
+        let world = World::new();
+        let source = packaged(&world);
+        world.fake.fail.borrow_mut().push(fails.into());
+        let ran = world.setup_from(source, &["--no-plasma"]);
+        assert_eq!(ran.code, 1);
+        assert!(ran.err.contains(said), "{fails}: {}", ran.err);
+    }
+}
+
+#[test]
+fn a_packaged_widget_makes_a_per_user_copy_a_shadow() {
+    let world = World::new();
+    let source = packaged(&world);
+    let copy = world.at(".local/share/plasma/plasmoids/org.sunreactor.plasma");
+    fs::create_dir_all(&copy).expect("copy");
+    assert_eq!(world.setup_from(source.clone(), &["--no-plasma"]).code, 0);
+    fs::create_dir_all(
+        world
+            .root()
+            .join("usr/share/plasma/plasmoids/org.sunreactor.plasma"),
+    )
+    .expect("packaged");
+    let ran = world.setup_from(source, &["--no-plasma"]);
+    assert_eq!(ran.code, 1);
+    assert!(ran.err.contains("setup --remove --widget"), "{}", ran.err);
+}

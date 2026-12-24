@@ -9,8 +9,6 @@ use std::time::Duration;
 use serde::Serialize;
 
 #[cfg(not(target_os = "windows"))]
-use crate::backends::BackendKind;
-#[cfg(not(target_os = "windows"))]
 use crate::config::{MonitorConfig, MonitorSelector};
 #[cfg(not(target_os = "windows"))]
 use crate::diagnosis::System;
@@ -380,7 +378,6 @@ fn hardware_checks<R: ProcessRunner>(
         .find(|device| !device.device_name.starts_with("ddcci"));
     let logind = panel.zip(runner.desktop()).map(|(device, link)| {
         let monitor = MonitorConfig {
-            backend: BackendKind::Backlight,
             selector: MonitorSelector {
                 sysfs_path: Some(device.sysfs_path.clone()),
                 ..MonitorSelector::default()
