@@ -118,6 +118,7 @@ for kv in motion_t=0.5 xmb_month=10 xmb_hour=14; do
 done
 [[ -n "$UNITS" ]] && HARNESS_CONFIG="$HARNESS_CONFIG popupGridUnits=$UNITS"
 [[ -n "$AUDIT" ]] && HARNESS_CONFIG="$HARNESS_CONFIG audit=1"
+[[ -n "$AUDIT" && "$SCENARIO" == offline ]] && HARNESS_CONFIG="$HARNESS_CONFIG auditOffline=1"
 # QT_FONT_DPI is passed as given. In this Qt it also multiplies the window's
 # device pixel ratio: scale x FONT_DPI/96 (1.35 at 144 is 2.025). The crops below
 # use that effective ratio; the popup line and the audit's META record it.
