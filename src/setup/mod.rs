@@ -264,6 +264,9 @@ fn dashboard(ctx: &Ctx, layout: &Layout, setup: &Setup) {
     if found && ctx.tty && !ctx.quiet {
         ctx.print("Launching dashboard in 3 seconds...");
         std::thread::sleep(Duration::from_secs(3));
+        if ctx.checkpoint().is_err() {
+            return;
+        }
         let _ = ctx.run(&Cmd::new(&ctl).args(["tui"]).io(Io::Inherit));
     } else if !ctx.quiet {
         ctx.print("You can open the dashboard by running: \x1b[1;36msunreactorctl\x1b[0m");
@@ -320,6 +323,7 @@ fn install(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<()> {
     if !packaged_widget {
         widget::step(ctx, layout, setup);
     }
+    ctx.checkpoint()?;
     dashboard(ctx, layout, setup);
     Ok(())
 }
@@ -371,9 +375,10 @@ fn run(ctx: &mut Ctx, args: &[String]) -> u8 {
 /// Runs `sunreactorctl setup <args>` against this system.
 #[must_use]
 pub fn main(args: &[String]) -> u8 {
+    use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
     use std::io::IsTerminal;
     let interrupted = Arc::new(AtomicBool::new(false));
-    for signal in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM] {
+    for signal in [SIGHUP, SIGINT, SIGTERM] {
         if let Err(error) = signal_hook::flag::register(signal, Arc::clone(&interrupted)) {
             eprintln!("Cannot watch for signals: {error}");
             return 1;

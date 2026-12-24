@@ -54,7 +54,10 @@ pub(super) fn dependency_hints(ctx: &Ctx, ctl: &Path) {
             "no /dev/i2c-* device"
         });
         commands.extend(system.fix_command(ProblemCode::I2cDevMissing));
-        commands.push(format!("{}{}", system.udev_first(), system.reload_udev()));
+        // A container has no udev of its own to reload.
+        if !system.container {
+            commands.push(format!("{}{}", system.udev_first(), system.reload_udev()));
+        }
     }
     if missing.is_empty() {
         return;

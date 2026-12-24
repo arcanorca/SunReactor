@@ -79,14 +79,13 @@ impl Transaction {
             let result = match &change.saved {
                 Some(saved) => fs::read(saved)
                     .and_then(|old| atomic_write(&change.destination, &old, change.mode)),
-                None => match fs::remove_file(&change.destination) {
-                    // Nothing was written, or nothing could be there.
-                    Err(e) if change.destination.symlink_metadata().is_err() => {
-                        let _ = e;
-                        Ok(())
+                // Unless nothing was written there.
+                None => fs::remove_file(&change.destination).or_else(|error| {
+                    match change.destination.symlink_metadata() {
+                        Ok(_) => Err(error),
+                        Err(_) => Ok(()),
                     }
-                    other => other,
-                },
+                }),
             };
             if let Err(error) = result {
                 ctx.error(&format!(

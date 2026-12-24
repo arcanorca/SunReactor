@@ -61,7 +61,7 @@ fn sha256(ctx: &Ctx, file: &Path) -> anyhow::Result<String> {
 }
 
 impl Release {
-    /// Panics never: the tag was checked when the options were read.
+    /// The tag was checked when the options were read.
     pub fn version(&self) -> &str {
         self.tag.strip_prefix('v').unwrap_or(&self.tag)
     }

@@ -11,7 +11,7 @@ use anyhow::{bail, ensure, Context as _};
 use super::layout::{under, Layout, PLASMA_ID};
 use super::plasma;
 use super::release::{self, Release};
-use super::sys::{Cmd, Ctx, Io};
+use super::sys::{Cmd, Ctx};
 use super::{PlasmaMode, Setup};
 
 const RESTART: &str = "systemctl --user restart plasma-plasmashell.service";
@@ -536,8 +536,7 @@ fn install(
     let running = ctx.runner.find("pgrep").is_some()
         && ctx.ok(&Cmd::new("pgrep")
             .args(["-u", &rustix::process::getuid().as_raw().to_string()])
-            .args(["-x", "plasmashell"])
-            .io(Io::Capture));
+            .args(["-x", "plasmashell"]));
     if running {
         ctx.warn("plasmashell is currently running with the previous QML/plugin in memory.");
         ctx.warn("Restart it to load the updated widget (the installer does not restart it automatically):");
