@@ -97,26 +97,26 @@ Item {
     readonly property int gap: c64 ? 8 : (mac ? 6 : 4)
 
     // --- sprites ------------------------------------------------------------------
-    /*! PixelSprite colours of weather frame `frame` (an index into Sprites.WEATHER).
-        Tones (tools/generate_weather_icons.py): 0 none, 1 highlight, 2 light,
-        3 mid, 4 shadow, 5 warm, 6 warm edge, 7 water, 8 outline, 9 ray. */
-    function weatherColors(frame) {
+    /*! PixelSprite colours of the weather atlases (roles: see Sprites.js). */
+    readonly property var weatherColors: {
         const none = "transparent";
         switch (kind) {
         case "dmg":
-            return Sprites.isMonoRamp(theme) ? Sprites.monoWeatherColors(frame, ramp)
-                                             : [none, paper, paper, mid, ink, paper, ink, ink, ink, ink];
+            return Sprites.isMonoRamp(theme) ? Sprites.monoColors("", ramp)
+                                             : [none, ink, paper, mid, paper, ink, paper, ink, ink, ink, ink, mid];
         case "mac":
-            return [none, paper, paper, paper, ink, paper, ink, ink, ink, ink];
+            return [none, ink, paper, paper, paper, ink, paper, ink, ink, ink, ink, paper];
         case "amiga":
-            return [none, theme.fg, theme.fg, theme.fg, theme.borderActive, theme.borderActive,
-                    theme.borderActive, theme.fg, theme.borderInactive, theme.borderActive];
+            // Workbench's four: black lines, white, orange and the blue behind.
+            return [none, theme.borderInactive, theme.fg, theme.textMuted, theme.borderActive, theme.borderActive,
+                    theme.fg, theme.fg, theme.fg, theme.borderActive, theme.fg, theme.bg];
         case "c64":
-            return [none, theme.accent, theme.accent, theme.fg, theme.borderInactive, theme.accent,
-                    theme.fg, theme.secondaryAccent, none, theme.accent];
+            return [none, theme.fg, theme.accent, theme.textMuted, theme.accent, theme.accent,
+                    theme.textMuted, theme.secondaryAccent, theme.accent, theme.accent, theme.fg,
+                    theme.borderInactive];
         default:
-            return [none, theme.fg, theme.fg, theme.textMuted, theme.borderInactive, theme.warning,
-                    theme.accent, theme.secondaryAccent, none, theme.warning];
+            return [none, theme.textMuted, theme.fg, theme.textMuted, theme.warning, theme.warning,
+                    theme.fg, theme.accent, theme.fg, theme.warning, theme.textMuted, theme.borderInactive];
         }
     }
 }

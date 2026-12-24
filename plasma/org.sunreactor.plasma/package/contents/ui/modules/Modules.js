@@ -369,8 +369,8 @@ var WEATHERICON_DIR = "components/weathericons/";
 var WEATHERICON = {
     "id:nothing": WEATHERICON_DIR + "NothingIcon.qml",
     "id:casiodigital": WEATHERICON_DIR + "CasioIcon.qml",
-    "id:commodore64": WEATHERICON_DIR + "AmigaIcon.qml",
-    "id:amiga": WEATHERICON_DIR + "AmigaIcon.qml",
+    "id:commodore64": WEATHERICON_DIR + "PixelIcon.qml",
+    "id:amiga": WEATHERICON_DIR + "PixelIcon.qml",
     "id:ps3": WEATHERICON_DIR + "Ps3Icon.qml",
     "id:macos": WEATHERICON_DIR + "MacosIcon.qml",
     "id:wii": WEATHERICON_DIR + "WiiWeatherIcon.qml",

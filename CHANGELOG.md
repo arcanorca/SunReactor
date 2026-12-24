@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Drag the corner of the widget popup to change its size (Interface scale); double-click the corner for automatic, Escape cancels.
 
 ### Changed
+- Widget: the weather icons of the Handheld, Classic Macintosh, Amiga and Commodore 64 themes and the "Pixel" icon style are redrawn as pixel art at 16 and 24 px, after [Pixelarticons](https://github.com/halfmage/pixelarticons) (MIT).
 - Widget: the terminal themes draw the weather with the Weather Icons glyphs a terminal shows with a Nerd Font, sharp at every size, instead of pixel art; a readings row that does not fit drops its last reading instead of squeezing the separators.
 - Installing and removing is done by `sunreactorctl setup`; `install.sh` downloads, verifies and unpacks the release and hands over to it, and `uninstall.sh` calls `setup --remove --widget`. `install.sh` is POSIX shell and no longer needs Bash. After a package install, `sunreactorctl setup` does the per-user part and names an older per-user installation that would take precedence.
 - Updates keep only the two newest widget backups, and `--purge` removes them.
