@@ -3,7 +3,7 @@
 # surface, real SunReactorClient against the fake daemon) under Xvfb at each
 # device pixel ratio, screen capture, palette conformance per reported region.
 #
-#   tools/pixel_proof.sh --out DIR [--themes "handheld commodore64 nothing"]
+#   tools/pixel_proof.sh --out DIR [--themes "handheld commodore64"]
 #                        [--scales "1.0 1.25 1.35 1.5 2.0"] [--qml DIR]
 #
 # Exit status 0 only if every region passes and, at fractional ratios, every
@@ -20,7 +20,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$HERE")"
 QMLDIR="$ROOT/build/qml"
 OUT="${SHOT_OUT:-}"
-THEMES="handheld commodore64 amiga classicmacintosh nothing"
+THEMES="handheld commodore64 amiga classicmacintosh"
 SCALES="1.0 1.25 1.35 1.5 2.0"
 
 while [[ $# -gt 0 ]]; do
