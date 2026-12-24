@@ -200,6 +200,12 @@ as_user 'bash -s -- --uninstall --purge --quiet < /src/install.sh' >/tmp/uninsta
 check "install.sh --uninstall: exit 0" test $? -eq 0
 removed "install.sh --uninstall"
 
+echo "== a release from before setup existed"
+installer /src/install.sh /previous "$PREVIOUS_VERSION" "" >/tmp/old.log 2>&1
+check "old release: refused" test $? -eq 1
+plain /tmp/old.log | tail -2
+removed "old release refused"
+
 echo "== update from v$PREVIOUS_VERSION, daemon running"
 installer /previous/install.sh /previous "$PREVIOUS_VERSION" "" >/tmp/previous.log 2>&1
 check "previous release: installs" test $? -eq 0
