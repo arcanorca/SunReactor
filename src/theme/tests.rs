@@ -1343,8 +1343,8 @@ fn fallback_resolution_never_fails_and_explains_why() {
 
 #[test]
 fn levenshtein_basics() {
-    assert_eq!(super::registry::levenshtein_for_tests("xxnord", "nord"), 2);
     use super::registry::levenshtein_for_tests as lev;
+    assert_eq!(lev("xxnord", "nord"), 2);
     assert_eq!(lev("nord", "nord"), 0);
     assert_eq!(lev("nrod", "nord"), 2);
     assert_eq!(lev("", "abc"), 3);
