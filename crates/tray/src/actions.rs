@@ -79,8 +79,8 @@ mod tests {
     fn sibling_exe_stays_in_own_directory() {
         let (exe, expected) = if cfg!(windows) {
             (
-                Path::new(r"C:\Users\ozan\AppData\Local\SunReactor\sunreactor-tray.exe"),
-                PathBuf::from(r"C:\Users\ozan\AppData\Local\SunReactor\sunreactord.exe"),
+                Path::new(r"C:\Users\me\AppData\Local\SunReactor\sunreactor-tray.exe"),
+                PathBuf::from(r"C:\Users\me\AppData\Local\SunReactor\sunreactord.exe"),
             )
         } else {
             (
