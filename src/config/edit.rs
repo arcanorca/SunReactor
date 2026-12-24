@@ -2,13 +2,12 @@
 //! keys are touched, so comments, order and every other value stay as the
 //! file has them.
 
-use std::fs;
 use std::path::Path;
 
 use toml::{Table, Value};
 use toml_edit::{ArrayOfTables, DocumentMut, Item, TableLike};
 
-use super::io::{parse_str, save_raw_to_path, save_to_path};
+use super::io::{parse_str, read_config_text, save_raw_to_path, save_to_path};
 use super::{config_exists, Config, ConfigError, ParseFault, ValidationError};
 
 /// The fields that identify one entry of `monitors` or `milestone_adjustments`.
@@ -26,10 +25,8 @@ pub fn save_changes_to_path(
         save_to_path(after, path)?;
         return Ok(after.clone());
     }
-    let raw = fs::read_to_string(path).map_err(|source| ConfigError::Io {
-        path: path.to_path_buf(),
-        source,
-    })?;
+    let raw = read_config_text(path)?;
+    let has_bom = raw.starts_with('\u{feff}');
     let current = parse_str(&raw, path)?;
     let (before, after) = (to_table(before)?, to_table(after)?);
     if before == after {
@@ -46,7 +43,10 @@ pub fn save_changes_to_path(
     apply_table(document.as_table_mut(), &before, &after)?;
 
     let mut edited = document.to_string();
-    // toml_edit writes bare line feeds; a file from a Windows editor keeps its own.
+    // toml_edit drops a leading UTF-8 BOM and writes bare line feeds.
+    if has_bom && !edited.starts_with('\u{feff}') {
+        edited.insert(0, '\u{feff}');
+    }
     if raw.contains("\r\n") {
         edited = edited.replace("\r\n", "\n").replace('\n', "\r\n");
     }
@@ -193,6 +193,7 @@ mod tests {
     use super::*;
     use crate::config::{MonitorMilestoneAdjustment, ThemeId, DEFAULT_CONFIG_TEMPLATE};
     use crate::policy::AutomationMilestone;
+    use std::fs;
 
     const TWO_MONITORS: &str = r#"# my notes
 [location]

@@ -91,7 +91,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.leftMargin: root.style.gap * 0.5
                     Layout.minimumWidth: implicitWidth
-                    text: status.name(channel.modelData.logicalId).toLocaleUpperCase()
+                    text: status.name(channel.modelData.logicalId).toUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted

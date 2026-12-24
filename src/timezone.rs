@@ -262,6 +262,7 @@ pub(crate) fn resolve_timezone(timezone_name: &str) -> Option<TimeZone> {
 
     from_system_zoneinfo(timezone_name)
         .or_else(|| from_embedded_iana(timezone_name))
+        .or_else(|| from_numeric_offset(timezone_name))
         // `from_posix_tz` reads files itself for anything that is not a rule.
         .or_else(|| {
             is_zone_path(timezone_name)
@@ -269,6 +270,40 @@ pub(crate) fn resolve_timezone(timezone_name: &str) -> Option<TimeZone> {
                 .flatten()
         })
         .filter(has_clock_offsets)
+}
+
+/// Parses bare ISO-style fixed UTC offsets such as `+03`, `-05:30`, or `+0530`
+/// (some systems report an offset without an IANA zone name).
+fn from_numeric_offset(name: &str) -> Option<TimeZone> {
+    let (sign, rest) = match name.as_bytes().first()? {
+        b'+' => (1_i32, &name[1..]),
+        b'-' => (-1_i32, &name[1..]),
+        _ => return None,
+    };
+    let (hours_s, mins_s) = if let Some((h, m)) = rest.split_once(':') {
+        (h, m)
+    } else if rest.len() == 2 {
+        (rest, "0")
+    } else if rest.len() == 4 {
+        rest.split_at(2)
+    } else {
+        return None;
+    };
+    if !hours_s.bytes().all(|b| b.is_ascii_digit())
+        || !mins_s.bytes().all(|b| b.is_ascii_digit())
+        || hours_s.len() > 2
+        || mins_s.len() > 2
+    {
+        return None;
+    }
+    let hours: i32 = hours_s.parse().ok()?;
+    let mins: i32 = mins_s.parse().ok()?;
+    if hours >= 24 || mins >= 60 {
+        return None;
+    }
+    let offset = sign * (hours * 3600 + mins * 60);
+    let local = LocalTimeType::new(offset, false, Some(name.as_bytes())).ok()?;
+    TimeZone::new(Vec::new(), vec![local], Vec::new(), None).ok()
 }
 
 /// A name that stays inside the zoneinfo directory.
@@ -379,6 +414,8 @@ mod tests {
             "UTC",
             "America/Argentina/Ushuaia",
             "<+14>-14",
+            "<+03>-3",
+            "+03",
             "CET-1CEST,M3.5.0,M10.5.0/3",
         ] {
             assert!(super::resolve_timezone(name).is_some(), "{name}");

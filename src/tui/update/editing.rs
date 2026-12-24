@@ -185,7 +185,7 @@ fn update_city_search_if_location(app: &mut Model) {
 
 fn accepts_char(kind: Option<ActiveInputKind>, c: char) -> bool {
     match kind {
-        Some(ActiveInputKind::Decimal) => c.is_ascii_digit() || c == '.' || c == '-',
+        Some(ActiveInputKind::Decimal) => c.is_ascii_digit() || c == '.' || c == ',' || c == '-',
         Some(ActiveInputKind::Integer) => c.is_ascii_digit(),
         Some(ActiveInputKind::Text | ActiveInputKind::Secret) => !c.is_control(),
         Some(ActiveInputKind::Toggle) | None => false,

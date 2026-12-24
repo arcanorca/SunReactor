@@ -639,6 +639,9 @@ pub fn read_theme_file(path: &Path) -> Result<String, ThemeError> {
             limit: MAX_THEME_FILE_BYTES,
         });
     }
+    if let Some(stripped) = text.strip_prefix('\u{feff}') {
+        return Ok(stripped.to_owned());
+    }
     Ok(text)
 }
 

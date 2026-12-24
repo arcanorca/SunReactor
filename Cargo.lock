@@ -2328,6 +2328,7 @@ dependencies = [
  "tui-input",
  "tz-rs 0.6.14",
  "tzdb",
+ "unicode-normalization",
  "ureq",
  "wayland-client",
  "wayland-protocols",

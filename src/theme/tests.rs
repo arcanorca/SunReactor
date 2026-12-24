@@ -1776,3 +1776,17 @@ fn the_theme_directory_reports_what_it_leaves_out() {
         []
     );
 }
+
+#[test]
+fn theme_file_with_utf8_bom_loads_and_nfd_name_is_normalized() {
+    let scratch = Scratch::new("unicode");
+    let path = scratch.0.join("tr_test.toml");
+    let nfd = "S\u{0327}u\u{0308}kru\u{0308}";
+    std::fs::write(
+        &path,
+        format!("\u{feff}id = \"tr_test\"\nname = \"{nfd}\"\nextends = \"dracula\"\n"),
+    )
+    .expect("write");
+    let theme = validate_file(&path, None).expect("theme with BOM and NFD name should load");
+    assert_eq!(theme.name, "Şükrü");
+}

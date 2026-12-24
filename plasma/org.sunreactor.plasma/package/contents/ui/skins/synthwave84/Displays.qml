@@ -83,7 +83,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: head.channel.toLocaleUpperCase()
+            text: head.channel.toUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.style.cyan

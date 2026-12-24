@@ -60,7 +60,7 @@ Item {
         const out = [];
         if (client.isConnected || client.statusStale) {
             client.monitors.forEach(m => {
-                out.push([{ t: DayCurve.shortName(m.logicalId, root.client.monitors).toLocaleLowerCase() + " ", c: root.theme.textMuted },
+                out.push([{ t: DayCurve.shortName(m.logicalId, root.client.monitors).toLowerCase() + " ", c: root.theme.textMuted },
                           { t: m.appliedPercent >= 0 ? i18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
                             c: root.theme.fg, b: true }]);
             });

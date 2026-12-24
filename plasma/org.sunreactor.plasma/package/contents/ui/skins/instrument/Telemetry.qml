@@ -126,7 +126,7 @@ Item {
 
                                 Text {
                                     anchors.baseline: value.baseline
-                                    text: status.name(channel.modelData.logicalId).toLocaleUpperCase()
+                                    text: status.name(channel.modelData.logicalId).toUpperCase()
                                     textFormat: Text.PlainText
                                     font: root.style.legendFont
                                     color: root.style.inkMuted
