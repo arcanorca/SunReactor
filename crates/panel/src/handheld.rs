@@ -379,16 +379,15 @@ fn temperature(view: &View<'_>, status: &StatusResponse) -> Option<(String, Stri
         .map(|t| view.words.temperature(t, fahrenheit))
 }
 
+type Module = fn(&mut Scene<'_>, &View<'_>, Grid, f32) -> Option<f32>;
+
 /// The modules of the shown page, `width` device pixels wide from (`x`, `top`).
 /// Returns their height.
 pub fn page(s: &mut Scene<'_>, view: &View<'_>, x: f32, top: f32, width: f32) -> f32 {
     let k = unit(view.settings.scale);
     let art = (width / k).floor();
     let gap = (8.0 * view.settings.scale).round();
-    let modules: &[(
-        &str,
-        fn(&mut Scene<'_>, &View<'_>, Grid, f32) -> Option<f32>,
-    )] = match view.page() {
+    let modules: &[(&str, Module)] = match view.page() {
         Page::Brightness => &[
             ("curve", curve),
             ("displays", displays),
