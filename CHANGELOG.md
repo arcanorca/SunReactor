@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- Only the three newest set-aside copies of a broken state file (`runtime-state.json.corrupt-*`) are kept.
 - Each display's manual override now ends at its own time. They shared one end, so setting a second display could end, or make permanent, the first one's.
 - A per-display override no longer disappears when the automatic curve passes its value: it lasts as long as you said, like a global one.
 - A save replaced a symlinked `config.toml` (stow, chezmoi, hand-linked dotfiles) with a regular file. The file the link points to is now rewritten, keeping its permissions; a link that leads nowhere is reported as such.

@@ -152,6 +152,33 @@ pub(crate) fn repair_corrupt_state_file(path: &Path, default_state: &RuntimeStat
     }
 
     let _ = atomic_write_json(path, default_state);
+    prune_corrupt_backups(path);
+}
+
+/// How many set-aside files are kept: enough to see what went wrong, and a
+/// state that breaks on every start cannot fill the disk.
+const KEPT_CORRUPT_FILES: usize = 3;
+
+fn prune_corrupt_backups(path: &Path) {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return;
+    };
+    let Some(entries) = path.parent().and_then(|parent| fs::read_dir(parent).ok()) else {
+        return;
+    };
+    let prefix = format!("{name}.corrupt-");
+    let mut backups: Vec<(u128, PathBuf)> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let written = name.to_str()?.strip_prefix(&prefix)?.parse().ok()?;
+            Some((written, entry.path()))
+        })
+        .collect();
+    backups.sort_unstable_by_key(|(written, _)| std::cmp::Reverse(*written));
+    for (_, old) in backups.into_iter().skip(KEPT_CORRUPT_FILES) {
+        let _ = fs::remove_file(old);
+    }
 }
 
 /// Renames a state file written by an unknown schema to
@@ -510,6 +537,31 @@ mod tests {
         assert_eq!(
             RuntimeState::load_from_path(&path).expect("state should load"),
             state.normalized()
+        );
+    }
+
+    #[test]
+    fn only_the_newest_corrupt_files_are_kept() {
+        let temp = TempDir::new();
+        let path = temp.path().join(RUNTIME_STATE_FILE_NAME);
+        let other = temp.path().join("runtime-state.json.corrupt-notes");
+        fs::write(&other, "mine").expect("write");
+        for round in 0..5 {
+            fs::write(&path, format!("broken {round}")).expect("write");
+            RuntimeState::load_from_path(&path).expect("recovers");
+        }
+
+        let mut kept: Vec<String> = fs::read_dir(temp.path())
+            .expect("list")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|file| *file != path && *file != other)
+            .map(|file| fs::read_to_string(file).expect("read"))
+            .collect();
+        kept.sort();
+        assert_eq!(kept, ["broken 2", "broken 3", "broken 4"]);
+        assert!(
+            other.exists(),
+            "only the files SunReactor named are removed"
         );
     }
 
