@@ -35,6 +35,8 @@ pub mod platform;
 pub mod policy;
 mod process;
 pub mod runtime;
+#[cfg(target_os = "linux")]
+pub mod setup;
 pub mod solar;
 pub mod state;
 pub mod theme;
@@ -134,6 +136,7 @@ Commands:
   theme set <id>            Set tui.theme in the config and reload the daemon
   theme validate [file]     Validate user theme files (or one file)
   theme export <id>         Print a theme as a complete TOML file
+  setup [OPTIONS]           Install or remove for this user (setup --help)
   tui                       Launch the interactive terminal interface
 
 Options:
