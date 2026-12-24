@@ -98,6 +98,9 @@ impl Options {
                 other => return Err(format!("Unknown option: {other}")),
             }
         }
+        if options.purge && !options.remove && !options.help {
+            return Err("--purge only works when uninstalling: add --uninstall".into());
+        }
         Ok(options)
     }
 }
@@ -294,9 +297,7 @@ fn refuse_shadowed(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<
     }
     // A unit of the user's own that runs something else is left to them.
     let unit = layout.systemd_dir().join(crate::SYSTEMD_USER_UNIT);
-    if fs::read_to_string(&unit).is_ok_and(|text| {
-        text.contains(&service::escape(&daemon)) || text.contains(".local/bin/sunreactord")
-    }) {
+    if service::runs_user_daemon(&unit, layout) {
         found.push(unit);
     }
     let mut widget = "";

@@ -68,18 +68,23 @@ pub(super) fn stale_scan_roots(ctx: &Ctx, layout: &Layout, installed: &Path) -> 
         .flat_map(|name| ctx.var(name).unwrap_or_default().split(':'))
         .map(PathBuf::from);
     let local = ["lib/qt6/qml", "lib/qml"].map(|dir| layout.plasma_prefix().join(dir));
+    // One directory has many spellings (`..`, links): compare what they name.
+    let home = real(&layout.home);
+    let mut seen = vec![home.clone(), real(installed)];
     for root in listed.chain(local) {
         // `components` drops the trailing slash and doubled separators.
         let root: PathBuf = root.components().collect();
-        if root != layout.home
-            && root.starts_with(&layout.home)
-            && root != installed
-            && !roots.contains(&root)
-        {
+        let target = real(&root);
+        if target.starts_with(&home) && !seen.contains(&target) {
+            seen.push(target);
             roots.push(root);
         }
     }
     roots
+}
+
+fn real(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
 /// Moves `org/sunreactor/plasma` copies found in the other roots into a
@@ -88,7 +93,10 @@ pub(super) fn sweep_stale_copies(ctx: &Ctx, layout: &Layout, installed: &Path, s
     let backup = layout.backup_root().join(format!("stale-plugin-{stamp}"));
     for root in stale_scan_roots(ctx, layout, installed) {
         let stale = root.join("org/sunreactor/plasma");
-        if !stale.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+        // A linked `org` folder can lead back to the copy just installed.
+        if !stale.symlink_metadata().is_ok_and(|m| m.is_dir())
+            || real(&stale) == real(&installed.join("org/sunreactor/plasma"))
+        {
             continue;
         }
         let destination = under(&backup, &stale);

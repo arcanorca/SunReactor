@@ -70,12 +70,14 @@ impl Transaction {
             }
             _ => Before::Nothing,
         };
+        // All or nothing: a failed write leaves nothing to put back.
+        atomic_write(destination, content, mode)
+            .map_err(|e| anyhow::anyhow!("Could not install {}: {e}", destination.display()))?;
         self.changes.push(Change {
             destination: destination.to_path_buf(),
             before,
         });
-        atomic_write(destination, content, mode)
-            .map_err(|e| anyhow::anyhow!("Could not install {}: {e}", destination.display()))
+        Ok(())
     }
 
     pub fn changed(&self) -> bool {

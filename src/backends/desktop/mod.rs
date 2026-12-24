@@ -239,7 +239,7 @@ impl Link {
             system,
             drm_root,
             backlight_root,
-            runtime_dir: value("XDG_RUNTIME_DIR").map(PathBuf::from),
+            runtime_dir: crate::paths::xdg_path(value("XDG_RUNTIME_DIR")),
             wayland_display: value("WAYLAND_DISPLAY"),
             since_epoch_s: crate::state::current_epoch_s(),
             kde_paused_until: Mutex::default(),

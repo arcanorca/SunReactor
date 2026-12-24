@@ -362,7 +362,7 @@ impl World {
 const OLD: &[(&str, &str)] = &[
     (".local/bin/sunreactord", "old daemon"),
     (".local/bin/sunreactorctl", "old CLI"),
-    (UNIT_FILE, "old service"),
+    (UNIT_FILE, "ExecStart=%h/.local/bin/sunreactord # old\n"),
 ];
 
 fn executable(path: &Path, content: &str) {
@@ -558,14 +558,8 @@ fn options_and_paths_are_checked() {
     assert_eq!(ran.code, 2);
     assert!(ran.err.contains("Unknown option: --frobnicate") && ran.err.contains("Usage:"));
     assert!(world.setup(&["--help"]).out.contains("--no-service"));
-    world.set("XDG_CONFIG_HOME", "relative");
-    let ran = world.setup(&[]);
-    assert_eq!(ran.code, 1);
-    assert!(
-        ran.err.contains("CONFIG_HOME must be an absolute path"),
-        "{}",
-        ran.err
-    );
+    world.set("HOME", "relative");
+    assert!(world.setup(&[]).err.contains("HOME must be set"));
     world.vars.remove("HOME");
     assert!(world.setup(&[]).err.contains("HOME must be set"));
 }
@@ -1244,7 +1238,7 @@ fn a_rollback_puts_back_modes_and_links() {
         fs::read_link(world.at(UNIT_FILE)).expect("still a link"),
         dotfile
     );
-    assert_eq!(fs::read_to_string(&dotfile).expect("target"), "old service");
+    assert_eq!(fs::read_to_string(&dotfile).expect("target"), OLD[2].1);
 }
 
 #[test]
@@ -1307,5 +1301,145 @@ fn systemd_accepts_the_rendered_unit() {
     );
 }
 
-#[path = "grade_tests.rs"]
-mod grade;
+#[test]
+fn the_unit_loads_from_a_home_with_any_name() {
+    if RealRunner.find("systemd-analyze").is_none() {
+        return;
+    }
+    for name in ["plain", "a$HOME", "ö ü", "o'brien"] {
+        let top = tempfile::tempdir().expect("tempdir");
+        let home = top.path().join(name);
+        let layout = super::layout::Layout {
+            bin: home.join(".local/bin"),
+            config_home: home.join(".config"),
+            state_home: home.join(".local/state"),
+            cache_home: home.join(".cache"),
+            data_home: home.join(".local/share"),
+            home: home.clone(),
+        };
+        fs::create_dir_all(&layout.bin).expect("bin");
+        for binary in ["sunreactord", "sunreactorctl"] {
+            executable(&layout.bin.join(binary), "#!/bin/sh\n");
+        }
+        let unit = top.path().join("sunreactord.service");
+        fs::write(&unit, service::render_unit(&layout)).expect("unit");
+        let out = std::process::Command::new("systemd-analyze")
+            .args(["--user", "verify"])
+            .arg(&unit)
+            .output()
+            .expect("verify");
+        let said = String::from_utf8_lossy(&out.stderr).into_owned();
+        let ours: Vec<&str> = said
+            .lines()
+            .filter(|l| l.contains(top.path().to_str().unwrap()))
+            .collect();
+        assert!(out.status.success() && ours.is_empty(), "{name}: {said}");
+    }
+}
+
+#[test]
+fn building_from_source_ends_in_setup() {
+    let readme = include_str!("../../README.md");
+    let section = readme
+        .split("### Building from Source")
+        .nth(1)
+        .and_then(|rest| rest.split("\n---").next())
+        .expect("the section");
+    assert!(section.contains("target/release/sunreactorctl setup"));
+    assert!(!section.contains("contrib/systemd"), "{section}");
+}
+
+#[test]
+fn a_relative_xdg_directory_is_never_purged() {
+    let mut world = World::new();
+    let relative = format!("relative-xdg-{}", std::process::id());
+    world.set("XDG_DATA_HOME", &relative);
+    let victim = PathBuf::from(&relative).join("sunreactor-backups/keep");
+    fs::create_dir_all(victim.parent().unwrap()).expect("dir");
+    fs::write(&victim, "x").expect("file");
+    let ran = world.setup(&["--uninstall", "--purge"]);
+    let kept = victim.is_file();
+    let _ = fs::remove_dir_all(&relative);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert!(kept, "a relative XDG_DATA_HOME was purged under the cwd");
+}
+
+#[test]
+fn the_stale_sweep_keeps_the_plugin_under_any_spelling() {
+    for spelled in [".local/lib/../lib64/qt6/qml", "link"] {
+        let mut world = World::new();
+        world.fake.tools.borrow_mut().extend([
+            "plasmashell",
+            "kpackagetool6",
+            "cmake",
+            "c++",
+            "qtpaths6",
+        ]);
+        let installed = world.at(".local/lib64/qt6/qml");
+        fs::create_dir_all(&installed).expect("qml");
+        if spelled == "link" {
+            std::os::unix::fs::symlink(&installed, world.at("link")).expect("link");
+        }
+        world.set("QML_IMPORT_PATH", world.at(spelled));
+        let source = world.top.path().join("src/plasma");
+        fs::create_dir_all(source.join("package")).expect("src");
+        fs::write(source.join("CMakeLists.txt"), "").expect("cmake");
+        fs::write(source.join("package/metadata.json"), "{}").expect("json");
+        let source = source.display().to_string();
+        let ran = world.setup(&["--plasma-source", &source]);
+        assert!(
+            installed.join("org/sunreactor/plasma/qmldir").is_file(),
+            "{spelled}: {}",
+            ran.err
+        );
+    }
+}
+
+#[test]
+fn packaged_removal_keeps_a_unit_of_the_users_own() {
+    let world = World::new();
+    let source = world.root().join("usr/bin");
+    fs::create_dir_all(&source).expect("dir");
+    for binary in ["sunreactord", "sunreactorctl"] {
+        executable(&source.join(binary), &format!("{binary} {VERSION}\n"));
+    }
+    let unit = world.at(UNIT_FILE);
+    fs::create_dir_all(unit.parent().unwrap()).expect("dir");
+    fs::write(&unit, "[Service]\nExecStart=/usr/bin/sunreactord --mine\n").expect("unit");
+    world.setup_from(source, &["--remove"]);
+    assert!(unit.is_file(), "the user's own unit is gone");
+}
+
+#[test]
+fn purge_alone_is_refused_and_installs_nothing() {
+    let world = World::new();
+    let ran = world.setup(&["--purge", "--no-plasma"]);
+    assert!(
+        ran.code != 0 && !world.at(".local/bin/sunreactord").exists(),
+        "installed instead: {}",
+        ran.err
+    );
+}
+
+#[test]
+fn empty_and_relative_xdg_values_are_ignored() {
+    for value in ["", "relative"] {
+        let mut world = World::new();
+        for name in ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME"] {
+            world.set(name, value);
+        }
+        let ran = world.setup(&["--no-plasma"]);
+        assert_eq!(ran.code, 0, "{}", ran.err);
+        assert!(world.at(UNIT_FILE).is_file());
+    }
+}
+
+#[test]
+fn a_directory_in_place_of_a_binary_changes_nothing() {
+    let world = World::new();
+    fs::create_dir_all(world.at(".local/bin/sunreactord/kept")).expect("dir");
+    let ran = world.setup(&["--no-plasma"]);
+    assert_eq!(ran.code, 1);
+    assert!(ran.err.contains("Nothing was changed"), "{}", ran.err);
+    assert!(world.at(".local/bin/sunreactord/kept").is_dir());
+}

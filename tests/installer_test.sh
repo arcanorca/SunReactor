@@ -166,8 +166,15 @@ test_removal_without_a_program() {
         ours=$!
         "$home/elsewhere/sunreactord" 60 &
         other=$!
+        # A relative XDG value is ignored: nothing below the working directory goes.
+        mkdir -p "$TOP/cwd/rel/sunreactor-backups" "$TOP/cwd/rel/sunreactor"
         # shellcheck disable=SC2086
-        run "$home" sh "$ROOT_DIR"/$script
+        (cd "$TOP/cwd" && XDG=rel && run "$home" env XDG_CONFIG_HOME=$XDG XDG_STATE_HOME=$XDG \
+            XDG_CACHE_HOME=$XDG XDG_DATA_HOME=$XDG sh "$ROOT_DIR"/$script &&
+            echo "$STATUS" >"$TOP/status")
+        STATUS=$(cat "$TOP/status")
+        [[ -d "$TOP/cwd/rel/sunreactor-backups" && -d "$TOP/cwd/rel/sunreactor" ]] ||
+            fail "$script purged a relative XDG directory"
         [[ $STATUS -eq 0 && ! -e "$TOP/network" ]] || fail "$script: $STATUS"
         has "$TOP/log" 'removing the known files'
         wait "$ours" 2>/dev/null || true
@@ -185,6 +192,19 @@ test_removal_without_a_program() {
                 ! -e "$home/.config/environment.d/sunreactor-plasma.conf" ]] || fail "widget left"
         fi
     done
+}
+
+test_purge_alone_and_a_relative_home_are_refused() {
+    run "$TOP/home" sh "$ROOT_DIR/install.sh" --purge
+    [[ $STATUS -eq 2 && ! -e "$TOP/network" ]] || fail "--purge alone: $STATUS"
+    has "$TOP/log" 'add --uninstall'
+    local script
+    for script in install.sh uninstall.sh; do
+        run relative sh "$ROOT_DIR/$script"
+        [[ $STATUS -ne 0 && ! -e "$TOP/network" ]] || fail "$script with a relative HOME"
+        has "$TOP/log" 'absolute path'
+    done
+    nothing_ran
 }
 
 test_removal_uses_the_installed_program() {
@@ -215,6 +235,7 @@ test_help_and_unknown_options_touch_nothing
 test_a_checked_release_is_handed_to_setup
 test_a_bad_release_runs_nothing
 test_removal_without_a_program
+test_purge_alone_and_a_relative_home_are_refused
 test_removal_uses_the_installed_program
 test_versions_compare_by_number
 printf 'installer tests passed\n'
