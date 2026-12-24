@@ -62,14 +62,12 @@ impl crate::process::ProcessRunner for Twins {
         _timeout: std::time::Duration,
     ) -> Result<crate::process::CommandOutput, crate::process::CommandError> {
         let stdout = if program == "ddcutil" && args.last().is_some_and(|a| a == "detect") {
-            (1..=2)
-                .map(|n| {
-                    format!("Display {n}\n   I2C bus: /dev/i2c-{n}\n   Monitor: DEL:U27:SN12345\n")
-                })
-                .collect()
+            "Display 1\n   I2C bus: /dev/i2c-1\n   Monitor: DEL:U27:SN12345\n\
+             Display 2\n   I2C bus: /dev/i2c-2\n   Monitor: DEL:U27:SN12345\n"
         } else {
-            String::from("Feature: 10 (Brightness)\n")
+            "Feature: 10 (Brightness)\n"
         };
+        let stdout = String::from(stdout);
         Ok(crate::process::CommandOutput {
             stdout,
             stderr: String::new(),

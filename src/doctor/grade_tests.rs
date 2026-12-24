@@ -44,7 +44,7 @@ fn g2_a_monitor_that_cannot_be_driven_is_reported() {
     let machine = Machine::new();
     machine.bus("i2c-4");
     machine.connector("card1-DP-1", "connected", Some("i2c-4"));
-    let runner = DeadDdc(Default::default());
+    let runner = DeadDdc(std::cell::RefCell::default());
     let report = crate::discovery::discover_with_runner(&runner, &machine.path("none"));
     assert_eq!(report.summary.viable_targets, 0);
     let dev = machine.path("dev");
