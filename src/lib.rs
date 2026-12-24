@@ -23,7 +23,7 @@ pub mod config;
 pub mod ddcutil;
 pub mod diagnosis;
 pub mod discovery;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod doctor;
 #[cfg(target_os = "linux")]
 pub mod doctor_report;

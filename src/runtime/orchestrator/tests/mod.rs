@@ -219,6 +219,7 @@ pub(crate) fn ddc_runtime(state_path: PathBuf, socket_path: PathBuf) -> DaemonRu
             connector: None,
             brightness_vcp_supported: Some(true),
             backend_viable: true,
+            problem: None,
             note: None,
         });
     runtime.last_capabilities = Some(snapshot);

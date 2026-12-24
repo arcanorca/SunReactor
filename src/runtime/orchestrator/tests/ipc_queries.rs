@@ -177,6 +177,7 @@ fn ipc_status_reports_topology_unavailability_and_ambiguity_in_configured_order(
                 connector: None,
                 brightness_vcp_supported: Some(true),
                 backend_viable: true,
+                problem: None,
                 note: None,
             },
             crate::discovery::DdcMonitorDiscovery {
@@ -191,6 +192,7 @@ fn ipc_status_reports_topology_unavailability_and_ambiguity_in_configured_order(
                 connector: None,
                 brightness_vcp_supported: Some(true),
                 backend_viable: true,
+                problem: None,
                 note: None,
             },
         ],
@@ -562,6 +564,7 @@ fn status_names_why_a_display_cannot_be_driven() {
         connector: None,
         brightness_vcp_supported: Some(true),
         backend_viable: true,
+        problem: None,
         note: None,
     };
     let present = CapabilitySnapshot {

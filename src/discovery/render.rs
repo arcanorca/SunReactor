@@ -736,6 +736,7 @@ mod tests {
                 connector: Some(String::from("card1-DP-1")),
                 brightness_vcp_supported: Some(true),
                 backend_viable: true,
+                problem: None,
                 note: None,
             },
             DdcMonitorDiscovery {
@@ -750,6 +751,7 @@ mod tests {
                 connector: None,
                 brightness_vcp_supported: None,
                 backend_viable: false,
+                problem: None,
                 note: Some(String::from("capabilities probe timed out")),
             },
         ];

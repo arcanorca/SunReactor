@@ -42,6 +42,7 @@
                 connector: Some(format!("card1-DP-{}", index + 1)),
                 brightness_vcp_supported: Some(true),
                 backend_viable: true,
+                problem: None,
                 note: None,
             })
             .collect::<Vec<_>>();

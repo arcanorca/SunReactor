@@ -1,3 +1,4 @@
+pub mod autostart;
 pub mod brightness;
 pub mod console;
 pub mod display;
@@ -10,6 +11,7 @@ pub mod pipe;
 pub mod pnp;
 pub mod security;
 pub mod topology;
+pub mod wmi_panel;
 
 pub use brightness::{
     apply_external_brightness_with_api, native_to_percent, percent_to_native,

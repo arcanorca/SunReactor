@@ -1,15 +1,22 @@
 //! Whether this session may reach the hardware: the I2C buses of external
 //! monitors and the backlight of an internal panel.
 
+#[cfg(unix)]
 use std::fs::{self, OpenOptions};
+#[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
+#[cfg(unix)]
 use std::path::Path;
 
 use serde::Serialize;
 
+#[cfg(unix)]
 use super::CheckResult;
+#[cfg(unix)]
 use crate::diagnosis::System;
+#[cfg(unix)]
 use crate::discovery::{self, BackendStatusKind, BacklightDeviceDiscovery, DiscoveryReport};
+#[cfg(unix)]
 use crate::ipc::ProblemCode;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -41,9 +48,11 @@ pub enum BacklightAccessState {
 }
 
 /// A state and how it was found.
+#[cfg(unix)]
 pub(super) type Finding<State> = (State, String);
 
 /// A connected external connector and the i2c adapters behind it.
+#[cfg(unix)]
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Connector {
     pub(super) name: String,
@@ -51,6 +60,7 @@ pub(super) struct Connector {
 }
 
 /// What the kernel says is plugged in.
+#[cfg(unix)]
 #[derive(Debug, Default)]
 pub(super) struct Connectors {
     /// Connected external displays; `None` when no connector is listed at all.
@@ -61,6 +71,7 @@ pub(super) struct Connectors {
 /// The connected connectors under `drm_root`, each with its `ddc` link and,
 /// for DisplayPort, the AUX adapter below it. Only `status` is trusted;
 /// `enabled` and `dpms` lie for lit monitors.
+#[cfg(unix)]
 pub(super) fn connectors(drm_root: &Path) -> Connectors {
     let is_bus = |name: &str| {
         name.strip_prefix("i2c-")
@@ -102,11 +113,13 @@ pub(super) fn connectors(drm_root: &Path) -> Connectors {
     found
 }
 
+#[cfg(unix)]
 fn open_both_ways(path: &Path) -> std::io::Result<fs::File> {
     OpenOptions::new().read(true).write(true).open(path)
 }
 
 /// Why `path` cannot be used, telling read-only access apart from none.
+#[cfg(unix)]
 fn refusal(path: &Path) -> String {
     match open_both_ways(path) {
         Ok(_) => format!("{} opens", path.display()),
@@ -118,6 +131,7 @@ fn refusal(path: &Path) -> String {
     }
 }
 
+#[cfg(unix)]
 pub(super) struct I2cInputs<'a> {
     pub(super) dev_root: &'a Path,
     pub(super) sysfs_root: &'a Path,
@@ -130,6 +144,7 @@ pub(super) struct I2cInputs<'a> {
 
 /// The first connected external display none of whose buses opens, and why.
 /// Any other adapter opening says nothing about the monitors.
+#[cfg(unix)]
 fn unreachable_connector(
     dev_root: &Path,
     connectors: &Connectors,
@@ -161,6 +176,7 @@ fn unreachable_connector(
     })
 }
 
+#[cfg(unix)]
 pub(super) fn classify_i2c(
     inputs: &I2cInputs<'_>,
     connectors: &Connectors,
@@ -260,6 +276,7 @@ pub(super) fn classify_i2c(
 }
 
 /// The fields `name:password:gid:members` of each `/etc/group` line.
+#[cfg(unix)]
 fn groups(etc_group: &str) -> impl Iterator<Item = [&str; 4]> {
     etc_group.lines().filter_map(|line| {
         let mut fields = line.split(':');
@@ -272,12 +289,14 @@ fn groups(etc_group: &str) -> impl Iterator<Item = [&str; 4]> {
     })
 }
 
+#[cfg(unix)]
 fn group_name(etc_group: &str, gid: u32) -> Option<&str> {
     groups(etc_group)
         .find(|fields| fields[2].parse() == Ok(gid))
         .map(|fields| fields[0])
 }
 
+#[cfg(unix)]
 fn lists_member(etc_group: &str, group: &str, user: &str) -> bool {
     !user.is_empty()
         && groups(etc_group)
@@ -286,6 +305,7 @@ fn lists_member(etc_group: &str, group: &str, user: &str) -> bool {
 
 /// `external` says a monitor is known to be connected, which makes a missing
 /// module blocking.
+#[cfg(unix)]
 pub(super) fn i2c_check(
     (state, how): Finding<I2cAccessState>,
     external: bool,
@@ -357,6 +377,7 @@ pub(super) fn i2c_check(
 
 /// `logind` is the answer of a read-only logind call for the panel, where
 /// this process could make one.
+#[cfg(unix)]
 pub(super) fn classify_backlight(
     device: Option<&BacklightDeviceDiscovery>,
     internal_panel: bool,
@@ -410,6 +431,7 @@ pub(super) fn classify_backlight(
     }
 }
 
+#[cfg(unix)]
 pub(super) fn backlight_check(
     (state, how): Finding<BacklightAccessState>,
     system: System,

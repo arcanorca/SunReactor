@@ -99,7 +99,13 @@ fn run_command(command: CliCommand) -> anyhow::Result<String> {
         CliCommand::Doctor {
             report: Some(dest), ..
         } => run_doctor_report_command(&dest),
-        #[cfg(target_os = "linux")]
+        #[cfg(not(target_os = "linux"))]
+        CliCommand::Doctor {
+            report: Some(_), ..
+        } => anyhow::bail!(
+            "doctor --report is currently Linux-only; use `sunreactorctl doctor` or `--json`"
+        ),
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         CliCommand::Doctor { json, report: None } => run_doctor_command(json),
         #[cfg(feature = "tui")]
         CliCommand::Tui => sunreactor::tui::run().map_err(|e| anyhow::anyhow!("{e}")),
@@ -217,7 +223,7 @@ fn run_doctor_report_command(dest: &parse::DoctorReportDest) -> anyhow::Result<S
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 fn run_doctor_command(json: bool) -> anyhow::Result<String> {
     let report = sunreactor::doctor::run_diagnostics();
     let rendered = if json {
