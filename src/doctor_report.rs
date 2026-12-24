@@ -165,10 +165,14 @@ fn with_serials(ctx: &RedactionContext, documents: &[&str]) -> RedactionContext 
     fn collect(key: &str, value: &serde_json::Value, serials: &mut Vec<String>) {
         match value {
             serde_json::Value::Object(map) => {
-                map.iter().for_each(|(k, v)| collect(k, v, serials));
+                for (k, v) in map {
+                    collect(k, v, serials);
+                }
             }
             serde_json::Value::Array(items) => {
-                items.iter().for_each(|v| collect(key, v, serials));
+                for item in items {
+                    collect(key, item, serials);
+                }
             }
             serde_json::Value::String(text)
                 if key.to_ascii_lowercase().contains("serial")
@@ -612,10 +616,8 @@ fn fence(out: &mut String, lang: &str, body: &str) {
     let _ = writeln!(out, "\n{ticks}\n");
 }
 
-/// Render the Markdown report. Pure; redacts every collected string.
-#[must_use]
-pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
-    // One numbering of the serials for the whole report.
+/// One numbering of the serials for the whole report.
+fn with_report_serials(inputs: &ReportInputs, ctx: &RedactionContext) -> RedactionContext {
     let daemon = match &inputs.daemon {
         DaemonProbe::Status(json) => json.as_str(),
         _ => "",
@@ -625,7 +627,13 @@ pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
         daemon,
         inputs.config_text.as_deref().unwrap_or_default(),
     ];
-    let ctx = &with_serials(ctx, &documents);
+    with_serials(ctx, &documents)
+}
+
+/// Render the Markdown report. Pure; redacts every collected string.
+#[must_use]
+pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
+    let ctx = &with_report_serials(inputs, ctx);
     let red = |text: &str| redact_text(text, ctx);
     let mut out = String::new();
     let _ = writeln!(out, "# SunReactor bug report\n");
