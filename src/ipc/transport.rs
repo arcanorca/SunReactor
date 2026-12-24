@@ -1,4 +1,4 @@
-use super::protocol::{IpcError, RequestEnvelope, ResponseEnvelope};
+use super::protocol::{ErrorCode, IpcError, RequestEnvelope, ResponseEnvelope};
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::thread;
@@ -37,7 +37,13 @@ pub(crate) fn write_response<S: IpcStream>(
     response: &ResponseEnvelope,
     target: &str,
 ) -> Result<(), IpcError> {
-    write_json_message_with_timeout(stream, response, target, SERVER_IO_TIMEOUT)
+    let written = write_json_message_with_timeout(stream, response, target, SERVER_IO_TIMEOUT);
+    // Nothing of a refused frame was sent: say why instead of hanging up.
+    if let Err(IpcError::Protocol { message }) = &written {
+        let refusal = ResponseEnvelope::error(ErrorCode::InternalError, message.clone());
+        write_json_message_with_timeout(stream, &refusal, target, SERVER_IO_TIMEOUT)?;
+    }
+    written
 }
 
 pub(crate) fn read_response<S: IpcStream>(
@@ -361,6 +367,21 @@ mod tests {
             .expect("LF should complete response without EOF");
         assert!(started.elapsed() < Duration::from_secs(1));
         assert_eq!(response.kind_name(), "pong");
+    }
+
+    #[test]
+    fn a_reply_too_large_for_a_frame_answers_with_an_error() {
+        let (mut writer, mut reader) = UnixStream::pair().expect("stream pair should work");
+        let huge = ResponseEnvelope::ack("x".repeat(MAX_IPC_MESSAGE_BYTES));
+        let error = write_response(&mut writer, &huge, "/tmp/control.sock")
+            .expect_err("the reply is over the limit");
+        assert!(error.to_string().contains("exceeds"));
+
+        let reply = read_response(&mut reader, "/tmp/control.sock").expect("an answer arrives");
+        assert_eq!(reply.kind_name(), "error");
+        assert!(serde_json::to_string(&reply)
+            .expect("json")
+            .contains("65536"));
     }
 
     #[test]

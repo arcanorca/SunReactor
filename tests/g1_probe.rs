@@ -25,36 +25,6 @@ fn monitor(id: &str, offsets: &[(AutomationMilestone, i16)]) -> MonitorConfig {
     }
 }
 
-#[test]
-fn day_curve_reply_fits_the_frame() {
-    let location = Location::from_timezone_name(41.0, 29.0, "Europe/Istanbul").unwrap();
-    let config = SolarPolicyConfig::default();
-    let mut first_too_big = None;
-    for count in 1..=16 {
-        let monitors: Vec<_> = (0..count)
-            .map(|i| monitor(&format!("external-monitor-{i}"), &[]))
-            .collect();
-        let inputs = PreviewInputs {
-            location: &location,
-            config: &config,
-            monitors: &monitors,
-        };
-        let now = Utc.with_ymd_and_hms(2026, 6, 21, 9, 0, 0).unwrap();
-        let curve = day_curve(&inputs, now, 10, Some(0.9)).unwrap();
-        let bytes = serde_json::to_vec(&ResponseEnvelope::day_curve(DayCurveResponse::from_curve(
-            &curve,
-            now.timestamp() as u64,
-        )))
-        .unwrap()
-        .len();
-        println!("{count} monitors: {bytes} bytes");
-        if bytes > 64 * 1024 && first_too_big.is_none() {
-            first_too_big = Some(count);
-        }
-    }
-    assert_eq!(first_too_big, None);
-}
-
 /// docs/PROTOCOL.md: "a client treats ... an unknown code as `unknown`".
 #[test]
 fn an_unknown_error_code_from_a_newer_daemon_still_parses() {

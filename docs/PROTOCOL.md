@@ -1,7 +1,10 @@
 # Control socket protocol
 
 One JSON request per line on the daemon's control socket, one JSON answer per
-line back. The exact shapes are the types in `src/ipc/protocol.rs`.
+line back. The exact shapes are the types in `src/ipc/protocol.rs`. A line is at
+most 64 KiB either way; an answer that would be longer is replaced by an
+`error`. So that `day_curve` for all displays fits, its `step_minutes` grows
+from 10 to 20, 30 and 60 past 6, 12 and 18 displays.
 
 ```json
 {"version":1,"request":"status"}
