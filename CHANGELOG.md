@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Setting all displays by hand now moves every display: a value set earlier for one display no longer stays in force. A display set afterwards still keeps its own value.
+- The widget no longer sends an older slider value after a newer one when the daemon was busy.
+- A theme list too large for the daemon's answer no longer makes the widget look offline; the settings say how many themes are not shown.
+- A broken theme file is named in the error, not the theme that extends it, and a theme with unreadable text colours is warned about.
+- Theme names and warnings are shown as plain text in the widget settings.
+
 ### Security
 - A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.
 

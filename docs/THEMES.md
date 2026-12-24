@@ -13,7 +13,7 @@ The reference implementation is `src/theme/` (parser and validation in
 
 | Source | Location | Notes |
 |---|---|---|
-| Built-in | embedded in the binaries from `src/theme/builtin/*.toml` | 42 themes, listed in section 6 |
+| Built-in | embedded in the binaries from `src/theme/builtin/*.toml` | the themes listed in section 7 |
 | User | `~/.config/sunreactor/themes/<id>.toml` | the file name must equal `id` |
 
 A user file shadows a built-in with the same `id`. Remove the user file to get

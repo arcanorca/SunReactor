@@ -18,6 +18,14 @@ ignores request fields it does not know.
 
 ## What `status` decides
 
+The newest manual command wins: `set_override` for all displays ends every
+display's own value, and one set for a display afterwards applies to that
+display, with its own end. `set_override` also ends the holds on outside changes
+of the displays it names.
+
+A `themes` answer that would not fit one frame leaves out user themes and says
+how many in `omitted`.
+
 The daemon judges each display once; clients pick the words and draw. No field
 here is a sentence.
 
