@@ -282,8 +282,9 @@ of truth (`runtime/wake.rs`):
 - Every `daemon.probe_seconds` (15 by default, `0` disables it) each enabled monitor that may be
   read is read back: DDC monitors over their EDID-verified connector bus, backlights through sysfs.
   A matching value produces no write.
-- While a monitor is unreachable, probes pulse every two seconds. When it answers again, that is
-  the wake, whatever the desktop is.
+- While a monitor is unreachable, probes pulse every two seconds for a minute and every 15 seconds
+  after that. When it answers again, that is the wake, whatever the desktop is. Some monitors answer
+  a read now and then in standby: for ten minutes after such a wake, another silence is not chased.
 - A wake signal or a correction opens a one-minute fast window with two-second probes.
 
 Monitors without a verifiable connector cannot be probed cheaply and are left to regular ticks and

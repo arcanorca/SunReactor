@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- A display switched back on no longer stays "unavailable" for up to half an hour, and one that is off or unplugged is no longer reported as a fault; an unplugged one leaves the widget.
+- A display switched back on no longer stays "unavailable" for up to half an hour, and one that is off or unplugged is no longer reported as a fault; an unplugged one leaves the widget. A monitor left in standby is asked less and less often instead of every two seconds.
 - Two identical monitors (same model, no serial number) are two displays when their entries name their connectors: both follow ticks, fades and manual values, and `discover --apply` writes such pairs instead of leaving them out. An entry without a connector stays on its monitor when a twin is plugged in. A failed write to one of them reports its real error.
 - A display that is left alone (two that cannot be told apart, a bus-only entry, a duplicate entry, another program fighting over it) now says why and what to do, in `status`, the widget and the TUI; its slider is disabled instead of looking normal.
 - `edid` in a monitor entry never selected anything; it is now refused with the keys to use instead. A `model` beside `ddc_bus` is checked, so a bus that moved to another monitor is not written.
