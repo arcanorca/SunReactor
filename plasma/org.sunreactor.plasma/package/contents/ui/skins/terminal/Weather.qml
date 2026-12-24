@@ -65,7 +65,7 @@ Item {
             out.push([i18ndc(domain, "Short label: relative humidity", "RH"), Format.percent(Math.round(d.humidityPercent))]);
         }
         if (d.windSpeedMps !== undefined) {
-            out.push([i18ndc(domain, "Wind speed", "Wind"), d.windSpeedMps.toFixed(1) + "m/s"]);
+            out.push([i18ndc(domain, "Wind speed", "Wind"), i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
         }
         if (d.airQualityIndex !== undefined) {
             out.push([i18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);

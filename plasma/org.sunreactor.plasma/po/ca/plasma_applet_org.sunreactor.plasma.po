@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 02:19+0300\n"
+"POT-Creation-Date: 2026-12-24 11:04+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -23,7 +23,7 @@ msgstr "General"
 #: package/contents/ui/skins/macos/Weather.qml:77
 #: package/contents/ui/skins/native/DisplayItem.qml:372
 #: package/contents/ui/skins/native/DisplayItem.qml:407
-#: package/contents/ui/skins/nothing/Weather.qml:88
+#: package/contents/ui/skins/nothing/Weather.qml:86
 #: package/contents/ui/skins/synthwave84/Weather.qml:48
 #: package/contents/ui/skins/wii/Weather.qml:65
 #: package/contents/ui/skins/winxp/ForecastTable.qml:56
@@ -86,62 +86,62 @@ msgid "The background service is not answering. Start it with:"
 msgstr "El servei en segon pla no respon. Inicieu-lo amb:"
 
 #: package/contents/ui/components/CopyCommand.qml:73
-#: package/contents/ui/components/ProblemNote.qml:84
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/ProblemNote.qml:85
+#: package/contents/ui/skins/pixel/Displays.qml:217
 msgid "Copy command"
 msgstr "Copia l'ordre"
 
 #: package/contents/ui/components/CopyCommand.qml:76
-#: package/contents/ui/components/ProblemNote.qml:83
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/ProblemNote.qml:84
+#: package/contents/ui/skins/pixel/Displays.qml:217
 msgid "Copied"
 msgstr "Copiada"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:115
 msgid "Displays cannot be controlled"
 msgstr "No es poden controlar les pantalles"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
 msgid "Your displays can't be reached yet"
 msgstr "Encara no es pot accedir a les pantalles"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:118
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
 msgid "No displays configured yet"
 msgstr "Encara no hi ha pantalles configurades"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:128
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:127
 msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
 msgstr "El SunReactor afegeix sol les pantalles que pot controlar. Per veure què detecta, triar la ciutat i ajustar els límits, obriu la configuració:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:144
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:143
 msgid "Run this; SunReactor retries by itself:"
 msgstr "Executeu això; el SunReactor ho torna a provar sol:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:169
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:168
 msgid "Interactive setup (displays, city & schedule):"
 msgstr "Configuració interactiva (pantalles, ciutat i horari):"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:195
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:194
 msgid "Or auto-detect displays directly:"
 msgstr "O detecteu les pantalles directament:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:222
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:221
 msgid "Reporting a problem? Copy a diagnosis to paste into it."
 msgstr "Informeu d'un problema? Copieu un diagnòstic per enganxar-lo."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:232
 msgid "Copy report"
 msgstr "Copia l'informe"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:236
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:235
 msgid "Collecting the report…"
 msgstr "S'està recollint l'informe…"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:247
 msgid "Report copied."
 msgstr "Informe copiat."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:249
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
 msgid "Could not run it here; the command was copied."
 msgstr "No s'ha pogut executar aquí; s'ha copiat l'ordre."
 
@@ -165,61 +165,61 @@ msgctxt "@action:inmenu"
 msgid "Until I Resume"
 msgstr "Fins que reprengui"
 
-#: package/contents/ui/components/SetupGuide.qml:81
+#: package/contents/ui/components/SetupGuide.qml:82
 msgid "Install SunReactor Service"
 msgstr "Instal·la el servei SunReactor"
 
-#: package/contents/ui/components/SetupGuide.qml:91
+#: package/contents/ui/components/SetupGuide.qml:92
 msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
 msgstr "Aquest paquet del KDE Store necessita el servei SunReactor i el connector C++ del Plasma. Una sola ordre ho instal·la tot:"
 
-#: package/contents/ui/components/SetupGuide.qml:107
+#: package/contents/ui/components/SetupGuide.qml:108
 msgid "Start background service:"
 msgstr "Inicia el servei:"
 
-#: package/contents/ui/components/SetupGuide.qml:129
+#: package/contents/ui/components/SetupGuide.qml:130
 msgid "1. Install daemon and native plugin:"
 msgstr "1. Instal·leu el servei i el connector natiu:"
 
-#: package/contents/ui/components/SetupGuide.qml:130
+#: package/contents/ui/components/SetupGuide.qml:131
 msgid "Not installed yet? Single-shot setup:"
 msgstr "Encara no instal·lat? Instal·lació en un pas:"
 
-#: package/contents/ui/components/SetupGuide.qml:151
+#: package/contents/ui/components/SetupGuide.qml:152
 msgid "2. Reload Plasma:"
 msgstr "2. Torneu a carregar el Plasma:"
 
-#: package/contents/ui/components/SetupGuide.qml:172
+#: package/contents/ui/components/SetupGuide.qml:173
 msgid "Still stuck? This report helps with a bug report:"
 msgstr "Encara no funciona? Aquest informe ajuda a notificar l'error:"
 
-#: package/contents/ui/components/SetupGuide.qml:193
+#: package/contents/ui/components/SetupGuide.qml:194
 msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
 msgstr "Desinstal·leu-lo quan vulgueu amb uninstall.sh (--purge també esborra la configuració)."
 
 #: package/contents/ui/components/StateText.qml:19
 #: package/contents/ui/skins/hackergreen/Automation.qml:118
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:44
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:45
 msgctxt "Daemon state in the status line"
 msgid "OFFLINE"
 msgstr "FORA DE LÍNIA"
 
 #: package/contents/ui/components/StateText.qml:21
 #: package/contents/ui/skins/hackergreen/Automation.qml:120
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:48
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:49
 msgctxt "Daemon state in the status line"
 msgid "PAUSED"
 msgstr "EN PAUSA"
 
 #: package/contents/ui/components/StateText.qml:23
 #: package/contents/ui/skins/hackergreen/Automation.qml:122
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:50
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:51
 msgctxt "Daemon state in the status line"
 msgid "MANUAL"
 msgstr "MANUAL"
 
 #: package/contents/ui/components/StateText.qml:25
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:52
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:53
 msgctxt "Daemon state in the status line"
 msgid "IDLE"
 msgstr "INACTIU"
@@ -603,7 +603,7 @@ msgid "Not changing brightness right now"
 msgstr "Ara no es canvia la brillantor"
 
 #: package/contents/ui/components/WeatherText.qml:188
-#: package/contents/ui/skins/nothing/Weather.qml:83
+#: package/contents/ui/skins/nothing/Weather.qml:81
 msgctxt "Short legend: apparent temperature"
 msgid "FEELS"
 msgstr "SENS."
@@ -624,7 +624,7 @@ msgstr "Sensació tèrmica"
 
 #: package/contents/ui/components/WeatherText.qml:191
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
-#: package/contents/ui/skins/hackergreen/Forecast.qml:124
+#: package/contents/ui/skins/hackergreen/Forecast.qml:119
 #: package/contents/ui/skins/instrument/Forecast.qml:126
 #: package/contents/ui/skins/macos/Forecast.qml:101
 #: package/contents/ui/skins/macos/Weather.qml:72
@@ -632,15 +632,15 @@ msgstr "Sensació tèrmica"
 #: package/contents/ui/skins/native/Forecast.qml:80
 #: package/contents/ui/skins/nds/Forecast.qml:209
 #: package/contents/ui/skins/nothing/Forecast.qml:119
-#: package/contents/ui/skins/nothing/Telemetry.qml:45
-#: package/contents/ui/skins/nothing/Weather.qml:85
-#: package/contents/ui/skins/nothing/Weather.qml:160
+#: package/contents/ui/skins/nothing/Telemetry.qml:46
+#: package/contents/ui/skins/nothing/Weather.qml:83
+#: package/contents/ui/skins/nothing/Weather.qml:158
 #: package/contents/ui/skins/pixel/Forecast.qml:65
 #: package/contents/ui/skins/ps3/Forecast.qml:109
 #: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
 #: package/contents/ui/skins/synthwave84/Weather.qml:44
-#: package/contents/ui/skins/terminal/Forecast.qml:168
-#: package/contents/ui/skins/wii/Forecast.qml:98
+#: package/contents/ui/skins/terminal/Forecast.qml:161
+#: package/contents/ui/skins/wii/Forecast.qml:88
 #: package/contents/ui/skins/wii/Weather.qml:61
 #: package/contents/ui/skins/winxp/ForecastTable.qml:54
 #: package/contents/ui/skins/xbox360/Forecast.qml:52
@@ -652,7 +652,7 @@ msgstr "%1°"
 
 #: package/contents/ui/components/WeatherText.qml:194
 #: package/contents/ui/components/WeatherText.qml:195
-#: package/contents/ui/skins/nothing/Weather.qml:86
+#: package/contents/ui/skins/nothing/Weather.qml:84
 msgctxt "Short legend: relative humidity"
 msgid "RH"
 msgstr "HR"
@@ -663,7 +663,7 @@ msgid "Humidity"
 msgstr "Humitat"
 
 #: package/contents/ui/components/WeatherText.qml:200
-#: package/contents/ui/skins/nothing/Weather.qml:89
+#: package/contents/ui/skins/nothing/Weather.qml:87
 msgctxt "Short legend: wind speed"
 msgid "WIND"
 msgstr "VENT"
@@ -684,10 +684,12 @@ msgid "Wind"
 msgstr "Vent"
 
 #: package/contents/ui/components/WeatherText.qml:203
+#: package/contents/ui/skins/hackergreen/Weather.qml:65
 #: package/contents/ui/skins/macos/Weather.qml:82
 #: package/contents/ui/skins/native/Weather.qml:125
-#: package/contents/ui/skins/nothing/Weather.qml:91
+#: package/contents/ui/skins/nothing/Weather.qml:89
 #: package/contents/ui/skins/synthwave84/Weather.qml:52
+#: package/contents/ui/skins/terminal/Weather.qml:68
 #: package/contents/ui/skins/wii/Weather.qml:69
 #: package/contents/ui/skins/xbox360/Weather.qml:58
 msgctxt "Wind speed in metres per second"
@@ -696,7 +698,7 @@ msgstr "%1 m/s"
 
 #: package/contents/ui/components/WeatherText.qml:206
 #: package/contents/ui/components/WeatherText.qml:207
-#: package/contents/ui/skins/nothing/Weather.qml:92
+#: package/contents/ui/skins/nothing/Weather.qml:90
 #: package/contents/ui/skins/synthwave84/Weather.qml:55
 msgctxt "Short legend: US EPA air quality index"
 msgid "AQI"
@@ -741,25 +743,37 @@ msgstr "Actualitza ara"
 msgid "Re-read the sun position and weather, then apply the result"
 msgstr "Torna a llegir la posició del sol i el temps, i aplica-ho"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:165
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:49
+#: package/contents/ui/components/tabs/PixelTabs.qml:35
+#: package/contents/ui/components/tabs/TerminalTabs.qml:58
+#: package/contents/ui/skins/cyberpunk/CyberTabs.qml:31
+#: package/contents/ui/skins/macos/Tabs.qml:38
+#: package/contents/ui/skins/native/Tabs.qml:30
+#: package/contents/ui/skins/nds/Tabs.qml:33
+#: package/contents/ui/skins/nothing/Tabs.qml:44
+#: package/contents/ui/skins/ps3/Tabs.qml:34
+#: package/contents/ui/skins/synthwave84/Tabs.qml:32
+#: package/contents/ui/skins/wii/Tabs.qml:33
+#: package/contents/ui/skins/winxp/Tabs.qml:35
+#: package/contents/ui/skins/xbox360/Tabs.qml:35
+msgid "Pages"
+msgstr "Pàgines"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
 msgid "Switch Braun skin to Dark mode"
 msgstr "Posa el tema Braun en fosc"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:167
 msgid "Switch Braun skin to Light mode"
 msgstr "Posa el tema Braun en clar"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:173
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
 msgid "Switch to Matte Black Panel"
 msgstr "Canvia al plafó negre mat"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:175
 msgid "Switch to Warm Cream Panel"
 msgstr "Canvia al plafó crema càlid"
-
-#: package/contents/ui/components/tabs/PixelTabs.qml:35
-msgid "Pages"
-msgstr "Pàgines"
 
 #: package/contents/ui/config/ConfigGeneral.qml:79
 msgid "%1 minute"
@@ -818,13 +832,13 @@ msgstr "%1°"
 #: package/contents/ui/config/ConfigGeneral.qml:312
 #: package/contents/ui/config/ConfigGeneral.qml:325
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:163
-#: package/contents/ui/skins/instrument/LightCycle.qml:182
-#: package/contents/ui/skins/instrument/Telemetry.qml:156
+#: package/contents/ui/skins/instrument/LightCycle.qml:183
+#: package/contents/ui/skins/instrument/Telemetry.qml:142
 #: package/contents/ui/skins/macos/DisplayRow.qml:122
 #: package/contents/ui/skins/native/DisplayItem.qml:66
 #: package/contents/ui/skins/nothing/Displays.qml:279
 #: package/contents/ui/skins/nothing/Displays.qml:310
-#: package/contents/ui/skins/nothing/Telemetry.qml:117
+#: package/contents/ui/skins/nothing/Telemetry.qml:107
 #: package/contents/ui/skins/synthwave84/Displays.qml:242
 #: package/contents/ui/skins/wii/Displays.qml:135
 #: package/contents/ui/skins/wii/Displays.qml:273
@@ -916,7 +930,7 @@ msgstr "La fan servir el botó de pausa i el clic central a la icona. A la fines
 
 #: package/contents/ui/config/ConfigGeneral.qml:429
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
-#: package/contents/ui/skins/nothing/Weather.qml:109
+#: package/contents/ui/skins/nothing/Weather.qml:107
 msgid "Weather"
 msgstr "Temps"
 
@@ -1285,43 +1299,43 @@ msgctxt "@action:inmenu"
 msgid "Open in Terminal…"
 msgstr "Obre al terminal…"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:147
+#: package/contents/ui/modules/DisplayRowModel.qml:157
 msgctxt "Display state: excluded from automation"
 msgid "Off"
 msgstr "Apagada"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:150
+#: package/contents/ui/modules/DisplayRowModel.qml:160
 msgctxt "Display state: not answering"
 msgid "Unavailable"
 msgstr "No disponible"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:156
+#: package/contents/ui/modules/DisplayRowModel.qml:166
 #: package/contents/ui/skins/winxp/Displays.qml:110
 msgctxt "Display state: set by hand"
 msgid "Manual"
 msgstr "Manual"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:158
+#: package/contents/ui/modules/DisplayRowModel.qml:168
 msgctxt "Display state: changed outside SunReactor"
 msgid "Held · %1"
 msgstr "Retinguda · %1"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:163
+#: package/contents/ui/modules/DisplayRowModel.qml:173
 msgctxt "Display state, short: excluded from automation"
 msgid "Off"
 msgstr "Apagada"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:166
+#: package/contents/ui/modules/DisplayRowModel.qml:176
 msgctxt "Display state, short: not answering"
 msgid "N/A"
 msgstr "N/A"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:172
+#: package/contents/ui/modules/DisplayRowModel.qml:182
 msgctxt "Display state, short: set by hand"
 msgid "Man"
 msgstr "Man."
 
-#: package/contents/ui/modules/DisplayRowModel.qml:174
+#: package/contents/ui/modules/DisplayRowModel.qml:184
 msgctxt "Display state, short: changed outside SunReactor"
 msgid "Held"
 msgstr "Retinguda"
@@ -1354,13 +1368,13 @@ msgid "Stop adjusting brightness for a while. The arrow offers other durations"
 msgstr "Deixa d'ajustar la brillantor una estona. La fletxa ofereix altres durades"
 
 #: package/contents/ui/modules/ModeControl.qml:104
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:73
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:74
 msgctxt "Milestone name, then the brightness it targets"
 msgid "%1 → %2%"
 msgstr "%1 → %2 %"
 
 #: package/contents/ui/modules/ModeControl.qml:106
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:75
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:76
 msgctxt "Time of the next step, then what happens then"
 msgid "Next %1 · %2"
 msgstr "Després %1 · %2"
@@ -1633,6 +1647,11 @@ msgstr "La pantalla s'està desvetllant."
 msgid "Last known brightness: %1%."
 msgstr "Última brillantor coneguda: %1 %."
 
+#: package/contents/ui/modules/TelemetryLine.qml:38
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
 #: package/contents/ui/panel/Readout.qml:198
 msgctxt "Percent sign after a brightness value in the panel"
 msgid "%"
@@ -1643,26 +1662,26 @@ msgctxt "Automation mode, printed on the case"
 msgid "Mode"
 msgstr "Mode"
 
-#: package/contents/ui/skins/casiodigital/CasioFlag.qml:34
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:35
 msgctxt "Screen reader: an indicator that is not lit"
 msgid "%1 (off)"
 msgstr "%1 (apagat)"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:93
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
-#: package/contents/ui/skins/hackergreen/Displays.qml:296
-#: package/contents/ui/skins/pixel/Displays.qml:172
-#: package/contents/ui/skins/terminal/Displays.qml:335
+#: package/contents/ui/skins/hackergreen/Displays.qml:298
+#: package/contents/ui/skins/pixel/Displays.qml:173
+#: package/contents/ui/skins/terminal/Displays.qml:337
 msgctxt "@action:button"
 msgid "Automatic brightness for %1"
 msgstr "Brillantor automàtica per a %1"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:125
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
-#: package/contents/ui/skins/hackergreen/Displays.qml:278
+#: package/contents/ui/skins/hackergreen/Displays.qml:280
 #: package/contents/ui/skins/nds/Displays.qml:184
-#: package/contents/ui/skins/pixel/Displays.qml:181
-#: package/contents/ui/skins/terminal/Displays.qml:317
+#: package/contents/ui/skins/pixel/Displays.qml:182
+#: package/contents/ui/skins/terminal/Displays.qml:319
 #: package/contents/ui/skins/winxp/Displays.qml:83
 msgctxt "@action:button"
 msgid "Limits for %1: %2%–%3%"
@@ -1683,7 +1702,8 @@ msgstr "MÍN"
 #: package/contents/ui/skins/native/DisplayItem.qml:366
 #: package/contents/ui/skins/nds/Displays.qml:273
 #: package/contents/ui/skins/nothing/Displays.qml:198
-#: package/contents/ui/skins/pixel/Displays.qml:291
+#: package/contents/ui/skins/pixel/Displays.qml:292
+#: package/contents/ui/skins/ps3/DisplayRow.qml:237
 #: package/contents/ui/skins/synthwave84/Displays.qml:291
 #: package/contents/ui/skins/wii/Displays.qml:373
 #: package/contents/ui/skins/xbox360/Displays.qml:348
@@ -1706,7 +1726,8 @@ msgstr "MÀX"
 #: package/contents/ui/skins/native/DisplayItem.qml:401
 #: package/contents/ui/skins/nds/Displays.qml:274
 #: package/contents/ui/skins/nothing/Displays.qml:231
-#: package/contents/ui/skins/pixel/Displays.qml:292
+#: package/contents/ui/skins/pixel/Displays.qml:293
+#: package/contents/ui/skins/ps3/DisplayRow.qml:249
 #: package/contents/ui/skins/synthwave84/Displays.qml:323
 #: package/contents/ui/skins/wii/Displays.qml:341
 #: package/contents/ui/skins/xbox360/Displays.qml:316
@@ -1715,10 +1736,14 @@ msgid "Day maximum"
 msgstr "Màxim de dia"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:248
+#: package/contents/ui/skins/hackergreen/Displays.qml:75
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:255
 #: package/contents/ui/skins/nds/Displays.qml:57
 #: package/contents/ui/skins/nothing/Displays.qml:64
 #: package/contents/ui/skins/nothing/Displays.qml:267
-#: package/contents/ui/skins/terminal/Displays.qml:109
+#: package/contents/ui/skins/terminal/Displays.qml:90
+#: package/contents/ui/skins/terminal/Displays.qml:111
+#: package/contents/ui/skins/terminal/LightCycle.qml:124
 msgid "Displays"
 msgstr "Pantalles"
 
@@ -1730,7 +1755,7 @@ msgstr "%1 CAN."
 
 #: package/contents/ui/skins/casiodigital/Forecast.qml:72
 #: package/contents/ui/skins/nothing/Forecast.qml:51
-#: package/contents/ui/skins/terminal/Forecast.qml:96
+#: package/contents/ui/skins/terminal/Forecast.qml:89
 msgid "Forecast"
 msgstr "Previsió"
 
@@ -1744,7 +1769,7 @@ msgid "Light cycle"
 msgstr "Cicle de llum"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:69
-#: package/contents/ui/skins/native/LightCycle.qml:122
+#: package/contents/ui/skins/native/LightCycle.qml:123
 msgid "Today"
 msgstr "Avui"
 
@@ -1772,18 +1797,18 @@ msgid "Applied: unknown"
 msgstr "Aplicada: desconeguda"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:179
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:57
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:58
 #: package/contents/ui/skins/hackergreen/LightCycle.qml:247
-#: package/contents/ui/skins/instrument/LightCycle.qml:63
-#: package/contents/ui/skins/native/LightCycle.qml:62
+#: package/contents/ui/skins/instrument/LightCycle.qml:64
+#: package/contents/ui/skins/native/LightCycle.qml:63
 #: package/contents/ui/skins/nds/LightCycle.qml:112
 #: package/contents/ui/skins/nothing/LightCycle.qml:87
 #: package/contents/ui/skins/pixel/LightCycle.qml:83
-#: package/contents/ui/skins/ps3/LightCycle.qml:57
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:82
+#: package/contents/ui/skins/ps3/LightCycle.qml:58
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:83
 #: package/contents/ui/skins/terminal/LightCycle.qml:116
-#: package/contents/ui/skins/wii/LightCycle.qml:51
-#: package/contents/ui/skins/xbox360/LightCycle.qml:51
+#: package/contents/ui/skins/wii/LightCycle.qml:52
+#: package/contents/ui/skins/xbox360/LightCycle.qml:52
 msgid "Today's brightness curve"
 msgstr "Corba de brillantor d'avui"
 
@@ -1839,7 +1864,7 @@ msgstr "ANTIGA"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:112
 #: package/contents/ui/skins/cyberpunk/Weather.qml:122
-#: package/contents/ui/skins/hackergreen/Weather.qml:164
+#: package/contents/ui/skins/hackergreen/Weather.qml:162
 #: package/contents/ui/skins/instrument/Weather.qml:135
 #: package/contents/ui/skins/native/Weather.qml:36
 #: package/contents/ui/skins/nds/Weather.qml:35
@@ -1847,7 +1872,7 @@ msgstr "ANTIGA"
 #: package/contents/ui/skins/pixel/Weather.qml:29
 #: package/contents/ui/skins/ps3/Weather.qml:129
 #: package/contents/ui/skins/synthwave84/Weather.qml:134
-#: package/contents/ui/skins/terminal/Weather.qml:174
+#: package/contents/ui/skins/terminal/Weather.qml:164
 #: package/contents/ui/skins/wii/Weather.qml:159
 #: package/contents/ui/skins/winxp/Weather.qml:122
 #: package/contents/ui/skins/xbox360/Weather.qml:147
@@ -1878,7 +1903,7 @@ msgid "Automation"
 msgstr "Automatització"
 
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:134
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:189
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:190
 msgctxt "Label before the automatic target value"
 msgid "TARGET"
 msgstr "OBJECTIU"
@@ -1903,76 +1928,82 @@ msgctxt "Number of forecast columns"
 msgid "%1 SLOTS"
 msgstr "%1 TRAMS"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:60
-#: package/contents/ui/skins/instrument/LightCycle.qml:66
-#: package/contents/ui/skins/native/LightCycle.qml:65
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:143
+#: package/contents/ui/skins/hackergreen/Weather.qml:62
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "Núvols"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:61
+#: package/contents/ui/skins/instrument/LightCycle.qml:67
+#: package/contents/ui/skins/native/LightCycle.qml:66
 #: package/contents/ui/skins/nds/LightCycle.qml:114
 #: package/contents/ui/skins/nothing/LightCycle.qml:90
 #: package/contents/ui/skins/pixel/LightCycle.qml:85
-#: package/contents/ui/skins/ps3/LightCycle.qml:60
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:85
-#: package/contents/ui/skins/wii/LightCycle.qml:54
-#: package/contents/ui/skins/xbox360/LightCycle.qml:54
+#: package/contents/ui/skins/ps3/LightCycle.qml:61
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:86
+#: package/contents/ui/skins/wii/LightCycle.qml:55
+#: package/contents/ui/skins/xbox360/LightCycle.qml:55
 msgctxt "Display name, then the brightness the curve targets now"
 msgid "%1: %2% now"
 msgstr "%1: %2 % ara"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
 msgctxt "Panel title: today's brightness curve"
 msgid "Light cycle"
 msgstr "Cicle de llum"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:68
 msgctxt "Plot window in hours"
 msgid "%1 H WINDOW"
 msgstr "FINESTRA %1 H"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:79
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:80
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:89
 msgctxt "Readout caption, then the time under the pointer"
 msgid "CURSOR · %1"
 msgstr "CURSOR · %1"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:86
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:87
 msgctxt "Readout caption: every display is plotted"
 msgid "TODAY · ALL DISPLAYS"
 msgstr "AVUI · TOTES LES PANTALLES"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:91
 msgctxt "Readout caption: what the curve targets right now"
 msgid "TARGET · NOW"
 msgstr "OBJECTIU · ARA"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:119
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:120
 msgctxt "Channel chip: every display"
 msgid "ALL"
 msgstr "TOTES"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:170
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:211
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:171
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
 msgctxt "Readout: target with a clear sky"
 msgid "CLEAR SKY"
 msgstr "CEL SERÈ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:213
 #: package/contents/ui/skins/nothing/LightCycle.qml:198
 msgctxt "Readout: brightness the daemon last applied"
 msgid "APPLIED"
 msgstr "APLICADA"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:231
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:232
 #: package/contents/ui/skins/nothing/LightCycle.qml:205
 msgctxt "Readout: brightness the weather takes away"
 msgid "WEATHER"
 msgstr "TEMPS"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:250
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:251
 #: package/contents/ui/skins/nothing/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "RANGE"
 msgstr "INTERVAL"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:546
 msgctxt "Cursor tag: the current time"
 msgid "NOW %1"
 msgstr "ARA %1"
@@ -2025,12 +2056,12 @@ msgctxt "Length of daylight, hours and minutes, compact"
 msgid "DAY %1H %2M"
 msgstr "DIA %1H %2M"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:56
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:57
 msgctxt "HUD readout label: system luminance, very short"
 msgid "SYS.LUM"
 msgstr "SYS.LUM"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:59
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:60
 msgctxt "HUD readout label: luminance of display %1, very short"
 msgid "%1.LUM"
 msgstr "%1.LUM"
@@ -2061,7 +2092,7 @@ msgid "PAUSE"
 msgstr "PAUSA"
 
 #: package/contents/ui/skins/hackergreen/Automation.qml:116
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:54
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:55
 msgctxt "Daemon state in the status line"
 msgid "OK"
 msgstr "OK"
@@ -2077,72 +2108,72 @@ msgctxt "Key hint for the automation mode switch"
 msgid "← → choose · ⏎ select · ↓ durations"
 msgstr "← → tria · ⏎ accepta · ↓ durades"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:92
+#: package/contents/ui/skins/hackergreen/Displays.qml:94
 msgctxt "Section title of the displays"
 msgid "DISPLAYS"
 msgstr "PANTALLES"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:94
-#: package/contents/ui/skins/terminal/Displays.qml:115
+#: package/contents/ui/skins/hackergreen/Displays.qml:96
+#: package/contents/ui/skins/terminal/Displays.qml:117
 msgctxt "Position of the selected display in the list"
 msgid "%1 of %2"
 msgstr "%1 de %2"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:240
+#: package/contents/ui/skins/hackergreen/Displays.qml:242
 #, kde-format
 msgctxt "Display is not answering; seconds until the next try"
 msgid "[ RETRY %1s ]"
 msgstr "[ REINTENT %1s ]"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:248
+#: package/contents/ui/skins/hackergreen/Displays.qml:250
 msgctxt "Brightness follows the automatic curve"
 msgid "AUTO"
 msgstr "AUTO"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:253
-#: package/contents/ui/skins/terminal/Displays.qml:293
+#: package/contents/ui/skins/hackergreen/Displays.qml:255
+#: package/contents/ui/skins/terminal/Displays.qml:295
 msgctxt "Brightness range limits"
 msgid "range %1–%2%"
 msgstr "interval %1–%2 %"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:260
-#: package/contents/ui/skins/terminal/Displays.qml:121
-#: package/contents/ui/skins/terminal/Displays.qml:263
-#: package/contents/ui/skins/terminal/Displays.qml:306
+#: package/contents/ui/skins/hackergreen/Displays.qml:262
+#: package/contents/ui/skins/terminal/Displays.qml:123
+#: package/contents/ui/skins/terminal/Displays.qml:265
+#: package/contents/ui/skins/terminal/Displays.qml:308
 msgctxt "Key hint: back to automatic brightness"
 msgid "auto"
 msgstr "auto"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:264
-#: package/contents/ui/skins/terminal/Displays.qml:300
+#: package/contents/ui/skins/hackergreen/Displays.qml:266
+#: package/contents/ui/skins/terminal/Displays.qml:302
 #, kde-format
 msgctxt "Placeholder is the brightness the curve targets now"
 msgid "target %1%"
 msgstr "objectiu %1 %"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:330
-#: package/contents/ui/skins/terminal/Displays.qml:369
+#: package/contents/ui/skins/hackergreen/Displays.qml:332
+#: package/contents/ui/skins/terminal/Displays.qml:371
 msgctxt "@info accessible name"
 msgid "Brightness limits of %1"
 msgstr "Límits de brillantor de %1"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:366
+#: package/contents/ui/skins/hackergreen/Displays.qml:368
 msgctxt "Night minimum boundary"
 msgid "minimum"
 msgstr "mínim"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:367
+#: package/contents/ui/skins/hackergreen/Displays.qml:369
 msgctxt "Day maximum boundary"
 msgid "maximum"
 msgstr "màxim"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:59
+#: package/contents/ui/skins/hackergreen/Forecast.qml:54
 msgctxt "Section title of the forecast"
 msgid "FORECAST"
 msgstr "PREVISIÓ"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:61
-#: package/contents/ui/skins/terminal/Forecast.qml:98
+#: package/contents/ui/skins/hackergreen/Forecast.qml:56
+#: package/contents/ui/skins/terminal/Forecast.qml:91
 msgid "next hour"
 msgid_plural "next %1 h"
 msgstr[0] "pròxima hora"
@@ -2200,23 +2231,23 @@ msgctxt "Phase of the day"
 msgid "DUSK"
 msgstr "CAPVESPRE"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:257
-#: package/contents/ui/skins/instrument/LightCycle.qml:91
-#: package/contents/ui/skins/native/LightCycle.qml:93
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:258
+#: package/contents/ui/skins/instrument/LightCycle.qml:92
+#: package/contents/ui/skins/native/LightCycle.qml:94
 #: package/contents/ui/skins/nds/LightCycle.qml:44
 #: package/contents/ui/skins/pixel/LightCycle.qml:131
 #: package/contents/ui/skins/pixel/LightCycle.qml:169
-#: package/contents/ui/skins/terminal/LightCycle.qml:127
+#: package/contents/ui/skins/terminal/LightCycle.qml:128
 msgctxt "Show the curves of every display"
 msgid "All"
 msgstr "Totes"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:269
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:270
 msgctxt "Section title of the light cycle"
 msgid "BRIGHTNESS"
 msgstr "BRILLANTOR"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:448
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:449
 msgctxt "The current time on the chart"
 msgid "NOW %1"
 msgstr "ARA %1"
@@ -2257,20 +2288,23 @@ msgctxt "Column title: the time of the sun event"
 msgid "TIME"
 msgstr "HORA"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:88
-msgctxt "Label before the sun's elevation angle"
-msgid "sun now"
-msgstr "sol ara"
-
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:90
-msgid "above the horizon"
-msgstr "sobre l'horitzó"
+#: package/contents/ui/skins/native/SunTimes.qml:159
+#: package/contents/ui/skins/nothing/SunTimes.qml:179
+#: package/contents/ui/skins/pixel/SunTimes.qml:152
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "Sol %1° sobre l'horitzó"
 
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:91
-msgid "below the horizon"
-msgstr "sota l'horitzó"
+#: package/contents/ui/skins/native/SunTimes.qml:161
+#: package/contents/ui/skins/nothing/SunTimes.qml:181
+#: package/contents/ui/skins/pixel/SunTimes.qml:154
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "Sol %1° sota l'horitzó"
 
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:63
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:64
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:162
 #: package/contents/ui/skins/macos/DisplayRow.qml:121
 #: package/contents/ui/skins/native/DisplayItem.qml:65
@@ -2278,7 +2312,7 @@ msgstr "sota l'horitzó"
 #: package/contents/ui/skins/nothing/Displays.qml:309
 #: package/contents/ui/skins/ps3/DisplayRow.qml:31
 #: package/contents/ui/skins/synthwave84/Displays.qml:241
-#: package/contents/ui/skins/terminal/Telemetry.qml:61
+#: package/contents/ui/skins/terminal/Telemetry.qml:62
 #: package/contents/ui/skins/wii/Displays.qml:134
 #: package/contents/ui/skins/wii/Displays.qml:272
 #, kde-format
@@ -2296,39 +2330,34 @@ msgctxt "Relative humidity"
 msgid "Humidity"
 msgstr "Humitat"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:62
-msgctxt "Share of the sky covered by cloud"
-msgid "Cloud"
-msgstr "Núvols"
-
 #: package/contents/ui/skins/hackergreen/Weather.qml:65
-#: package/contents/ui/skins/terminal/Weather.qml:78
+#: package/contents/ui/skins/terminal/Weather.qml:68
 msgctxt "Wind speed"
 msgid "Wind"
 msgstr "Vent"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:68
-#: package/contents/ui/skins/terminal/Weather.qml:81
+#: package/contents/ui/skins/terminal/Weather.qml:71
 msgctxt "US EPA air quality index"
 msgid "AQI"
 msgstr "AQI"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:107
+#: package/contents/ui/skins/hackergreen/Weather.qml:105
 msgctxt "Section title of the weather"
 msgid "WEATHER"
 msgstr "TEMPS"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:111
+#: package/contents/ui/skins/hackergreen/Weather.qml:109
 msgctxt "Weather reading state"
 msgid "NO READING"
 msgstr "SENSE LECTURA"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:114
+#: package/contents/ui/skins/hackergreen/Weather.qml:112
 msgctxt "Weather reading state"
 msgid "STALE"
 msgstr "ANTIGA"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:116
+#: package/contents/ui/skins/hackergreen/Weather.qml:114
 msgctxt "Weather reading state"
 msgid "OK"
 msgstr "OK"
@@ -2353,8 +2382,8 @@ msgstr "Fins a les %1"
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:117
 #: package/contents/ui/skins/macos/DisplayRow.qml:91
 #: package/contents/ui/skins/native/DisplayItem.qml:272
-#: package/contents/ui/skins/pixel/Displays.qml:171
-#: package/contents/ui/skins/ps3/DisplayRow.qml:221
+#: package/contents/ui/skins/pixel/Displays.qml:172
+#: package/contents/ui/skins/ps3/DisplayRow.qml:222
 #: package/contents/ui/skins/wii/Displays.qml:99
 #: package/contents/ui/skins/wii/Displays.qml:102
 #: package/contents/ui/skins/wii/Displays.qml:222
@@ -2425,7 +2454,7 @@ msgid "%1 ch"
 msgstr "%1 can."
 
 #: package/contents/ui/skins/instrument/Forecast.qml:44
-#: package/contents/ui/skins/instrument/Forecast.qml:238
+#: package/contents/ui/skins/instrument/Forecast.qml:237
 msgctxt "Forecast row legend: cloud cover"
 msgid "Cloud"
 msgstr "Núvols"
@@ -2445,89 +2474,89 @@ msgctxt "Forecast row legend"
 msgid "Temp"
 msgstr "Temp."
 
-#: package/contents/ui/skins/instrument/Forecast.qml:187
+#: package/contents/ui/skins/instrument/Forecast.qml:186
 msgctxt "Forecast row legend"
 msgid "Sky"
 msgstr "Cel"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:73
+#: package/contents/ui/skins/instrument/LightCycle.qml:74
 msgctxt "Instrument legend over today's brightness curve"
 msgid "Light cycle"
 msgstr "Cicle de llum"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:126
+#: package/contents/ui/skins/instrument/LightCycle.qml:127
 msgctxt "Readout caption: every display is plotted"
 msgid "Today · all displays"
 msgstr "Avui · totes les pantalles"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:128
-#: package/contents/ui/skins/ps3/LightCycle.qml:78
+#: package/contents/ui/skins/instrument/LightCycle.qml:129
+#: package/contents/ui/skins/ps3/LightCycle.qml:79
 msgctxt "Readout caption, then the time under the pointer"
 msgid "Cursor · %1"
 msgstr "Cursor · %1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:130
-#: package/contents/ui/skins/ps3/LightCycle.qml:80
+#: package/contents/ui/skins/instrument/LightCycle.qml:131
+#: package/contents/ui/skins/ps3/LightCycle.qml:81
 msgctxt "Readout caption: what the curve targets right now"
 msgid "Target · now"
 msgstr "Objectiu · ara"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:172
+#: package/contents/ui/skins/instrument/LightCycle.qml:173
 msgctxt "Readout: target with a clear sky"
 msgid "Clear sky"
 msgstr "Cel serè"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:173
+#: package/contents/ui/skins/instrument/LightCycle.qml:174
 msgctxt "Readout: brightness the daemon last applied"
 msgid "Applied"
 msgstr "Aplicada"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:190
+#: package/contents/ui/skins/instrument/LightCycle.qml:191
 msgctxt "Readout: brightness the weather takes away"
 msgid "Weather"
 msgstr "Temps"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:199
+#: package/contents/ui/skins/instrument/LightCycle.qml:200
 msgctxt "Brightness the weather takes away, in percent points"
 msgid "−%1"
 msgstr "−%1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:209
+#: package/contents/ui/skins/instrument/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "Range"
 msgstr "Interval"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:217
+#: package/contents/ui/skins/instrument/LightCycle.qml:218
 msgctxt "Minimum to maximum percent"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:476
+#: package/contents/ui/skins/instrument/LightCycle.qml:477
 msgctxt "Plot label: automatic maximum"
 msgid "Max"
 msgstr "Màx"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:477
+#: package/contents/ui/skins/instrument/LightCycle.qml:478
 msgctxt "Plot label: automatic minimum"
 msgid "Min"
 msgstr "Mín"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:599
+#: package/contents/ui/skins/instrument/LightCycle.qml:598
 msgctxt "Scope readout: every channel"
 msgid "ALL CH"
 msgstr "TOTS"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:600
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
 msgctxt "Scope readout: channel number and display"
 msgid "CH%1 %2"
 msgstr "CH%1 %2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:603
+#: package/contents/ui/skins/instrument/LightCycle.qml:602
 msgctxt "Scope readout: vertical scale"
 msgid "12.5%/DIV"
 msgstr "12.5%/DIV"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:605
+#: package/contents/ui/skins/instrument/LightCycle.qml:604
 msgctxt "Scope readout: horizontal scale in hours"
 msgid "%1H/DIV"
 msgstr "%1H/DIV"
@@ -2541,14 +2570,14 @@ msgstr "Sortida"
 
 #: package/contents/ui/skins/instrument/SunTimes.qml:52
 #: package/contents/ui/skins/ps3/SunTimes.qml:37
-#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+#: package/contents/ui/skins/synthwave84/SunLine.qml:33
 msgctxt "Short legend: solar noon"
 msgid "Noon"
 msgstr "Migdia"
 
 #: package/contents/ui/skins/instrument/SunTimes.qml:53
 #: package/contents/ui/skins/ps3/SunTimes.qml:38
-#: package/contents/ui/skins/synthwave84/SunLine.qml:33
+#: package/contents/ui/skins/synthwave84/SunLine.qml:35
 msgctxt "Short legend: sunset"
 msgid "Set"
 msgstr "Posta"
@@ -2588,26 +2617,23 @@ msgid "Stale"
 msgstr "Antiga"
 
 #: package/contents/ui/skins/instrument/Weather.qml:155
-#: package/contents/ui/skins/nothing/Weather.qml:68
 msgctxt "Legend: weather is dimming the displays"
 msgid "Dim"
 msgstr "Atenua"
 
 #: package/contents/ui/skins/instrument/Weather.qml:156
-#: package/contents/ui/skins/nothing/Weather.qml:72
 msgctxt "Legend: weather is brightening the displays"
 msgid "Boost"
 msgstr "Aclareix"
 
 #: package/contents/ui/skins/instrument/Weather.qml:157
-#: package/contents/ui/skins/nothing/Weather.qml:75
+#: package/contents/ui/skins/nothing/Weather.qml:73
 msgctxt "Legend: weather has no effect now"
 msgid "No effect"
 msgstr "Sense efecte"
 
 #: package/contents/ui/skins/instrument/Weather.qml:190
 #: package/contents/ui/skins/macos/Weather.qml:86
-#: package/contents/ui/skins/nothing/Weather.qml:69
 #: package/contents/ui/skins/winxp/Weather.qml:176
 #, kde-format
 msgctxt "Percent points removed"
@@ -2615,7 +2641,6 @@ msgid "−%1%"
 msgstr "−%1 %"
 
 #: package/contents/ui/skins/instrument/Weather.qml:191
-#: package/contents/ui/skins/nothing/Weather.qml:73
 #: package/contents/ui/skins/winxp/Weather.qml:177
 #, kde-format
 msgctxt "Percent points added"
@@ -2657,12 +2682,12 @@ msgctxt "Brightness the weather takes away, in percent points"
 msgid "Weather %1"
 msgstr "Temps %1"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:44
+#: package/contents/ui/skins/macos/SunTimes.qml:45
 msgctxt "Length of the day, hours and minutes"
 msgid "%1 h %2 min"
 msgstr "%1 h %2 min"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:68
+#: package/contents/ui/skins/macos/SunTimes.qml:69
 msgctxt "Accessible name of the sun times"
 msgid "Sun"
 msgstr "Sol"
@@ -2682,52 +2707,52 @@ msgctxt "Sunset time"
 msgid "Set %1"
 msgstr "Posta %1"
 
-#: package/contents/ui/skins/macos/Tabs.qml:75
+#: package/contents/ui/skins/macos/Tabs.qml:76
 msgid "Switch macOS skin to Dark mode"
 msgstr "Posa el tema macOS en fosc"
 
-#: package/contents/ui/skins/macos/Tabs.qml:76
+#: package/contents/ui/skins/macos/Tabs.qml:77
 msgid "Switch macOS skin to Light mode"
 msgstr "Posa el tema macOS en clar"
 
-#: package/contents/ui/skins/macos/Tabs.qml:83
+#: package/contents/ui/skins/macos/Tabs.qml:84
 msgid "Switch to Dark Appearance"
 msgstr "Canvia a aparença fosca"
 
-#: package/contents/ui/skins/macos/Tabs.qml:84
+#: package/contents/ui/skins/macos/Tabs.qml:85
 msgid "Switch to Light Appearance"
 msgstr "Canvia a aparença clara"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:40
+#: package/contents/ui/skins/macos/Telemetry.qml:45
 #: package/contents/ui/skins/terminal/Automation.qml:134
-#: package/contents/ui/skins/terminal/Telemetry.qml:41
+#: package/contents/ui/skins/terminal/Telemetry.qml:42
 #: package/contents/ui/skins/wii/Telemetry.qml:37
 msgctxt "Daemon state in the status line"
 msgid "Offline"
 msgstr "Fora de línia"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:42
+#: package/contents/ui/skins/macos/Telemetry.qml:47
 #: package/contents/ui/skins/wii/Telemetry.qml:39
 msgctxt "Daemon state in the status line"
 msgid "Paused"
 msgstr "En pausa"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:44
-#: package/contents/ui/skins/terminal/Telemetry.qml:45
+#: package/contents/ui/skins/macos/Telemetry.qml:49
+#: package/contents/ui/skins/terminal/Telemetry.qml:46
 #: package/contents/ui/skins/wii/Telemetry.qml:41
 msgctxt "Daemon state in the status line"
 msgid "Manual"
 msgstr "Manual"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:46
+#: package/contents/ui/skins/macos/Telemetry.qml:51
 #: package/contents/ui/skins/wii/Telemetry.qml:43
 msgctxt "Daemon state in the status line"
 msgid "Idle"
 msgstr "Inactiu"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:48
+#: package/contents/ui/skins/macos/Telemetry.qml:53
 #: package/contents/ui/skins/terminal/Automation.qml:132
-#: package/contents/ui/skins/terminal/Telemetry.qml:49
+#: package/contents/ui/skins/terminal/Telemetry.qml:50
 msgctxt "Daemon state in the status line"
 msgid "Live"
 msgstr "Actiu"
@@ -2800,53 +2825,25 @@ msgstr "Cancel·la la retenció de la brillantor externa"
 msgid "Return this display to automatic"
 msgstr "Torna aquesta pantalla a automàtic"
 
-#: package/contents/ui/skins/native/LightCycle.qml:119
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:463
+#: package/contents/ui/skins/native/LightCycle.qml:120
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:260
 msgctxt "Time of day, then the brightness the curve targets then"
 msgid "%1 · %2%"
 msgstr "%1 · %2 %"
 
-#: package/contents/ui/skins/native/LightCycle.qml:124
+#: package/contents/ui/skins/native/LightCycle.qml:125
 #, kde-format
 msgctxt "Brightness the curve targets now"
 msgid "Now %1%"
 msgstr "Ara %1 %"
 
-#: package/contents/ui/skins/native/LightCycle.qml:135
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:526
-#: package/contents/ui/skins/terminal/LightCycle.qml:150
+#: package/contents/ui/skins/native/LightCycle.qml:136
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:315
+#: package/contents/ui/skins/terminal/LightCycle.qml:151
 #, kde-format
 msgctxt "Brightness the weather is taking away right now"
 msgid "Weather −%1%"
 msgstr "Temps −%1 %"
-
-#: package/contents/ui/skins/native/SunTimes.qml:159
-#: package/contents/ui/skins/nothing/SunTimes.qml:179
-#: package/contents/ui/skins/pixel/SunTimes.qml:151
-msgctxt "Placeholder is an angle in degrees"
-msgid "Sun %1° above the horizon"
-msgstr "Sol %1° sobre l'horitzó"
-
-#: package/contents/ui/skins/native/SunTimes.qml:161
-#: package/contents/ui/skins/nothing/SunTimes.qml:181
-#: package/contents/ui/skins/pixel/SunTimes.qml:153
-msgctxt "Placeholder is an angle in degrees"
-msgid "Sun %1° below the horizon"
-msgstr "Sol %1° sota l'horitzó"
-
-#: package/contents/ui/skins/native/Telemetry.qml:41
-#: package/contents/ui/skins/ps3/Telemetry.qml:63
-#: package/contents/ui/skins/xbox360/Telemetry.qml:44
-msgctxt "Short display name, then its applied brightness"
-msgid "%1 %2%"
-msgstr "%1 %2 %"
-
-#: package/contents/ui/skins/native/Telemetry.qml:43
-#: package/contents/ui/skins/ps3/Telemetry.qml:65
-#: package/contents/ui/skins/xbox360/Telemetry.qml:46
-msgctxt "Short display name whose brightness is unknown"
-msgid "%1 —"
-msgstr "%1 —"
 
 #: package/contents/ui/skins/native/Weather.qml:108
 msgctxt "Apparent temperature, compact"
@@ -2964,25 +2961,46 @@ msgid "Live"
 msgstr "Actiu"
 
 #: package/contents/ui/skins/nds/SunTimes.qml:30
-#: package/contents/ui/skins/pixel/SunTimes.qml:26
-#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+#: package/contents/ui/skins/pixel/SunTimes.qml:27
 msgctxt "Sunrise, compact"
 msgid "Rise"
 msgstr "Sortida"
 
 #: package/contents/ui/skins/nds/SunTimes.qml:31
-#: package/contents/ui/skins/pixel/SunTimes.qml:27
-#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+#: package/contents/ui/skins/wii/SunTimes.qml:159
+#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "Sortida %1"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:32
+#: package/contents/ui/skins/pixel/SunTimes.qml:28
 msgctxt "Solar noon, compact"
 msgid "Noon"
 msgstr "Migdia"
 
-#: package/contents/ui/skins/nds/SunTimes.qml:32
-#: package/contents/ui/skins/pixel/SunTimes.qml:28
-#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+#: package/contents/ui/skins/nds/SunTimes.qml:33
+#: package/contents/ui/skins/synthwave84/SunLine.qml:34
+#: package/contents/ui/skins/wii/SunTimes.qml:169
+#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "Migdia %1"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:34
+#: package/contents/ui/skins/pixel/SunTimes.qml:29
 msgctxt "Sunset, compact"
 msgid "Set"
 msgstr "Posta"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:35
+#: package/contents/ui/skins/synthwave84/SunLine.qml:36
+#: package/contents/ui/skins/wii/SunTimes.qml:179
+#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "Posta %1"
 
 #: package/contents/ui/skins/nothing/Automation.qml:119
 msgctxt "Section label of the automation card"
@@ -3043,26 +3061,37 @@ msgid "CLEAR SKY"
 msgstr "CEL SERÈ"
 
 #: package/contents/ui/skins/nothing/SunTimes.qml:72
-#: package/contents/ui/skins/synthwave84/SunLine.qml:49
 #: package/contents/ui/skins/wii/SunTimes.qml:43
 msgid "Sun times"
 msgstr "Hores del sol"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:98
+#: package/contents/ui/skins/nothing/Tabs.qml:99
 msgid "Switch Nothing skin to Dark mode"
 msgstr "Posa el tema Nothing en fosc"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:99
+#: package/contents/ui/skins/nothing/Tabs.qml:100
 msgid "Switch Nothing skin to Light mode"
 msgstr "Posa el tema Nothing en clar"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:106
+#: package/contents/ui/skins/nothing/Tabs.qml:107
 msgid "Switch to OLED Dark"
 msgstr "Canvia a fosc OLED"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:107
+#: package/contents/ui/skins/nothing/Tabs.qml:108
 msgid "Switch to Ceramic Light"
 msgstr "Canvia a clar ceràmic"
+
+#: package/contents/ui/skins/nothing/Weather.qml:68
+#, kde-format
+msgctxt "Weather is dimming the displays by so many points"
+msgid "Dim −%1%"
+msgstr "Atenua −%1 %"
+
+#: package/contents/ui/skins/nothing/Weather.qml:71
+#, kde-format
+msgctxt "Weather is brightening the displays by so many points"
+msgid "Boost +%1%"
+msgstr "Aclareix +%1 %"
 
 #: package/contents/ui/skins/pixel/Automation.qml:82
 msgctxt "Title of the automation panel"
@@ -3079,17 +3108,17 @@ msgctxt "Title of the displays panel"
 msgid "Displays"
 msgstr "Pantalles"
 
-#: package/contents/ui/skins/pixel/Displays.qml:180
+#: package/contents/ui/skins/pixel/Displays.qml:181
 msgctxt "Range limits, compact"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/pixel/Displays.qml:275
+#: package/contents/ui/skins/pixel/Displays.qml:276
 msgctxt "Night minimum boundary, compact"
 msgid "Night"
 msgstr "Nit"
 
-#: package/contents/ui/skins/pixel/Displays.qml:276
+#: package/contents/ui/skins/pixel/Displays.qml:277
 msgctxt "Day maximum boundary, compact"
 msgid "Day"
 msgstr "Dia"
@@ -3105,13 +3134,13 @@ msgctxt "Brightness the weather takes away"
 msgid "Weather −%1%"
 msgstr "Temps −%1 %"
 
-#: package/contents/ui/skins/pixel/SunTimes.qml:73
+#: package/contents/ui/skins/pixel/SunTimes.qml:74
 #: package/contents/ui/skins/xbox360/SunTimes.qml:48
 msgctxt "Title of the sun times panel"
 msgid "Sun"
 msgstr "Sol"
 
-#: package/contents/ui/skins/pixel/SunTimes.qml:140
+#: package/contents/ui/skins/pixel/SunTimes.qml:141
 msgctxt "How much of the day has passed"
 msgid "Daylight"
 msgstr "Llum del dia"
@@ -3121,7 +3150,7 @@ msgctxt "Title of the weather panel"
 msgid "Weather"
 msgstr "Temps"
 
-#: package/contents/ui/skins/ps3/LightCycle.qml:121
+#: package/contents/ui/skins/ps3/LightCycle.qml:122
 msgctxt "Readout caption: the brightness applied now"
 msgid "Applied"
 msgstr "Aplicada"
@@ -3151,12 +3180,12 @@ msgctxt "Synthwave heading of the forecast"
 msgid "Forecast"
 msgstr "Previsió"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:160
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:161
 msgctxt "Synthwave heading of the brightness curve"
 msgid "Daylight"
 msgstr "Llum del dia"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:464
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:261
 msgctxt "Label above the hero percentage: the brightness right now"
 msgid "Now"
 msgstr "Ara"
@@ -3187,67 +3216,67 @@ msgstr "Atenció"
 msgid "Automation"
 msgstr "Automatització"
 
-#: package/contents/ui/skins/terminal/Displays.qml:118
+#: package/contents/ui/skins/terminal/Displays.qml:120
 msgctxt "Key hint"
 msgid "select"
 msgstr "tria"
 
-#: package/contents/ui/skins/terminal/Displays.qml:119
+#: package/contents/ui/skins/terminal/Displays.qml:121
 msgctxt "Key hint"
 msgid "adjust"
 msgstr "ajusta"
 
-#: package/contents/ui/skins/terminal/Displays.qml:120
+#: package/contents/ui/skins/terminal/Displays.qml:122
 msgctxt "Key hint"
 msgid "range"
 msgstr "interval"
 
-#: package/contents/ui/skins/terminal/Displays.qml:256
-#: package/contents/ui/skins/terminal/Displays.qml:288
+#: package/contents/ui/skins/terminal/Displays.qml:258
+#: package/contents/ui/skins/terminal/Displays.qml:290
 msgctxt "Brightness follows the automatic curve"
 msgid "Auto"
 msgstr "Auto"
 
-#: package/contents/ui/skins/terminal/Displays.qml:259
+#: package/contents/ui/skins/terminal/Displays.qml:261
 msgctxt "Applies to every display at once"
 msgid "every display"
 msgstr "cada pantalla"
 
-#: package/contents/ui/skins/terminal/Displays.qml:274
+#: package/contents/ui/skins/terminal/Displays.qml:276
 #, kde-format
 msgctxt "Display is not answering; seconds until the next try"
 msgid "Retrying in %1s"
 msgstr "Reintent en %1s"
 
-#: package/contents/ui/skins/terminal/Displays.qml:283
+#: package/contents/ui/skins/terminal/Displays.qml:285
 msgctxt "Placeholder is a time of day"
 msgid "until %1"
 msgstr "fins a les %1"
 
-#: package/contents/ui/skins/terminal/Displays.qml:401
+#: package/contents/ui/skins/terminal/Displays.qml:403
 msgctxt "Night minimum boundary"
 msgid "Minimum"
 msgstr "Mínim"
 
-#: package/contents/ui/skins/terminal/Displays.qml:402
+#: package/contents/ui/skins/terminal/Displays.qml:404
 msgctxt "Day maximum boundary"
 msgid "Maximum"
 msgstr "Màxim"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:139
+#: package/contents/ui/skins/terminal/LightCycle.qml:140
 msgid "Today's light cycle"
 msgstr "Cicle de llum d'avui"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:177
+#: package/contents/ui/skins/terminal/LightCycle.qml:168
 msgctxt "Brightness the curve targets at the time under the pointer"
 msgid "target"
 msgstr "objectiu"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:181
+#: package/contents/ui/skins/terminal/LightCycle.qml:188
 msgid "Brightness target"
 msgstr "Objectiu de brillantor"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:359
+#: package/contents/ui/skins/terminal/LightCycle.qml:370
 msgctxt "The current time on the chart"
 msgid "Now %1"
 msgstr "Ara %1"
@@ -3260,47 +3289,47 @@ msgstr "Encara no se saben les hores del sol"
 msgid "Sun now"
 msgstr "Sol ara"
 
-#: package/contents/ui/skins/terminal/Telemetry.qml:43
+#: package/contents/ui/skins/terminal/Telemetry.qml:44
 msgctxt "Daemon state in the status line"
 msgid "Suspended"
 msgstr "Suspès"
 
-#: package/contents/ui/skins/terminal/Telemetry.qml:47
+#: package/contents/ui/skins/terminal/Telemetry.qml:48
 msgctxt "Daemon state in the status line"
 msgid "Idle dimmed"
 msgstr "Atenuada"
 
-#: package/contents/ui/skins/terminal/Weather.qml:72
+#: package/contents/ui/skins/terminal/Weather.qml:62
 msgctxt "Short label: apparent temperature"
 msgid "Feels"
 msgstr "Sens."
 
-#: package/contents/ui/skins/terminal/Weather.qml:75
+#: package/contents/ui/skins/terminal/Weather.qml:65
 msgctxt "Short label: relative humidity"
 msgid "RH"
 msgstr "HR"
 
-#: package/contents/ui/skins/terminal/Weather.qml:133
+#: package/contents/ui/skins/terminal/Weather.qml:123
 msgctxt "City weather section title"
 msgid "Weather · %1"
 msgstr "Temps · %1"
 
-#: package/contents/ui/skins/terminal/Weather.qml:134
+#: package/contents/ui/skins/terminal/Weather.qml:124
 #: package/contents/ui/skins/winxp/Weather.qml:56
 msgid "Current conditions"
 msgstr "Condicions actuals"
 
-#: package/contents/ui/skins/terminal/Weather.qml:138
+#: package/contents/ui/skins/terminal/Weather.qml:128
 msgctxt "Weather reading state"
 msgid "No reading"
 msgstr "Sense lectura"
 
-#: package/contents/ui/skins/terminal/Weather.qml:141
+#: package/contents/ui/skins/terminal/Weather.qml:131
 msgctxt "Weather reading state"
 msgid "Out of date"
 msgstr "Antiga"
 
-#: package/contents/ui/skins/terminal/Weather.qml:143
+#: package/contents/ui/skins/terminal/Weather.qml:133
 msgctxt "Weather reading state"
 msgid "Up to date"
 msgstr "Al dia"
@@ -3335,32 +3364,17 @@ msgctxt "Strip legend: what the daemon last wrote"
 msgid "Applied %1"
 msgstr "Aplicada %1"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:100
-#: package/contents/ui/skins/xbox360/LightCycle.qml:124
+#: package/contents/ui/skins/wii/LightCycle.qml:101
+#: package/contents/ui/skins/xbox360/LightCycle.qml:125
 msgctxt "Brightness the curve targets at the current time"
 msgid "Target now"
 msgstr "Objectiu actual"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:108
-#: package/contents/ui/skins/xbox360/LightCycle.qml:136
+#: package/contents/ui/skins/wii/LightCycle.qml:109
+#: package/contents/ui/skins/xbox360/LightCycle.qml:137
 msgctxt "What the daemon last wrote, in percent"
 msgid "Applied %1"
 msgstr "Aplicada %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:159
-msgctxt "Sun times: sunrise, then the time"
-msgid "Rise %1"
-msgstr "Sortida %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:169
-msgctxt "Sun times: solar noon, then the time"
-msgid "Noon %1"
-msgstr "Migdia %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:179
-msgctxt "Sun times: sunset, then the time"
-msgid "Set %1"
-msgstr "Posta %1"
 
 #: package/contents/ui/skins/wii/Telemetry.qml:45
 msgctxt "Daemon state in the status line"
@@ -3448,17 +3462,17 @@ msgctxt "Forecast column: cloud cover"
 msgid "Cloud"
 msgstr "Núvols"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:34
+#: package/contents/ui/skins/winxp/LightCycle.qml:35
 msgctxt "Window title of the light cycle chart"
 msgid "Light cycle"
 msgstr "Cicle de llum"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:61
+#: package/contents/ui/skins/winxp/LightCycle.qml:62
 msgctxt "Light cycle selector: every display"
 msgid "All"
 msgstr "Totes"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:74
+#: package/contents/ui/skins/winxp/LightCycle.qml:75
 #, kde-format
 msgctxt "Light cycle caption: the brightness the curve targets now"
 msgid "Target now %1%"
@@ -3489,40 +3503,30 @@ msgctxt "Window title of the sun times"
 msgid "Sun"
 msgstr "Sol"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:37
+#: package/contents/ui/skins/winxp/Telemetry.qml:41
 msgctxt "Daemon state in the taskbar start pill"
 msgid "OFFLINE"
 msgstr "FORA DE LÍNIA"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:39
+#: package/contents/ui/skins/winxp/Telemetry.qml:43
 msgctxt "Daemon state in the taskbar start pill"
 msgid "PAUSED"
 msgstr "EN PAUSA"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:41
+#: package/contents/ui/skins/winxp/Telemetry.qml:45
 msgctxt "Daemon state in the taskbar start pill"
 msgid "MANUAL"
 msgstr "MANUAL"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:43
+#: package/contents/ui/skins/winxp/Telemetry.qml:47
 msgctxt "Daemon state in the taskbar start pill"
 msgid "IDLE"
 msgstr "INACTIU"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:45
+#: package/contents/ui/skins/winxp/Telemetry.qml:49
 msgctxt "Daemon state in the taskbar start pill"
 msgid "LIVE"
 msgstr "ACTIU"
-
-#: package/contents/ui/skins/winxp/Telemetry.qml:53
-msgctxt "Taskbar: short display name, then its applied brightness"
-msgid "%1 %2%"
-msgstr "%1 %2 %"
-
-#: package/contents/ui/skins/winxp/Telemetry.qml:55
-msgctxt "Taskbar: short display name whose brightness is unknown"
-msgid "%1 —"
-msgstr "%1 —"
 
 #: package/contents/ui/skins/winxp/Weather.qml:37
 msgctxt "Window title of the weather reading"
@@ -3549,34 +3553,18 @@ msgctxt "Weather reading is out of date"
 msgid "Out of date"
 msgstr "Antiga"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:143
+#: package/contents/ui/skins/xbox360/Tabs.qml:144
 msgid "Switch Xbox 360 skin to Light Blades"
 msgstr "Posa el tema Xbox 360 en Light Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:144
+#: package/contents/ui/skins/xbox360/Tabs.qml:145
 msgid "Switch Xbox 360 skin to Carbon Dark Blades"
 msgstr "Posa el tema Xbox 360 en Carbon Dark Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:151
+#: package/contents/ui/skins/xbox360/Tabs.qml:152
 msgid "Switch to Light Blades"
 msgstr "Canvia a Light Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:152
+#: package/contents/ui/skins/xbox360/Tabs.qml:153
 msgid "Switch to Carbon Dark Blades"
 msgstr "Canvia a Carbon Dark Blades"
-
-#~ msgid "No API key is configured"
-#~ msgstr "No hi ha cap clau d'API configurada"
-
-#~ msgid "The weather provider rejected the API key"
-#~ msgstr "El proveïdor del temps ha rebutjat la clau d'API"
-
-#~ msgid "The weather provider is rate limiting requests"
-#~ msgstr "El proveïdor del temps limita les peticions"
-
-#~ msgid "The weather provider could not be reached"
-#~ msgstr "No s'ha pogut contactar amb el proveïdor del temps"
-
-#~ msgctxt "Cloud dimming percentage"
-#~ msgid "%1 %"
-#~ msgstr "%1 %"

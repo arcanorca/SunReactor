@@ -35,7 +35,7 @@ ColumnLayout {
     readonly property string temperatureText: i18ndc(domain, "Temperature in degrees, panel-sized",
                                                       "%1°", Format.tempRounded(client.temperatureC, client.isFahrenheit))
     readonly property string elevationText: i18ndc(domain, "Sun height above the horizon, panel-sized",
-                                                    "%1°", client.solarElevation.toFixed(1))
+                                                    "%1°", Format.number(client.solarElevation, 1))
     readonly property bool bitmap: theme.isPixel
         && Math.max(bitmapTemperature.implicitWidth, elevationShown ? bitmapElevation.implicitWidth : 0) <= available
     /*! Nothing: compact 3x5 dot face at panel pitch so Nothing matches other themes' panel footprint. */

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 02:19+0300\n"
+"POT-Creation-Date: 2026-12-24 11:04+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -23,7 +23,7 @@ msgstr "Γενικά"
 #: package/contents/ui/skins/macos/Weather.qml:77
 #: package/contents/ui/skins/native/DisplayItem.qml:372
 #: package/contents/ui/skins/native/DisplayItem.qml:407
-#: package/contents/ui/skins/nothing/Weather.qml:88
+#: package/contents/ui/skins/nothing/Weather.qml:86
 #: package/contents/ui/skins/synthwave84/Weather.qml:48
 #: package/contents/ui/skins/wii/Weather.qml:65
 #: package/contents/ui/skins/winxp/ForecastTable.qml:56
@@ -86,62 +86,62 @@ msgid "The background service is not answering. Start it with:"
 msgstr "Η υπηρεσία παρασκηνίου δεν απαντά. Εκκινήστε την με:"
 
 #: package/contents/ui/components/CopyCommand.qml:73
-#: package/contents/ui/components/ProblemNote.qml:84
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/ProblemNote.qml:85
+#: package/contents/ui/skins/pixel/Displays.qml:217
 msgid "Copy command"
 msgstr "Αντιγραφή εντολής"
 
 #: package/contents/ui/components/CopyCommand.qml:76
-#: package/contents/ui/components/ProblemNote.qml:83
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/ProblemNote.qml:84
+#: package/contents/ui/skins/pixel/Displays.qml:217
 msgid "Copied"
 msgstr "Αντιγράφηκε"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:115
 msgid "Displays cannot be controlled"
 msgstr "Οι οθόνες δεν ελέγχονται"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
 msgid "Your displays can't be reached yet"
 msgstr "Οι οθόνες δεν είναι ακόμη προσβάσιμες"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:118
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
 msgid "No displays configured yet"
 msgstr "Δεν έχουν ρυθμιστεί οθόνες"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:128
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:127
 msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
 msgstr "Το SunReactor προσθέτει μόνο του τις οθόνες που μπορεί να ελέγξει. Για να δείτε τι βρίσκει, να διαλέξετε πόλη και όρια φωτεινότητας, ανοίξτε τη ρύθμιση:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:144
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:143
 msgid "Run this; SunReactor retries by itself:"
 msgstr "Εκτελέστε αυτό· το SunReactor ξαναδοκιμάζει μόνο του:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:169
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:168
 msgid "Interactive setup (displays, city & schedule):"
 msgstr "Διαδραστική ρύθμιση (οθόνες, πόλη και πρόγραμμα):"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:195
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:194
 msgid "Or auto-detect displays directly:"
 msgstr "Ή εντοπίστε τις οθόνες απευθείας:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:222
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:221
 msgid "Reporting a problem? Copy a diagnosis to paste into it."
 msgstr "Αναφέρετε πρόβλημα; Αντιγράψτε μια διάγνωση για επικόλληση."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:232
 msgid "Copy report"
 msgstr "Αντιγραφή αναφοράς"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:236
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:235
 msgid "Collecting the report…"
 msgstr "Συλλογή αναφοράς…"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:247
 msgid "Report copied."
 msgstr "Η αναφορά αντιγράφηκε."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:249
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
 msgid "Could not run it here; the command was copied."
 msgstr "Δεν εκτελέστηκε εδώ· η εντολή αντιγράφηκε."
 
@@ -165,61 +165,61 @@ msgctxt "@action:inmenu"
 msgid "Until I Resume"
 msgstr "Μέχρι να συνεχίσω"
 
-#: package/contents/ui/components/SetupGuide.qml:81
+#: package/contents/ui/components/SetupGuide.qml:82
 msgid "Install SunReactor Service"
 msgstr "Εγκατάσταση υπηρεσίας SunReactor"
 
-#: package/contents/ui/components/SetupGuide.qml:91
+#: package/contents/ui/components/SetupGuide.qml:92
 msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
 msgstr "Αυτό το πακέτο του KDE Store χρειάζεται την υπηρεσία SunReactor και το πρόσθετο C++ του Plasma. Μία εντολή εγκαθιστά τα πάντα:"
 
-#: package/contents/ui/components/SetupGuide.qml:107
+#: package/contents/ui/components/SetupGuide.qml:108
 msgid "Start background service:"
 msgstr "Εκκίνηση υπηρεσίας:"
 
-#: package/contents/ui/components/SetupGuide.qml:129
+#: package/contents/ui/components/SetupGuide.qml:130
 msgid "1. Install daemon and native plugin:"
 msgstr "1. Εγκατάσταση υπηρεσίας και πρόσθετου:"
 
-#: package/contents/ui/components/SetupGuide.qml:130
+#: package/contents/ui/components/SetupGuide.qml:131
 msgid "Not installed yet? Single-shot setup:"
 msgstr "Δεν εγκαταστάθηκε ακόμη; Εγκατάσταση με ένα βήμα:"
 
-#: package/contents/ui/components/SetupGuide.qml:151
+#: package/contents/ui/components/SetupGuide.qml:152
 msgid "2. Reload Plasma:"
 msgstr "2. Επαναφόρτωση του Plasma:"
 
-#: package/contents/ui/components/SetupGuide.qml:172
+#: package/contents/ui/components/SetupGuide.qml:173
 msgid "Still stuck? This report helps with a bug report:"
 msgstr "Ακόμη δεν δουλεύει; Η αναφορά βοηθά στη δήλωση σφάλματος:"
 
-#: package/contents/ui/components/SetupGuide.qml:193
+#: package/contents/ui/components/SetupGuide.qml:194
 msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
 msgstr "Απεγκατάσταση όποτε θέλετε με uninstall.sh (--purge σβήνει και τις ρυθμίσεις)."
 
 #: package/contents/ui/components/StateText.qml:19
 #: package/contents/ui/skins/hackergreen/Automation.qml:118
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:44
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:45
 msgctxt "Daemon state in the status line"
 msgid "OFFLINE"
 msgstr "ΕΚΤΟΣ"
 
 #: package/contents/ui/components/StateText.qml:21
 #: package/contents/ui/skins/hackergreen/Automation.qml:120
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:48
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:49
 msgctxt "Daemon state in the status line"
 msgid "PAUSED"
 msgstr "ΣΕ ΠΑΥΣΗ"
 
 #: package/contents/ui/components/StateText.qml:23
 #: package/contents/ui/skins/hackergreen/Automation.qml:122
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:50
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:51
 msgctxt "Daemon state in the status line"
 msgid "MANUAL"
 msgstr "ΧΕΙΡΟΚΙΝΗΤΑ"
 
 #: package/contents/ui/components/StateText.qml:25
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:52
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:53
 msgctxt "Daemon state in the status line"
 msgid "IDLE"
 msgstr "ΑΔΡΑΝΗΣ"
@@ -603,7 +603,7 @@ msgid "Not changing brightness right now"
 msgstr "Η φωτεινότητα δεν αλλάζει τώρα"
 
 #: package/contents/ui/components/WeatherText.qml:188
-#: package/contents/ui/skins/nothing/Weather.qml:83
+#: package/contents/ui/skins/nothing/Weather.qml:81
 msgctxt "Short legend: apparent temperature"
 msgid "FEELS"
 msgstr "ΑΙΣΘ."
@@ -624,7 +624,7 @@ msgstr "Αίσθηση"
 
 #: package/contents/ui/components/WeatherText.qml:191
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
-#: package/contents/ui/skins/hackergreen/Forecast.qml:124
+#: package/contents/ui/skins/hackergreen/Forecast.qml:119
 #: package/contents/ui/skins/instrument/Forecast.qml:126
 #: package/contents/ui/skins/macos/Forecast.qml:101
 #: package/contents/ui/skins/macos/Weather.qml:72
@@ -632,15 +632,15 @@ msgstr "Αίσθηση"
 #: package/contents/ui/skins/native/Forecast.qml:80
 #: package/contents/ui/skins/nds/Forecast.qml:209
 #: package/contents/ui/skins/nothing/Forecast.qml:119
-#: package/contents/ui/skins/nothing/Telemetry.qml:45
-#: package/contents/ui/skins/nothing/Weather.qml:85
-#: package/contents/ui/skins/nothing/Weather.qml:160
+#: package/contents/ui/skins/nothing/Telemetry.qml:46
+#: package/contents/ui/skins/nothing/Weather.qml:83
+#: package/contents/ui/skins/nothing/Weather.qml:158
 #: package/contents/ui/skins/pixel/Forecast.qml:65
 #: package/contents/ui/skins/ps3/Forecast.qml:109
 #: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
 #: package/contents/ui/skins/synthwave84/Weather.qml:44
-#: package/contents/ui/skins/terminal/Forecast.qml:168
-#: package/contents/ui/skins/wii/Forecast.qml:98
+#: package/contents/ui/skins/terminal/Forecast.qml:161
+#: package/contents/ui/skins/wii/Forecast.qml:88
 #: package/contents/ui/skins/wii/Weather.qml:61
 #: package/contents/ui/skins/winxp/ForecastTable.qml:54
 #: package/contents/ui/skins/xbox360/Forecast.qml:52
@@ -652,7 +652,7 @@ msgstr "%1°"
 
 #: package/contents/ui/components/WeatherText.qml:194
 #: package/contents/ui/components/WeatherText.qml:195
-#: package/contents/ui/skins/nothing/Weather.qml:86
+#: package/contents/ui/skins/nothing/Weather.qml:84
 msgctxt "Short legend: relative humidity"
 msgid "RH"
 msgstr "ΣΥ"
@@ -663,7 +663,7 @@ msgid "Humidity"
 msgstr "Υγρασία"
 
 #: package/contents/ui/components/WeatherText.qml:200
-#: package/contents/ui/skins/nothing/Weather.qml:89
+#: package/contents/ui/skins/nothing/Weather.qml:87
 msgctxt "Short legend: wind speed"
 msgid "WIND"
 msgstr "ΑΝΕΜΟΣ"
@@ -684,10 +684,12 @@ msgid "Wind"
 msgstr "Άνεμος"
 
 #: package/contents/ui/components/WeatherText.qml:203
+#: package/contents/ui/skins/hackergreen/Weather.qml:65
 #: package/contents/ui/skins/macos/Weather.qml:82
 #: package/contents/ui/skins/native/Weather.qml:125
-#: package/contents/ui/skins/nothing/Weather.qml:91
+#: package/contents/ui/skins/nothing/Weather.qml:89
 #: package/contents/ui/skins/synthwave84/Weather.qml:52
+#: package/contents/ui/skins/terminal/Weather.qml:68
 #: package/contents/ui/skins/wii/Weather.qml:69
 #: package/contents/ui/skins/xbox360/Weather.qml:58
 msgctxt "Wind speed in metres per second"
@@ -696,7 +698,7 @@ msgstr "%1 m/s"
 
 #: package/contents/ui/components/WeatherText.qml:206
 #: package/contents/ui/components/WeatherText.qml:207
-#: package/contents/ui/skins/nothing/Weather.qml:92
+#: package/contents/ui/skins/nothing/Weather.qml:90
 #: package/contents/ui/skins/synthwave84/Weather.qml:55
 msgctxt "Short legend: US EPA air quality index"
 msgid "AQI"
@@ -741,25 +743,37 @@ msgstr "Ενημέρωση τώρα"
 msgid "Re-read the sun position and weather, then apply the result"
 msgstr "Νέα ανάγνωση ήλιου και καιρού και εφαρμογή"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:165
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:49
+#: package/contents/ui/components/tabs/PixelTabs.qml:35
+#: package/contents/ui/components/tabs/TerminalTabs.qml:58
+#: package/contents/ui/skins/cyberpunk/CyberTabs.qml:31
+#: package/contents/ui/skins/macos/Tabs.qml:38
+#: package/contents/ui/skins/native/Tabs.qml:30
+#: package/contents/ui/skins/nds/Tabs.qml:33
+#: package/contents/ui/skins/nothing/Tabs.qml:44
+#: package/contents/ui/skins/ps3/Tabs.qml:34
+#: package/contents/ui/skins/synthwave84/Tabs.qml:32
+#: package/contents/ui/skins/wii/Tabs.qml:33
+#: package/contents/ui/skins/winxp/Tabs.qml:35
+#: package/contents/ui/skins/xbox360/Tabs.qml:35
+msgid "Pages"
+msgstr "Σελίδες"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
 msgid "Switch Braun skin to Dark mode"
 msgstr "Σκοτεινό θέμα Braun"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:167
 msgid "Switch Braun skin to Light mode"
 msgstr "Φωτεινό θέμα Braun"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:173
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
 msgid "Switch to Matte Black Panel"
 msgstr "Σε ματ μαύρο πίνακα"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:175
 msgid "Switch to Warm Cream Panel"
 msgstr "Σε θερμό κρεμ πίνακα"
-
-#: package/contents/ui/components/tabs/PixelTabs.qml:35
-msgid "Pages"
-msgstr "Σελίδες"
 
 #: package/contents/ui/config/ConfigGeneral.qml:79
 msgid "%1 minute"
@@ -818,13 +832,13 @@ msgstr "%1°"
 #: package/contents/ui/config/ConfigGeneral.qml:312
 #: package/contents/ui/config/ConfigGeneral.qml:325
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:163
-#: package/contents/ui/skins/instrument/LightCycle.qml:182
-#: package/contents/ui/skins/instrument/Telemetry.qml:156
+#: package/contents/ui/skins/instrument/LightCycle.qml:183
+#: package/contents/ui/skins/instrument/Telemetry.qml:142
 #: package/contents/ui/skins/macos/DisplayRow.qml:122
 #: package/contents/ui/skins/native/DisplayItem.qml:66
 #: package/contents/ui/skins/nothing/Displays.qml:279
 #: package/contents/ui/skins/nothing/Displays.qml:310
-#: package/contents/ui/skins/nothing/Telemetry.qml:117
+#: package/contents/ui/skins/nothing/Telemetry.qml:107
 #: package/contents/ui/skins/synthwave84/Displays.qml:242
 #: package/contents/ui/skins/wii/Displays.qml:135
 #: package/contents/ui/skins/wii/Displays.qml:273
@@ -916,7 +930,7 @@ msgstr "Για το κουμπί Παύση και το μεσαίο κλικ σ
 
 #: package/contents/ui/config/ConfigGeneral.qml:429
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
-#: package/contents/ui/skins/nothing/Weather.qml:109
+#: package/contents/ui/skins/nothing/Weather.qml:107
 msgid "Weather"
 msgstr "Καιρός"
 
@@ -1285,43 +1299,43 @@ msgctxt "@action:inmenu"
 msgid "Open in Terminal…"
 msgstr "Άνοιγμα σε τερματικό…"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:147
+#: package/contents/ui/modules/DisplayRowModel.qml:157
 msgctxt "Display state: excluded from automation"
 msgid "Off"
 msgstr "Ανενεργή"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:150
+#: package/contents/ui/modules/DisplayRowModel.qml:160
 msgctxt "Display state: not answering"
 msgid "Unavailable"
 msgstr "Μη διαθέσιμη"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:156
+#: package/contents/ui/modules/DisplayRowModel.qml:166
 #: package/contents/ui/skins/winxp/Displays.qml:110
 msgctxt "Display state: set by hand"
 msgid "Manual"
 msgstr "Χειροκίνητα"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:158
+#: package/contents/ui/modules/DisplayRowModel.qml:168
 msgctxt "Display state: changed outside SunReactor"
 msgid "Held · %1"
 msgstr "Κρατείται · %1"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:163
+#: package/contents/ui/modules/DisplayRowModel.qml:173
 msgctxt "Display state, short: excluded from automation"
 msgid "Off"
 msgstr "Ανενεργή"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:166
+#: package/contents/ui/modules/DisplayRowModel.qml:176
 msgctxt "Display state, short: not answering"
 msgid "N/A"
 msgstr "N/A"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:172
+#: package/contents/ui/modules/DisplayRowModel.qml:182
 msgctxt "Display state, short: set by hand"
 msgid "Man"
 msgstr "Χειρ."
 
-#: package/contents/ui/modules/DisplayRowModel.qml:174
+#: package/contents/ui/modules/DisplayRowModel.qml:184
 msgctxt "Display state, short: changed outside SunReactor"
 msgid "Held"
 msgstr "Κρατείται"
@@ -1354,13 +1368,13 @@ msgid "Stop adjusting brightness for a while. The arrow offers other durations"
 msgstr "Διακοπή ρύθμισης για λίγο. Το βέλος δίνει άλλες διάρκειες"
 
 #: package/contents/ui/modules/ModeControl.qml:104
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:73
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:74
 msgctxt "Milestone name, then the brightness it targets"
 msgid "%1 → %2%"
 msgstr "%1 → %2%"
 
 #: package/contents/ui/modules/ModeControl.qml:106
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:75
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:76
 msgctxt "Time of the next step, then what happens then"
 msgid "Next %1 · %2"
 msgstr "Επόμενο %1 · %2"
@@ -1633,6 +1647,11 @@ msgstr "Η οθόνη ξυπνά."
 msgid "Last known brightness: %1%."
 msgstr "Τελευταία γνωστή φωτεινότητα: %1%."
 
+#: package/contents/ui/modules/TelemetryLine.qml:38
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
 #: package/contents/ui/panel/Readout.qml:198
 msgctxt "Percent sign after a brightness value in the panel"
 msgid "%"
@@ -1643,26 +1662,26 @@ msgctxt "Automation mode, printed on the case"
 msgid "Mode"
 msgstr "Λειτουργία"
 
-#: package/contents/ui/skins/casiodigital/CasioFlag.qml:34
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:35
 msgctxt "Screen reader: an indicator that is not lit"
 msgid "%1 (off)"
 msgstr "%1 (σβηστό)"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:93
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
-#: package/contents/ui/skins/hackergreen/Displays.qml:296
-#: package/contents/ui/skins/pixel/Displays.qml:172
-#: package/contents/ui/skins/terminal/Displays.qml:335
+#: package/contents/ui/skins/hackergreen/Displays.qml:298
+#: package/contents/ui/skins/pixel/Displays.qml:173
+#: package/contents/ui/skins/terminal/Displays.qml:337
 msgctxt "@action:button"
 msgid "Automatic brightness for %1"
 msgstr "Αυτόματη φωτεινότητα: %1"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:125
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
-#: package/contents/ui/skins/hackergreen/Displays.qml:278
+#: package/contents/ui/skins/hackergreen/Displays.qml:280
 #: package/contents/ui/skins/nds/Displays.qml:184
-#: package/contents/ui/skins/pixel/Displays.qml:181
-#: package/contents/ui/skins/terminal/Displays.qml:317
+#: package/contents/ui/skins/pixel/Displays.qml:182
+#: package/contents/ui/skins/terminal/Displays.qml:319
 #: package/contents/ui/skins/winxp/Displays.qml:83
 msgctxt "@action:button"
 msgid "Limits for %1: %2%–%3%"
@@ -1683,7 +1702,8 @@ msgstr "ΕΛΑΧ"
 #: package/contents/ui/skins/native/DisplayItem.qml:366
 #: package/contents/ui/skins/nds/Displays.qml:273
 #: package/contents/ui/skins/nothing/Displays.qml:198
-#: package/contents/ui/skins/pixel/Displays.qml:291
+#: package/contents/ui/skins/pixel/Displays.qml:292
+#: package/contents/ui/skins/ps3/DisplayRow.qml:237
 #: package/contents/ui/skins/synthwave84/Displays.qml:291
 #: package/contents/ui/skins/wii/Displays.qml:373
 #: package/contents/ui/skins/xbox360/Displays.qml:348
@@ -1706,7 +1726,8 @@ msgstr "ΜΕΓ"
 #: package/contents/ui/skins/native/DisplayItem.qml:401
 #: package/contents/ui/skins/nds/Displays.qml:274
 #: package/contents/ui/skins/nothing/Displays.qml:231
-#: package/contents/ui/skins/pixel/Displays.qml:292
+#: package/contents/ui/skins/pixel/Displays.qml:293
+#: package/contents/ui/skins/ps3/DisplayRow.qml:249
 #: package/contents/ui/skins/synthwave84/Displays.qml:323
 #: package/contents/ui/skins/wii/Displays.qml:341
 #: package/contents/ui/skins/xbox360/Displays.qml:316
@@ -1715,10 +1736,14 @@ msgid "Day maximum"
 msgstr "Ημερήσιο μέγιστο"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:248
+#: package/contents/ui/skins/hackergreen/Displays.qml:75
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:255
 #: package/contents/ui/skins/nds/Displays.qml:57
 #: package/contents/ui/skins/nothing/Displays.qml:64
 #: package/contents/ui/skins/nothing/Displays.qml:267
-#: package/contents/ui/skins/terminal/Displays.qml:109
+#: package/contents/ui/skins/terminal/Displays.qml:90
+#: package/contents/ui/skins/terminal/Displays.qml:111
+#: package/contents/ui/skins/terminal/LightCycle.qml:124
 msgid "Displays"
 msgstr "Οθόνες"
 
@@ -1730,7 +1755,7 @@ msgstr "%1 ΚΑΝ."
 
 #: package/contents/ui/skins/casiodigital/Forecast.qml:72
 #: package/contents/ui/skins/nothing/Forecast.qml:51
-#: package/contents/ui/skins/terminal/Forecast.qml:96
+#: package/contents/ui/skins/terminal/Forecast.qml:89
 msgid "Forecast"
 msgstr "Πρόγνωση"
 
@@ -1744,7 +1769,7 @@ msgid "Light cycle"
 msgstr "Κύκλος φωτός"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:69
-#: package/contents/ui/skins/native/LightCycle.qml:122
+#: package/contents/ui/skins/native/LightCycle.qml:123
 msgid "Today"
 msgstr "Σήμερα"
 
@@ -1772,18 +1797,18 @@ msgid "Applied: unknown"
 msgstr "Εφαρμόστηκε: άγνωστο"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:179
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:57
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:58
 #: package/contents/ui/skins/hackergreen/LightCycle.qml:247
-#: package/contents/ui/skins/instrument/LightCycle.qml:63
-#: package/contents/ui/skins/native/LightCycle.qml:62
+#: package/contents/ui/skins/instrument/LightCycle.qml:64
+#: package/contents/ui/skins/native/LightCycle.qml:63
 #: package/contents/ui/skins/nds/LightCycle.qml:112
 #: package/contents/ui/skins/nothing/LightCycle.qml:87
 #: package/contents/ui/skins/pixel/LightCycle.qml:83
-#: package/contents/ui/skins/ps3/LightCycle.qml:57
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:82
+#: package/contents/ui/skins/ps3/LightCycle.qml:58
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:83
 #: package/contents/ui/skins/terminal/LightCycle.qml:116
-#: package/contents/ui/skins/wii/LightCycle.qml:51
-#: package/contents/ui/skins/xbox360/LightCycle.qml:51
+#: package/contents/ui/skins/wii/LightCycle.qml:52
+#: package/contents/ui/skins/xbox360/LightCycle.qml:52
 msgid "Today's brightness curve"
 msgstr "Σημερινή καμπύλη φωτεινότητας"
 
@@ -1839,7 +1864,7 @@ msgstr "ΠΑΛΙΟ"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:112
 #: package/contents/ui/skins/cyberpunk/Weather.qml:122
-#: package/contents/ui/skins/hackergreen/Weather.qml:164
+#: package/contents/ui/skins/hackergreen/Weather.qml:162
 #: package/contents/ui/skins/instrument/Weather.qml:135
 #: package/contents/ui/skins/native/Weather.qml:36
 #: package/contents/ui/skins/nds/Weather.qml:35
@@ -1847,7 +1872,7 @@ msgstr "ΠΑΛΙΟ"
 #: package/contents/ui/skins/pixel/Weather.qml:29
 #: package/contents/ui/skins/ps3/Weather.qml:129
 #: package/contents/ui/skins/synthwave84/Weather.qml:134
-#: package/contents/ui/skins/terminal/Weather.qml:174
+#: package/contents/ui/skins/terminal/Weather.qml:164
 #: package/contents/ui/skins/wii/Weather.qml:159
 #: package/contents/ui/skins/winxp/Weather.qml:122
 #: package/contents/ui/skins/xbox360/Weather.qml:147
@@ -1878,7 +1903,7 @@ msgid "Automation"
 msgstr "Αυτοματισμός"
 
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:134
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:189
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:190
 msgctxt "Label before the automatic target value"
 msgid "TARGET"
 msgstr "ΣΤΟΧΟΣ"
@@ -1903,76 +1928,82 @@ msgctxt "Number of forecast columns"
 msgid "%1 SLOTS"
 msgstr "%1 ΔΙΑΣΤ."
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:60
-#: package/contents/ui/skins/instrument/LightCycle.qml:66
-#: package/contents/ui/skins/native/LightCycle.qml:65
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:143
+#: package/contents/ui/skins/hackergreen/Weather.qml:62
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "Νέφη"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:61
+#: package/contents/ui/skins/instrument/LightCycle.qml:67
+#: package/contents/ui/skins/native/LightCycle.qml:66
 #: package/contents/ui/skins/nds/LightCycle.qml:114
 #: package/contents/ui/skins/nothing/LightCycle.qml:90
 #: package/contents/ui/skins/pixel/LightCycle.qml:85
-#: package/contents/ui/skins/ps3/LightCycle.qml:60
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:85
-#: package/contents/ui/skins/wii/LightCycle.qml:54
-#: package/contents/ui/skins/xbox360/LightCycle.qml:54
+#: package/contents/ui/skins/ps3/LightCycle.qml:61
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:86
+#: package/contents/ui/skins/wii/LightCycle.qml:55
+#: package/contents/ui/skins/xbox360/LightCycle.qml:55
 msgctxt "Display name, then the brightness the curve targets now"
 msgid "%1: %2% now"
 msgstr "%1: %2% τώρα"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
 msgctxt "Panel title: today's brightness curve"
 msgid "Light cycle"
 msgstr "Κύκλος φωτός"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:68
 msgctxt "Plot window in hours"
 msgid "%1 H WINDOW"
 msgstr "ΠΑΡΑΘΥΡΟ %1 Ω"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:79
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:80
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:89
 msgctxt "Readout caption, then the time under the pointer"
 msgid "CURSOR · %1"
 msgstr "ΔΡΟΜΕΑΣ · %1"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:86
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:87
 msgctxt "Readout caption: every display is plotted"
 msgid "TODAY · ALL DISPLAYS"
 msgstr "ΣΗΜΕΡΑ · ΟΛΕΣ ΟΙ ΟΘΟΝΕΣ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:91
 msgctxt "Readout caption: what the curve targets right now"
 msgid "TARGET · NOW"
 msgstr "ΣΤΟΧΟΣ · ΤΩΡΑ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:119
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:120
 msgctxt "Channel chip: every display"
 msgid "ALL"
 msgstr "ΟΛΕΣ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:170
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:211
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:171
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
 msgctxt "Readout: target with a clear sky"
 msgid "CLEAR SKY"
 msgstr "ΚΑΘΑΡΟΣ ΟΥΡΑΝΟΣ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:213
 #: package/contents/ui/skins/nothing/LightCycle.qml:198
 msgctxt "Readout: brightness the daemon last applied"
 msgid "APPLIED"
 msgstr "ΕΦΑΡΜΟΣΤΗΚΕ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:231
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:232
 #: package/contents/ui/skins/nothing/LightCycle.qml:205
 msgctxt "Readout: brightness the weather takes away"
 msgid "WEATHER"
 msgstr "ΚΑΙΡΟΣ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:250
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:251
 #: package/contents/ui/skins/nothing/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "RANGE"
 msgstr "ΕΥΡΟΣ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:546
 msgctxt "Cursor tag: the current time"
 msgid "NOW %1"
 msgstr "ΤΩΡΑ %1"
@@ -2025,12 +2056,12 @@ msgctxt "Length of daylight, hours and minutes, compact"
 msgid "DAY %1H %2M"
 msgstr "ΜΕΡΑ %1Ω %2Λ"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:56
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:57
 msgctxt "HUD readout label: system luminance, very short"
 msgid "SYS.LUM"
 msgstr "SYS.LUM"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:59
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:60
 msgctxt "HUD readout label: luminance of display %1, very short"
 msgid "%1.LUM"
 msgstr "%1.LUM"
@@ -2061,7 +2092,7 @@ msgid "PAUSE"
 msgstr "ΠΑΥΣΗ"
 
 #: package/contents/ui/skins/hackergreen/Automation.qml:116
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:54
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:55
 msgctxt "Daemon state in the status line"
 msgid "OK"
 msgstr "OK"
@@ -2077,72 +2108,72 @@ msgctxt "Key hint for the automation mode switch"
 msgid "← → choose · ⏎ select · ↓ durations"
 msgstr "← → επιλογή · ⏎ αποδοχή · ↓ διάρκειες"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:92
+#: package/contents/ui/skins/hackergreen/Displays.qml:94
 msgctxt "Section title of the displays"
 msgid "DISPLAYS"
 msgstr "ΟΘΟΝΕΣ"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:94
-#: package/contents/ui/skins/terminal/Displays.qml:115
+#: package/contents/ui/skins/hackergreen/Displays.qml:96
+#: package/contents/ui/skins/terminal/Displays.qml:117
 msgctxt "Position of the selected display in the list"
 msgid "%1 of %2"
 msgstr "%1 από %2"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:240
+#: package/contents/ui/skins/hackergreen/Displays.qml:242
 #, kde-format
 msgctxt "Display is not answering; seconds until the next try"
 msgid "[ RETRY %1s ]"
 msgstr "[ ΞΑΝΑ %1s ]"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:248
+#: package/contents/ui/skins/hackergreen/Displays.qml:250
 msgctxt "Brightness follows the automatic curve"
 msgid "AUTO"
 msgstr "ΑΥΤΟΜ."
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:253
-#: package/contents/ui/skins/terminal/Displays.qml:293
+#: package/contents/ui/skins/hackergreen/Displays.qml:255
+#: package/contents/ui/skins/terminal/Displays.qml:295
 msgctxt "Brightness range limits"
 msgid "range %1–%2%"
 msgstr "εύρος %1–%2%"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:260
-#: package/contents/ui/skins/terminal/Displays.qml:121
-#: package/contents/ui/skins/terminal/Displays.qml:263
-#: package/contents/ui/skins/terminal/Displays.qml:306
+#: package/contents/ui/skins/hackergreen/Displays.qml:262
+#: package/contents/ui/skins/terminal/Displays.qml:123
+#: package/contents/ui/skins/terminal/Displays.qml:265
+#: package/contents/ui/skins/terminal/Displays.qml:308
 msgctxt "Key hint: back to automatic brightness"
 msgid "auto"
 msgstr "αυτόμ."
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:264
-#: package/contents/ui/skins/terminal/Displays.qml:300
+#: package/contents/ui/skins/hackergreen/Displays.qml:266
+#: package/contents/ui/skins/terminal/Displays.qml:302
 #, kde-format
 msgctxt "Placeholder is the brightness the curve targets now"
 msgid "target %1%"
 msgstr "στόχος %1%"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:330
-#: package/contents/ui/skins/terminal/Displays.qml:369
+#: package/contents/ui/skins/hackergreen/Displays.qml:332
+#: package/contents/ui/skins/terminal/Displays.qml:371
 msgctxt "@info accessible name"
 msgid "Brightness limits of %1"
 msgstr "Όρια φωτεινότητας: %1"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:366
+#: package/contents/ui/skins/hackergreen/Displays.qml:368
 msgctxt "Night minimum boundary"
 msgid "minimum"
 msgstr "ελάχιστο"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:367
+#: package/contents/ui/skins/hackergreen/Displays.qml:369
 msgctxt "Day maximum boundary"
 msgid "maximum"
 msgstr "μέγιστο"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:59
+#: package/contents/ui/skins/hackergreen/Forecast.qml:54
 msgctxt "Section title of the forecast"
 msgid "FORECAST"
 msgstr "ΠΡΟΓΝΩΣΗ"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:61
-#: package/contents/ui/skins/terminal/Forecast.qml:98
+#: package/contents/ui/skins/hackergreen/Forecast.qml:56
+#: package/contents/ui/skins/terminal/Forecast.qml:91
 msgid "next hour"
 msgid_plural "next %1 h"
 msgstr[0] "επόμενη ώρα"
@@ -2200,23 +2231,23 @@ msgctxt "Phase of the day"
 msgid "DUSK"
 msgstr "ΣΟΥΡΟΥΠΟ"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:257
-#: package/contents/ui/skins/instrument/LightCycle.qml:91
-#: package/contents/ui/skins/native/LightCycle.qml:93
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:258
+#: package/contents/ui/skins/instrument/LightCycle.qml:92
+#: package/contents/ui/skins/native/LightCycle.qml:94
 #: package/contents/ui/skins/nds/LightCycle.qml:44
 #: package/contents/ui/skins/pixel/LightCycle.qml:131
 #: package/contents/ui/skins/pixel/LightCycle.qml:169
-#: package/contents/ui/skins/terminal/LightCycle.qml:127
+#: package/contents/ui/skins/terminal/LightCycle.qml:128
 msgctxt "Show the curves of every display"
 msgid "All"
 msgstr "Όλες"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:269
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:270
 msgctxt "Section title of the light cycle"
 msgid "BRIGHTNESS"
 msgstr "ΦΩΤΕΙΝΟΤΗΤΑ"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:448
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:449
 msgctxt "The current time on the chart"
 msgid "NOW %1"
 msgstr "ΤΩΡΑ %1"
@@ -2257,20 +2288,23 @@ msgctxt "Column title: the time of the sun event"
 msgid "TIME"
 msgstr "ΩΡΑ"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:88
-msgctxt "Label before the sun's elevation angle"
-msgid "sun now"
-msgstr "ήλιος τώρα"
-
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:90
-msgid "above the horizon"
-msgstr "πάνω από τον ορίζοντα"
+#: package/contents/ui/skins/native/SunTimes.qml:159
+#: package/contents/ui/skins/nothing/SunTimes.qml:179
+#: package/contents/ui/skins/pixel/SunTimes.qml:152
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "Ήλιος %1° πάνω από τον ορίζοντα"
 
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:91
-msgid "below the horizon"
-msgstr "κάτω από τον ορίζοντα"
+#: package/contents/ui/skins/native/SunTimes.qml:161
+#: package/contents/ui/skins/nothing/SunTimes.qml:181
+#: package/contents/ui/skins/pixel/SunTimes.qml:154
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "Ήλιος %1° κάτω από τον ορίζοντα"
 
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:63
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:64
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:162
 #: package/contents/ui/skins/macos/DisplayRow.qml:121
 #: package/contents/ui/skins/native/DisplayItem.qml:65
@@ -2278,7 +2312,7 @@ msgstr "κάτω από τον ορίζοντα"
 #: package/contents/ui/skins/nothing/Displays.qml:309
 #: package/contents/ui/skins/ps3/DisplayRow.qml:31
 #: package/contents/ui/skins/synthwave84/Displays.qml:241
-#: package/contents/ui/skins/terminal/Telemetry.qml:61
+#: package/contents/ui/skins/terminal/Telemetry.qml:62
 #: package/contents/ui/skins/wii/Displays.qml:134
 #: package/contents/ui/skins/wii/Displays.qml:272
 #, kde-format
@@ -2296,39 +2330,34 @@ msgctxt "Relative humidity"
 msgid "Humidity"
 msgstr "Υγρασία"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:62
-msgctxt "Share of the sky covered by cloud"
-msgid "Cloud"
-msgstr "Νέφη"
-
 #: package/contents/ui/skins/hackergreen/Weather.qml:65
-#: package/contents/ui/skins/terminal/Weather.qml:78
+#: package/contents/ui/skins/terminal/Weather.qml:68
 msgctxt "Wind speed"
 msgid "Wind"
 msgstr "Άνεμος"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:68
-#: package/contents/ui/skins/terminal/Weather.qml:81
+#: package/contents/ui/skins/terminal/Weather.qml:71
 msgctxt "US EPA air quality index"
 msgid "AQI"
 msgstr "AQI"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:107
+#: package/contents/ui/skins/hackergreen/Weather.qml:105
 msgctxt "Section title of the weather"
 msgid "WEATHER"
 msgstr "ΚΑΙΡΟΣ"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:111
+#: package/contents/ui/skins/hackergreen/Weather.qml:109
 msgctxt "Weather reading state"
 msgid "NO READING"
 msgstr "ΧΩΡΙΣ ΜΕΤΡΗΣΗ"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:114
+#: package/contents/ui/skins/hackergreen/Weather.qml:112
 msgctxt "Weather reading state"
 msgid "STALE"
 msgstr "ΠΑΛΙΟ"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:116
+#: package/contents/ui/skins/hackergreen/Weather.qml:114
 msgctxt "Weather reading state"
 msgid "OK"
 msgstr "OK"
@@ -2353,8 +2382,8 @@ msgstr "Ως %1"
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:117
 #: package/contents/ui/skins/macos/DisplayRow.qml:91
 #: package/contents/ui/skins/native/DisplayItem.qml:272
-#: package/contents/ui/skins/pixel/Displays.qml:171
-#: package/contents/ui/skins/ps3/DisplayRow.qml:221
+#: package/contents/ui/skins/pixel/Displays.qml:172
+#: package/contents/ui/skins/ps3/DisplayRow.qml:222
 #: package/contents/ui/skins/wii/Displays.qml:99
 #: package/contents/ui/skins/wii/Displays.qml:102
 #: package/contents/ui/skins/wii/Displays.qml:222
@@ -2425,7 +2454,7 @@ msgid "%1 ch"
 msgstr "%1 καν."
 
 #: package/contents/ui/skins/instrument/Forecast.qml:44
-#: package/contents/ui/skins/instrument/Forecast.qml:238
+#: package/contents/ui/skins/instrument/Forecast.qml:237
 msgctxt "Forecast row legend: cloud cover"
 msgid "Cloud"
 msgstr "Νέφη"
@@ -2445,89 +2474,89 @@ msgctxt "Forecast row legend"
 msgid "Temp"
 msgstr "Θερμ."
 
-#: package/contents/ui/skins/instrument/Forecast.qml:187
+#: package/contents/ui/skins/instrument/Forecast.qml:186
 msgctxt "Forecast row legend"
 msgid "Sky"
 msgstr "Ουρανός"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:73
+#: package/contents/ui/skins/instrument/LightCycle.qml:74
 msgctxt "Instrument legend over today's brightness curve"
 msgid "Light cycle"
 msgstr "Κύκλος φωτός"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:126
+#: package/contents/ui/skins/instrument/LightCycle.qml:127
 msgctxt "Readout caption: every display is plotted"
 msgid "Today · all displays"
 msgstr "Σήμερα · όλες οι οθόνες"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:128
-#: package/contents/ui/skins/ps3/LightCycle.qml:78
+#: package/contents/ui/skins/instrument/LightCycle.qml:129
+#: package/contents/ui/skins/ps3/LightCycle.qml:79
 msgctxt "Readout caption, then the time under the pointer"
 msgid "Cursor · %1"
 msgstr "Δρομέας · %1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:130
-#: package/contents/ui/skins/ps3/LightCycle.qml:80
+#: package/contents/ui/skins/instrument/LightCycle.qml:131
+#: package/contents/ui/skins/ps3/LightCycle.qml:81
 msgctxt "Readout caption: what the curve targets right now"
 msgid "Target · now"
 msgstr "Στόχος · τώρα"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:172
+#: package/contents/ui/skins/instrument/LightCycle.qml:173
 msgctxt "Readout: target with a clear sky"
 msgid "Clear sky"
 msgstr "Καθαρός ουρανός"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:173
+#: package/contents/ui/skins/instrument/LightCycle.qml:174
 msgctxt "Readout: brightness the daemon last applied"
 msgid "Applied"
 msgstr "Εφαρμόστηκε"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:190
+#: package/contents/ui/skins/instrument/LightCycle.qml:191
 msgctxt "Readout: brightness the weather takes away"
 msgid "Weather"
 msgstr "Καιρός"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:199
+#: package/contents/ui/skins/instrument/LightCycle.qml:200
 msgctxt "Brightness the weather takes away, in percent points"
 msgid "−%1"
 msgstr "−%1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:209
+#: package/contents/ui/skins/instrument/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "Range"
 msgstr "Εύρος"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:217
+#: package/contents/ui/skins/instrument/LightCycle.qml:218
 msgctxt "Minimum to maximum percent"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:476
+#: package/contents/ui/skins/instrument/LightCycle.qml:477
 msgctxt "Plot label: automatic maximum"
 msgid "Max"
 msgstr "Μέγ"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:477
+#: package/contents/ui/skins/instrument/LightCycle.qml:478
 msgctxt "Plot label: automatic minimum"
 msgid "Min"
 msgstr "Ελάχ"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:599
+#: package/contents/ui/skins/instrument/LightCycle.qml:598
 msgctxt "Scope readout: every channel"
 msgid "ALL CH"
 msgstr "ΟΛΑ"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:600
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
 msgctxt "Scope readout: channel number and display"
 msgid "CH%1 %2"
 msgstr "CH%1 %2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:603
+#: package/contents/ui/skins/instrument/LightCycle.qml:602
 msgctxt "Scope readout: vertical scale"
 msgid "12.5%/DIV"
 msgstr "12.5%/DIV"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:605
+#: package/contents/ui/skins/instrument/LightCycle.qml:604
 msgctxt "Scope readout: horizontal scale in hours"
 msgid "%1H/DIV"
 msgstr "%1H/DIV"
@@ -2541,14 +2570,14 @@ msgstr "Ανατολή"
 
 #: package/contents/ui/skins/instrument/SunTimes.qml:52
 #: package/contents/ui/skins/ps3/SunTimes.qml:37
-#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+#: package/contents/ui/skins/synthwave84/SunLine.qml:33
 msgctxt "Short legend: solar noon"
 msgid "Noon"
 msgstr "Μεσημέρι"
 
 #: package/contents/ui/skins/instrument/SunTimes.qml:53
 #: package/contents/ui/skins/ps3/SunTimes.qml:38
-#: package/contents/ui/skins/synthwave84/SunLine.qml:33
+#: package/contents/ui/skins/synthwave84/SunLine.qml:35
 msgctxt "Short legend: sunset"
 msgid "Set"
 msgstr "Δύση"
@@ -2588,26 +2617,23 @@ msgid "Stale"
 msgstr "Παλιό"
 
 #: package/contents/ui/skins/instrument/Weather.qml:155
-#: package/contents/ui/skins/nothing/Weather.qml:68
 msgctxt "Legend: weather is dimming the displays"
 msgid "Dim"
 msgstr "Χαμηλώνει"
 
 #: package/contents/ui/skins/instrument/Weather.qml:156
-#: package/contents/ui/skins/nothing/Weather.qml:72
 msgctxt "Legend: weather is brightening the displays"
 msgid "Boost"
 msgstr "Ενισχύει"
 
 #: package/contents/ui/skins/instrument/Weather.qml:157
-#: package/contents/ui/skins/nothing/Weather.qml:75
+#: package/contents/ui/skins/nothing/Weather.qml:73
 msgctxt "Legend: weather has no effect now"
 msgid "No effect"
 msgstr "Καμία επίδραση"
 
 #: package/contents/ui/skins/instrument/Weather.qml:190
 #: package/contents/ui/skins/macos/Weather.qml:86
-#: package/contents/ui/skins/nothing/Weather.qml:69
 #: package/contents/ui/skins/winxp/Weather.qml:176
 #, kde-format
 msgctxt "Percent points removed"
@@ -2615,7 +2641,6 @@ msgid "−%1%"
 msgstr "−%1%"
 
 #: package/contents/ui/skins/instrument/Weather.qml:191
-#: package/contents/ui/skins/nothing/Weather.qml:73
 #: package/contents/ui/skins/winxp/Weather.qml:177
 #, kde-format
 msgctxt "Percent points added"
@@ -2657,12 +2682,12 @@ msgctxt "Brightness the weather takes away, in percent points"
 msgid "Weather %1"
 msgstr "Καιρός %1"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:44
+#: package/contents/ui/skins/macos/SunTimes.qml:45
 msgctxt "Length of the day, hours and minutes"
 msgid "%1 h %2 min"
 msgstr "%1 ω %2 λ"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:68
+#: package/contents/ui/skins/macos/SunTimes.qml:69
 msgctxt "Accessible name of the sun times"
 msgid "Sun"
 msgstr "Ήλιος"
@@ -2682,52 +2707,52 @@ msgctxt "Sunset time"
 msgid "Set %1"
 msgstr "Δύση %1"
 
-#: package/contents/ui/skins/macos/Tabs.qml:75
+#: package/contents/ui/skins/macos/Tabs.qml:76
 msgid "Switch macOS skin to Dark mode"
 msgstr "Σκοτεινό θέμα macOS"
 
-#: package/contents/ui/skins/macos/Tabs.qml:76
+#: package/contents/ui/skins/macos/Tabs.qml:77
 msgid "Switch macOS skin to Light mode"
 msgstr "Φωτεινό θέμα macOS"
 
-#: package/contents/ui/skins/macos/Tabs.qml:83
+#: package/contents/ui/skins/macos/Tabs.qml:84
 msgid "Switch to Dark Appearance"
 msgstr "Σε σκοτεινή εμφάνιση"
 
-#: package/contents/ui/skins/macos/Tabs.qml:84
+#: package/contents/ui/skins/macos/Tabs.qml:85
 msgid "Switch to Light Appearance"
 msgstr "Σε φωτεινή εμφάνιση"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:40
+#: package/contents/ui/skins/macos/Telemetry.qml:45
 #: package/contents/ui/skins/terminal/Automation.qml:134
-#: package/contents/ui/skins/terminal/Telemetry.qml:41
+#: package/contents/ui/skins/terminal/Telemetry.qml:42
 #: package/contents/ui/skins/wii/Telemetry.qml:37
 msgctxt "Daemon state in the status line"
 msgid "Offline"
 msgstr "Εκτός"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:42
+#: package/contents/ui/skins/macos/Telemetry.qml:47
 #: package/contents/ui/skins/wii/Telemetry.qml:39
 msgctxt "Daemon state in the status line"
 msgid "Paused"
 msgstr "Σε παύση"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:44
-#: package/contents/ui/skins/terminal/Telemetry.qml:45
+#: package/contents/ui/skins/macos/Telemetry.qml:49
+#: package/contents/ui/skins/terminal/Telemetry.qml:46
 #: package/contents/ui/skins/wii/Telemetry.qml:41
 msgctxt "Daemon state in the status line"
 msgid "Manual"
 msgstr "Χειροκίνητα"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:46
+#: package/contents/ui/skins/macos/Telemetry.qml:51
 #: package/contents/ui/skins/wii/Telemetry.qml:43
 msgctxt "Daemon state in the status line"
 msgid "Idle"
 msgstr "Αδρανής"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:48
+#: package/contents/ui/skins/macos/Telemetry.qml:53
 #: package/contents/ui/skins/terminal/Automation.qml:132
-#: package/contents/ui/skins/terminal/Telemetry.qml:49
+#: package/contents/ui/skins/terminal/Telemetry.qml:50
 msgctxt "Daemon state in the status line"
 msgid "Live"
 msgstr "Ενεργή"
@@ -2800,53 +2825,25 @@ msgstr "Ακύρωση κράτησης εξωτερικής φωτεινότη�
 msgid "Return this display to automatic"
 msgstr "Η οθόνη ξανά στο αυτόματο"
 
-#: package/contents/ui/skins/native/LightCycle.qml:119
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:463
+#: package/contents/ui/skins/native/LightCycle.qml:120
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:260
 msgctxt "Time of day, then the brightness the curve targets then"
 msgid "%1 · %2%"
 msgstr "%1 · %2%"
 
-#: package/contents/ui/skins/native/LightCycle.qml:124
+#: package/contents/ui/skins/native/LightCycle.qml:125
 #, kde-format
 msgctxt "Brightness the curve targets now"
 msgid "Now %1%"
 msgstr "Τώρα %1%"
 
-#: package/contents/ui/skins/native/LightCycle.qml:135
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:526
-#: package/contents/ui/skins/terminal/LightCycle.qml:150
+#: package/contents/ui/skins/native/LightCycle.qml:136
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:315
+#: package/contents/ui/skins/terminal/LightCycle.qml:151
 #, kde-format
 msgctxt "Brightness the weather is taking away right now"
 msgid "Weather −%1%"
 msgstr "Καιρός −%1%"
-
-#: package/contents/ui/skins/native/SunTimes.qml:159
-#: package/contents/ui/skins/nothing/SunTimes.qml:179
-#: package/contents/ui/skins/pixel/SunTimes.qml:151
-msgctxt "Placeholder is an angle in degrees"
-msgid "Sun %1° above the horizon"
-msgstr "Ήλιος %1° πάνω από τον ορίζοντα"
-
-#: package/contents/ui/skins/native/SunTimes.qml:161
-#: package/contents/ui/skins/nothing/SunTimes.qml:181
-#: package/contents/ui/skins/pixel/SunTimes.qml:153
-msgctxt "Placeholder is an angle in degrees"
-msgid "Sun %1° below the horizon"
-msgstr "Ήλιος %1° κάτω από τον ορίζοντα"
-
-#: package/contents/ui/skins/native/Telemetry.qml:41
-#: package/contents/ui/skins/ps3/Telemetry.qml:63
-#: package/contents/ui/skins/xbox360/Telemetry.qml:44
-msgctxt "Short display name, then its applied brightness"
-msgid "%1 %2%"
-msgstr "%1 %2%"
-
-#: package/contents/ui/skins/native/Telemetry.qml:43
-#: package/contents/ui/skins/ps3/Telemetry.qml:65
-#: package/contents/ui/skins/xbox360/Telemetry.qml:46
-msgctxt "Short display name whose brightness is unknown"
-msgid "%1 —"
-msgstr "%1 —"
 
 #: package/contents/ui/skins/native/Weather.qml:108
 msgctxt "Apparent temperature, compact"
@@ -2964,25 +2961,46 @@ msgid "Live"
 msgstr "Ενεργή"
 
 #: package/contents/ui/skins/nds/SunTimes.qml:30
-#: package/contents/ui/skins/pixel/SunTimes.qml:26
-#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+#: package/contents/ui/skins/pixel/SunTimes.qml:27
 msgctxt "Sunrise, compact"
 msgid "Rise"
 msgstr "Ανατολή"
 
 #: package/contents/ui/skins/nds/SunTimes.qml:31
-#: package/contents/ui/skins/pixel/SunTimes.qml:27
-#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+#: package/contents/ui/skins/wii/SunTimes.qml:159
+#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "Ανατολή %1"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:32
+#: package/contents/ui/skins/pixel/SunTimes.qml:28
 msgctxt "Solar noon, compact"
 msgid "Noon"
 msgstr "Μεσημέρι"
 
-#: package/contents/ui/skins/nds/SunTimes.qml:32
-#: package/contents/ui/skins/pixel/SunTimes.qml:28
-#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+#: package/contents/ui/skins/nds/SunTimes.qml:33
+#: package/contents/ui/skins/synthwave84/SunLine.qml:34
+#: package/contents/ui/skins/wii/SunTimes.qml:169
+#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "Μεσημέρι %1"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:34
+#: package/contents/ui/skins/pixel/SunTimes.qml:29
 msgctxt "Sunset, compact"
 msgid "Set"
 msgstr "Δύση"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:35
+#: package/contents/ui/skins/synthwave84/SunLine.qml:36
+#: package/contents/ui/skins/wii/SunTimes.qml:179
+#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "Δύση %1"
 
 #: package/contents/ui/skins/nothing/Automation.qml:119
 msgctxt "Section label of the automation card"
@@ -3043,26 +3061,37 @@ msgid "CLEAR SKY"
 msgstr "ΚΑΘΑΡΟΣ ΟΥΡΑΝΟΣ"
 
 #: package/contents/ui/skins/nothing/SunTimes.qml:72
-#: package/contents/ui/skins/synthwave84/SunLine.qml:49
 #: package/contents/ui/skins/wii/SunTimes.qml:43
 msgid "Sun times"
 msgstr "Ώρες ήλιου"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:98
+#: package/contents/ui/skins/nothing/Tabs.qml:99
 msgid "Switch Nothing skin to Dark mode"
 msgstr "Σκοτεινό θέμα Nothing"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:99
+#: package/contents/ui/skins/nothing/Tabs.qml:100
 msgid "Switch Nothing skin to Light mode"
 msgstr "Φωτεινό θέμα Nothing"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:106
+#: package/contents/ui/skins/nothing/Tabs.qml:107
 msgid "Switch to OLED Dark"
 msgstr "Σε σκοτεινό OLED"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:107
+#: package/contents/ui/skins/nothing/Tabs.qml:108
 msgid "Switch to Ceramic Light"
 msgstr "Σε φωτεινό κεραμικό"
+
+#: package/contents/ui/skins/nothing/Weather.qml:68
+#, kde-format
+msgctxt "Weather is dimming the displays by so many points"
+msgid "Dim −%1%"
+msgstr "Χαμηλώνει −%1%"
+
+#: package/contents/ui/skins/nothing/Weather.qml:71
+#, kde-format
+msgctxt "Weather is brightening the displays by so many points"
+msgid "Boost +%1%"
+msgstr "Ενισχύει +%1%"
 
 #: package/contents/ui/skins/pixel/Automation.qml:82
 msgctxt "Title of the automation panel"
@@ -3079,17 +3108,17 @@ msgctxt "Title of the displays panel"
 msgid "Displays"
 msgstr "Οθόνες"
 
-#: package/contents/ui/skins/pixel/Displays.qml:180
+#: package/contents/ui/skins/pixel/Displays.qml:181
 msgctxt "Range limits, compact"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/pixel/Displays.qml:275
+#: package/contents/ui/skins/pixel/Displays.qml:276
 msgctxt "Night minimum boundary, compact"
 msgid "Night"
 msgstr "Νύχτα"
 
-#: package/contents/ui/skins/pixel/Displays.qml:276
+#: package/contents/ui/skins/pixel/Displays.qml:277
 msgctxt "Day maximum boundary, compact"
 msgid "Day"
 msgstr "Ημέρα"
@@ -3105,13 +3134,13 @@ msgctxt "Brightness the weather takes away"
 msgid "Weather −%1%"
 msgstr "Καιρός −%1%"
 
-#: package/contents/ui/skins/pixel/SunTimes.qml:73
+#: package/contents/ui/skins/pixel/SunTimes.qml:74
 #: package/contents/ui/skins/xbox360/SunTimes.qml:48
 msgctxt "Title of the sun times panel"
 msgid "Sun"
 msgstr "Ήλιος"
 
-#: package/contents/ui/skins/pixel/SunTimes.qml:140
+#: package/contents/ui/skins/pixel/SunTimes.qml:141
 msgctxt "How much of the day has passed"
 msgid "Daylight"
 msgstr "Φως ημέρας"
@@ -3121,7 +3150,7 @@ msgctxt "Title of the weather panel"
 msgid "Weather"
 msgstr "Καιρός"
 
-#: package/contents/ui/skins/ps3/LightCycle.qml:121
+#: package/contents/ui/skins/ps3/LightCycle.qml:122
 msgctxt "Readout caption: the brightness applied now"
 msgid "Applied"
 msgstr "Εφαρμόστηκε"
@@ -3151,12 +3180,12 @@ msgctxt "Synthwave heading of the forecast"
 msgid "Forecast"
 msgstr "Πρόγνωση"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:160
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:161
 msgctxt "Synthwave heading of the brightness curve"
 msgid "Daylight"
 msgstr "Φως ημέρας"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:464
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:261
 msgctxt "Label above the hero percentage: the brightness right now"
 msgid "Now"
 msgstr "Τώρα"
@@ -3187,67 +3216,67 @@ msgstr "Προσοχή"
 msgid "Automation"
 msgstr "Αυτοματισμός"
 
-#: package/contents/ui/skins/terminal/Displays.qml:118
+#: package/contents/ui/skins/terminal/Displays.qml:120
 msgctxt "Key hint"
 msgid "select"
 msgstr "επιλογή"
 
-#: package/contents/ui/skins/terminal/Displays.qml:119
+#: package/contents/ui/skins/terminal/Displays.qml:121
 msgctxt "Key hint"
 msgid "adjust"
 msgstr "ρύθμιση"
 
-#: package/contents/ui/skins/terminal/Displays.qml:120
+#: package/contents/ui/skins/terminal/Displays.qml:122
 msgctxt "Key hint"
 msgid "range"
 msgstr "εύρος"
 
-#: package/contents/ui/skins/terminal/Displays.qml:256
-#: package/contents/ui/skins/terminal/Displays.qml:288
+#: package/contents/ui/skins/terminal/Displays.qml:258
+#: package/contents/ui/skins/terminal/Displays.qml:290
 msgctxt "Brightness follows the automatic curve"
 msgid "Auto"
 msgstr "Αυτόμ."
 
-#: package/contents/ui/skins/terminal/Displays.qml:259
+#: package/contents/ui/skins/terminal/Displays.qml:261
 msgctxt "Applies to every display at once"
 msgid "every display"
 msgstr "κάθε οθόνη"
 
-#: package/contents/ui/skins/terminal/Displays.qml:274
+#: package/contents/ui/skins/terminal/Displays.qml:276
 #, kde-format
 msgctxt "Display is not answering; seconds until the next try"
 msgid "Retrying in %1s"
 msgstr "Νέα προσπάθεια σε %1s"
 
-#: package/contents/ui/skins/terminal/Displays.qml:283
+#: package/contents/ui/skins/terminal/Displays.qml:285
 msgctxt "Placeholder is a time of day"
 msgid "until %1"
 msgstr "ως %1"
 
-#: package/contents/ui/skins/terminal/Displays.qml:401
+#: package/contents/ui/skins/terminal/Displays.qml:403
 msgctxt "Night minimum boundary"
 msgid "Minimum"
 msgstr "Ελάχιστο"
 
-#: package/contents/ui/skins/terminal/Displays.qml:402
+#: package/contents/ui/skins/terminal/Displays.qml:404
 msgctxt "Day maximum boundary"
 msgid "Maximum"
 msgstr "Μέγιστο"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:139
+#: package/contents/ui/skins/terminal/LightCycle.qml:140
 msgid "Today's light cycle"
 msgstr "Σημερινός κύκλος φωτός"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:177
+#: package/contents/ui/skins/terminal/LightCycle.qml:168
 msgctxt "Brightness the curve targets at the time under the pointer"
 msgid "target"
 msgstr "στόχος"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:181
+#: package/contents/ui/skins/terminal/LightCycle.qml:188
 msgid "Brightness target"
 msgstr "Στόχος φωτεινότητας"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:359
+#: package/contents/ui/skins/terminal/LightCycle.qml:370
 msgctxt "The current time on the chart"
 msgid "Now %1"
 msgstr "Τώρα %1"
@@ -3260,47 +3289,47 @@ msgstr "Οι ώρες του ήλιου δεν είναι ακόμη γνωστ�
 msgid "Sun now"
 msgstr "Ήλιος τώρα"
 
-#: package/contents/ui/skins/terminal/Telemetry.qml:43
+#: package/contents/ui/skins/terminal/Telemetry.qml:44
 msgctxt "Daemon state in the status line"
 msgid "Suspended"
 msgstr "Σε αναστολή"
 
-#: package/contents/ui/skins/terminal/Telemetry.qml:47
+#: package/contents/ui/skins/terminal/Telemetry.qml:48
 msgctxt "Daemon state in the status line"
 msgid "Idle dimmed"
 msgstr "Χαμηλωμένη"
 
-#: package/contents/ui/skins/terminal/Weather.qml:72
+#: package/contents/ui/skins/terminal/Weather.qml:62
 msgctxt "Short label: apparent temperature"
 msgid "Feels"
 msgstr "Αίσθ."
 
-#: package/contents/ui/skins/terminal/Weather.qml:75
+#: package/contents/ui/skins/terminal/Weather.qml:65
 msgctxt "Short label: relative humidity"
 msgid "RH"
 msgstr "ΣΥ"
 
-#: package/contents/ui/skins/terminal/Weather.qml:133
+#: package/contents/ui/skins/terminal/Weather.qml:123
 msgctxt "City weather section title"
 msgid "Weather · %1"
 msgstr "Καιρός · %1"
 
-#: package/contents/ui/skins/terminal/Weather.qml:134
+#: package/contents/ui/skins/terminal/Weather.qml:124
 #: package/contents/ui/skins/winxp/Weather.qml:56
 msgid "Current conditions"
 msgstr "Τρέχουσες συνθήκες"
 
-#: package/contents/ui/skins/terminal/Weather.qml:138
+#: package/contents/ui/skins/terminal/Weather.qml:128
 msgctxt "Weather reading state"
 msgid "No reading"
 msgstr "Χωρίς μέτρηση"
 
-#: package/contents/ui/skins/terminal/Weather.qml:141
+#: package/contents/ui/skins/terminal/Weather.qml:131
 msgctxt "Weather reading state"
 msgid "Out of date"
 msgstr "Παλιό"
 
-#: package/contents/ui/skins/terminal/Weather.qml:143
+#: package/contents/ui/skins/terminal/Weather.qml:133
 msgctxt "Weather reading state"
 msgid "Up to date"
 msgstr "Ενημερωμένο"
@@ -3335,32 +3364,17 @@ msgctxt "Strip legend: what the daemon last wrote"
 msgid "Applied %1"
 msgstr "Εφαρμόστηκε %1"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:100
-#: package/contents/ui/skins/xbox360/LightCycle.qml:124
+#: package/contents/ui/skins/wii/LightCycle.qml:101
+#: package/contents/ui/skins/xbox360/LightCycle.qml:125
 msgctxt "Brightness the curve targets at the current time"
 msgid "Target now"
 msgstr "Στόχος τώρα"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:108
-#: package/contents/ui/skins/xbox360/LightCycle.qml:136
+#: package/contents/ui/skins/wii/LightCycle.qml:109
+#: package/contents/ui/skins/xbox360/LightCycle.qml:137
 msgctxt "What the daemon last wrote, in percent"
 msgid "Applied %1"
 msgstr "Εφαρμόστηκε %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:159
-msgctxt "Sun times: sunrise, then the time"
-msgid "Rise %1"
-msgstr "Ανατολή %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:169
-msgctxt "Sun times: solar noon, then the time"
-msgid "Noon %1"
-msgstr "Μεσημέρι %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:179
-msgctxt "Sun times: sunset, then the time"
-msgid "Set %1"
-msgstr "Δύση %1"
 
 #: package/contents/ui/skins/wii/Telemetry.qml:45
 msgctxt "Daemon state in the status line"
@@ -3448,17 +3462,17 @@ msgctxt "Forecast column: cloud cover"
 msgid "Cloud"
 msgstr "Νέφη"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:34
+#: package/contents/ui/skins/winxp/LightCycle.qml:35
 msgctxt "Window title of the light cycle chart"
 msgid "Light cycle"
 msgstr "Κύκλος φωτός"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:61
+#: package/contents/ui/skins/winxp/LightCycle.qml:62
 msgctxt "Light cycle selector: every display"
 msgid "All"
 msgstr "Όλες"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:74
+#: package/contents/ui/skins/winxp/LightCycle.qml:75
 #, kde-format
 msgctxt "Light cycle caption: the brightness the curve targets now"
 msgid "Target now %1%"
@@ -3489,40 +3503,30 @@ msgctxt "Window title of the sun times"
 msgid "Sun"
 msgstr "Ήλιος"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:37
+#: package/contents/ui/skins/winxp/Telemetry.qml:41
 msgctxt "Daemon state in the taskbar start pill"
 msgid "OFFLINE"
 msgstr "ΕΚΤΟΣ"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:39
+#: package/contents/ui/skins/winxp/Telemetry.qml:43
 msgctxt "Daemon state in the taskbar start pill"
 msgid "PAUSED"
 msgstr "ΣΕ ΠΑΥΣΗ"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:41
+#: package/contents/ui/skins/winxp/Telemetry.qml:45
 msgctxt "Daemon state in the taskbar start pill"
 msgid "MANUAL"
 msgstr "ΧΕΙΡΟΚΙΝΗΤΑ"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:43
+#: package/contents/ui/skins/winxp/Telemetry.qml:47
 msgctxt "Daemon state in the taskbar start pill"
 msgid "IDLE"
 msgstr "ΑΔΡΑΝΗΣ"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:45
+#: package/contents/ui/skins/winxp/Telemetry.qml:49
 msgctxt "Daemon state in the taskbar start pill"
 msgid "LIVE"
 msgstr "ΕΝΕΡΓΗ"
-
-#: package/contents/ui/skins/winxp/Telemetry.qml:53
-msgctxt "Taskbar: short display name, then its applied brightness"
-msgid "%1 %2%"
-msgstr "%1 %2%"
-
-#: package/contents/ui/skins/winxp/Telemetry.qml:55
-msgctxt "Taskbar: short display name whose brightness is unknown"
-msgid "%1 —"
-msgstr "%1 —"
 
 #: package/contents/ui/skins/winxp/Weather.qml:37
 msgctxt "Window title of the weather reading"
@@ -3549,34 +3553,18 @@ msgctxt "Weather reading is out of date"
 msgid "Out of date"
 msgstr "Παλιό"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:143
+#: package/contents/ui/skins/xbox360/Tabs.qml:144
 msgid "Switch Xbox 360 skin to Light Blades"
 msgstr "Θέμα Xbox 360 σε Light Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:144
+#: package/contents/ui/skins/xbox360/Tabs.qml:145
 msgid "Switch Xbox 360 skin to Carbon Dark Blades"
 msgstr "Θέμα Xbox 360 σε Carbon Dark Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:151
+#: package/contents/ui/skins/xbox360/Tabs.qml:152
 msgid "Switch to Light Blades"
 msgstr "Σε Light Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:152
+#: package/contents/ui/skins/xbox360/Tabs.qml:153
 msgid "Switch to Carbon Dark Blades"
 msgstr "Σε Carbon Dark Blades"
-
-#~ msgid "No API key is configured"
-#~ msgstr "Δεν έχει οριστεί κλειδί API"
-
-#~ msgid "The weather provider rejected the API key"
-#~ msgstr "Ο πάροχος καιρού απέρριψε το κλειδί API"
-
-#~ msgid "The weather provider is rate limiting requests"
-#~ msgstr "Ο πάροχος καιρού περιορίζει τα αιτήματα"
-
-#~ msgid "The weather provider could not be reached"
-#~ msgstr "Ο πάροχος καιρού δεν είναι προσβάσιμος"
-
-#~ msgctxt "Cloud dimming percentage"
-#~ msgid "%1 %"
-#~ msgstr "%1 %"

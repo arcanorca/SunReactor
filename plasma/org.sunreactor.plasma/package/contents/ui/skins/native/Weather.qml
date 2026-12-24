@@ -123,7 +123,7 @@ NativeCard {
         Reading {
             value: root.details.windSpeedMps !== undefined
                 ? i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s",
-                         root.details.windSpeedMps.toFixed(1)) : ""
+                         Format.number(root.details.windSpeedMps, 1)) : ""
             name: i18ndc(root.domain, "Weather details: wind speed", "Wind")
         }
     }

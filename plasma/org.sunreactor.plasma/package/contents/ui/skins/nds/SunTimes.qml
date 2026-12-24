@@ -27,9 +27,12 @@ Item {
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property var entries: [
-        { label: i18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS },
-        { label: i18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS },
-        { label: i18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS }
+        { label: i18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS,
+          spoken: i18ndc(domain, "Sun times: sunrise, then the time", "Rise %1", Format.timeText(client.sunriseEpochS)) },
+        { label: i18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS,
+          spoken: i18ndc(domain, "Sun times: solar noon, then the time", "Noon %1", Format.timeText(client.solarNoonEpochS)) },
+        { label: i18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS,
+          spoken: i18ndc(domain, "Sun times: sunset, then the time", "Set %1", Format.timeText(client.sunsetEpochS)) }
     ]
     readonly property real nextEpoch: {
         for (const entry of entries) {
@@ -45,7 +48,7 @@ Item {
     implicitHeight: pill.height
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: entries.map(e => e.label + " " + Format.timeText(e.epoch)).join(", ")
+    Accessible.name: entries.map(e => e.spoken).join(", ")
 
     NdsPanel {
         id: pill
@@ -72,7 +75,7 @@ Item {
                     height: pill.height
 
                     Accessible.role: Accessible.ListItem
-                    Accessible.name: modelData.label + " " + Format.timeText(modelData.epoch)
+                    Accessible.name: modelData.spoken
 
                     Row {
                         anchors.centerIn: parent

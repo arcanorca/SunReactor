@@ -34,8 +34,7 @@ QtObject {
     /*! "DELL 39%", or "DELL —" while the brightness is unknown. */
     function readout(monitor: var): string {
         return monitor.appliedPercent >= 0
-            ? i18ndc(domain, "Short display name, then its applied brightness", "%1 %2",
-                     name(monitor.logicalId), Format.percent(monitor.appliedPercent))
+            ? name(monitor.logicalId) + " " + Format.percent(monitor.appliedPercent)
             : i18ndc(domain, "Short display name whose brightness is unknown", "%1 —", name(monitor.logicalId));
     }
 

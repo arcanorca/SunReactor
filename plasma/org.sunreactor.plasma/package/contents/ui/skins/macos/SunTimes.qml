@@ -153,7 +153,7 @@ ColumnLayout {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             text: root.showElevation
-                ? i18ndc(root.domain, "Solar elevation in degrees", "%1°", root.client.solarElevation.toFixed(1))
+                ? i18ndc(root.domain, "Solar elevation in degrees", "%1°", Format.number(root.client.solarElevation, 1))
                 : root.hoursText(root.dayLength)
             textFormat: Text.PlainText
             font: root.style.captionMedium

@@ -145,7 +145,7 @@ Item {
             compare(Format.tempUnit(true), "°F");
             compare(Format.tempText(15.2, false), "15°C");
             compare(Format.tempText(15.2, true), "59°F");
-            compare(Format.tempText(15.2, true, 1), "59.4°F");
+            compare(Format.tempText(15.2, true, 1), "59" + Qt.locale().decimalPoint + "4°F");
         }
     }
 
