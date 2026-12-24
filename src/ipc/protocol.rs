@@ -105,6 +105,10 @@ pub enum Request {
     ExternalBrightnessChange,
     /// Look at the displays again (`sunreactorctl discover`).
     Rescan,
+    /// Remove a display that is not connected from the config and the state.
+    Forget {
+        monitor_id: String,
+    },
     /// Summaries of every theme in the daemon's registry.
     ListThemes,
     /// One fully resolved theme (id or alias).
@@ -138,6 +142,7 @@ impl Request {
             Self::ClearExternalHold { .. } => "clear_external_hold",
             Self::ExternalBrightnessChange => "external_brightness_change",
             Self::Rescan => "rescan",
+            Self::Forget { .. } => "forget",
             Self::ListThemes => "list_themes",
             Self::GetTheme { .. } => "get_theme",
             Self::DayCurve { .. } => "day_curve",
@@ -952,6 +957,9 @@ mod tests {
             Request::ClearExternalHold { monitor: None },
             Request::ExternalBrightnessChange,
             Request::Rescan,
+            Request::Forget {
+                monitor_id: String::from("desk"),
+            },
             Request::ListThemes,
             Request::GetTheme {
                 id: String::from("nord"),
@@ -1110,6 +1118,7 @@ mod tests {
             Request::GetTheme { .. } => 16,
             Request::DayCurve { .. } => 17,
             Request::Rescan => 18,
+            Request::Forget { .. } => 19,
         }
     }
 
@@ -1186,13 +1195,14 @@ mod tests {
             r#"{"version":1,"request":"clear_external_hold","monitor":null}"#,
             r#"{"version":1,"request":"external_brightness_change"}"#,
             r#"{"version":1,"request":"rescan"}"#,
+            r#"{"version":1,"request":"forget","monitor_id":"desk"}"#,
             r#"{"version":1,"request":"list_themes"}"#,
             r#"{"version":1,"request":"get_theme","id":"nord"}"#,
             r#"{"version":1,"request":"day_curve","monitor_id":"desk"}"#,
         ];
         let requests = every_request_variant();
         assert_eq!(requests.len(), expected.len());
-        let mut covered = [false; 19];
+        let mut covered = [false; 20];
         for (request, wire) in requests.into_iter().zip(expected) {
             covered[request_variant_index(&request)] = true;
             let envelope = RequestEnvelope::new(request);

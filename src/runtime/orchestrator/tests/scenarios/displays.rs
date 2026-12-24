@@ -100,3 +100,52 @@ fn an_unplugged_display_is_only_not_connected() {
     );
     let _ = sim.finish("", auto(&[]));
 }
+
+#[test]
+fn only_a_display_that_is_away_can_be_forgotten_and_it_is_new_again() {
+    let mut sim = Sim::new(&[DESK, PANEL]);
+    let path = sim.temp.path().join("config.toml");
+    let mut file = String::from("[daemon]\n# my notes\ntick_seconds = 60\n");
+    for monitor in &sim.report.config.monitors {
+        let selector = &monitor.selector;
+        let (backend, key, value) = match monitor.backend {
+            BackendKind::Ddc => ("ddc", "serial", &selector.serial),
+            BackendKind::Backlight => ("backlight", "sysfs_path", &selector.sysfs_path),
+        };
+        let _ = write!(
+            file,
+            "[[monitors]]\nlogical_id = \"{}\"\nbackend = \"{backend}\"\n{key} = \"{}\"\n",
+            monitor.logical_id,
+            value.as_deref().expect("selector"),
+        );
+    }
+    std::fs::write(&path, &file).expect("config");
+    sim.runtime.config.path.clone_from(&path);
+    sim.runtime.state.seen = Some(
+        sim.report
+            .config
+            .monitors
+            .iter()
+            .map(crate::state::SeenDisplay::of)
+            .collect(),
+    );
+
+    sim.on(DESK, |d| d.plugged = true);
+    let refused = sim.runtime.forget_monitor(DESK).expect_err("connected");
+    assert!(refused.contains("enabled = false"), "{refused}");
+
+    sim.on(DESK, |d| d.plugged = false);
+    sim.hotplug();
+    sim.runtime.forget_monitor(DESK).expect("forgotten");
+    let left = std::fs::read_to_string(&path).expect("config");
+    assert!(
+        left.contains("# my notes") && !left.contains("desk"),
+        "{left}"
+    );
+    assert!(path.with_extension("toml.bak").exists());
+    assert_eq!(sim.runtime.config.monitors.len(), 1);
+    let seen = sim.runtime.state.seen.clone().expect("kept");
+    assert_eq!(seen.len(), 1, "it is new if it ever returns");
+    assert!(sim.runtime.state.monitor(DESK).is_none());
+    let _ = sim.finish("", auto(&[]));
+}

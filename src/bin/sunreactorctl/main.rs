@@ -87,6 +87,7 @@ fn run_command(command: CliCommand) -> anyhow::Result<String> {
         }
         CliCommand::ReloadConfig => run_ipc_command(Request::ReloadConfig),
         CliCommand::Ping => run_ipc_command(Request::Ping),
+        CliCommand::Forget { monitor_id } => run_ipc_command(Request::Forget { monitor_id }),
         CliCommand::RunOnce { force } => run_ipc_command(Request::RunOnce { force }),
         CliCommand::Discover { json, apply } => run_discover_command(json, apply),
         CliCommand::TestBrightness { monitor_id, json } => {

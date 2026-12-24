@@ -52,6 +52,9 @@ pub(crate) enum CliCommand {
     RunOnce {
         force: bool,
     },
+    Forget {
+        monitor_id: String,
+    },
     Discover {
         json: bool,
         apply: bool,
@@ -103,6 +106,12 @@ pub(crate) fn parse_command(args: &[String]) -> anyhow::Result<CliCommand> {
         Some("ping") => Ok(CliCommand::Ping),
         Some("run-once" | "apply-once") => parse_run_once_command(&args[1..]),
         Some("discover") => parse_discover_command(&args[1..]),
+        Some("forget") => match &args[1..] {
+            [monitor_id] if !monitor_id.starts_with('-') => Ok(CliCommand::Forget {
+                monitor_id: monitor_id.clone(),
+            }),
+            _ => anyhow::bail!("usage: sunreactorctl forget <id>"),
+        },
         Some("test-brightness" | "test-hardware") => parse_test_brightness_command(&args[1..]),
         Some("config") => match args.get(1).map(String::as_str) {
             Some("init") => Ok(CliCommand::ConfigInit),

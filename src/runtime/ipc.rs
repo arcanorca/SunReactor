@@ -88,6 +88,15 @@ impl DaemonRuntime {
                     IpcOutcome::default(),
                 )
             }
+            ipc::Request::Forget { monitor_id } => (
+                match self.forget_monitor(&monitor_id) {
+                    Ok(message) => ipc::ResponseEnvelope::ack(message),
+                    Err(message) => {
+                        ipc::ResponseEnvelope::error(ipc::ErrorCode::InvalidRequest, message)
+                    }
+                },
+                IpcOutcome::default(),
+            ),
             ipc::Request::ExternalBrightnessChange => (
                 self.handle_external_brightness_change(runner, now_utc, now_epoch_s),
                 IpcOutcome::default(),

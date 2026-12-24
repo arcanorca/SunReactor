@@ -55,6 +55,52 @@ impl DaemonRuntime {
             .map_or(self.config.monitors.is_empty(), |first_run| !first_run.done)
     }
 
+    /// Takes a display that is not connected out of the config and out of
+    /// everything remembered about it, so that it is new if it returns.
+    pub(super) fn forget_monitor(&mut self, logical_id: &str) -> Result<String, String> {
+        let Some(monitor) = self
+            .config
+            .monitors
+            .iter()
+            .find(|monitor| monitor.logical_id == logical_id)
+            .cloned()
+        else {
+            return Err(format!("no saved display `{logical_id}`"));
+        };
+        if self.config_problem.is_some() {
+            return Err(String::from("fix config.toml first; nothing was changed"));
+        }
+        let connected = crate::apply::connection(&monitor);
+        if connected == Some(true)
+            || connected.is_none() && self.present_monitors().iter().any(|id| id == logical_id)
+        {
+            return Err(format!(
+                "`{logical_id}` is connected now and would come straight back; \
+                 set enabled = false in its entry instead"
+            ));
+        }
+        let path = self.config.path.clone();
+        config::remove_monitor_transaction(&path, logical_id, || {
+            self.reload_config_with(|| config::load_from_path(&path))
+                .map_err(|error| error.to_string())
+        })
+        .map_err(|error| error.to_string())?;
+        if let Some(seen) = self.state.seen.as_mut() {
+            seen.retain(|known| !known::is_memory_of(known, &monitor));
+        }
+        self.state.monitors.remove(logical_id);
+        if let Some(manual) = self.state.manual_override.as_mut() {
+            manual.monitors.remove(logical_id);
+        }
+        self.external_holds.remove(logical_id);
+        self.state.external_holds.remove(logical_id);
+        self.silent_since.remove(logical_id);
+        self.persist_state_if_changed()
+            .map_err(|error| error.to_string())?;
+        tracing::info!(logical_id, "display_forgotten");
+        Ok(format!("forgot `{logical_id}`"))
+    }
+
     /// Adopts what a published observation found and sets the retry cadence.
     pub(super) fn finish_observation(&mut self, report: &DiscoveryReport) {
         self.note_configured_monitors();

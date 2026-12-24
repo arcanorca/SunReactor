@@ -7,8 +7,8 @@ mod model;
 mod template;
 mod validate;
 
-pub(crate) use discovered::apply_selected_transaction;
 pub use discovered::{apply_discovered_transaction, DiscoveredApplyError, DiscoveredApplyResult};
+pub(crate) use discovered::{apply_selected_transaction, remove_monitor_transaction};
 pub use edit::save_changes_to_path;
 pub(crate) use error::hide_secrets;
 pub use error::{ConfigError, ConfigReport, ConfigSource, ParseFault, ValidationError};

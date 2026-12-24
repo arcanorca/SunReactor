@@ -9,7 +9,7 @@ use crate::backends::BackendKind;
 use crate::discovery::DiscoveryReport;
 
 use super::{
-    config_exists, parse_text, save_raw_to_path, ConfigError, MonitorConfig,
+    config_exists, parse_text, save_changes_to_path, save_raw_to_path, ConfigError, MonitorConfig,
     DEFAULT_CONFIG_TEMPLATE,
 };
 
@@ -153,6 +153,37 @@ where
         covered,
         unchanged: false,
     })
+}
+
+/// Takes one monitor out of the file, keeping everything else as written,
+/// with the same backup and check as [`apply_discovered_transaction`].
+pub(crate) fn remove_monitor_transaction<F>(
+    path: &Path,
+    logical_id: &str,
+    mut verify: F,
+) -> Result<(), DiscoveredApplyError>
+where
+    F: FnMut() -> Result<(), String>,
+{
+    let original = fs::read_to_string(path).map_err(|source| DiscoveredApplyError::Io {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    let before = parse_text(&original, path)?;
+    let mut after = before.clone();
+    after
+        .monitors
+        .retain(|monitor| monitor.logical_id != logical_id);
+    let backup = backup_path(path);
+    rotate_backups(&backup)?;
+    save_raw_to_path(&original, &backup)?;
+    save_changes_to_path(&before, &after, path)?;
+    if let Err(message) = verify() {
+        save_raw_to_path(&original, path)?;
+        let _ = verify();
+        return Err(DiscoveredApplyError::Verification(message));
+    }
+    Ok(())
 }
 
 #[derive(Serialize)]

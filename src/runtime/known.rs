@@ -65,6 +65,13 @@ pub(crate) fn at_home(known: &SeenDisplay, found: &MonitorConfig) -> bool {
         }
 }
 
+/// `known` is how `monitor` was told apart at some time.
+pub(crate) fn is_memory_of(known: &SeenDisplay, monitor: &MonitorConfig) -> bool {
+    at_home(known, monitor)
+        || compatible(known, monitor) && same(&known.selector.serial, &monitor.selector.serial)
+        || *known == SeenDisplay::of(monitor)
+}
+
 /// Where each of `found` stands against the configured entries and the
 /// displays seen before. A display that moved to another connector is the old
 /// one when its serial proves it.
@@ -172,9 +179,9 @@ pub fn describe(
     for monitor in configured {
         let entry = SeenDisplay::of(monitor);
         let here = found.iter().any(|display| {
-            compatible(&entry, display)
-                && (at_home(&entry, display)
-                    || same(&entry.selector.serial, &display.selector.serial))
+            at_home(&entry, display)
+                || compatible(&entry, display)
+                    && same(&entry.selector.serial, &display.selector.serial)
         });
         if !here && crate::apply::connection(monitor) != Some(true) {
             let id = &monitor.logical_id;
