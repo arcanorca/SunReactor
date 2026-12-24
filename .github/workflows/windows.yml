@@ -91,8 +91,7 @@ jobs:
             Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'LocaleName' -Value 'tr-TR'
             Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'sDecimal' -Value ','
             Set-ItemProperty -Path 'HKCU:\Control Panel\International' -Name 'sThousand' -Value '.'
-            # Start-Process -Credential hands down the runner's environment; a login
-            # gives the user's own. The folders come from Windows, for this user.
+            # What Windows says for this user, not what was handed down.
             $env:USERPROFILE = [Environment]::GetFolderPath('UserProfile')
             $env:APPDATA = [Environment]::GetFolderPath('ApplicationData')
             $env:LOCALAPPDATA = [Environment]::GetFolderPath('LocalApplicationData')
@@ -227,6 +226,12 @@ jobs:
             Set-Content -Path $scriptPath -Value $inner -Encoding UTF8
             icacls $stagePkg /grant "${userName}:(OI)(CI)RX" /T | Out-Null
             icacls $env:RUNNER_TEMP /grant "${userName}:(OI)(CI)M" | Out-Null
+
+            # Start-Process -Credential hands down this environment, and Windows expands
+            # the AppData folders from USERPROFILE; a login gives the user's own.
+            $env:USERPROFILE = "C:\Users\$userName"
+            $env:APPDATA = "$env:USERPROFILE\AppData\Roaming"
+            $env:LOCALAPPDATA = "$env:USERPROFILE\AppData\Local"
 
             $p = Start-Process -FilePath 'pwsh.exe' `
               -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$scriptPath`"",'-StagePkg',"`"$stagePkg`"",'-InstallDir',"`"$installDir`"",'-LogFile',"`"$outLog`"",'-StatusFile',"`"$statusFile`"") `
