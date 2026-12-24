@@ -105,6 +105,8 @@ private Q_SLOTS:
     void testUnknownResponseTypeIgnoredWithoutDisconnect();
     void testDisconnectGracePeriodPreservesAndClearsStaleStatus();
     void testSwitchingPinnedThemePreservesPreviousUntilResolved();
+    void g3ProbeHugeNumbers();
+    void g3ProbeBusyHeldVsGlobal();
 
 private:
     using Handler = std::function<QJsonObject(const QJsonObject &request)>;
@@ -3007,6 +3009,46 @@ void TestSunReactorClient::testSwitchingPinnedThemePreservesPreviousUntilResolve
     client.queryStatus();
     QTRY_COMPARE_WITH_TIMEOUT(client.pinnedTheme().value(QStringLiteral("id")).toString(), QStringLiteral("wii"), 3000);
     QCOMPARE(client.pinnedThemeError(), QString());
+}
+
+using namespace Qt::StringLiterals;
+// G3 grading probes (grade/g3 only).
+void TestSunReactorClient::g3ProbeHugeNumbers()
+{
+    serveWith([](const QJsonObject &) {
+        QJsonObject monitor{{u"logical_id"_s, u"a"_s}, {u"last_applied_percent"_s, 50.5}, {u"enabled"_s, true}};
+        return envelope(u"status"_s,
+                        {{u"status"_s, QJsonObject{{u"now_epoch_s"_s, 1e300}, {u"sunrise_epoch_s"_s, 9e18}, {u"sunset_epoch_s"_s, 9.2e18},
+                                                {u"monitors"_s, QJsonArray{monitor}}}}});
+    });
+    SunReactorClient client(m_socketPath);
+    QTRY_VERIFY(client.isConnected());
+    qInfo() << u"applied"_s << client.m_monitors.first().toMap().value(u"appliedPercent"_s)
+            << u"noon"_s << client.solarNoonEpochS();
+}
+
+void TestSunReactorClient::g3ProbeBusyHeldVsGlobal()
+{
+    int refusals = 1;
+    serveWith([&refusals](const QJsonObject &request) {
+        if (request.value(u"request"_s).toString() == u"set_override"_s && refusals > 0) {
+            --refusals;
+            return errorResponse(u"busy"_s, u"busy"_s);
+        }
+        return request.value(u"request"_s).toString() == u"status"_s ? envelope(u"status"_s, {{u"status"_s, QJsonObject{}}})
+                                                               : envelope(u"ack"_s);
+    });
+    SunReactorClient client(m_socketPath);
+    QTRY_VERIFY(client.isConnected());
+    client.setMonitorOverride(u"a"_s, 30, 0);
+    QTRY_VERIFY(!client.m_held.isEmpty());
+    client.setGlobalOverride(80, 0); // the newer wish, for every display
+    QTest::qWait(2500);
+    for (const auto &r : std::as_const(m_received)) {
+        if (r.value(u"request"_s).toString() == u"set_override"_s) {
+            qInfo() << u"sent"_s << r.value(u"monitor_id"_s) << r.value(u"percent"_s).toInt();
+        }
+    }
 }
 
 QTEST_MAIN(TestSunReactorClient)
