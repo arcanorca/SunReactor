@@ -23,8 +23,8 @@
 # 2400x2400: the popup's maximum height is 75% of the screen, so a smaller one
 # makes a page scroll), SHOT_SETTLE (s), SHOT_SERVERNUM (Xvfb display
 # number; default: pick a free one), SHOT_KEEP=1 keeps the work dir.
-# --lang LL runs the viewer in that language, with the translations the build
-# wrote into the package (contents/locale). Default: English.
+# --lang LL runs the viewer in that language; configure the build with
+# -DSUNREACTOR_LOCALE_DIR=<package>/contents/locale for it. Default: English.
 # SHOT_STABLE=N waits for the picture to stop changing: after the settle time the
 # window is captured every 0.5 s until N consecutive captures are identical (at
 # most 60 tries), and that capture is kept. A slow machine then no longer
