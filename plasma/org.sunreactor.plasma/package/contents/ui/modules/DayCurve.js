@@ -54,9 +54,20 @@ function appliedFor(monitors, logicalId) {
 }
 
 /*! Short caps channel name: "len-p24h-20" -> "LEN". An id is not a word of the
-    interface's language: Turkish rules would make "mi" "Mİ". */
-function shortName(id) {
-    var text = String(id);
-    var head = text.split(/[-_ .]/)[0] || text;
-    return head.slice(0, 4).toUpperCase();
+    interface's language: Turkish rules would make "mi" "Mİ". `all` lists every
+    display that is named beside it (day-curve or monitor entries): while another
+    one would get the same short name, the whole id is the name. */
+function shortName(id, all) {
+    var head = function (value) {
+        var text = String(value);
+        return (text.split(/[-_ .]/)[0] || text).slice(0, 4).toUpperCase();
+    };
+    var mine = head(id);
+    for (var i = 0; all && i < all.length; ++i) {
+        var other = all[i].monitorId || all[i].logicalId;
+        if (other !== String(id) && head(other) === mine) {
+            return String(id);
+        }
+    }
+    return mine;
 }

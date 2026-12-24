@@ -51,7 +51,11 @@ bool replaces(const QJsonObject &newer, const QJsonObject &older)
         return false;
     }
     const QString target = requestMonitorKey(newer);
-    const bool allDisplays = target == QLatin1String("<global>") && control(newer) == QLatin1String("set_override");
+    // Clearing only the all-displays value leaves each display's own.
+    const bool clearsAllDisplaysOnly = name(newer) == QLatin1String("clear_override")
+        && newer.value(QStringLiteral("global")).toBool();
+    const bool allDisplays = target == QLatin1String("<global>") && control(newer) == QLatin1String("set_override")
+        && !clearsAllDisplaysOnly;
     if (allDisplays && name(older) == QLatin1String("set_override")) {
         return true;
     }
@@ -82,6 +86,20 @@ void SunReactorClient::holdBusyRequest()
             Q_EMIT retryingChanged();
         }
     }
+    // What the user did after it may not overtake it, or the retry would undo
+    // the newer wish ("All" refused, then one display set): it waits behind.
+    m_requestQueue.removeIf([this](const QueuedRequest &queued) {
+        if (!isMutatingRequest(queued.object)) {
+            return false;
+        }
+        const bool waiting = std::any_of(m_held.cbegin(), m_held.cend(), [&queued](const QueuedRequest &other) {
+            return other.object == queued.object;
+        });
+        if (!waiting) {
+            m_held.append(queued);
+        }
+        return true;
+    });
     if (!m_busyRetryTimer->isActive()) {
         m_busyRetryTimer->start();
     }

@@ -53,7 +53,7 @@ ColumnLayout {
         case 2:
             return i18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(point.temperatureC, root.client.isFahrenheit));
         default:
-            return i18ndc(domain, "Percentage", "%1%", Math.round(point.cloudCoverPercent));
+            return point.cloudCoverPercent >= 0 ? Format.percent(point.cloudCoverPercent) : "—";
         }
     }
 

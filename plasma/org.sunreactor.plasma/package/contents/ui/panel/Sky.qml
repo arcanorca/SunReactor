@@ -14,7 +14,9 @@ import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
 
 import "../components/weathericons"
+import "../engine"
 import "../skins/pixel/Sprites.js" as Sprites
+import "../Icons.js" as Icons
 
 Item {
     id: root
@@ -36,16 +38,47 @@ Item {
     implicitWidth: paused ? (mono ? monoPause.implicitWidth : icon.implicitWidth) : themedIcon.implicitWidth
     implicitHeight: paused ? (mono ? monoPause.implicitHeight : icon.implicitHeight) : themedIcon.implicitHeight
 
+    // The ground of an LCD or dot-matrix theme, under its drawing.
+    Rectangle {
+        anchors.fill: themedIcon
+        visible: !root.paused && root.view.ownGround
+        color: root.view.theme.bg
+        radius: root.view.theme.isPixel ? 0 : width * 0.18
+    }
+
     ThemedWeatherIcon {
         id: themedIcon
 
-        visible: !root.paused
+        visible: !root.paused && root.view.themedArt
         theme: root.view.theme
         condition: root.condition
         night: root.night
         size: root.view.graphicSize
-        surface: root.view.panelBackground
-        ink: root.view.panelText
+        surface: root.view.ownGround ? root.view.theme.bg : root.view.panelBackground
+        ink: root.view.ownGround ? root.view.tileInk : root.view.panelText
+    }
+
+    // The native family: the system's symbolic icon in the panel's text colour,
+    // as Plasma's own panel icons are.
+    Kirigami.Icon {
+        id: symbolic
+
+        anchors.fill: themedIcon
+        visible: !root.paused && !root.view.themedArt && root.view.theme.isNative && valid
+        source: Icons.themeIcon(root.condition, root.night)
+        isMask: true
+        color: root.view.panelText
+    }
+
+    WeatherGlyph {
+        anchors.centerIn: themedIcon
+        visible: !root.paused && !root.view.themedArt && !symbolic.visible
+        condition: root.condition
+        night: root.night
+        size: root.view.graphicSize
+        inks: ({ fg: String(root.view.panelText), text_muted: String(root.view.panelText),
+                 accent: String(root.view.dataInk), secondary_accent: String(root.view.dataInk),
+                 warning: String(root.view.dataInk), bg: String(root.view.panelBackground) })
     }
 
     /*! The DMG while paused: the pause symbol on its LCD tile, in the four shades. */

@@ -99,6 +99,18 @@ target_sources(sunreactorplugin PRIVATE
     plugin/glyphtables.h
     plugin/dotmatrix.cpp
     plugin/dotmatrix.h
+    plugin/iconfallback.cpp
+)
+
+# Drawn here, for icon themes that lack a name an icon-only control asks for.
+set(fallback_icons arrow-down arrow-up configure view-refresh edit-undo window-close
+    draw-watercolor dialog-warning object-locked)
+list(TRANSFORM fallback_icons PREPEND plugin/icons/)
+list(TRANSFORM fallback_icons APPEND .svg)
+qt_add_resources(sunreactorplugin fallback_icons
+    PREFIX /org/sunreactor/plasma/icons
+    BASE plugin/icons
+    FILES ${fallback_icons}
 )
 
 target_include_directories(sunreactorplugin PUBLIC
@@ -381,9 +393,15 @@ if (BUILD_TESTING)
         Qt6::Test
     )
 
-    add_test(NAME test_skins COMMAND test_skins)
-    set_tests_properties(test_skins PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+    # One test per skin, so each stays short and they run side by side.
+    set(SUNREACTOR_SKINS native pixel instrument terminal casiodigital cyberpunk hackergreen macos
+        nds nothing ps3 synthwave84 wii winxp xbox360)
+    string(REPLACE ";" "," SUNREACTOR_SKIN_LIST "${SUNREACTOR_SKINS}")
+    foreach(skin IN ITEMS common ${SUNREACTOR_SKINS})
+        add_test(NAME test_skins_${skin} COMMAND test_skins)
+        set_tests_properties(test_skins_${skin} PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test;SUNREACTOR_SKIN=${skin};SUNREACTOR_SKIN_LIST=${SUNREACTOR_SKIN_LIST}")
+    endforeach()
 
     find_file(SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR
         NAMES qmldir

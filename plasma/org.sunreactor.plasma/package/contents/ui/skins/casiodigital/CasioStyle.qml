@@ -46,7 +46,7 @@ QtObject {
     readonly property color caseShine: theme.alpha(theme.fg, 0.26)
     /*! Silk-screened legends on the case. */
     readonly property color legend: theme.mix(theme.bg, theme.fg, 0.66)
-    readonly property color legendMuted: theme.mix(theme.bg, theme.fg, 0.55)
+    readonly property color legendMuted: theme.mix(theme.bg, theme.fg, 0.62)
 
     readonly property color glass: theme.mix(theme.secondaryAccent, theme.fg, 0.4)
     readonly property color glassShade: theme.mix(glass, theme.bg, 0.35)

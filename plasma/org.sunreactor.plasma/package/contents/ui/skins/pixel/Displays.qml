@@ -137,6 +137,8 @@ Item {
                                 y: head.wrapped ? 0 : Math.floor((head.height - height) / 2)
                                 // A display id takes no language's casing rules.
                                 text: capitals && !row.entry.master ? row.entry.name.toUpperCase() : row.entry.name
+                                // A row without a slider has to say it here.
+                                Accessible.name: row.hidden ? row.entry.spokenName : text
                                 maximumArtWidth: head.wrapped || actions.width === 0 ? row.width : row.width - actions.width - 8
                                 maximumLines: 2
                             }
@@ -242,7 +244,7 @@ Item {
                                 enabled: row.entry.controllable
                                 minMark: row.entry.minPct
                                 maxMark: row.entry.maxPct
-                                accessibleName: row.entry.name
+                                accessibleName: row.entry.spokenName
                                 onCommitted: v => row.entry.request(v)
                             }
                             PixelLabel {

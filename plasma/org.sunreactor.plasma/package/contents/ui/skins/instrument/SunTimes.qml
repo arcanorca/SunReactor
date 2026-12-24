@@ -13,6 +13,7 @@ import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
@@ -135,7 +136,8 @@ ColumnLayout {
         Repeater {
             model: root.entries
 
-            delegate: Row {
+            // Legend beside its time; a time that does not fit there goes under it.
+            delegate: Flow {
                 id: entry
 
                 required property var modelData
@@ -144,21 +146,24 @@ ColumnLayout {
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
+                Layout.alignment: Qt.AlignTop
                 spacing: root.style.gap
 
                 Text {
-                    anchors.baseline: time.baseline
+                    height: time.implicitHeight / time.lineCount
+                    verticalAlignment: Text.AlignBottom
                     text: entry.modelData.label.toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
                 }
-                Text {
+                ClockText {
                     id: time
-                    text: Format.timeText(entry.modelData.epoch)
-                    textFormat: Text.PlainText
+                    epochS: entry.modelData.epoch
+                    room: entry.width
                     font: root.style.dataFont
-                    color: entry.isNext ? root.style.accent : root.style.ink
+                    color: entry.isNext ? root.style.accentInk : root.style.ink
                 }
             }
         }

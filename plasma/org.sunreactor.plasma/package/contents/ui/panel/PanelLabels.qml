@@ -112,6 +112,5 @@ ColumnLayout {
         font.features: ({ "tnum": 1 })
         font.family: root.theme.digitsFont
         font.pixelSize: root.theme.fontSizeSmall
-        opacity: 0.75
     }
 }

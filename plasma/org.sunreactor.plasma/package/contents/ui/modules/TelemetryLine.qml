@@ -26,9 +26,7 @@ QtObject {
 
     /*! The display's short name; its whole id while two displays would share one. */
     function name(logicalId: string): string {
-        const short = DayCurve.shortName(logicalId);
-        const shared = client.monitors.filter(m => DayCurve.shortName(m.logicalId) === short);
-        return shared.length > 1 ? logicalId : short;
+        return DayCurve.shortName(logicalId, client.monitors);
     }
 
     /*! "DELL 39%", or "DELL —" while the brightness is unknown. */

@@ -125,7 +125,7 @@ FocusScope {
                     onClicked: ctl.select(-1, "value")
                 }
                 HgGauge {
-                    accessibleName: root.settings.allDisplaysLabel
+                    accessibleName: all.spokenName
                     tm: term
                     theme: root.theme
                     x: term.cx(root.labelCells + 3)
@@ -194,7 +194,7 @@ FocusScope {
                             onClicked: ctl.select(block.index, "value")
                         }
                         HgGauge {
-                            accessibleName: block.m.logicalId
+                            accessibleName: block.entry.spokenName
                             tm: term
                             theme: root.theme
                             x: term.cx(root.labelCells + 3)
@@ -402,7 +402,10 @@ FocusScope {
         height: tm.ch
 
         MouseArea {
+            id: rowMouse
+
             anchors.fill: parent
+            hoverEnabled: true
             onClicked: row.clicked()
             Accessible.role: Accessible.ListItem
             Accessible.name: row.label
@@ -420,12 +423,18 @@ FocusScope {
         TermText {
             tm: row.tm
             x: row.tm.cx(2)
-            value: Term.padEnd(row.label, row.cells)
+            value: Term.padEnd(Term.fitMiddle(row.label, row.cells), row.cells)
             strong: row.current
             color: row.current && row.active ? row.theme.bg
                 : (row.dim ? row.theme.textMuted : row.theme.fg)
             inverse: row.current && row.active
             inverseColor: row.theme.accent
+        }
+
+        Tip {
+            theme: row.theme
+            show: rowMouse.containsMouse && Term.len(row.label) > row.cells
+            text: row.label
         }
     }
 

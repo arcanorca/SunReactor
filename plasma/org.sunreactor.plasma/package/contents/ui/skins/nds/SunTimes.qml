@@ -10,6 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
@@ -43,6 +44,10 @@ Item {
         return 0;
     }
 
+    // One time that does not fit puts all of them in 24 hours.
+    property var cramped: ({})
+    readonly property bool terse: Object.values(cramped).indexOf(true) >= 0
+
     readonly property real pillH: Math.round(style.gu * 1.9)
 
     implicitHeight: pill.height
@@ -68,6 +73,7 @@ Item {
                     id: column
 
                     required property var modelData
+                    required property int index
 
                     readonly property bool isNext: modelData.epoch === root.nextEpoch
 
@@ -89,6 +95,7 @@ Item {
                             color: root.style.orange
                         }
                         Text {
+                            id: legend
                             anchors.verticalCenter: parent.verticalCenter
                             text: column.modelData.label
                             textFormat: Text.PlainText
@@ -96,10 +103,14 @@ Item {
                             font.pixelSize: Math.round(root.style.gu * 0.58)
                             color: root.style.muted
                         }
-                        Text {
+                        ClockText {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Format.timeText(column.modelData.epoch)
-                            textFormat: Text.PlainText
+                            epochS: column.modelData.epoch
+                            // The pill is one line high.
+                            stackable: false
+                            terse: root.terse
+                            onFormChanged: root.cramped = Object.assign({}, root.cramped, { [column.index]: form !== "full" })
+                            room: column.width - legend.implicitWidth - root.style.gu * 1.1
                             font.family: root.style.family
                             font.weight: Font.Bold
                             font.pixelSize: Math.round(root.style.gu * 0.76)

@@ -125,7 +125,7 @@ ColumnLayout {
                     text: root.control.primaryText
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
-                    color: root.control.hinting ? root.style.greenBright : root.style.ink
+                    color: root.control.hinting ? root.style.greenInk : root.style.ink
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -149,7 +149,7 @@ ColumnLayout {
                     text: root.control.note
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
-                    color: root.style.greenBright
+                    color: root.style.greenInk
                 }
             }
         }

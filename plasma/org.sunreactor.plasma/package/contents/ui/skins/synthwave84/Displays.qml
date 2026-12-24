@@ -164,7 +164,7 @@ ColumnLayout {
             known: all.percent >= 0
             enabled: known && root.client.isConnected
             value: all.percent >= 0 ? all.percent : 0
-            Accessible.name: all.name
+            Accessible.name: all.spokenName
         }
     }
 
@@ -240,7 +240,7 @@ ColumnLayout {
                     known: card.hasValue
                     enabled: card.controllable && card.hasValue
                     value: card.hasValue ? card.entry.percent : 0
-                    Accessible.name: card.entry.logicalId
+                    Accessible.name: card.entry.spokenName
                     Accessible.description: card.hasValue
                         ? i18ndc(root.domain, "Brightness percentage", "%1%", card.entry.percent)
                         : i18ndc(root.domain, "No value is known yet", "—")

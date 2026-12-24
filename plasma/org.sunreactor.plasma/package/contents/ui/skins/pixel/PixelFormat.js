@@ -1,4 +1,5 @@
 .pragma library
+.import "../../Clock.js" as Clock
 
 /*
  * Compact, locale-aware readouts for the pixel skins, where every glyph costs
@@ -8,23 +9,18 @@
  */
 
 function twelveHour() {
-    // Locale.ShortFormat == 1; the enum is not reachable from a library script.
-    const fmt = Qt.locale().timeFormat(1);
-    return /a/i.test(fmt.replace(/'[^']*'/g, ""));
+    return Clock.twelveHour();
 }
 
 /*! {hm: "2:30", meridiem: "PM"} or {hm: "14:30", meridiem: ""}; empty if unknown. */
 function timeParts(epochSeconds) {
-    if (!epochSeconds || epochSeconds <= 0) {
+    const p = Clock.parts(epochSeconds);
+    if (p.hour === "") {
         return { hm: "", meridiem: "" };
     }
-    const date = new Date(epochSeconds * 1000);
-    if (twelveHour()) {
-        const h = date.getHours();
-        const hm = ((h + 11) % 12 + 1) + ":" + String(date.getMinutes()).padStart(2, "0");
-        return { hm: hm, meridiem: h < 12 ? Qt.locale().amText : Qt.locale().pmText };
-    }
-    return { hm: Qt.formatTime(date, "HH:mm"), meridiem: "" };
+    // Every column costs pixels: 12-hour times are not padded, 24-hour ones always.
+    return twelveHour() ? { hm: Number(p.hour) + ":" + p.minute, meridiem: p.period }
+                        : { hm: p.hour.padStart(2, "0") + ":" + p.minute, meridiem: "" };
 }
 
 /*! "14:30" / "2:30PM". */
