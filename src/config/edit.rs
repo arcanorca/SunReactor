@@ -30,7 +30,11 @@ pub fn save_changes_to_path(
         path: path.to_path_buf(),
         source,
     })?;
-    parse_str(&raw, path)?;
+    let current = parse_str(&raw, path)?;
+    let (before, after) = (to_table(before)?, to_table(after)?);
+    if before == after {
+        return Ok(current);
+    }
     // Not `expect`: toml_edit's message quotes the line, which can hold the key.
     let mut document: DocumentMut =
         raw.parse()
@@ -39,13 +43,13 @@ pub fn save_changes_to_path(
                 fault: ParseFault::new(&raw, error.span(), error.message()),
             })?;
 
-    apply_table(
-        document.as_table_mut(),
-        &to_table(before)?,
-        &to_table(after)?,
-    )?;
+    apply_table(document.as_table_mut(), &before, &after)?;
 
-    let edited = document.to_string();
+    let mut edited = document.to_string();
+    // toml_edit writes bare line feeds; a file from a Windows editor keeps its own.
+    if raw.contains("\r\n") {
+        edited = edited.replace("\r\n", "\n").replace('\n', "\r\n");
+    }
     let config = parse_str(&edited, path)?;
     save_raw_to_path(&edited, path)?;
     Ok(config)
@@ -237,6 +241,14 @@ enabled = false
         for raw in [TWO_MONITORS, DEFAULT_CONFIG_TEMPLATE] {
             assert_eq!(edit(raw, |_| {}).0, raw);
         }
+    }
+
+    #[test]
+    fn windows_line_ends_survive_a_change() {
+        let raw = TWO_MONITORS.replace("\r\n", "\n").replace('\n', "\r\n");
+        assert_eq!(edit(&raw, |_| {}).0, raw);
+        let (text, _) = edit(&raw, |config| config.monitors[0].max_pct = 70);
+        assert_eq!(text, raw.replace("max_pct = 50 #", "max_pct = 70 #"));
     }
 
     #[test]
