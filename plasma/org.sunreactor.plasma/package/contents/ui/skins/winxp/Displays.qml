@@ -132,7 +132,7 @@ WinWindow {
                     id: hintHover
                 }
                 QQC2.ToolTip.visible: hintHover.hovered && row.entry.notice.length > 0
-                QQC2.ToolTip.text: row.entry.notice
+                QQC2.ToolTip.text: Format.literal(row.entry.notice)
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }

@@ -115,7 +115,7 @@ ColumnLayout {
             }
 
             QQC2.ToolTip.visible: stateHover.hovered && head.notice.length > 0
-            QQC2.ToolTip.text: head.notice
+            QQC2.ToolTip.text: Format.literal(head.notice)
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
         Pill {

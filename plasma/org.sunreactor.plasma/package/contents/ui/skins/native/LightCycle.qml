@@ -307,6 +307,7 @@ ColumnLayout {
             model: [0, 6, 12, 18, 24]
 
             delegate: PlasmaComponents3.Label {
+                textFormat: Text.PlainText
                 required property int modelData
                 x: Math.max(0, Math.min(parent.width - width, plot.xAt(root.t0 + modelData * 3600) - width / 2))
                 text: String(modelData).padStart(2, "0")

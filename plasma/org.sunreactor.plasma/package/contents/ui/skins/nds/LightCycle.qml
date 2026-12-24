@@ -168,6 +168,7 @@ Item {
 
         // The display's name; a click cycles through the displays and All.
         Text {
+            textFormat: Text.PlainText
             id: titleText
 
             x: root.pad
@@ -193,6 +194,7 @@ Item {
 
         // The target now (or the point the scrub cursor shows).
         Text {
+            textFormat: Text.PlainText
             id: hero
 
             x: root.pad
@@ -204,6 +206,7 @@ Item {
             color: root.style.ink
         }
         Text {
+            textFormat: Text.PlainText
             x: hero.x + hero.implicitWidth + Math.round(root.gu * 0.55)
             y: root.topBarH + Math.round(root.gu * 1.52)
             width: Math.max(0, analogClock.x - x - Math.round(root.gu * 0.35))
@@ -215,6 +218,7 @@ Item {
             color: root.style.muted
         }
         Text {
+            textFormat: Text.PlainText
             x: hero.x + hero.implicitWidth + Math.round(root.gu * 0.55)
             y: root.topBarH + Math.round(root.gu * 2.42)
             width: Math.max(0, analogClock.x - x - Math.round(root.gu * 0.35))
@@ -328,6 +332,7 @@ Item {
             model: [0, 6, 12, 18, 24]
 
             delegate: Text {
+                textFormat: Text.PlainText
                 required property int modelData
 
                 readonly property real at: root.hourTime(modelData)

@@ -288,14 +288,7 @@ impl DaemonRuntime {
 
     /// `list_themes`: summaries of the daemon's theme registry.
     pub(super) fn theme_list_response() -> ipc::ResponseEnvelope {
-        let registry = crate::theme::registry();
-        ipc::ResponseEnvelope::themes(
-            registry
-                .grouped()
-                .into_iter()
-                .map(|theme| ipc::ThemeSummary::from_theme(theme))
-                .collect(),
-        )
+        ipc::ResponseEnvelope::theme_list(&crate::theme::registry())
     }
 
     /// `get_theme`: one resolved theme by id or alias.

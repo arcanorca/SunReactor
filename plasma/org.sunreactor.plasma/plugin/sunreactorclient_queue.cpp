@@ -29,24 +29,39 @@ bool SunReactorClient::isMutatingRequest(const QJsonObject &request)
         && name != kGetTheme && name != QStringLiteral("ping");
 }
 namespace {
-/*! Whether `newer` makes `older` pointless: the same control of the same display.
-    Clearing every override replaces each display's. */
+/*! Whether `newer` makes `older` pointless. The newest command wins: the same
+    control of the same display, and for a command on all displays or a resume
+    every older manual value it ends. */
 bool replaces(const QJsonObject &newer, const QJsonObject &older)
 {
-    const auto control = [](const QJsonObject &request) {
-        const QString name = request.value(QStringLiteral("request")).toString();
-        if (name == QLatin1String("clear_override")) {
+    const auto name = [](const QJsonObject &request) {
+        return request.value(QStringLiteral("request")).toString();
+    };
+    const auto control = [&name](const QJsonObject &request) {
+        const QString command = name(request);
+        if (command == QLatin1String("clear_override")) {
             return QStringLiteral("set_override");
         }
-        return name == QLatin1String("resume") ? QStringLiteral("suspend") : name;
+        return command == QLatin1String("resume") ? QStringLiteral("suspend") : command;
     };
+    if (name(newer) == QLatin1String("resume") && name(older) == QLatin1String("set_override")) {
+        return true;
+    }
     if (control(newer) != control(older)) {
         return false;
     }
     const QString target = requestMonitorKey(newer);
-    return target == requestMonitorKey(older)
-        || (target == QLatin1String("<global>")
-            && newer.value(QStringLiteral("request")).toString() == QLatin1String("clear_override"));
+    const bool allDisplays = target == QLatin1String("<global>") && control(newer) == QLatin1String("set_override");
+    if (allDisplays && name(older) == QLatin1String("set_override")) {
+        return true;
+    }
+    if (target != requestMonitorKey(older)) {
+        return false;
+    }
+    // Clearing only the all-displays value does less than clearing every value.
+    const bool clearsEverything = name(older) == QLatin1String("clear_override")
+        && !older.value(QStringLiteral("global")).toBool();
+    return !(clearsEverything && newer.value(QStringLiteral("global")).toBool());
 }
 } // namespace
 
@@ -92,12 +107,8 @@ void SunReactorClient::clearHeld()
     }
 }
 
-void SunReactorClient::onBusyRetryTriggered()
+void SunReactorClient::queueHeld()
 {
-    const qint64 now = m_elapsed.elapsed();
-    const auto expired = m_held.removeIf([this, now](const QueuedRequest &waiting) {
-        return now - waiting.queuedAtMs >= m_busyRetryWindowMs;
-    });
     for (const QueuedRequest &waiting : std::as_const(m_held)) {
         const bool queued = std::any_of(m_requestQueue.cbegin(), m_requestQueue.cend(),
             [&waiting](const QueuedRequest &other) { return other.object == waiting.object; });
@@ -105,6 +116,15 @@ void SunReactorClient::onBusyRetryTriggered()
             m_requestQueue.enqueue(waiting);
         }
     }
+}
+
+void SunReactorClient::onBusyRetryTriggered()
+{
+    const qint64 now = m_elapsed.elapsed();
+    const auto expired = m_held.removeIf([this, now](const QueuedRequest &waiting) {
+        return now - waiting.queuedAtMs >= m_busyRetryWindowMs;
+    });
+    queueHeld();
     if (!m_held.isEmpty()) {
         m_busyRetryTimer->start();
     }
@@ -173,48 +193,26 @@ void SunReactorClient::enqueueRequest(const QJsonObject &requestObj)
 
     if (isMutatingRequest(requestObj)) {
         dropHeld(requestObj);
-    }
-
-    // Per-monitor mutations are replaceable until they reach the daemon: the
-    // latest value or hold action for one monitor is the only useful one.
-    if (name == QStringLiteral("set_override") || name == QStringLiteral("set_monitor_limits")
-        || name == QStringLiteral("clear_external_hold")) {
-        const QString monitor = requestMonitorKey(requestObj);
-        for (auto it = m_requestQueue.begin(); it != m_requestQueue.end(); ++it) {
-            const QueuedRequest &queued = *it;
-            if (queued.object.value(QStringLiteral("request")).toString() == name
-                && requestMonitorKey(queued.object) == monitor) {
-                // Removing the old edit before appending keeps commands for
-                // the same monitor in the order the user issued them.
-                m_requestQueue.erase(it);
-                break;
-            }
-        }
-    }
-
-    if (name == QStringLiteral("set_cloud_dimming")) {
-        for (QueuedRequest &queued : m_requestQueue) {
-            if (queued.object.value(QStringLiteral("request")).toString() == name) {
-                queued.object = requestObj;
-                queued.queuedAtMs = now;
-                return;
-            }
-        }
+        // What the daemon refused as busy is older than this: it goes first,
+        // or its retry would undo the newer command.
+        queueHeld();
+        m_requestQueue.removeIf([&requestObj](const QueuedRequest &queued) {
+            return replaces(requestObj, queued.object);
+        });
     }
 
     if (m_requestQueue.size() >= kMaxRequestQueue) {
         if (!isMutatingRequest(requestObj)) {
             return;
         }
-        // Preserve the newest command when many different monitor ids are
-        // being edited while the daemon is unavailable.
-        auto oldest = std::find_if(m_requestQueue.cbegin(), m_requestQueue.cend(), [](const QueuedRequest &queued) {
+        // The oldest waiting command goes: it is the most out of date, while
+        // the new one is what the user wants now.
+        const auto oldest = std::find_if(m_requestQueue.cbegin(), m_requestQueue.cend(), [](const QueuedRequest &queued) {
             return isMutatingRequest(queued.object);
         });
-        if (oldest == m_requestQueue.cend()) {
-            return;
-        }
-        m_requestQueue.erase(oldest);
+        m_requestQueue.erase(oldest == m_requestQueue.cend() ? m_requestQueue.cbegin() : oldest);
+        fail(QStringLiteral("Too many changes are waiting; the oldest one was dropped"),
+             ErrorKind::Protocol, QStringLiteral("queue_full"));
     }
 
     m_requestQueue.enqueue({requestObj, now, 0});
@@ -225,15 +223,15 @@ void SunReactorClient::enqueueRequest(const QJsonObject &requestObj)
     }
 }
 
-void SunReactorClient::prependRequest(const QJsonObject &requestObj)
+bool SunReactorClient::prependRequest(const QueuedRequest &waiting)
 {
-    if (!m_pollingEnabled) {
-        return;
+    // What goes to the front is older than all that waits: with no room it is
+    // the one to leave out.
+    if (!m_pollingEnabled || m_requestQueue.size() >= kMaxRequestQueue) {
+        return false;
     }
-    if (m_requestQueue.size() >= kMaxRequestQueue) {
-        m_requestQueue.removeLast();
-    }
-    m_requestQueue.prepend({requestObj, m_elapsed.elapsed(), 0});
+    m_requestQueue.prepend(waiting);
+    return true;
 }
 
 void SunReactorClient::processNextRequest()

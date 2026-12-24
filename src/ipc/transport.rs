@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 const SOCKET_IO_TIMEOUT: Duration = Duration::from_secs(15);
 const SERVER_IO_TIMEOUT: Duration = Duration::from_millis(100);
-const MAX_IPC_MESSAGE_BYTES: usize = 64 * 1024;
+pub(super) const MAX_IPC_MESSAGE_BYTES: usize = 64 * 1024;
 const FRAME_READ_CHUNK_BYTES: usize = 4096;
 
 pub(crate) trait IpcStream: Read + Write {

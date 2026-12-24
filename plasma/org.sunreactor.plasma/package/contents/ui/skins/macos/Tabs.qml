@@ -11,6 +11,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../Format.js" as Format
 import "../../engine"
 
 FocusScope {
@@ -80,9 +81,9 @@ FocusScope {
             Accessible.onPressAction: toggleMode()
 
             QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.text: root.style.isLight
+            QQC2.ToolTip.text: Format.literal(root.style.isLight
                 ? root.tr("Switch to Dark Appearance")
-                : root.tr("Switch to Light Appearance")
+                : root.tr("Switch to Light Appearance"))
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             function toggleMode(): void {

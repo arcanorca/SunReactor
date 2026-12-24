@@ -73,6 +73,7 @@ RowLayout {
     Accessible.name: (showState || onAccentBar ? stateWord + " " : "") + clock
 
     Text {
+        textFormat: Text.PlainText
         visible: root.showState || root.onAccentBar
         Layout.alignment: Qt.AlignVCenter
         text: root.stateWord
@@ -129,6 +130,7 @@ RowLayout {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: root.clockSuffixPart.length > 0 || root.clockGlyphList.length === 0
         Layout.alignment: Qt.AlignVCenter
         text: root.clockGlyphList.length > 0 ? root.clockSuffixPart : root.clock

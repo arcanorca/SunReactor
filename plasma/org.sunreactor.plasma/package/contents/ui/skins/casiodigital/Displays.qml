@@ -98,7 +98,7 @@ Item {
                     id: stateFlagHover
                 }
                 QQC2.ToolTip.visible: stateFlagHover.hovered && channel.entry.notice.length > 0
-                QQC2.ToolTip.text: channel.entry.notice
+                QQC2.ToolTip.text: Format.literal(channel.entry.notice)
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 

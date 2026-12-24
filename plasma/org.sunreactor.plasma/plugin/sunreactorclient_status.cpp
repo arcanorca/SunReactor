@@ -209,7 +209,7 @@ void SunReactorClient::parseTheme(const QJsonObject &statusObj)
     }
 }
 
-void SunReactorClient::parseThemeList(const QJsonArray &entries)
+void SunReactorClient::parseThemeList(const QJsonArray &entries, int omitted)
 {
     QVariantList list;
     for (const QJsonValue &entry : entries) {
@@ -220,8 +220,9 @@ void SunReactorClient::parseThemeList(const QJsonArray &entries)
             list.append(summary);
         }
     }
-    if (list != m_themeList) {
+    if (list != m_themeList || omitted != m_themeListOmitted) {
         m_themeList = list;
+        m_themeListOmitted = omitted;
         Q_EMIT themeListChanged();
     }
 }

@@ -132,6 +132,7 @@ ColumnLayout {
 
         // Row: temperature trace (deterministic sparkline, min..max of the window)
         Text {
+            textFormat: Text.PlainText
             Layout.preferredWidth: root.labelWidth
             text: ""
         }

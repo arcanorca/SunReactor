@@ -80,6 +80,8 @@ QtObject {
         case "no_terminal":
             return i18ndc(domain, "Command error",
                           "No terminal found. Run this yourself: %1", "sunreactorctl tui");
+        case "queue_full":
+            return i18ndc(domain, "Command error", "Too many changes are waiting; this one was not sent");
         default:
             return clientText;
         }

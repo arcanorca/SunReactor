@@ -83,7 +83,7 @@ ColumnLayout {
             }
 
             QQC2.ToolTip.visible: stateHover.hovered && root.entry.notice.length > 0
-            QQC2.ToolTip.text: root.entry.notice
+            QQC2.ToolTip.text: Format.literal(root.entry.notice)
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             KeyTarget {

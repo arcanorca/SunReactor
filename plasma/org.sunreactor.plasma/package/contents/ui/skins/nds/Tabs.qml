@@ -68,6 +68,7 @@ FocusScope {
                     spacing: Math.round(root.style.gu * 0.35)
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: tab.modelData.text
                         font.family: root.style.family
@@ -76,6 +77,7 @@ FocusScope {
                         color: tab.checked ? root.style.barInk : root.style.accentInk
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: (tab.modelData.hint || "").length > 0
                         anchors.verticalCenter: parent.verticalCenter
                         text: tab.modelData.hint || ""

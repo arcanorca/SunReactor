@@ -301,7 +301,8 @@ impl Registry {
                             "{diagnostic}\nusing the built-in `{}` theme instead",
                             theme.id
                         )
-                    });
+                    })
+                    .or_else(|| theme.contrast_warning());
                 (Arc::clone(theme), warning)
             }
             Err(unknown) => {
@@ -380,7 +381,20 @@ impl RawLookup<'_> {
                 }]);
             }
             chain.push(key.clone());
-            let base = self.flatten(&key, base_raw, chain)?;
+            // What is wrong in the base is said for the base, not for every
+            // theme built on it.
+            let broken = || vec![ThemeError::BrokenBase { base: key.clone() }];
+            let base =
+                self.flatten(&key, base_raw, chain)
+                    .map_err(|errors| match errors.first() {
+                        Some(ThemeError::ExtendsCycle { .. } | ThemeError::BrokenBase { .. }) => {
+                            errors
+                        }
+                        _ => broken(),
+                    })?;
+            if resolve(&base, Some(&key), ThemeSource::Builtin, None).is_err() {
+                return Err(broken());
+            }
             return Ok(raw.clone().merged_over(&base));
         }
         // The built-in of the same name is not what the file asked for.

@@ -1,4 +1,6 @@
 #include <QColor>
+#include <QDir>
+#include <QFontDatabase>
 #include <QImage>
 #include <QTest>
 #include <QVariantMap>
@@ -24,6 +26,11 @@ private Q_SLOTS:
     void tileLettersHaveThinStrokes();
     void accentedCapitalsKeepTheCapitalBelowTheMark();
     void everyFaceHasTheTurkishLetters();
+    void anArtPixelIsAWholeNumberOfScreenPixels();
+    void orderedDitherFollowsItsMatrixAndPhase();
+    void aGradientRunsAlongItsOrientation();
+    void noMoreThanEightLines();
+    void aSmallFallbackLabelUsesTheDesignSize();
 };
 
 class TestGlyphs : public PixelGlyphs
@@ -53,6 +60,15 @@ class TestDither : public PixelDither
 public:
     using PixelDither::PixelDither;
 
+    QImage renderForTest() const
+    {
+        return render();
+    }
+};
+
+class TestText : public PixelText
+{
+public:
     QImage renderForTest() const
     {
         return render();
@@ -282,6 +298,75 @@ void TestPixelArt::tileLettersHaveThinStrokes()
             QVERIFY2((both & (both >> 1)) == 0, qPrintable(QStringLiteral("%1 is bold at row %2").arg(c).arg(y)));
         }
     }
+}
+
+void TestPixelArt::anArtPixelIsAWholeNumberOfScreenPixels()
+{
+    PixelGrid grid; // no window: one screen pixel per logical one
+    grid.setPreferredScale(1);
+    QCOMPARE(grid.deviceScale(), 2); // never finer than two on a handheld grid
+    grid.setPreferredScale(4);
+    QCOMPARE(grid.deviceScale(), 4);
+    grid.setFine(true);
+    QCOMPARE(grid.deviceScale(), 3); // a desktop grid is three quarters as coarse
+}
+
+void TestPixelArt::orderedDitherFollowsItsMatrixAndPhase()
+{
+    PixelDither dither;
+    dither.setColors({QColor(Qt::black), QColor(Qt::white)});
+    // The lowest cell of the 4x4 matrix sits half a step above nothing.
+    QCOMPARE(dither.colorAt(0.02, 0, 0), QColor(Qt::black));
+    QCOMPARE(dither.colorAt(0.05, 0, 0), QColor(Qt::white));
+    QCOMPARE(dither.colorAt(0.5, 0, 0), QColor(Qt::white));
+    dither.setPhaseX(1);
+    QCOMPARE(dither.colorAt(0.5, 0, 0), QColor(Qt::black));
+}
+
+void TestPixelArt::aGradientRunsAlongItsOrientation()
+{
+    TestDither dither;
+    dither.setColors({QColor(Qt::black), QColor(Qt::white)});
+    dither.setLevel(0.0);
+    dither.setLevelTo(1.0);
+    dither.setWidth(16);
+    dither.setHeight(16);
+    for (const Qt::Orientation orientation : {Qt::Horizontal, Qt::Vertical}) {
+        dither.setOrientation(orientation);
+        const QImage image = dither.renderForTest();
+        const int end = image.width() - 1;
+        for (int across = 0; across <= end; ++across) {
+            const bool across_x = orientation == Qt::Vertical;
+            QCOMPARE(image.pixelColor(across_x ? across : 0, across_x ? 0 : across), QColor(Qt::black));
+            QCOMPARE(image.pixelColor(across_x ? across : end, across_x ? end : across), QColor(Qt::white));
+        }
+    }
+}
+
+void TestPixelArt::noMoreThanEightLines()
+{
+    TestGlyphs glyphs;
+    glyphs.setMaximumArtWidth(16);
+    glyphs.setMaximumLines(64);
+    glyphs.setText(QString(400, QLatin1Char('A')));
+    QVERIFY(!glyphs.renderForTest().isNull());
+    QCOMPARE(glyphs.lineCount(), 8);
+}
+
+void TestPixelArt::aSmallFallbackLabelUsesTheDesignSize()
+{
+    const QDir fonts(QStringLiteral(FONTS_DIR));
+    for (const QString &name : fonts.entryList({QStringLiteral("pixel-*")})) {
+        QVERIFY(QFontDatabase::addApplicationFont(fonts.filePath(name)) >= 0);
+    }
+    const auto width = [](int pixelSize) {
+        TestText text;
+        text.setPixelSize(pixelSize);
+        text.setText(QString::fromUtf8("亮度"));
+        return text.renderForTest().width();
+    };
+    // Below its design size a pixel font is not shrunk (or swapped for another).
+    QCOMPARE(width(6), width(8));
 }
 
 QTEST_MAIN(TestPixelArt)

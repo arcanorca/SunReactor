@@ -15,6 +15,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../../Format.js" as Format
 import "../../engine"
 import "../../modules/Modules.js" as Modules
 
@@ -103,9 +104,9 @@ FocusScope {
             Accessible.onPressAction: toggleMode()
 
             QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.text: root.style.isLight
+            QQC2.ToolTip.text: Format.literal(root.style.isLight
                 ? root.tr("Switch to OLED Dark")
-                : root.tr("Switch to Ceramic Light")
+                : root.tr("Switch to Ceramic Light"))
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             function toggleMode(): void {

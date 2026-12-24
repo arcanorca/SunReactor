@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 11:04+0300\n"
+"POT-Creation-Date: 2026-12-24 11:51+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -21,8 +21,8 @@ msgstr "일반"
 #: package/contents/ui/components/WeatherText.qml:197
 #: package/contents/ui/skins/macos/LightCycle.qml:54
 #: package/contents/ui/skins/macos/Weather.qml:77
-#: package/contents/ui/skins/native/DisplayItem.qml:372
-#: package/contents/ui/skins/native/DisplayItem.qml:407
+#: package/contents/ui/skins/native/DisplayItem.qml:376
+#: package/contents/ui/skins/native/DisplayItem.qml:413
 #: package/contents/ui/skins/nothing/Weather.qml:86
 #: package/contents/ui/skins/synthwave84/Weather.qml:48
 #: package/contents/ui/skins/wii/Weather.qml:65
@@ -33,67 +33,67 @@ msgctxt "Percentage"
 msgid "%1%"
 msgstr "%1%"
 
-#: package/contents/ui/FullRepresentation.qml:342
+#: package/contents/ui/FullRepresentation.qml:345
 msgctxt "Tab title: the weather page"
 msgid "Weather"
 msgstr "날씨"
 
-#: package/contents/ui/FullRepresentation.qml:343
+#: package/contents/ui/FullRepresentation.qml:346
 msgctxt "Tab title: the brightness page"
 msgid "Brightness"
 msgstr "밝기"
 
-#: package/contents/ui/FullRepresentation.qml:420
+#: package/contents/ui/FullRepresentation.qml:423
 msgid "Permission denied"
 msgstr "권한이 거부됨"
 
-#: package/contents/ui/FullRepresentation.qml:422
+#: package/contents/ui/FullRepresentation.qml:425
 msgid "Version mismatch"
 msgstr "버전이 맞지 않음"
 
-#: package/contents/ui/FullRepresentation.qml:424
+#: package/contents/ui/FullRepresentation.qml:427
 msgid "Connection timed out"
 msgstr "연결 시간 초과"
 
-#: package/contents/ui/FullRepresentation.qml:426
+#: package/contents/ui/FullRepresentation.qml:429
 msgid "Protocol error"
 msgstr "프로토콜 오류"
 
-#: package/contents/ui/FullRepresentation.qml:428
+#: package/contents/ui/FullRepresentation.qml:431
 #: package/contents/ui/components/StatusLamp.qml:50
 #: package/contents/ui/main.qml:183
 msgid "Not connected"
 msgstr "연결 안 됨"
 
-#: package/contents/ui/FullRepresentation.qml:435
+#: package/contents/ui/FullRepresentation.qml:438
 msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
 msgstr "sunreactord 제어 소켓에 접근할 수 없습니다. 소켓 권한과 사용자 세션을 확인하십시오."
 
-#: package/contents/ui/FullRepresentation.qml:438
+#: package/contents/ui/FullRepresentation.qml:441
 msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
 msgstr "위젯과 sunreactord의 프로토콜 버전이 호환되지 않습니다. 둘 다 업데이트하십시오."
 
-#: package/contents/ui/FullRepresentation.qml:441
+#: package/contents/ui/FullRepresentation.qml:444
 msgid "sunreactord did not answer in time. Check its status or restart it with:"
 msgstr "sunreactord가 제때 응답하지 않았습니다. 상태를 확인하거나 다음으로 다시 시작하십시오:"
 
-#: package/contents/ui/FullRepresentation.qml:444
+#: package/contents/ui/FullRepresentation.qml:447
 msgid "Received an unexpected or malformed response from sunreactord."
 msgstr "sunreactord에서 예상치 못했거나 잘못된 응답을 받았습니다."
 
-#: package/contents/ui/FullRepresentation.qml:448
+#: package/contents/ui/FullRepresentation.qml:451
 msgid "The background service is not answering. Start it with:"
 msgstr "백그라운드 서비스가 응답하지 않습니다. 다음으로 시작하십시오:"
 
-#: package/contents/ui/components/CopyCommand.qml:73
+#: package/contents/ui/components/CopyCommand.qml:74
 #: package/contents/ui/components/ProblemNote.qml:85
-#: package/contents/ui/skins/pixel/Displays.qml:217
+#: package/contents/ui/skins/pixel/Displays.qml:216
 msgid "Copy command"
 msgstr "명령 복사"
 
-#: package/contents/ui/components/CopyCommand.qml:76
+#: package/contents/ui/components/CopyCommand.qml:77
 #: package/contents/ui/components/ProblemNote.qml:84
-#: package/contents/ui/skins/pixel/Displays.qml:217
+#: package/contents/ui/skins/pixel/Displays.qml:216
 msgid "Copied"
 msgstr "복사됨"
 
@@ -316,7 +316,7 @@ msgid "Follow SunReactor (%1)"
 msgstr "SunReactor 따르기(%1)"
 
 #: package/contents/ui/components/ThemePicker.qml:372
-#: package/contents/ui/config/ConfigGeneral.qml:546
+#: package/contents/ui/config/ConfigGeneral.qml:563
 msgid "Follow SunReactor"
 msgstr "SunReactor 따르기"
 
@@ -325,7 +325,12 @@ msgctxt "Placeholder is a theme name"
 msgid "Terminal theme: %1"
 msgstr "터미널 테마: %1"
 
-#: package/contents/ui/components/ThemePicker.qml:506
+#: package/contents/ui/components/ThemePicker.qml:426
+#: package/contents/ui/config/ConfigGeneral.qml:656
+msgid "Themes not shown because the list is full: %1"
+msgstr "목록이 가득 차 표시되지 않은 테마: %1"
+
+#: package/contents/ui/components/ThemePicker.qml:520
 msgctxt "Theme name, then its group"
 msgid "Pin %1 (%2)"
 msgstr "%1 고정(%2)"
@@ -625,14 +630,14 @@ msgstr "체감 온도"
 #: package/contents/ui/components/WeatherText.qml:191
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
 #: package/contents/ui/skins/hackergreen/Forecast.qml:119
-#: package/contents/ui/skins/instrument/Forecast.qml:126
+#: package/contents/ui/skins/instrument/Forecast.qml:125
 #: package/contents/ui/skins/macos/Forecast.qml:101
 #: package/contents/ui/skins/macos/Weather.qml:72
 #: package/contents/ui/skins/macos/Weather.qml:122
 #: package/contents/ui/skins/native/Forecast.qml:80
-#: package/contents/ui/skins/nds/Forecast.qml:209
+#: package/contents/ui/skins/nds/Forecast.qml:224
 #: package/contents/ui/skins/nothing/Forecast.qml:119
-#: package/contents/ui/skins/nothing/Telemetry.qml:46
+#: package/contents/ui/skins/nothing/Telemetry.qml:44
 #: package/contents/ui/skins/nothing/Weather.qml:83
 #: package/contents/ui/skins/nothing/Weather.qml:158
 #: package/contents/ui/skins/pixel/Forecast.qml:65
@@ -725,8 +730,8 @@ msgid "%1 · %2"
 msgstr "%1 · %2"
 
 #: package/contents/ui/components/footer/RefreshControl.qml:15
-#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:29
-#: package/contents/ui/skins/nothing/RefreshControl.qml:26
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:30
+#: package/contents/ui/skins/nothing/RefreshControl.qml:27
 #: package/contents/ui/skins/ps3/RefreshControl.qml:22
 #: package/contents/ui/skins/wii/RefreshControl.qml:21
 #: package/contents/ui/skins/xbox360/RefreshControl.qml:21
@@ -735,43 +740,43 @@ msgid "Update Now"
 msgstr "지금 업데이트"
 
 #: package/contents/ui/components/footer/RefreshControl.qml:16
-#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:27
-#: package/contents/ui/skins/nothing/RefreshControl.qml:24
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:28
+#: package/contents/ui/skins/nothing/RefreshControl.qml:25
 #: package/contents/ui/skins/ps3/RefreshControl.qml:40
 #: package/contents/ui/skins/wii/RefreshControl.qml:39
 #: package/contents/ui/skins/xbox360/RefreshControl.qml:39
 msgid "Re-read the sun position and weather, then apply the result"
 msgstr "태양 위치와 날씨를 다시 읽고 적용"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:49
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:50
 #: package/contents/ui/components/tabs/PixelTabs.qml:35
 #: package/contents/ui/components/tabs/TerminalTabs.qml:58
 #: package/contents/ui/skins/cyberpunk/CyberTabs.qml:31
-#: package/contents/ui/skins/macos/Tabs.qml:38
+#: package/contents/ui/skins/macos/Tabs.qml:39
 #: package/contents/ui/skins/native/Tabs.qml:30
 #: package/contents/ui/skins/nds/Tabs.qml:33
-#: package/contents/ui/skins/nothing/Tabs.qml:44
+#: package/contents/ui/skins/nothing/Tabs.qml:45
 #: package/contents/ui/skins/ps3/Tabs.qml:34
 #: package/contents/ui/skins/synthwave84/Tabs.qml:32
 #: package/contents/ui/skins/wii/Tabs.qml:33
 #: package/contents/ui/skins/winxp/Tabs.qml:35
-#: package/contents/ui/skins/xbox360/Tabs.qml:35
+#: package/contents/ui/skins/xbox360/Tabs.qml:36
 msgid "Pages"
 msgstr "페이지"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:167
 msgid "Switch Braun skin to Dark mode"
 msgstr "Braun 테마를 어둡게"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:167
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:168
 msgid "Switch Braun skin to Light mode"
 msgstr "Braun 테마를 밝게"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:175
 msgid "Switch to Matte Black Panel"
 msgstr "무광 검정 패널로"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:175
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:176
 msgid "Switch to Warm Cream Panel"
 msgstr "따뜻한 크림색 패널로"
 
@@ -821,399 +826,401 @@ msgctxt "Popup section"
 msgid "Sun times"
 msgstr "일출·일몰"
 
-#: package/contents/ui/config/ConfigGeneral.qml:310
+#: package/contents/ui/config/ConfigGeneral.qml:318
 #: package/contents/ui/panel/PanelLabels.qml:36
 msgctxt "Temperature in degrees, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:312
-#: package/contents/ui/config/ConfigGeneral.qml:325
+#: package/contents/ui/config/ConfigGeneral.qml:320
+#: package/contents/ui/config/ConfigGeneral.qml:334
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:163
 #: package/contents/ui/skins/instrument/LightCycle.qml:183
-#: package/contents/ui/skins/instrument/Telemetry.qml:142
+#: package/contents/ui/skins/instrument/Telemetry.qml:140
 #: package/contents/ui/skins/macos/DisplayRow.qml:122
-#: package/contents/ui/skins/native/DisplayItem.qml:66
+#: package/contents/ui/skins/native/DisplayItem.qml:67
 #: package/contents/ui/skins/nothing/Displays.qml:279
 #: package/contents/ui/skins/nothing/Displays.qml:310
-#: package/contents/ui/skins/nothing/Telemetry.qml:107
-#: package/contents/ui/skins/synthwave84/Displays.qml:242
-#: package/contents/ui/skins/wii/Displays.qml:135
-#: package/contents/ui/skins/wii/Displays.qml:273
+#: package/contents/ui/skins/nothing/Telemetry.qml:105
+#: package/contents/ui/skins/synthwave84/Displays.qml:246
+#: package/contents/ui/skins/wii/Displays.qml:138
+#: package/contents/ui/skins/wii/Displays.qml:276
 msgctxt "No value is known yet"
 msgid "—"
 msgstr "—"
 
-#: package/contents/ui/config/ConfigGeneral.qml:324
+#: package/contents/ui/config/ConfigGeneral.qml:333
 #: package/contents/ui/panel/PanelLabels.qml:38
 msgctxt "Sun height above the horizon, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:337
+#: package/contents/ui/config/ConfigGeneral.qml:347
 msgid "How the widget looks in the panel right now"
 msgstr "지금 패널에서 보이는 모습"
 
-#: package/contents/ui/config/ConfigGeneral.qml:338
+#: package/contents/ui/config/ConfigGeneral.qml:348
 msgid "Preview — the background service is not answering"
 msgstr "미리 보기 — 백그라운드 서비스가 응답하지 않음"
 
-#: package/contents/ui/config/ConfigGeneral.qml:351
+#: package/contents/ui/config/ConfigGeneral.qml:361
 msgid "In the panel"
 msgstr "패널에서"
 
-#: package/contents/ui/config/ConfigGeneral.qml:355
+#: package/contents/ui/config/ConfigGeneral.qml:365
 msgid "Show:"
 msgstr "표시:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:358
+#: package/contents/ui/config/ConfigGeneral.qml:368
 msgctxt "Panel item"
 msgid "Weather picture"
 msgstr "날씨 그림"
 
-#: package/contents/ui/config/ConfigGeneral.qml:359
+#: package/contents/ui/config/ConfigGeneral.qml:369
 msgctxt "Panel item"
 msgid "Brightness number"
 msgstr "밝기 숫자"
 
-#: package/contents/ui/config/ConfigGeneral.qml:360
+#: package/contents/ui/config/ConfigGeneral.qml:370
 msgctxt "Panel item"
 msgid "Today's brightness curve"
 msgstr "오늘의 밝기 곡선"
 
-#: package/contents/ui/config/ConfigGeneral.qml:361
+#: package/contents/ui/config/ConfigGeneral.qml:371
 msgctxt "Panel item"
 msgid "Brightness ring"
 msgstr "밝기 고리"
 
-#: package/contents/ui/config/ConfigGeneral.qml:367
+#: package/contents/ui/config/ConfigGeneral.qml:377
 msgid "Display:"
 msgstr "화면:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:370
+#: package/contents/ui/config/ConfigGeneral.qml:380
 msgid "All displays together"
 msgstr "모든 화면 함께"
 
-#: package/contents/ui/config/ConfigGeneral.qml:377
+#: package/contents/ui/config/ConfigGeneral.qml:387
 msgid "Also show:"
 msgstr "함께 표시:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:378
+#: package/contents/ui/config/ConfigGeneral.qml:388
 msgid "The outside temperature"
 msgstr "바깥 기온"
 
-#: package/contents/ui/config/ConfigGeneral.qml:383
+#: package/contents/ui/config/ConfigGeneral.qml:393
 msgid "How high the sun stands"
 msgstr "태양의 높이"
 
-#: package/contents/ui/config/ConfigGeneral.qml:388
+#: package/contents/ui/config/ConfigGeneral.qml:398
 msgid "How long your changes last"
 msgstr "직접 바꾼 값의 유지 시간"
 
-#: package/contents/ui/config/ConfigGeneral.qml:393
+#: package/contents/ui/config/ConfigGeneral.qml:403
 msgid "Brightness you set by hand:"
 msgstr "직접 설정한 밝기:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:403
+#: package/contents/ui/config/ConfigGeneral.qml:414
 msgid "When the time is up, brightness follows the sun again."
 msgstr "시간이 지나면 밝기가 다시 태양을 따릅니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:411
+#: package/contents/ui/config/ConfigGeneral.qml:422
 msgid "Pausing:"
 msgstr "일시 중지:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:421
+#: package/contents/ui/config/ConfigGeneral.qml:433
 msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
 msgstr "일시 중지 버튼과 아이콘 가운데 클릭에 사용합니다. 팝업에서는 일출이나 일몰까지도 멈출 수 있습니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:429
+#: package/contents/ui/config/ConfigGeneral.qml:441
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
 #: package/contents/ui/skins/nothing/Weather.qml:107
 msgid "Weather"
 msgstr "날씨"
 
-#: package/contents/ui/config/ConfigGeneral.qml:433
+#: package/contents/ui/config/ConfigGeneral.qml:445
+#: package/contents/ui/config/ConfigGeneral.qml:461
 msgid "Maximum cloud dimming:"
 msgstr "구름에 의한 최대 감광:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:469
-#: package/contents/ui/config/ConfigGeneral.qml:478
+#: package/contents/ui/config/ConfigGeneral.qml:483
+#: package/contents/ui/config/ConfigGeneral.qml:493
 msgid "Daemon offline"
 msgstr "서비스 오프라인"
 
-#: package/contents/ui/config/ConfigGeneral.qml:477
+#: package/contents/ui/config/ConfigGeneral.qml:492
 msgid "Applied to the daemon immediately"
 msgstr "서비스에 바로 적용됨"
 
-#: package/contents/ui/config/ConfigGeneral.qml:486
+#: package/contents/ui/config/ConfigGeneral.qml:501
 msgid "Location and weather:"
 msgstr "위치와 날씨:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:487
+#: package/contents/ui/config/ConfigGeneral.qml:502
 msgctxt "@action:button"
 msgid "Open in terminal"
 msgstr "터미널에서 열기"
 
-#: package/contents/ui/config/ConfigGeneral.qml:497
+#: package/contents/ui/config/ConfigGeneral.qml:513
 msgid "Set them on the Location and Weather tabs."
 msgstr "위치 탭과 날씨 탭에서 설정합니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:529
+#: package/contents/ui/config/ConfigGeneral.qml:546
 msgid "Look"
 msgstr "모양"
 
-#: package/contents/ui/config/ConfigGeneral.qml:544
+#: package/contents/ui/config/ConfigGeneral.qml:561
 msgid "Theme:"
 msgstr "테마:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:559
+#: package/contents/ui/config/ConfigGeneral.qml:576
 msgid "Pick one for this widget"
 msgstr "이 위젯용으로 고르기"
 
-#: package/contents/ui/config/ConfigGeneral.qml:616
+#: package/contents/ui/config/ConfigGeneral.qml:633
 msgid "Selected"
 msgstr "선택됨"
 
-#: package/contents/ui/config/ConfigGeneral.qml:639
+#: package/contents/ui/config/ConfigGeneral.qml:667
 msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
 msgstr "백그라운드 서비스가 오래되어 다른 테마를 제공할 수 없습니다. 위젯은 터미널 앱의 테마를 따릅니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:640
+#: package/contents/ui/config/ConfigGeneral.qml:668
 msgid "The theme list appears once the background service answers."
 msgstr "서비스가 응답하면 테마 목록이 나타납니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:647
+#: package/contents/ui/config/ConfigGeneral.qml:675
 msgid "Accent colour:"
 msgstr "강조 색:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:663
+#: package/contents/ui/config/ConfigGeneral.qml:691
 msgid "Theme default, or #rrggbb"
 msgstr "테마 기본값 또는 #rrggbb"
 
-#: package/contents/ui/config/ConfigGeneral.qml:670
+#: package/contents/ui/config/ConfigGeneral.qml:698
 msgid "Use the theme's accent"
 msgstr "테마의 강조 색 사용"
 
-#: package/contents/ui/config/ConfigGeneral.qml:680
+#: package/contents/ui/config/ConfigGeneral.qml:708
 msgid "Density:"
 msgstr "밀도:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:683
-#: package/contents/ui/config/ConfigGeneral.qml:753
+#: package/contents/ui/config/ConfigGeneral.qml:711
+#: package/contents/ui/config/ConfigGeneral.qml:784
 msgid "Theme default"
 msgstr "테마 기본값"
 
-#: package/contents/ui/config/ConfigGeneral.qml:684
+#: package/contents/ui/config/ConfigGeneral.qml:712
 msgid "Compact"
 msgstr "촘촘하게"
 
-#: package/contents/ui/config/ConfigGeneral.qml:685
+#: package/contents/ui/config/ConfigGeneral.qml:713
 msgid "Comfortable"
 msgstr "여유 있게"
 
-#: package/contents/ui/config/ConfigGeneral.qml:692
+#: package/contents/ui/config/ConfigGeneral.qml:720
 msgid "Interface scale:"
 msgstr "인터페이스 배율:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:695
+#: package/contents/ui/config/ConfigGeneral.qml:723
 msgctxt "Scale option"
 msgid "Automatic (screen-based)"
 msgstr "자동(화면 기준)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:697
+#: package/contents/ui/config/ConfigGeneral.qml:725
 #, kde-format
 msgctxt "Scale option"
 msgid "%1% (Standard)"
 msgstr "%1%(표준)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:709
+#: package/contents/ui/config/ConfigGeneral.qml:737
+#: package/contents/ui/config/ConfigGeneral.qml:742
 msgid "Fine scale adjustment:"
 msgstr "배율 미세 조정:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:724
+#: package/contents/ui/config/ConfigGeneral.qml:754
 #, kde-format
 msgctxt "Scale status"
 msgid "Auto (%1%)"
 msgstr "자동(%1%)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:725
+#: package/contents/ui/config/ConfigGeneral.qml:755
 #, kde-format
 msgctxt "Percentage scale"
 msgid "%1%"
 msgstr "%1%"
 
-#: package/contents/ui/config/ConfigGeneral.qml:732
+#: package/contents/ui/config/ConfigGeneral.qml:762
 msgid "Reset to automatic scale"
 msgstr "자동 배율로 되돌리기"
 
-#: package/contents/ui/config/ConfigGeneral.qml:743
+#: package/contents/ui/config/ConfigGeneral.qml:774
 msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
 msgstr "모든 테마의 글자, 아이콘, 배치 크기를 조절합니다. 자동은 해상도와 밀도에 맞는 크기를 고릅니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:750
+#: package/contents/ui/config/ConfigGeneral.qml:781
 msgid "Drawing style:"
 msgstr "그리기 방식:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:754
+#: package/contents/ui/config/ConfigGeneral.qml:785
 msgctxt "Drawing style"
 msgid "Pixel art"
 msgstr "픽셀 아트"
 
-#: package/contents/ui/config/ConfigGeneral.qml:755
+#: package/contents/ui/config/ConfigGeneral.qml:786
 msgctxt "Drawing style"
 msgid "Instrument panel"
 msgstr "계기판"
 
-#: package/contents/ui/config/ConfigGeneral.qml:756
+#: package/contents/ui/config/ConfigGeneral.qml:787
 msgctxt "Drawing style"
 msgid "Terminal text"
 msgstr "터미널 글자"
 
-#: package/contents/ui/config/ConfigGeneral.qml:757
+#: package/contents/ui/config/ConfigGeneral.qml:788
 msgctxt "Drawing style"
 msgid "Normal desktop widget"
 msgstr "일반 위젯"
 
-#: package/contents/ui/config/ConfigGeneral.qml:764
+#: package/contents/ui/config/ConfigGeneral.qml:796
 msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
 msgstr "“일반 위젯”은 Nord나 Dracula 같은 테마 색을 평범한 컨트롤과 시스템 글꼴로 보여 줍니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:771
+#: package/contents/ui/config/ConfigGeneral.qml:803
 msgid "Light or dark:"
 msgstr "밝게/어둡게:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:775
+#: package/contents/ui/config/ConfigGeneral.qml:807
 msgctxt "Colour mode"
 msgid "Follow the system colours"
 msgstr "시스템 색상 따르기"
 
-#: package/contents/ui/config/ConfigGeneral.qml:776
+#: package/contents/ui/config/ConfigGeneral.qml:808
 msgctxt "Colour mode"
 msgid "Always light"
 msgstr "항상 밝게"
 
-#: package/contents/ui/config/ConfigGeneral.qml:777
+#: package/contents/ui/config/ConfigGeneral.qml:809
 msgctxt "Colour mode"
 msgid "Always dark"
 msgstr "항상 어둡게"
 
-#: package/contents/ui/config/ConfigGeneral.qml:778
+#: package/contents/ui/config/ConfigGeneral.qml:810
 msgctxt "Colour mode"
 msgid "Light by day, dark at night"
 msgstr "낮에는 밝게, 밤에는 어둡게"
 
-#: package/contents/ui/config/ConfigGeneral.qml:786
+#: package/contents/ui/config/ConfigGeneral.qml:819
 msgid "This theme has a single palette."
 msgstr "이 테마에는 팔레트가 하나뿐입니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:793
+#: package/contents/ui/config/ConfigGeneral.qml:826
 msgid "Pixel size:"
 msgstr "픽셀 크기:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:797
+#: package/contents/ui/config/ConfigGeneral.qml:830
 msgctxt "Pixel size chosen from the screen scale"
 msgid "Automatic"
 msgstr "자동"
 
-#: package/contents/ui/config/ConfigGeneral.qml:798
+#: package/contents/ui/config/ConfigGeneral.qml:831
 msgid "%1 pixel"
 msgid_plural "%1 pixels"
 msgstr[0] "%1픽셀"
 
-#: package/contents/ui/config/ConfigGeneral.qml:805
+#: package/contents/ui/config/ConfigGeneral.qml:839
 msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
 msgstr "픽셀 테마는 도트 하나를 화면 픽셀의 정수 블록으로 그려 어떤 배율에서도 선명합니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:812
+#: package/contents/ui/config/ConfigGeneral.qml:846
 msgid "Weather icons:"
 msgstr "날씨 아이콘:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:815
+#: package/contents/ui/config/ConfigGeneral.qml:849
 msgctxt "Weather icon style"
 msgid "Match the theme"
 msgstr "테마에 맞춤"
 
-#: package/contents/ui/config/ConfigGeneral.qml:816
+#: package/contents/ui/config/ConfigGeneral.qml:850
 msgctxt "Weather icon style"
 msgid "Modern (colour)"
 msgstr "모던(컬러)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:817
+#: package/contents/ui/config/ConfigGeneral.qml:851
 msgctxt "Weather icon style"
 msgid "Outline"
 msgstr "윤곽선"
 
-#: package/contents/ui/config/ConfigGeneral.qml:818
+#: package/contents/ui/config/ConfigGeneral.qml:852
 msgctxt "Weather icon style"
 msgid "Filled"
 msgstr "채움"
 
-#: package/contents/ui/config/ConfigGeneral.qml:819
+#: package/contents/ui/config/ConfigGeneral.qml:853
 msgctxt "Weather icon style"
 msgid "Pixel art"
 msgstr "픽셀 아트"
 
-#: package/contents/ui/config/ConfigGeneral.qml:826
+#: package/contents/ui/config/ConfigGeneral.qml:860
 msgid "Popup sections"
 msgstr "팝업 구역"
 
-#: package/contents/ui/config/ConfigGeneral.qml:830
+#: package/contents/ui/config/ConfigGeneral.qml:864
 msgid "Status line:"
 msgstr "상태 줄:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:831
+#: package/contents/ui/config/ConfigGeneral.qml:865
 msgid "Show the status line at the top of the popup"
 msgstr "팝업 맨 위에 상태 줄 표시"
 
-#: package/contents/ui/config/ConfigGeneral.qml:837
+#: package/contents/ui/config/ConfigGeneral.qml:871
 msgid "Show and arrange:"
 msgstr "표시 및 순서:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:865
+#: package/contents/ui/config/ConfigGeneral.qml:899
 msgid "Move up"
 msgstr "위로"
 
-#: package/contents/ui/config/ConfigGeneral.qml:870
+#: package/contents/ui/config/ConfigGeneral.qml:904
 msgid "Move %1 up"
 msgstr "%1 위로"
 
-#: package/contents/ui/config/ConfigGeneral.qml:877
+#: package/contents/ui/config/ConfigGeneral.qml:911
 msgid "Move down"
 msgstr "아래로"
 
-#: package/contents/ui/config/ConfigGeneral.qml:882
+#: package/contents/ui/config/ConfigGeneral.qml:916
 msgid "Move %1 down"
 msgstr "%1 아래로"
 
-#: package/contents/ui/config/ConfigGeneral.qml:891
+#: package/contents/ui/config/ConfigGeneral.qml:925
 msgid "Use the theme's sections"
 msgstr "테마의 구역 배치 사용"
 
-#: package/contents/ui/config/ConfigGeneral.qml:897
+#: package/contents/ui/config/ConfigGeneral.qml:931
 msgid "Your own themes"
 msgstr "나만의 테마"
 
-#: package/contents/ui/config/ConfigGeneral.qml:902
+#: package/contents/ui/config/ConfigGeneral.qml:937
 msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
 msgstr "나만의 테마는 홈 디렉터리의 폴더에 두는 텍스트 파일로, 테마마다 하나입니다. 내장 테마를 복사해 색을 바꾸면 서비스가 설정을 다시 읽을 때 목록에 나타납니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:908
+#: package/contents/ui/config/ConfigGeneral.qml:943
 msgid "Open themes folder"
 msgstr "테마 폴더 열기"
 
-#: package/contents/ui/config/ConfigGeneral.qml:910
+#: package/contents/ui/config/ConfigGeneral.qml:945
 msgid "The themes folder could not be opened."
 msgstr "테마 폴더를 열 수 없습니다."
 
-#: package/contents/ui/config/ConfigGeneral.qml:921
+#: package/contents/ui/config/ConfigGeneral.qml:957
 msgid "Advanced"
 msgstr "고급"
 
-#: package/contents/ui/config/ConfigGeneral.qml:926
+#: package/contents/ui/config/ConfigGeneral.qml:962
 msgid "Service socket:"
 msgstr "서비스 소켓:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:927
+#: package/contents/ui/config/ConfigGeneral.qml:963
 msgid "Leave empty to use the default location"
 msgstr "비워 두면 기본 위치 사용"
 
@@ -1307,7 +1314,7 @@ msgid "Unavailable"
 msgstr "사용 불가"
 
 #: package/contents/ui/modules/DisplayRowModel.qml:166
-#: package/contents/ui/skins/winxp/Displays.qml:110
+#: package/contents/ui/skins/winxp/Displays.qml:114
 msgctxt "Display state: set by hand"
 msgid "Manual"
 msgstr "수동"
@@ -1530,116 +1537,121 @@ msgctxt "Command error"
 msgid "No terminal found. Run this yourself: %1"
 msgstr "터미널이 없습니다. 직접 실행하십시오: %1"
 
-#: package/contents/ui/modules/ModuleSettings.qml:91
+#: package/contents/ui/modules/ModuleSettings.qml:84
+msgctxt "Command error"
+msgid "Too many changes are waiting; this one was not sent"
+msgstr "대기 중인 변경이 너무 많아 이 변경은 보내지 않았습니다"
+
+#: package/contents/ui/modules/ModuleSettings.qml:93
 msgctxt "Short label for a display problem"
 msgid "No ddcutil"
 msgstr "ddcutil 없음"
 
-#: package/contents/ui/modules/ModuleSettings.qml:92
+#: package/contents/ui/modules/ModuleSettings.qml:94
 msgctxt "Short label for a display problem"
 msgid "No i2c-dev"
 msgstr "i2c-dev 없음"
 
-#: package/contents/ui/modules/ModuleSettings.qml:93
+#: package/contents/ui/modules/ModuleSettings.qml:95
 msgctxt "Short label for a display problem"
 msgid "No access"
 msgstr "접근 불가"
 
-#: package/contents/ui/modules/ModuleSettings.qml:94
+#: package/contents/ui/modules/ModuleSettings.qml:96
 msgctxt "Short label for a display problem"
 msgid "Not found"
 msgstr "찾지 못함"
 
-#: package/contents/ui/modules/ModuleSettings.qml:95
+#: package/contents/ui/modules/ModuleSettings.qml:97
 msgctxt "Short label for a display problem"
 msgid "No DDC/CI"
 msgstr "DDC/CI 없음"
 
-#: package/contents/ui/modules/ModuleSettings.qml:96
+#: package/contents/ui/modules/ModuleSettings.qml:98
 msgctxt "Short label for a display problem"
 msgid "Timeout"
 msgstr "시간 초과"
 
-#: package/contents/ui/modules/ModuleSettings.qml:97
+#: package/contents/ui/modules/ModuleSettings.qml:99
 msgctxt "Short label for a display problem"
 msgid "Read-only"
 msgstr "읽기 전용"
 
-#: package/contents/ui/modules/ModuleSettings.qml:98
+#: package/contents/ui/modules/ModuleSettings.qml:100
 msgctxt "Short label for a display problem"
 msgid "Failed"
 msgstr "실패"
 
-#: package/contents/ui/modules/ModuleSettings.qml:100
+#: package/contents/ui/modules/ModuleSettings.qml:102
 msgctxt "Short label for a display problem"
 msgid "Config error"
 msgstr "설정 오류"
 
-#: package/contents/ui/modules/ModuleSettings.qml:101
+#: package/contents/ui/modules/ModuleSettings.qml:103
 msgctxt "Short label for a display problem"
 msgid "Display off"
 msgstr "화면 꺼짐"
 
-#: package/contents/ui/modules/ModuleSettings.qml:102
+#: package/contents/ui/modules/ModuleSettings.qml:104
 msgctxt "Short label for a display problem"
 msgid "Waiting"
 msgstr "대기 중"
 
-#: package/contents/ui/modules/ModuleSettings.qml:103
+#: package/contents/ui/modules/ModuleSettings.qml:105
 msgctxt "Short label for a display problem"
 msgid "Waking"
 msgstr "깨는 중"
 
-#: package/contents/ui/modules/ModuleSettings.qml:104
+#: package/contents/ui/modules/ModuleSettings.qml:106
 msgctxt "Short label for a display problem"
 msgid "Error"
 msgstr "오류"
 
-#: package/contents/ui/modules/ModuleSettings.qml:113
+#: package/contents/ui/modules/ModuleSettings.qml:115
 msgid "ddcutil is not installed."
 msgstr "ddcutil이 설치되어 있지 않습니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:114
+#: package/contents/ui/modules/ModuleSettings.qml:116
 msgid "i2c-dev module not loaded."
 msgstr "i2c-dev 모듈이 로드되지 않았습니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:115
+#: package/contents/ui/modules/ModuleSettings.qml:117
 msgid "Permission denied: /dev/i2c bus."
 msgstr "권한 거부: /dev/i2c 버스."
 
-#: package/contents/ui/modules/ModuleSettings.qml:116
+#: package/contents/ui/modules/ModuleSettings.qml:118
 msgid "Display not found."
 msgstr "화면을 찾을 수 없습니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:118
+#: package/contents/ui/modules/ModuleSettings.qml:120
 msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
 msgstr "DDC/CI 응답이 없습니다. 모니터 메뉴에서 DDC/CI를 켜십시오."
 
-#: package/contents/ui/modules/ModuleSettings.qml:120
+#: package/contents/ui/modules/ModuleSettings.qml:122
 msgid "Monitor timed out."
 msgstr "모니터 응답 시간이 초과되었습니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:121
+#: package/contents/ui/modules/ModuleSettings.qml:123
 msgid "Permission denied: backlight."
 msgstr "권한 거부: 백라이트."
 
-#: package/contents/ui/modules/ModuleSettings.qml:122
+#: package/contents/ui/modules/ModuleSettings.qml:124
 msgid "Brightness write failed."
 msgstr "밝기를 설정하지 못했습니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:123
+#: package/contents/ui/modules/ModuleSettings.qml:125
 msgid "The display is off."
 msgstr "화면이 꺼져 있습니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:124
+#: package/contents/ui/modules/ModuleSettings.qml:126
 msgid "Waiting for the display."
 msgstr "화면을 기다리는 중입니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:125
+#: package/contents/ui/modules/ModuleSettings.qml:127
 msgid "The display is waking."
 msgstr "화면이 깨어나는 중입니다."
 
-#: package/contents/ui/modules/ModuleSettings.qml:129
+#: package/contents/ui/modules/ModuleSettings.qml:131
 #, kde-format
 msgid "Last known brightness: %1%."
 msgstr "마지막으로 확인한 밝기: %1%."
@@ -1666,8 +1678,8 @@ msgstr "%1(꺼짐)"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:93
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
-#: package/contents/ui/skins/hackergreen/Displays.qml:298
-#: package/contents/ui/skins/pixel/Displays.qml:173
+#: package/contents/ui/skins/hackergreen/Displays.qml:302
+#: package/contents/ui/skins/pixel/Displays.qml:172
 #: package/contents/ui/skins/terminal/Displays.qml:337
 msgctxt "@action:button"
 msgid "Automatic brightness for %1"
@@ -1675,11 +1687,11 @@ msgstr "%1 자동 밝기"
 
 #: package/contents/ui/skins/casiodigital/Displays.qml:125
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
-#: package/contents/ui/skins/hackergreen/Displays.qml:280
-#: package/contents/ui/skins/nds/Displays.qml:184
-#: package/contents/ui/skins/pixel/Displays.qml:182
+#: package/contents/ui/skins/hackergreen/Displays.qml:284
+#: package/contents/ui/skins/nds/Displays.qml:186
+#: package/contents/ui/skins/pixel/Displays.qml:181
 #: package/contents/ui/skins/terminal/Displays.qml:319
-#: package/contents/ui/skins/winxp/Displays.qml:83
+#: package/contents/ui/skins/winxp/Displays.qml:87
 msgctxt "@action:button"
 msgid "Limits for %1: %2%–%3%"
 msgstr "%1 한계: %2%–%3%"
@@ -1695,15 +1707,15 @@ msgstr "최저"
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:212
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:310
 #: package/contents/ui/skins/macos/DisplayRow.qml:199
-#: package/contents/ui/skins/native/DisplayItem.qml:351
-#: package/contents/ui/skins/native/DisplayItem.qml:366
-#: package/contents/ui/skins/nds/Displays.qml:273
+#: package/contents/ui/skins/native/DisplayItem.qml:354
+#: package/contents/ui/skins/native/DisplayItem.qml:369
+#: package/contents/ui/skins/nds/Displays.qml:277
 #: package/contents/ui/skins/nothing/Displays.qml:198
-#: package/contents/ui/skins/pixel/Displays.qml:292
+#: package/contents/ui/skins/pixel/Displays.qml:291
 #: package/contents/ui/skins/ps3/DisplayRow.qml:237
-#: package/contents/ui/skins/synthwave84/Displays.qml:291
-#: package/contents/ui/skins/wii/Displays.qml:373
-#: package/contents/ui/skins/xbox360/Displays.qml:348
+#: package/contents/ui/skins/synthwave84/Displays.qml:295
+#: package/contents/ui/skins/wii/Displays.qml:376
+#: package/contents/ui/skins/xbox360/Displays.qml:351
 msgctxt "Night minimum boundary"
 msgid "Night minimum"
 msgstr "야간 최저"
@@ -1719,15 +1731,15 @@ msgstr "최고"
 #: package/contents/ui/skins/cyberpunk/CyberChannel.qml:247
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:281
 #: package/contents/ui/skins/macos/DisplayRow.qml:165
-#: package/contents/ui/skins/native/DisplayItem.qml:386
-#: package/contents/ui/skins/native/DisplayItem.qml:401
-#: package/contents/ui/skins/nds/Displays.qml:274
+#: package/contents/ui/skins/native/DisplayItem.qml:391
+#: package/contents/ui/skins/native/DisplayItem.qml:406
+#: package/contents/ui/skins/nds/Displays.qml:278
 #: package/contents/ui/skins/nothing/Displays.qml:231
-#: package/contents/ui/skins/pixel/Displays.qml:293
+#: package/contents/ui/skins/pixel/Displays.qml:292
 #: package/contents/ui/skins/ps3/DisplayRow.qml:249
-#: package/contents/ui/skins/synthwave84/Displays.qml:323
-#: package/contents/ui/skins/wii/Displays.qml:341
-#: package/contents/ui/skins/xbox360/Displays.qml:316
+#: package/contents/ui/skins/synthwave84/Displays.qml:327
+#: package/contents/ui/skins/wii/Displays.qml:344
+#: package/contents/ui/skins/xbox360/Displays.qml:319
 msgctxt "Day maximum boundary"
 msgid "Day maximum"
 msgstr "주간 최고"
@@ -1854,7 +1866,7 @@ msgid "PAUSE"
 msgstr "정지"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:53
-#: package/contents/ui/skins/cyberpunk/Weather.qml:144
+#: package/contents/ui/skins/cyberpunk/Weather.qml:138
 msgctxt "Tag: the weather reading is out of date"
 msgid "STALE"
 msgstr "오래됨"
@@ -1876,20 +1888,20 @@ msgstr "오래됨"
 msgid "No weather reading"
 msgstr "날씨 측정값 없음"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:131
-#: package/contents/ui/skins/cyberpunk/Weather.qml:151
+#: package/contents/ui/skins/casiodigital/Weather.qml:127
+#: package/contents/ui/skins/cyberpunk/Weather.qml:145
 msgctxt "Legend: weather is dimming the displays"
 msgid "DIM"
 msgstr "감광"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:132
-#: package/contents/ui/skins/cyberpunk/Weather.qml:152
+#: package/contents/ui/skins/casiodigital/Weather.qml:128
+#: package/contents/ui/skins/cyberpunk/Weather.qml:146
 msgctxt "Legend: weather is brightening the displays"
 msgid "BOOST"
 msgstr "증광"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:133
-#: package/contents/ui/skins/cyberpunk/Weather.qml:153
+#: package/contents/ui/skins/casiodigital/Weather.qml:129
+#: package/contents/ui/skins/cyberpunk/Weather.qml:147
 msgctxt "Legend: weather has no effect now"
 msgid "NO EFFECT"
 msgstr "영향 없음"
@@ -2053,12 +2065,12 @@ msgctxt "Length of daylight, hours and minutes, compact"
 msgid "DAY %1H %2M"
 msgstr "낮 %1시간 %2분"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:57
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:55
 msgctxt "HUD readout label: system luminance, very short"
 msgid "SYS.LUM"
 msgstr "SYS.LUM"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:60
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:58
 msgctxt "HUD readout label: luminance of display %1, very short"
 msgid "%1.LUM"
 msgstr "%1.LUM"
@@ -2105,35 +2117,35 @@ msgctxt "Key hint for the automation mode switch"
 msgid "← → choose · ⏎ select · ↓ durations"
 msgstr "← → 선택 · ⏎ 확인 · ↓ 시간"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:94
+#: package/contents/ui/skins/hackergreen/Displays.qml:96
 msgctxt "Section title of the displays"
 msgid "DISPLAYS"
 msgstr "화면"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:96
+#: package/contents/ui/skins/hackergreen/Displays.qml:98
 #: package/contents/ui/skins/terminal/Displays.qml:117
 msgctxt "Position of the selected display in the list"
 msgid "%1 of %2"
 msgstr "%1/%2"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:242
+#: package/contents/ui/skins/hackergreen/Displays.qml:246
 #, kde-format
 msgctxt "Display is not answering; seconds until the next try"
 msgid "[ RETRY %1s ]"
 msgstr "[ 재시도 %1s ]"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:250
+#: package/contents/ui/skins/hackergreen/Displays.qml:254
 msgctxt "Brightness follows the automatic curve"
 msgid "AUTO"
 msgstr "자동"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:255
+#: package/contents/ui/skins/hackergreen/Displays.qml:259
 #: package/contents/ui/skins/terminal/Displays.qml:295
 msgctxt "Brightness range limits"
 msgid "range %1–%2%"
 msgstr "범위 %1–%2%"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:262
+#: package/contents/ui/skins/hackergreen/Displays.qml:266
 #: package/contents/ui/skins/terminal/Displays.qml:123
 #: package/contents/ui/skins/terminal/Displays.qml:265
 #: package/contents/ui/skins/terminal/Displays.qml:308
@@ -2141,25 +2153,25 @@ msgctxt "Key hint: back to automatic brightness"
 msgid "auto"
 msgstr "자동"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:266
+#: package/contents/ui/skins/hackergreen/Displays.qml:270
 #: package/contents/ui/skins/terminal/Displays.qml:302
 #, kde-format
 msgctxt "Placeholder is the brightness the curve targets now"
 msgid "target %1%"
 msgstr "목표 %1%"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:332
+#: package/contents/ui/skins/hackergreen/Displays.qml:336
 #: package/contents/ui/skins/terminal/Displays.qml:371
 msgctxt "@info accessible name"
 msgid "Brightness limits of %1"
 msgstr "%1 밝기 한계"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:368
+#: package/contents/ui/skins/hackergreen/Displays.qml:373
 msgctxt "Night minimum boundary"
 msgid "minimum"
 msgstr "최저"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:369
+#: package/contents/ui/skins/hackergreen/Displays.qml:374
 msgctxt "Day maximum boundary"
 msgid "maximum"
 msgstr "최고"
@@ -2249,18 +2261,18 @@ msgid "NOW %1"
 msgstr "지금 %1"
 
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:33
-#: package/contents/ui/skins/native/SunTimes.qml:32
+#: package/contents/ui/skins/native/SunTimes.qml:31
 msgid "Sunrise"
 msgstr "일출"
 
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:34
-#: package/contents/ui/skins/native/SunTimes.qml:33
+#: package/contents/ui/skins/native/SunTimes.qml:31
 #: package/contents/ui/skins/terminal/SunTimes.qml:128
 msgid "Solar noon"
 msgstr "남중"
 
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:35
-#: package/contents/ui/skins/native/SunTimes.qml:34
+#: package/contents/ui/skins/native/SunTimes.qml:31
 msgid "Sunset"
 msgstr "일몰"
 
@@ -2285,7 +2297,7 @@ msgid "TIME"
 msgstr "시각"
 
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:90
-#: package/contents/ui/skins/native/SunTimes.qml:159
+#: package/contents/ui/skins/native/SunTimes.qml:171
 #: package/contents/ui/skins/nothing/SunTimes.qml:179
 #: package/contents/ui/skins/pixel/SunTimes.qml:152
 msgctxt "Placeholder is an angle in degrees"
@@ -2293,7 +2305,7 @@ msgid "Sun %1° above the horizon"
 msgstr "태양이 지평선 위 %1°"
 
 #: package/contents/ui/skins/hackergreen/SunTimes.qml:91
-#: package/contents/ui/skins/native/SunTimes.qml:161
+#: package/contents/ui/skins/native/SunTimes.qml:173
 #: package/contents/ui/skins/nothing/SunTimes.qml:181
 #: package/contents/ui/skins/pixel/SunTimes.qml:154
 msgctxt "Placeholder is an angle in degrees"
@@ -2303,14 +2315,14 @@ msgstr "태양이 지평선 아래 %1°"
 #: package/contents/ui/skins/hackergreen/Telemetry.qml:64
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:162
 #: package/contents/ui/skins/macos/DisplayRow.qml:121
-#: package/contents/ui/skins/native/DisplayItem.qml:65
+#: package/contents/ui/skins/native/DisplayItem.qml:66
 #: package/contents/ui/skins/nothing/Displays.qml:278
 #: package/contents/ui/skins/nothing/Displays.qml:309
 #: package/contents/ui/skins/ps3/DisplayRow.qml:31
-#: package/contents/ui/skins/synthwave84/Displays.qml:241
+#: package/contents/ui/skins/synthwave84/Displays.qml:245
 #: package/contents/ui/skins/terminal/Telemetry.qml:62
-#: package/contents/ui/skins/wii/Displays.qml:134
-#: package/contents/ui/skins/wii/Displays.qml:272
+#: package/contents/ui/skins/wii/Displays.qml:137
+#: package/contents/ui/skins/wii/Displays.qml:275
 #, kde-format
 msgctxt "Brightness percentage"
 msgid "%1%"
@@ -2365,7 +2377,7 @@ msgstr "자동화"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:64
 #: package/contents/ui/skins/instrument/Displays.qml:61
-#: package/contents/ui/skins/synthwave84/Displays.qml:150
+#: package/contents/ui/skins/synthwave84/Displays.qml:154
 msgctxt "Channel label of the master fader for every display"
 msgid "All"
 msgstr "전체"
@@ -2377,17 +2389,17 @@ msgstr "%1까지"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:117
 #: package/contents/ui/skins/macos/DisplayRow.qml:91
-#: package/contents/ui/skins/native/DisplayItem.qml:272
-#: package/contents/ui/skins/pixel/Displays.qml:172
+#: package/contents/ui/skins/native/DisplayItem.qml:274
+#: package/contents/ui/skins/pixel/Displays.qml:171
 #: package/contents/ui/skins/ps3/DisplayRow.qml:222
-#: package/contents/ui/skins/wii/Displays.qml:99
 #: package/contents/ui/skins/wii/Displays.qml:102
-#: package/contents/ui/skins/wii/Displays.qml:222
+#: package/contents/ui/skins/wii/Displays.qml:105
 #: package/contents/ui/skins/wii/Displays.qml:225
-#: package/contents/ui/skins/xbox360/Displays.qml:92
-#: package/contents/ui/skins/xbox360/Displays.qml:94
-#: package/contents/ui/skins/xbox360/Displays.qml:206
-#: package/contents/ui/skins/xbox360/Displays.qml:208
+#: package/contents/ui/skins/wii/Displays.qml:228
+#: package/contents/ui/skins/xbox360/Displays.qml:95
+#: package/contents/ui/skins/xbox360/Displays.qml:97
+#: package/contents/ui/skins/xbox360/Displays.qml:209
+#: package/contents/ui/skins/xbox360/Displays.qml:211
 msgctxt "Return to automatic solar tracking"
 msgid "Auto"
 msgstr "자동"
@@ -2403,8 +2415,8 @@ msgid "Applied"
 msgstr "적용"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:228
-#: package/contents/ui/skins/wii/Displays.qml:296
-#: package/contents/ui/skins/xbox360/Displays.qml:272
+#: package/contents/ui/skins/wii/Displays.qml:299
+#: package/contents/ui/skins/xbox360/Displays.qml:275
 msgctxt "Strip legend: the display has not reported a value"
 msgid "No reading"
 msgstr "측정값 없음"
@@ -2415,7 +2427,7 @@ msgid "Range %1–%2 %3"
 msgstr "범위 %1–%2 %3"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:249
-#: package/contents/ui/skins/native/DisplayItem.qml:303
+#: package/contents/ui/skins/native/DisplayItem.qml:305
 #, kde-format
 msgctxt "Range limits"
 msgid "%1%–%2%"
@@ -2423,18 +2435,18 @@ msgstr "%1%–%2%"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:266
 #: package/contents/ui/skins/macos/DisplayRow.qml:149
-#: package/contents/ui/skins/synthwave84/Displays.qml:308
-#: package/contents/ui/skins/wii/Displays.qml:327
-#: package/contents/ui/skins/xbox360/Displays.qml:302
+#: package/contents/ui/skins/synthwave84/Displays.qml:312
+#: package/contents/ui/skins/wii/Displays.qml:330
+#: package/contents/ui/skins/xbox360/Displays.qml:305
 msgctxt "Day maximum boundary"
 msgid "Day max"
 msgstr "주간 최고"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:295
 #: package/contents/ui/skins/macos/DisplayRow.qml:183
-#: package/contents/ui/skins/synthwave84/Displays.qml:276
-#: package/contents/ui/skins/wii/Displays.qml:359
-#: package/contents/ui/skins/xbox360/Displays.qml:334
+#: package/contents/ui/skins/synthwave84/Displays.qml:280
+#: package/contents/ui/skins/wii/Displays.qml:362
+#: package/contents/ui/skins/xbox360/Displays.qml:337
 msgctxt "Night minimum boundary"
 msgid "Night min"
 msgstr "야간 최저"
@@ -2449,31 +2461,30 @@ msgctxt "Number of display channels"
 msgid "%1 ch"
 msgstr "%1채널"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:44
-#: package/contents/ui/skins/instrument/Forecast.qml:237
-msgctxt "Forecast row legend: cloud cover"
-msgid "Cloud"
-msgstr "구름"
-
-#: package/contents/ui/skins/instrument/Forecast.qml:73
-msgctxt "Instrument legend over the weather forecast"
-msgid "Forecast"
-msgstr "예보"
-
-#: package/contents/ui/skins/instrument/Forecast.qml:88
-msgctxt "Forecast row legend"
-msgid "Time"
-msgstr "시각"
-
-#: package/contents/ui/skins/instrument/Forecast.qml:114
+#: package/contents/ui/skins/instrument/Forecast.qml:47
 msgctxt "Forecast row legend"
 msgid "Temp"
 msgstr "기온"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:186
+#: package/contents/ui/skins/instrument/Forecast.qml:47
+msgctxt "Forecast row legend"
+msgid "Time"
+msgstr "시각"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:48
 msgctxt "Forecast row legend"
 msgid "Sky"
 msgstr "하늘"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:49
+msgctxt "Forecast row legend: cloud cover"
+msgid "Cloud"
+msgstr "구름"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:78
+msgctxt "Instrument legend over the weather forecast"
+msgid "Forecast"
+msgstr "예보"
 
 #: package/contents/ui/skins/instrument/LightCycle.qml:74
 msgctxt "Instrument legend over today's brightness curve"
@@ -2558,6 +2569,7 @@ msgid "%1H/DIV"
 msgstr "%1H/DIV"
 
 #: package/contents/ui/skins/instrument/SunTimes.qml:51
+#: package/contents/ui/skins/native/SunTimes.qml:36
 #: package/contents/ui/skins/ps3/SunTimes.qml:36
 #: package/contents/ui/skins/synthwave84/SunLine.qml:31
 msgctxt "Short legend: sunrise"
@@ -2565,6 +2577,7 @@ msgid "Rise"
 msgstr "일출"
 
 #: package/contents/ui/skins/instrument/SunTimes.qml:52
+#: package/contents/ui/skins/native/SunTimes.qml:38
 #: package/contents/ui/skins/ps3/SunTimes.qml:37
 #: package/contents/ui/skins/synthwave84/SunLine.qml:33
 msgctxt "Short legend: solar noon"
@@ -2572,6 +2585,7 @@ msgid "Noon"
 msgstr "정오"
 
 #: package/contents/ui/skins/instrument/SunTimes.qml:53
+#: package/contents/ui/skins/native/SunTimes.qml:40
 #: package/contents/ui/skins/ps3/SunTimes.qml:38
 #: package/contents/ui/skins/synthwave84/SunLine.qml:35
 msgctxt "Short legend: sunset"
@@ -2612,32 +2626,32 @@ msgctxt "Tag: the weather reading is out of date"
 msgid "Stale"
 msgstr "오래됨"
 
-#: package/contents/ui/skins/instrument/Weather.qml:155
+#: package/contents/ui/skins/instrument/Weather.qml:151
 msgctxt "Legend: weather is dimming the displays"
 msgid "Dim"
 msgstr "감광"
 
-#: package/contents/ui/skins/instrument/Weather.qml:156
+#: package/contents/ui/skins/instrument/Weather.qml:152
 msgctxt "Legend: weather is brightening the displays"
 msgid "Boost"
 msgstr "증광"
 
-#: package/contents/ui/skins/instrument/Weather.qml:157
+#: package/contents/ui/skins/instrument/Weather.qml:153
 #: package/contents/ui/skins/nothing/Weather.qml:73
 msgctxt "Legend: weather has no effect now"
 msgid "No effect"
 msgstr "영향 없음"
 
-#: package/contents/ui/skins/instrument/Weather.qml:190
+#: package/contents/ui/skins/instrument/Weather.qml:186
 #: package/contents/ui/skins/macos/Weather.qml:86
-#: package/contents/ui/skins/winxp/Weather.qml:176
+#: package/contents/ui/skins/winxp/Weather.qml:172
 #, kde-format
 msgctxt "Percent points removed"
 msgid "−%1%"
 msgstr "−%1%"
 
-#: package/contents/ui/skins/instrument/Weather.qml:191
-#: package/contents/ui/skins/winxp/Weather.qml:177
+#: package/contents/ui/skins/instrument/Weather.qml:187
+#: package/contents/ui/skins/winxp/Weather.qml:173
 #, kde-format
 msgctxt "Percent points added"
 msgid "+%1%"
@@ -2703,23 +2717,23 @@ msgctxt "Sunset time"
 msgid "Set %1"
 msgstr "일몰 %1"
 
-#: package/contents/ui/skins/macos/Tabs.qml:76
+#: package/contents/ui/skins/macos/Tabs.qml:77
 msgid "Switch macOS skin to Dark mode"
 msgstr "macOS 테마를 어둡게"
 
-#: package/contents/ui/skins/macos/Tabs.qml:77
+#: package/contents/ui/skins/macos/Tabs.qml:78
 msgid "Switch macOS skin to Light mode"
 msgstr "macOS 테마를 밝게"
 
-#: package/contents/ui/skins/macos/Tabs.qml:84
+#: package/contents/ui/skins/macos/Tabs.qml:85
 msgid "Switch to Dark Appearance"
 msgstr "어두운 모양으로"
 
-#: package/contents/ui/skins/macos/Tabs.qml:85
+#: package/contents/ui/skins/macos/Tabs.qml:86
 msgid "Switch to Light Appearance"
 msgstr "밝은 모양으로"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:45
+#: package/contents/ui/skins/macos/Telemetry.qml:44
 #: package/contents/ui/skins/terminal/Automation.qml:134
 #: package/contents/ui/skins/terminal/Telemetry.qml:42
 #: package/contents/ui/skins/wii/Telemetry.qml:37
@@ -2727,26 +2741,26 @@ msgctxt "Daemon state in the status line"
 msgid "Offline"
 msgstr "오프라인"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:47
+#: package/contents/ui/skins/macos/Telemetry.qml:46
 #: package/contents/ui/skins/wii/Telemetry.qml:39
 msgctxt "Daemon state in the status line"
 msgid "Paused"
 msgstr "일시 중지됨"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:49
+#: package/contents/ui/skins/macos/Telemetry.qml:48
 #: package/contents/ui/skins/terminal/Telemetry.qml:46
 #: package/contents/ui/skins/wii/Telemetry.qml:41
 msgctxt "Daemon state in the status line"
 msgid "Manual"
 msgstr "수동"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:51
+#: package/contents/ui/skins/macos/Telemetry.qml:50
 #: package/contents/ui/skins/wii/Telemetry.qml:43
 msgctxt "Daemon state in the status line"
 msgid "Idle"
 msgstr "유휴"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:53
+#: package/contents/ui/skins/macos/Telemetry.qml:52
 #: package/contents/ui/skins/terminal/Automation.qml:132
 #: package/contents/ui/skins/terminal/Telemetry.qml:50
 msgctxt "Daemon state in the status line"
@@ -2803,21 +2817,21 @@ msgctxt "Accessible name of the pause durations arrow"
 msgid "Pause durations"
 msgstr "일시 중지 시간"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:79
+#: package/contents/ui/skins/native/DisplayItem.qml:80
 msgctxt "External brightness hold badge"
 msgid "Held · %1"
 msgstr "유지 중 · %1"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:85
+#: package/contents/ui/skins/native/DisplayItem.qml:86
 msgctxt "External brightness hold tooltip"
 msgid "Brightness was changed outside SunReactor; auto resumes in %1"
 msgstr "SunReactor 밖에서 밝기가 바뀌었습니다. %1 뒤 자동으로 돌아갑니다"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:254
+#: package/contents/ui/skins/native/DisplayItem.qml:256
 msgid "Cancel external brightness hold"
 msgstr "외부 밝기 유지 취소"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:276
+#: package/contents/ui/skins/native/DisplayItem.qml:278
 msgid "Return this display to automatic"
 msgstr "이 화면을 자동으로 되돌리기"
 
@@ -2855,12 +2869,12 @@ msgctxt "Weather reading: its name, then its value"
 msgid "%1 %2"
 msgstr "%1 %2"
 
-#: package/contents/ui/skins/nds/Displays.qml:238
+#: package/contents/ui/skins/nds/Displays.qml:241
 msgctxt "Night minimum boundary, compact"
 msgid "Min"
 msgstr "최저"
 
-#: package/contents/ui/skins/nds/Displays.qml:239
+#: package/contents/ui/skins/nds/Displays.qml:242
 msgctxt "Day maximum boundary, compact"
 msgid "Max"
 msgstr "최고"
@@ -2898,18 +2912,18 @@ msgctxt "Title of the forecast panel"
 msgid "Forecast"
 msgstr "예보"
 
-#: package/contents/ui/skins/nds/LightCycle.qml:189
+#: package/contents/ui/skins/nds/LightCycle.qml:190
 msgctxt "@action:button"
 msgid "Show the next display's curve"
 msgstr "다음 화면의 곡선 표시"
 
-#: package/contents/ui/skins/nds/LightCycle.qml:212
+#: package/contents/ui/skins/nds/LightCycle.qml:215
 #: package/contents/ui/skins/pixel/LightCycle.qml:170
 msgctxt "The curve's brightness right now"
 msgid "Now"
 msgstr "지금"
 
-#: package/contents/ui/skins/nds/LightCycle.qml:223
+#: package/contents/ui/skins/nds/LightCycle.qml:227
 #: package/contents/ui/skins/pixel/LightCycle.qml:186
 #, kde-format
 msgctxt "Brightness the display has right now"
@@ -3061,19 +3075,19 @@ msgstr "맑을 때"
 msgid "Sun times"
 msgstr "일출·일몰"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:99
+#: package/contents/ui/skins/nothing/Tabs.qml:100
 msgid "Switch Nothing skin to Dark mode"
 msgstr "Nothing 테마를 어둡게"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:100
+#: package/contents/ui/skins/nothing/Tabs.qml:101
 msgid "Switch Nothing skin to Light mode"
 msgstr "Nothing 테마를 밝게"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:107
+#: package/contents/ui/skins/nothing/Tabs.qml:108
 msgid "Switch to OLED Dark"
 msgstr "OLED 다크로"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:108
+#: package/contents/ui/skins/nothing/Tabs.qml:109
 msgid "Switch to Ceramic Light"
 msgstr "세라믹 라이트로"
 
@@ -3099,22 +3113,22 @@ msgctxt "Accessible name of the drop-down next to Paused"
 msgid "Pause for"
 msgstr "일시 중지 시간"
 
-#: package/contents/ui/skins/pixel/Displays.qml:90
+#: package/contents/ui/skins/pixel/Displays.qml:89
 msgctxt "Title of the displays panel"
 msgid "Displays"
 msgstr "화면"
 
-#: package/contents/ui/skins/pixel/Displays.qml:181
+#: package/contents/ui/skins/pixel/Displays.qml:180
 msgctxt "Range limits, compact"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/pixel/Displays.qml:276
+#: package/contents/ui/skins/pixel/Displays.qml:275
 msgctxt "Night minimum boundary, compact"
 msgid "Night"
 msgstr "밤"
 
-#: package/contents/ui/skins/pixel/Displays.qml:277
+#: package/contents/ui/skins/pixel/Displays.qml:276
 msgctxt "Day maximum boundary, compact"
 msgid "Day"
 msgstr "낮"
@@ -3161,12 +3175,12 @@ msgctxt "Accessible name of the display faders"
 msgid "Displays"
 msgstr "화면"
 
-#: package/contents/ui/skins/synthwave84/Displays.qml:218
+#: package/contents/ui/skins/synthwave84/Displays.qml:222
 msgctxt "Range limits"
 msgid "%1–%2%"
 msgstr "%1–%2%"
 
-#: package/contents/ui/skins/synthwave84/Displays.qml:248
+#: package/contents/ui/skins/synthwave84/Displays.qml:252
 msgctxt "Button: drop the brightness set by hand"
 msgid "Auto"
 msgstr "자동"
@@ -3330,32 +3344,32 @@ msgctxt "Weather reading state"
 msgid "Up to date"
 msgstr "최신"
 
-#: package/contents/ui/skins/wii/Displays.qml:79
-#: package/contents/ui/skins/xbox360/Displays.qml:72
+#: package/contents/ui/skins/wii/Displays.qml:82
+#: package/contents/ui/skins/xbox360/Displays.qml:75
 msgctxt "Channel badge for master brightness row"
 msgid "ALL"
 msgstr "전체"
 
-#: package/contents/ui/skins/wii/Displays.qml:232
-#: package/contents/ui/skins/xbox360/Displays.qml:215
+#: package/contents/ui/skins/wii/Displays.qml:235
+#: package/contents/ui/skins/xbox360/Displays.qml:218
 msgctxt "Automatic range of a display, as min–max percent"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/wii/Displays.qml:238
-#: package/contents/ui/skins/xbox360/Displays.qml:220
+#: package/contents/ui/skins/wii/Displays.qml:241
+#: package/contents/ui/skins/xbox360/Displays.qml:223
 msgctxt "Strip control: automatic range, opens the limit sliders"
 msgid "Range %1–%2"
 msgstr "범위 %1–%2"
 
-#: package/contents/ui/skins/wii/Displays.qml:288
-#: package/contents/ui/skins/xbox360/Displays.qml:264
+#: package/contents/ui/skins/wii/Displays.qml:291
+#: package/contents/ui/skins/xbox360/Displays.qml:267
 msgctxt "Strip legend: where the automatic curve is now"
 msgid "Target %1"
 msgstr "목표 %1"
 
-#: package/contents/ui/skins/wii/Displays.qml:292
-#: package/contents/ui/skins/xbox360/Displays.qml:268
+#: package/contents/ui/skins/wii/Displays.qml:295
+#: package/contents/ui/skins/xbox360/Displays.qml:271
 msgctxt "Strip legend: what the daemon last wrote"
 msgid "Applied %1"
 msgstr "적용 %1"
@@ -3418,17 +3432,17 @@ msgctxt "Window title of the display brightness"
 msgid "Displays"
 msgstr "화면"
 
-#: package/contents/ui/skins/winxp/Displays.qml:147
+#: package/contents/ui/skins/winxp/Displays.qml:151
 msgctxt "Range trackbar: the automatic minimum"
 msgid "Min"
 msgstr "최저"
 
-#: package/contents/ui/skins/winxp/Displays.qml:177
+#: package/contents/ui/skins/winxp/Displays.qml:181
 msgctxt "Range trackbar: the automatic maximum"
 msgid "Max"
 msgstr "최고"
 
-#: package/contents/ui/skins/winxp/Displays.qml:215
+#: package/contents/ui/skins/winxp/Displays.qml:219
 msgctxt "Group box caption over the display rows"
 msgid "Brightness"
 msgstr "밝기"
@@ -3529,38 +3543,76 @@ msgctxt "Window title of the weather reading"
 msgid "Weather"
 msgstr "날씨"
 
-#: package/contents/ui/skins/winxp/Weather.qml:140
+#: package/contents/ui/skins/winxp/Weather.qml:136
 msgctxt "Weather effect: the displays are dimmed"
 msgid "Dimming"
 msgstr "감광"
 
-#: package/contents/ui/skins/winxp/Weather.qml:141
+#: package/contents/ui/skins/winxp/Weather.qml:137
 msgctxt "Weather effect: the displays are brightened"
 msgid "Boosting"
 msgstr "증광 중"
 
-#: package/contents/ui/skins/winxp/Weather.qml:142
+#: package/contents/ui/skins/winxp/Weather.qml:138
 msgctxt "Weather effect: none"
 msgid "No effect"
 msgstr "영향 없음"
 
-#: package/contents/ui/skins/winxp/Weather.qml:186
+#: package/contents/ui/skins/winxp/Weather.qml:182
 msgctxt "Weather reading is out of date"
 msgid "Out of date"
 msgstr "만료됨"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:144
+#: package/contents/ui/skins/xbox360/Tabs.qml:146
 msgid "Switch Xbox 360 skin to Light Blades"
 msgstr "Xbox 360 테마를 Light Blades로"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:145
+#: package/contents/ui/skins/xbox360/Tabs.qml:147
 msgid "Switch Xbox 360 skin to Carbon Dark Blades"
 msgstr "Xbox 360 테마를 Carbon Dark Blades로"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:152
+#: package/contents/ui/skins/xbox360/Tabs.qml:154
 msgid "Switch to Light Blades"
 msgstr "Light Blades로"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:153
+#: package/contents/ui/skins/xbox360/Tabs.qml:155
 msgid "Switch to Carbon Dark Blades"
 msgstr "Carbon Dark Blades로"
+
+#~ msgctxt "Label before the sun's elevation angle"
+#~ msgid "sun now"
+#~ msgstr "현재 태양"
+
+#~ msgid "above the horizon"
+#~ msgstr "지평선 위"
+
+#~ msgid "below the horizon"
+#~ msgstr "지평선 아래"
+
+#~ msgctxt "Short display name, then its applied brightness"
+#~ msgid "%1 %2%"
+#~ msgstr "%1 %2%"
+
+#~ msgctxt "Taskbar: short display name, then its applied brightness"
+#~ msgid "%1 %2%"
+#~ msgstr "%1 %2%"
+
+#~ msgctxt "Taskbar: short display name whose brightness is unknown"
+#~ msgid "%1 —"
+#~ msgstr "%1 —"
+
+#~ msgid "No API key is configured"
+#~ msgstr "API 키가 설정되지 않음"
+
+#~ msgid "The weather provider rejected the API key"
+#~ msgstr "날씨 제공자가 API 키를 거부함"
+
+#~ msgid "The weather provider is rate limiting requests"
+#~ msgstr "날씨 제공자가 요청 횟수를 제한 중"
+
+#~ msgid "The weather provider could not be reached"
+#~ msgstr "날씨 제공자에 연결할 수 없음"
+
+#~ msgctxt "Cloud dimming percentage"
+#~ msgid "%1 %"
+#~ msgstr "%1 %"

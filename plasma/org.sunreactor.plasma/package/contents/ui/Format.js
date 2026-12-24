@@ -63,3 +63,12 @@ function tempText(celsius, isFahrenheit, decimals) {
     const n = decimals > 0 ? number(v, decimals) : String(Math.round(v));
     return isolate(n + tempUnit(isFahrenheit));
 }
+
+/*!
+ * For a tooltip, whose text format cannot be set: daemon, theme and network text
+ * must not be read as markup.
+ */
+function literal(text) {
+    return "<qt>" + String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>") + "</qt>";
+}
