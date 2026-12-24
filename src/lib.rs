@@ -25,7 +25,7 @@ pub mod diagnosis;
 pub mod discovery;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod doctor;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod doctor_report;
 #[cfg(test)]
 mod fuzz;

@@ -50,34 +50,44 @@ const SECRET_QUERY_KEYS: &[&str] = &[
 pub struct RedactionContext {
     pub home: Option<String>,
     pub username: Option<String>,
+    pub computer_name: Option<String>,
 }
 
 impl RedactionContext {
     #[must_use]
     pub fn from_environment() -> Self {
         Self {
-            home: std::env::var("HOME").ok(),
+            home: std::env::var("HOME")
+                .or_else(|_| std::env::var("USERPROFILE"))
+                .ok(),
             username: std::env::var("USER")
                 .or_else(|_| std::env::var("LOGNAME"))
+                .or_else(|_| std::env::var("USERNAME"))
+                .ok(),
+            computer_name: std::env::var("COMPUTERNAME")
+                .or_else(|_| std::env::var("HOSTNAME"))
                 .ok(),
         }
     }
 }
 
-/// Redact free-form text: home paths, user name, URL credentials and secret
-/// query parameters. Idempotent.
+/// Redact free-form text: home paths, user name, computer name, URL
+/// credentials and secret query parameters. Idempotent.
 #[must_use]
 pub fn redact_text(text: &str, ctx: &RedactionContext) -> String {
     let mut out = text.to_owned();
     if let Some(home) = &ctx.home {
         // A home of `/` trims to nothing, which replaces nothing.
-        out = replace_path_prefix(&out, home.trim_end_matches('/'), "~");
+        out = replace_path_prefix(&out, home.trim_end_matches(['/', '\\']), "~");
     }
     out = redact_home_dirs(&out);
     out = redact_url_credentials(&out);
     out = redact_secret_query_params(&out);
     if let Some(user) = ctx.username.as_deref().filter(|user| user.len() >= 3) {
-        out = replace_word(&out, user, "<user>");
+        out = replace_word_ci(&out, user, "<user>");
+    }
+    if let Some(host) = ctx.computer_name.as_deref().filter(|host| host.len() >= 3) {
+        out = replace_word_ci(&out, host, "<computer>");
     }
     out
 }
@@ -120,6 +130,19 @@ fn redact_key_value_line(line: &str) -> String {
     if value_trim.is_empty() || value_trim == "{" || value_trim == "[" {
         return line.to_owned();
     }
+    // Scrub inline tables such as `weather = { api_key = "..." }`.
+    if let Some(inner) = value_trim
+        .strip_prefix('{')
+        .and_then(|s| s.strip_suffix('}'))
+    {
+        let scrubbed = inner
+            .split(',')
+            .map(redact_key_value_line)
+            .collect::<Vec<_>>()
+            .join(",");
+        let key_part = &trimmed[..=sep];
+        return format!("{}{key_part} {{{scrubbed}}}", &line[..indent_len]);
+    }
     let (body, trailing) = split_trailing_comma(value_trim);
     let key_part = &trimmed[..=sep];
 
@@ -156,23 +179,58 @@ fn replace_path_prefix(text: &str, prefix: &str, with: &str) -> String {
     if prefix.is_empty() {
         return text.to_owned();
     }
+    let prefix_lower = prefix.to_ascii_lowercase();
+    let is_windows_prefix = prefix.len() >= 2 && prefix.as_bytes()[1] == b':';
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(index) = rest.find(prefix) {
-        let after = &rest[index + prefix.len()..];
+    while let Some(index) = if is_windows_prefix {
+        find_ascii_ci(rest, &prefix_lower)
+    } else {
+        rest.find(prefix)
+    } {
+        let matched_len = if is_windows_prefix {
+            prefix_lower.len()
+        } else {
+            prefix.len()
+        };
+        let after = &rest[index + matched_len..];
         let boundary_ok = after
             .chars()
             .next()
             .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '-' || c == '.'));
         out.push_str(&rest[..index]);
-        out.push_str(if boundary_ok { with } else { prefix });
+        out.push_str(if boundary_ok {
+            with
+        } else {
+            &rest[index..index + matched_len]
+        });
         rest = after;
     }
     out.push_str(rest);
     out
 }
 
-/// `/home/<name>`, `/Users/<name>` and `/root` -> `~`.
+fn find_ascii_ci(haystack: &str, needle_lower: &str) -> Option<usize> {
+    if needle_lower.is_empty() || haystack.len() < needle_lower.len() {
+        return None;
+    }
+    let nlen = needle_lower.len();
+    for (idx, _) in haystack.char_indices() {
+        let end = idx + nlen;
+        if end > haystack.len() {
+            break;
+        }
+        if haystack.is_char_boundary(end)
+            && haystack[idx..end].eq_ignore_ascii_case(needle_lower)
+        {
+            return Some(idx);
+        }
+    }
+    None
+}
+
+/// `/home/<name>`, `/Users/<name>`, `<drive>:\Users\<name>`, `<drive>:/Users/<name>`
+/// and `/root` -> `~`.
 fn redact_home_dirs(text: &str) -> String {
     let mut out = text.to_owned();
     for base in ["/home/", "/Users/"] {
@@ -194,28 +252,79 @@ fn redact_home_dirs(text: &str) -> String {
         result.push_str(rest);
         out = result;
     }
+    out = redact_windows_user_dirs(&out);
     replace_path_prefix(&out, "/root", "~")
 }
 
-fn replace_word(text: &str, word: &str, with: &str) -> String {
+fn redact_windows_user_dirs(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(idx) = find_windows_users_prefix(rest) {
+        result.push_str(&rest[..idx]);
+        // `<drive>:\Users\` or `<drive>:/Users/` is 9 ASCII bytes.
+        let after = &rest[idx + 9..];
+        let name_len = after
+            .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-' || c == '.'))
+            .unwrap_or(after.len());
+        if name_len == 0 {
+            result.push_str(&rest[idx..idx + 9]);
+        } else {
+            result.push('~');
+        }
+        rest = &after[name_len..];
+    }
+    result.push_str(rest);
+    result
+}
+
+fn find_windows_users_prefix(s: &str) -> Option<usize> {
+    let bytes = s.as_bytes();
+    if bytes.len() < 9 {
+        return None;
+    }
+    for i in 0..=bytes.len() - 9 {
+        if bytes[i].is_ascii_alphabetic()
+            && bytes[i + 1] == b':'
+            && matches!(bytes[i + 2], b'\\' | b'/')
+            && bytes[i + 3..i + 8].eq_ignore_ascii_case(b"users")
+            && matches!(bytes[i + 8], b'\\' | b'/')
+            && s.is_char_boundary(i)
+            && s.is_char_boundary(i + 9)
+        {
+            return Some(i);
+        }
+    }
+    None
+}
+
+fn replace_word_ci(text: &str, word: &str, with: &str) -> String {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let word_lower = word.to_lowercase();
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     let mut prev: Option<char> = None;
-    while let Some(index) = rest.find(word) {
+    while let Some(index) = find_word_ci(rest, &word_lower) {
+        let matched = &rest[index..index + word.len()];
         let before = rest[..index].chars().next_back().or(prev);
         let after = rest[index + word.len()..].chars().next();
         out.push_str(&rest[..index]);
         if before.is_none_or(|c| !is_word(c)) && after.is_none_or(|c| !is_word(c)) {
             out.push_str(with);
         } else {
-            out.push_str(word);
+            out.push_str(matched);
         }
-        prev = word.chars().next_back();
+        prev = matched.chars().next_back();
         rest = &rest[index + word.len()..];
     }
     out.push_str(rest);
     out
+}
+
+fn find_word_ci(haystack: &str, needle_lower: &str) -> Option<usize> {
+    if needle_lower.is_empty() || !needle_lower.is_ascii() {
+        return haystack.find(needle_lower);
+    }
+    find_ascii_ci(haystack, needle_lower)
 }
 
 fn url_authority_end(s: &str) -> usize {
@@ -340,9 +449,9 @@ pub fn render_report(inputs: &ReportInputs, ctx: &RedactionContext) -> String {
     let _ = writeln!(out, "# SunReactor bug report\n");
     let _ = writeln!(
         out,
-        "_Generated by `sunreactorctl doctor --report`. Home paths, user name, coordinates, \
-         API keys/tokens, URL credentials, city and device serials are redacted; please still \
-         skim before posting._\n"
+        "_Generated by `sunreactorctl doctor --report`. Home paths, user name, computer name, \
+         coordinates, API keys/tokens, URL credentials, city and device serials are redacted; \
+         please still skim before posting._\n"
     );
 
     let _ = writeln!(out, "## Environment\n");
@@ -442,21 +551,15 @@ pub fn collect_inputs() -> ReportInputs {
     let doctor = crate::doctor::run_diagnostics();
     let discovery = crate::discovery::discover();
     let config_path = crate::paths::config_file().ok();
+    let (os_release, kernel, session_type, desktop, wayland_display) = collect_platform_env();
     ReportInputs {
         version: crate::version().to_owned(),
         git_hash: git_hash(option_env!("SUNREACTOR_GIT_HASH")),
-        os_release: fs::read_to_string("/etc/os-release")
-            .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
-            .ok()
-            .map(|content| parse_os_release(&content)),
-        kernel: fs::read_to_string("/proc/sys/kernel/osrelease")
-            .ok()
-            .map(|kernel| kernel.trim().to_owned()),
-        session_type: std::env::var("XDG_SESSION_TYPE").ok(),
-        desktop: std::env::var("XDG_CURRENT_DESKTOP")
-            .or_else(|_| std::env::var("DESKTOP_SESSION"))
-            .ok(),
-        wayland_display: std::env::var_os("WAYLAND_DISPLAY").is_some(),
+        os_release,
+        kernel,
+        session_type,
+        desktop,
+        wayland_display,
         doctor_lines: doctor_lines(&doctor),
         doctor_healthy: Some(doctor.overall_healthy),
         discovery_summary: Some(discovery_summary(&discovery)),
@@ -468,6 +571,136 @@ pub fn collect_inputs() -> ReportInputs {
         },
         config_path: config_path.map(|path| path.display().to_string()),
     }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn collect_platform_env() -> (
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    bool,
+) {
+    (
+        fs::read_to_string("/etc/os-release")
+            .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
+            .ok()
+            .map(|content| parse_os_release(&content)),
+        fs::read_to_string("/proc/sys/kernel/osrelease")
+            .ok()
+            .map(|kernel| kernel.trim().to_owned()),
+        std::env::var("XDG_SESSION_TYPE").ok(),
+        std::env::var("XDG_CURRENT_DESKTOP")
+            .or_else(|_| std::env::var("DESKTOP_SESSION"))
+            .ok(),
+        std::env::var_os("WAYLAND_DISPLAY").is_some(),
+    )
+}
+
+#[cfg(target_os = "windows")]
+fn collect_platform_env() -> (
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    bool,
+) {
+    let product = read_hklm_string(
+        r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+        "ProductName",
+    );
+    let display_ver = read_hklm_string(
+        r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+        "DisplayVersion",
+    );
+    let build = read_hklm_string(
+        r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+        "CurrentBuildNumber",
+    );
+    let os_release = match (product, display_ver) {
+        (Some(name), Some(ver)) => Some(format!("{name} {ver}")),
+        (Some(name), None) => Some(name),
+        (None, _) => Some(String::from("Windows")),
+    };
+    (
+        os_release,
+        build,
+        Some(String::from("windows")),
+        Some(String::from("Windows")),
+        false,
+    )
+}
+
+#[cfg(target_os = "windows")]
+fn read_hklm_string(subkey: &str, value_name: &str) -> Option<String> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr::null_mut;
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE,
+    };
+
+    let wide_key: Vec<u16> = OsStr::new(subkey)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let wide_val: Vec<u16> = OsStr::new(value_name)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut hkey: HKEY = null_mut();
+    // SAFETY: NUL-terminated UTF-16 key name and valid stack pointer.
+    if unsafe {
+        RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            wide_key.as_ptr(),
+            0,
+            KEY_QUERY_VALUE,
+            &raw mut hkey,
+        )
+    } != ERROR_SUCCESS
+    {
+        return None;
+    }
+    let mut bytes: u32 = 0;
+    let mut kind: u32 = 0;
+    let ok = unsafe {
+        RegQueryValueExW(
+            hkey,
+            wide_val.as_ptr(),
+            null_mut(),
+            &raw mut kind,
+            null_mut(),
+            &raw mut bytes,
+        )
+    } == ERROR_SUCCESS
+        && bytes > 0;
+    let mut result = None;
+    if ok {
+        let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
+        if unsafe {
+            RegQueryValueExW(
+                hkey,
+                wide_val.as_ptr(),
+                null_mut(),
+                &raw mut kind,
+                buf.as_mut_ptr().cast(),
+                &raw mut bytes,
+            )
+        } == ERROR_SUCCESS
+        {
+            let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            let s = String::from_utf16_lossy(&buf[..len]);
+            if !s.trim().is_empty() {
+                result = Some(s);
+            }
+        }
+    }
+    unsafe {
+        RegCloseKey(hkey);
+    }
+    result
 }
 
 /// An empty hash is what a build outside a checkout leaves.
@@ -506,8 +739,8 @@ fn discovery_summary(report: &DiscoveryReport) -> String {
     )
 }
 
-/// Discovery data without stable ids / serials, which can embed hardware
-/// serial numbers.
+/// Discovery data without stable ids / serials / PnP instance paths, which
+/// can embed hardware serial numbers.
 fn discovery_view(report: &DiscoveryReport) -> serde_json::Value {
     serde_json::json!({
         "summary": report.summary,
@@ -530,6 +763,27 @@ fn discovery_view(report: &DiscoveryReport) -> serde_json::Value {
             "ddcci_connector": d.ddcci_connector,
             "backend_viable": d.backend_viable,
             "note": d.note,
+        })).collect::<Vec<_>>(),
+        "windows_displays": report.windows_displays.iter().map(|w| serde_json::json!({
+            "display_number": w.display_number,
+            "name": w.name,
+            "kind": w.kind,
+            "active": w.active,
+            "target_available": w.target_available,
+            "is_primary": w.is_primary,
+            "output_technology": w.output_technology,
+            "identity_quality": w.identity_quality,
+            "mutation_eligibility": w.mutation_eligibility,
+            "edid_manufacturer": w.edid_manufacturer,
+            "edid_product_code": w.edid_product_code,
+            "physical_monitors_count": w.physical_monitors_count,
+            "brightness_capable": w.brightness_capable,
+            "native_min": w.native_min,
+            "native_current": w.native_current,
+            "native_max": w.native_max,
+            "normalized_current_percent": w.normalized_current_percent,
+            "capability_note": w.capability_note,
+            "note": w.note,
         })).collect::<Vec<_>>(),
         "notes": report.notes,
     })
@@ -560,6 +814,7 @@ mod tests {
         RedactionContext {
             home: Some(String::from("/home/alice")),
             username: Some(String::from("alice")),
+            computer_name: Some(String::from("DESK-ALICE")),
         }
     }
 
@@ -670,6 +925,7 @@ mod tests {
         let ctx = RedactionContext {
             home: Some(String::from("/var/lib/carol")),
             username: Some(String::from("carol")),
+            computer_name: None,
         };
         assert_eq!(redact_text("/var/lib/carol/.cache", &ctx), "~/.cache");
     }
@@ -679,6 +935,7 @@ mod tests {
         let ctx = RedactionContext {
             home: None,
             username: Some(String::from("al")),
+            computer_name: None,
         };
         assert_eq!(redact_text("al and also", &ctx), "al and also");
     }
@@ -824,17 +1081,30 @@ mod tests {
     #[test]
     fn the_environment_names_who_to_scrub() {
         let ctx = RedactionContext::from_environment();
-        assert_eq!(ctx.home, std::env::var("HOME").ok());
+        assert_eq!(
+            ctx.home,
+            std::env::var("HOME")
+                .or_else(|_| std::env::var("USERPROFILE"))
+                .ok()
+        );
         assert_eq!(
             ctx.username,
             std::env::var("USER")
                 .or_else(|_| std::env::var("LOGNAME"))
+                .or_else(|_| std::env::var("USERNAME"))
+                .ok()
+        );
+        assert_eq!(
+            ctx.computer_name,
+            std::env::var("COMPUTERNAME")
+                .or_else(|_| std::env::var("HOSTNAME"))
                 .ok()
         );
         for home in ["", "/"] {
             let ctx = RedactionContext {
                 home: Some(String::from(home)),
                 username: Some(String::new()),
+                computer_name: None,
             };
             assert_eq!(redact_text("/etc/x y", &ctx), "/etc/x y");
         }
@@ -862,6 +1132,7 @@ mod tests {
         let carol = RedactionContext {
             home: Some(String::from("/var/lib/carol")),
             username: None,
+            computer_name: None,
         };
         for other in ["/var/lib/carol_x", "/var/lib/carol-x", "/var/lib/carol.x"] {
             assert_eq!(redact_text(other, &carol), other);
@@ -939,9 +1210,93 @@ mod tests {
 
     #[test]
     fn a_daemon_that_is_not_there_is_reported_as_such() {
-        let probe = probe_daemon(Ok(ControlSocket {
+        #[cfg(target_os = "windows")]
+        let socket = ControlSocket {
+            endpoint: crate::platform::IpcEndpoint::NamedPipe(String::from(
+                r"\\.\pipe\sunreactor-nonexistent-test",
+            )),
+        };
+        #[cfg(not(target_os = "windows"))]
+        let socket = ControlSocket {
             path: std::path::PathBuf::from("/nonexistent/sunreactor.sock"),
-        }));
+        };
+        let probe = probe_daemon(Ok(socket));
         assert!(matches!(probe, DaemonProbe::Unreachable(_)), "{probe:?}");
+    }
+
+    #[test]
+    fn windows_paths_computer_name_inline_tables_and_serials_are_redacted() {
+        let win_ctx = RedactionContext {
+            home: Some(String::from(r"C:\Users\me")),
+            username: Some(String::from("AliceUser")),
+            computer_name: Some(String::from("PC-OFFICE")),
+        };
+        assert_eq!(
+            redact_text(
+                r"cfg at C:\Users\me\AppData\Local\SunReactor\config.toml and c:/users/other/x on pc-office for aliceuser",
+                &win_ctx
+            ),
+            r"cfg at ~\AppData\Local\SunReactor\config.toml and ~/x on <computer> for <user>"
+        );
+        let inline = redact_config(
+            "weather = { enabled = true, api_key = \"sk-secret-999\" }",
+            &win_ctx,
+        );
+        assert!(!inline.contains("sk-secret-999"), "{inline}");
+        assert!(inline.contains(REDACTED), "{inline}");
+
+        let mut discovery = empty_discovery();
+        discovery
+            .windows_displays
+            .push(crate::discovery::model::WindowsDisplayDiscovery {
+                display_number: 1,
+                canonical_id: Some(String::from("win-del-SERIAL999")),
+                display_label: Some(String::from("win-del-4198")),
+                stable_id: Some(String::from("win-del-SERIAL999")),
+                identity_quality: String::from("Strong"),
+                mutation_eligibility: String::from("AutomaticEligible"),
+                name: Some(String::from("Dell U2720Q")),
+                kind: String::from("ExternalMonitor"),
+                active: true,
+                target_available: true,
+                is_primary: true,
+                output_technology: String::from("HDMI"),
+                gdi_device_name: Some(String::from(r"\\.\DISPLAY1")),
+                adapter_luid: String::from("1000_0"),
+                source_id: 0,
+                target_id: 1,
+                connector_instance: 0,
+                container_id: Some(String::from("{CONTAINER-SECRET}")),
+                device_instance_id: Some(String::from(r"DISPLAY\DEL4198\SERIAL999")),
+                hardware_ids: vec![String::from("MONITOR\\DEL4198")],
+                edid_manufacturer: Some(String::from("DEL")),
+                edid_product_code: Some(0x4198),
+                physical_monitors_count: 1,
+                physical_monitor_description: Some(String::from("Dell SN123456")),
+                desktop_rect: None,
+                note: None,
+                brightness_capable: Some(true),
+                native_min: Some(0),
+                native_current: Some(50),
+                native_max: Some(100),
+                normalized_current_percent: Some(50),
+                capability_note: None,
+            });
+        let view = discovery_view(&discovery).to_string();
+        for forbidden in ["SERIAL999", "CONTAINER-SECRET", "SN123456", "DISPLAY1"] {
+            assert!(!view.contains(forbidden), "leaked {forbidden} in {view}");
+        }
+        assert!(view.contains("Dell U2720Q"), "{view}");
+    }
+
+    #[test]
+    fn broken_config_error_omits_source_line_and_secrets() {
+        let raw = "api_key = \"sk-openweather-SECRET\" broken\n";
+        let err = crate::config::parse_text(raw, std::path::Path::new(r"C:\Users\me\config.toml"))
+            .unwrap_err();
+        let safe = err.without_source_line();
+        assert!(!safe.contains("sk-openweather-SECRET"), "{safe}");
+        assert!(!safe.contains("broken"), "{safe}");
+        assert!(safe.contains("failed to parse"), "{safe}");
     }
 }
