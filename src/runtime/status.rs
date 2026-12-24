@@ -377,7 +377,21 @@ impl DaemonRuntime {
                     )
                 }
             },
-            None => self.config.monitors.clone(),
+            // An unplugged display has no part in the curve.
+            None => {
+                let plugged_in: Vec<_> = self
+                    .config
+                    .monitors
+                    .iter()
+                    .filter(|monitor| crate::apply::connection(monitor) != Some(false))
+                    .cloned()
+                    .collect();
+                if plugged_in.is_empty() {
+                    self.config.monitors.clone()
+                } else {
+                    plugged_in
+                }
+            }
         };
         let now_epoch_s = now_utc.timestamp().max(0) as u64;
         let weather_multiplier = self

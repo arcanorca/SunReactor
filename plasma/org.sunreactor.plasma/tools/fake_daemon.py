@@ -9,7 +9,7 @@ refuses to bind the real daemon socket.
   --old          behave like a daemon that predates the theme registry:
                  legacy flat status.theme only, and list_themes / get_theme /
                  day_curve answer `invalid_request` exactly like serde would
-  --scenario S   default | manual | paused | single | unknown | noweather |
+  --scenario S   default | off | unplugged | all-unplugged | manual | paused | single | unknown | noweather |
                  triple (3rd display unavailable) | longnames (+ override) |
                  offline (stops answering after two status replies) |
                  denied (no I2C access for one display, a timeout on the
@@ -141,6 +141,15 @@ class FakeDaemon:
             self.monitors[0]["logical_id"] = "samsung-odyssey-g9-neo-49-ultrawide-dp1"
             self.monitors[1]["override_percent"] = 33
             self.monitors[1]["override_until"] = self.now() + 5400
+        if scenario == "off":
+            # Plugged in, switched off.
+            self.monitors[1].update(topology="temporarily_unavailable",
+                                    problem={"code": "display_not_answering", "message": "Waiting for the display."})
+        if scenario in ("unplugged", "all-unplugged"):
+            for m in self.monitors[1 if scenario == "unplugged" else 0:]:
+                m.update(topology="temporarily_unavailable", connected=False,
+                         problem={"code": "display_off", "message": "Off or not connected. Settings are kept; "
+                                                                    "it continues when it is back."})
         if scenario == "manual":
             self.monitors[1]["override_percent"] = 70
             self.monitors[1]["override_until"] = self.now() + 3600
@@ -172,7 +181,7 @@ class FakeDaemon:
         sun = sun_times(midnight)
         step = 10 * 60
         monitors = []
-        for m in self.monitors:
+        for m in [m for m in self.monitors if m.get("connected", True)] or self.monitors:
             samples = [
                 {"t": t, "pct": self.target(m, t, sun), "pct_no_weather": self.target(m, t, sun, False)}
                 for t in range(start, end + 1, step)
@@ -214,6 +223,9 @@ class FakeDaemon:
         gone = m["topology"] == "temporarily_unavailable"
         state = ("off" if not m["enabled"] else "unavailable" if gone else "failing" if m.get("problem")
                  else "manual" if override is not None else "following")
+        if gone and m.get("problem", {}).get("code", "").startswith("display_") \
+                and m["problem"]["code"] != "display_not_found":
+            state = "waiting"
         return {"state": state, "drivable": m["enabled"] and not gone}
 
     def scenario_blocked(self) -> bool:
@@ -243,6 +255,8 @@ class FakeDaemon:
                 "last_applied_at_epoch_s": now - 30, "backoff_until_epoch_s": None,
                 "topology": m["topology"], "min_pct": m["min_pct"], "max_pct": m["max_pct"],
             })
+            if "connected" in m:
+                monitors[-1]["connected"] = m["connected"]
             if m.get("problem"):
                 monitors[-1]["problem"] = m["problem"]
                 if m["topology"] != "present":
@@ -470,7 +484,8 @@ def main() -> None:
     ap.add_argument("--scenario", default="default",
                     choices=["default", "manual", "paused", "single", "empty", "unknown", "noweather",
                              "triple", "longnames", "twins", "offline",
-                             "denied", "denied-all", "denied-empty"])
+                             "denied", "denied-all", "denied-empty",
+                             "off", "unplugged", "all-unplugged"])
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--theme-warning", default="",
                     help="send this as status.theme_warning (the daemon fell back to another theme)")

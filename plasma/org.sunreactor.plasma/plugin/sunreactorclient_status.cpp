@@ -367,6 +367,7 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
     int appliedSum = 0;
     int appliedCount = 0;
 
+    QVariantList saved;
     const QJsonArray entries = statusObj.value(QStringLiteral("monitors")).toArray();
     for (const QJsonValue &entry : entries) {
         if (!entry.isObject()) {
@@ -392,6 +393,9 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
         map[QStringLiteral("logicalId")] = logicalId;
         map[QStringLiteral("backend")] = displayString(monitor.value(QStringLiteral("backend")));
         map[QStringLiteral("topology")] = displayString(monitor.value(QStringLiteral("topology")));
+        // Absent when the daemon cannot tell, or is older.
+        const bool connected = monitor.value(QStringLiteral("connected")).toBool(true);
+        map[QStringLiteral("connected")] = connected;
         map[QStringLiteral("enabled")] = enabled;
         map[QStringLiteral("appliedPercent")] = applied;
         map[QStringLiteral("minPct")] = minPct;
@@ -462,17 +466,23 @@ void SunReactorClient::parseMonitors(const QJsonObject &statusObj)
             }
         }
 
+        saved.append(map);
+        // Unplugged: gone from the popup, the panel and the average.
+        if (!connected) {
+            continue;
+        }
         monitors.append(map);
 
-        if (enabled && applied != UNKNOWN_PERCENT) {
+        if (enabled && !gone && applied != UNKNOWN_PERCENT) {
             appliedSum += applied;
             ++appliedCount;
         }
     }
 
-    const bool monitorsDiffer = m_monitors != monitors;
+    const bool monitorsDiffer = m_monitors != monitors || m_savedMonitors != saved;
     if (monitorsDiffer) {
         m_monitors = monitors;
+        m_savedMonitors = saved;
         Q_EMIT monitorsChanged();
     }
 

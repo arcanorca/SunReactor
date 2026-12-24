@@ -81,7 +81,7 @@ ColumnLayout {
                 hasOverride: entry.manual
                 canClear: entry.manual || entry.held
                 stateText: entry.stateShort.toLocaleUpperCase()
-                stateTone: entry.off ? root.style.faint
+                stateTone: entry.off || entry.waiting ? root.style.faint
                     : ((entry.held || entry.tag.length > 0) ? root.style.yellow : root.style.red)
             }
         }

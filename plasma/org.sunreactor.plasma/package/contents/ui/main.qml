@@ -200,7 +200,12 @@ PlasmoidItem {
                 : i18ndc(root.domain, "Placeholder is a display name",
                          "%1 is not known yet", monitor.logicalId));
         }
-        return lines.length > 0 ? lines.join("\n") : root.tr("No displays are configured");
+        if (lines.length > 0) {
+            return lines.join("\n");
+        }
+        return root.daemon.savedMonitors !== undefined && root.daemon.savedMonitors.length > 0 // qmllint disable missing-property
+            ? root.tr("No display is connected. Settings are kept.")
+            : root.tr("No displays are configured");
     }
 
     toolTipSubText: {

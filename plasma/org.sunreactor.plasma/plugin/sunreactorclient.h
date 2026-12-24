@@ -86,6 +86,9 @@ private:
     /*! Mean applied brightness, or \c UNKNOWN_PERCENT while nothing is known. */
     Q_PROPERTY(int globalPercent READ globalPercent NOTIFY statusChanged)
     Q_PROPERTY(QVariantList monitors READ monitors NOTIFY monitorsChanged)
+    /*! Every configured display, the unplugged ones included (`connected`
+        false); `monitors` leaves those out. */
+    Q_PROPERTY(QVariantList savedMonitors READ savedMonitors NOTIFY monitorsChanged)
 
     Q_PROPERTY(qint64 nowEpochS READ nowEpochS NOTIFY nowChanged)
     Q_PROPERTY(qint64 sunriseEpochS READ sunriseEpochS NOTIFY statusChanged)
@@ -186,6 +189,7 @@ public:
 
     [[nodiscard]] int globalPercent() const { return m_globalPercent; }
     [[nodiscard]] QVariantList monitors() const { return m_monitors; }
+    [[nodiscard]] QVariantList savedMonitors() const { return m_savedMonitors; }
 
     [[nodiscard]] qint64 nowEpochS() const { return m_nowEpochS; }
     [[nodiscard]] qint64 sunriseEpochS() const { return m_sunriseEpochS; }
@@ -426,6 +430,7 @@ private:
 
     int m_globalPercent = SunReactor::UNKNOWN_PERCENT;
     QVariantList m_monitors;
+    QVariantList m_savedMonitors;
 
     bool m_hasSolarElevation = false;
     double m_solarElevation = 0.0;

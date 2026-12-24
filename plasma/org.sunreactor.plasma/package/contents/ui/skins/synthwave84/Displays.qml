@@ -188,7 +188,7 @@ ColumnLayout {
             readonly property bool hasLimits: card.entry.hasLimits
             readonly property string stateText: card.entry.stateText
             readonly property string stateShort: card.entry.stateShort
-            readonly property color stateTone: card.entry.off ? root.style.muted
+            readonly property color stateTone: card.entry.off || card.entry.waiting ? root.style.muted
                 : (card.entry.unavailable ? root.style.red : root.style.yellow)
             readonly property bool limitsOpen: card.entry.limitsOpen
 
