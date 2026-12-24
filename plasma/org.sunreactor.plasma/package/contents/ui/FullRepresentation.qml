@@ -57,6 +57,7 @@ PlasmaExtras.Representation {
         id: engine
 
         client: root.client
+        liveScale: scaleResize.scale
     }
 
     // A skin's own light/dark button sets the common colour mode.
@@ -106,13 +107,16 @@ PlasmaExtras.Representation {
         a popup smaller than this, closing it. At a small scale a page that is
         still loading would be. */
     readonly property real popupFloor: root.desktopEmbedded ? 0 : Kirigami.Units.gridUnit * 12 + 1
-    Layout.minimumWidth: Math.max(root.popupFloor, root.theme.gridUnit * 16)
-    Layout.preferredWidth: root.popupWidth
-    Layout.maximumWidth: root.theme.gridUnit * 40
+    // While the user resizes, the hints hold still: Plasma writes a hint to the
+    // window whenever one moves.
+    Layout.minimumWidth: scaleResize.active ? scaleResize.minimum.width
+        : Math.max(root.popupFloor, root.theme.gridUnit * 16)
+    Layout.preferredWidth: scaleResize.active ? scaleResize.held.width : root.popupWidth
+    Layout.maximumWidth: scaleResize.active ? scaleResize.maximum.width : root.theme.gridUnit * 40
     // The height is the page on screen plus the chrome around it: see popupHeight.
-    Layout.minimumHeight: root.popupMinHeight
-    Layout.preferredHeight: root.popupHeight
-    Layout.maximumHeight: root.popupMaxHeight
+    Layout.minimumHeight: scaleResize.active ? scaleResize.minimum.height : root.popupMinHeight
+    Layout.preferredHeight: scaleResize.active ? scaleResize.held.height : root.popupHeight
+    Layout.maximumHeight: scaleResize.active ? scaleResize.maximum.height : root.popupMaxHeight
 
     // --- height ----------------------------------------------------------------
     // The popup is as tall as what is on screen: the status line and tab row,
@@ -167,7 +171,7 @@ PlasmaExtras.Representation {
         Only a shown, laid-out window whose height differs is set, so nothing is
         set twice. */
     function fitWindow(): void {
-        if (root.desktopEmbedded) {
+        if (root.desktopEmbedded || scaleResize.active) {
             return;
         }
         const w = root.Window.window;
@@ -235,54 +239,33 @@ PlasmaExtras.Representation {
         }
     }
 
-    // --- resize corner ---------------------------------------------------------
+    // --- resize ----------------------------------------------------------------
 
     /*! The popup is this widget's own window: not the desktop's, not the tray's. */
     readonly property bool resizable: !root.desktopEmbedded
         && !(Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading)
 
-    // The corner away from the panel: the leading one of a horizontal panel.
-    ScaleGrip {
-        parent: root
-        anchors.fill: parent
-        // Over the background (-1), under the content: a button keeps its clicks.
-        z: -0.5
-        above: scaleGripLayer
-        visible: root.resizable
-        atRight: Plasmoid.location === PlasmaCore.Types.LeftEdge
-            || (Plasmoid.location !== PlasmaCore.Types.RightEdge && root.theme.rightToLeft)
-        atBottom: Plasmoid.location === PlasmaCore.Types.TopEdge
+    /*! Plasma's resize of the popup by its edges, and the scale that follows it. */
+    ScaleResize {
+        id: scaleResize
+
+        target: root
+        enabled: root.resizable
         current: Math.round(root.theme.scaleFactor * 100)
-        // Under 60 a native tab title wraps. A smaller scale set by the slider
-        // is not raised by a drag.
-        minimum: Math.min(60, current)
-        maximum: ScaleHelper.fittingScale(current, root.width, root.popupHeight,
+        highest: ScaleHelper.fittingScale(current, root.width, root.popupHeight,
                                           Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
-        // Screenshot harness only (--config "grip=show"): a pointer in the corner.
-        pointer: root.harness.grip ? Qt.point(atRight ? width : 0, atBottom ? height : 0)
-                                   : popupHover.point.position
-        pointerInside: popupHover.hovered || !!root.harness.grip
-        ink: root.theme.textMuted
-        accent: root.theme.accent
-        paper: root.theme.bg
-        paperInk: root.theme.fg
-        textSize: root.theme.fontSizeBody
-        accessibleName: i18nd(root.domain, "Interface scale:")
-        // The popup must not close under a drag that leaves it.
-        onDraggingChanged: root.activePopupMenus += dragging ? 1 : -1
+        preferred: Qt.size(root.popupWidth, root.popupHeight)
+        floor: root.popupFloor
+        onActiveChanged: {
+            if (!active) {
+                Qt.callLater(root.fitWindow);
+            }
+        }
         onCommitted: scale => {
             if (root.plasmoidCfg) {
                 root.plasmoidCfg.uiScale = scale;
             }
         }
-    }
-
-    Item {
-        id: scaleGripLayer
-
-        parent: root
-        anchors.fill: parent
-        z: 1001
     }
 
     collapseMarginsHint: true

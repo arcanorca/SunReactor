@@ -87,6 +87,8 @@ target_sources(sunreactorplugin PRIVATE
     plugin/sunreactortypes.h
     plugin/themenormalize.cpp
     plugin/themenormalize.h
+    plugin/popupresize.cpp
+    plugin/popupresize.h
     plugin/pixelitems.cpp
     plugin/pixelitems.h
     plugin/pixelart.cpp
@@ -214,6 +216,15 @@ if (BUILD_TESTING)
         Qt6::Test
     )
 
+    add_executable(test_popup_resize
+        tests/test_popup_resize.cpp
+        plugin/popupresize.cpp
+    )
+    target_include_directories(test_popup_resize PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/plugin)
+    target_link_libraries(test_popup_resize PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    add_test(NAME test_popup_resize COMMAND test_popup_resize)
+    set_tests_properties(test_popup_resize PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     # A CurveRenderer shape goes through components/CurveShape.qml (see there).
     add_test(NAME curve_shapes_shared
         COMMAND sh -c "test \"$(grep -rl Shape.CurveRenderer --include=*.qml .)\" = ./components/CurveShape.qml"
@@ -317,11 +328,11 @@ if (BUILD_TESTING)
         set_tests_properties(test_picker PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
-        # The popup's resize corner: the drag's arithmetic and what it stores.
-        add_test(NAME test_scale_grip
-            COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_scale_grip.qml
+        # The popup's resize: what follows the window, limits, one write.
+        add_test(NAME test_scale_resize
+            COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_scale_resize.qml
                     -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
-        set_tests_properties(test_scale_grip PROPERTIES
+        set_tests_properties(test_scale_resize PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
         # Shared slider commit policy (CommitThrottle).

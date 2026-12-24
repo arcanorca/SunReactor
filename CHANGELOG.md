@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The manual change hold can be edited in the TUI's Settings.
 - `sunreactorctl status --json`, and a Waybar module with keyboard-shortcut recipes for desktops without Plasma ([contrib/waybar](contrib/waybar/README.md)).
 - Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
-- Drag the corner of the widget popup to change its size (Interface scale); double-click the corner for automatic, Escape cancels.
+- The widget popup can be made larger or smaller by its edges and corners, like a window: the content scales with it, and the size is kept as Interface scale (set it back to automatic in the widget's settings).
 
 ### Changed
 - Widget: the weather icons of the Handheld, Classic Macintosh, Amiga and Commodore 64 themes and the "Pixel" icon style are redrawn as pixel art at 16 and 24 px, after [Pixelarticons](https://github.com/halfmage/pixelarticons) (MIT).

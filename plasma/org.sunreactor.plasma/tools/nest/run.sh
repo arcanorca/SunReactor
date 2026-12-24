@@ -3,6 +3,10 @@
 #
 #   tools/nest/run.sh [--theme NAME] [--font default|inter12] [--size plain|stored]
 #                     [--panel bottom|top] [--out DIR] [--keep]
+#                     [--resize full|quick|trace|crawl] [--qml DIR]
+#
+# --resize drags the popup's edges instead (resize.py): pointer by KWin fake
+# input at scale 1.35, the popup's geometry over time in OUT/record.txt.
 #
 # One private session per call: kwin_wayland --virtual (1600x1000) and
 # plasmashell on a private D-Bus session, the fake daemon on a private socket,
@@ -31,6 +35,8 @@ GDB=0
 EXTRA=""
 OUT=""
 KEEP=0
+RESIZE=""
+QMLDIR="$WIDGET/build/qml"
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -43,6 +49,8 @@ while [ $# -gt 0 ]; do
         --config) EXTRA="$2"; shift 2 ;;
         --out) OUT="$2"; shift 2 ;;
         --keep) KEEP=1; shift ;;
+        --resize) RESIZE="$2"; shift 2 ;;
+        --qml) QMLDIR="$2"; shift 2 ;;
         -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
         *) echo "run.sh: unknown argument: $1" >&2; exit 2 ;;
     esac
@@ -50,7 +58,7 @@ done
 case "$FONT" in default|inter12) ;; *) echo "run.sh: --font is default or inter12" >&2; exit 2 ;; esac
 case "$SIZE" in plain|stored) ;; *) echo "run.sh: --size is plain or stored" >&2; exit 2 ;; esac
 case "$PANEL" in bottom|top) ;; *) echo "run.sh: --panel is bottom or top" >&2; exit 2 ;; esac
-[ -d "$WIDGET/build/qml/org" ] || { echo "run.sh: $WIDGET/build/qml is missing; build the plugin first" >&2; exit 2; }
+[ -d "$QMLDIR/org" ] || { echo "run.sh: $QMLDIR is missing; build the plugin first" >&2; exit 2; }
 for tool in kwin_wayland plasmashell kpackagetool6 dbus-run-session python3 /usr/lib/kactivitymanagerd; do
     command -v "$tool" >/dev/null 2>&1 || [ -x "$tool" ] || { echo "run.sh: $tool not found" >&2; exit 2; }
 done
@@ -104,7 +112,7 @@ NEST_ENV=(
     DBUS_SYSTEM_BUS_ADDRESS="unix:path=$RT/no-system-bus"
     XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland KDE_FULL_SESSION=true
     QT_QPA_PLATFORMTHEME=KDE LIBGL_ALWAYS_SOFTWARE=1 PYTHONDONTWRITEBYTECODE=1
-    QML_IMPORT_PATH="$WIDGET/build/qml"
+    QML_IMPORT_PATH="$QMLDIR"
 )
 
 # 1. The working-tree package, into the private data dir only.
@@ -112,6 +120,15 @@ env -i "${NEST_ENV[@]}" kpackagetool6 --type Plasma/Applet --install "$PACKAGE" 
     > "$OUT/install.log" 2>&1 || { echo "run.sh: install failed, see $OUT/install.log" >&2; exit 1; }
 
 # 2. The scenario, on a private D-Bus session.
+if [ -n "$RESIZE" ]; then
+    [ "$RESIZE" != full ] || RESIZE=""
+    env -i "${NEST_ENV[@]}" dbus-run-session -- python3 "$HERE/resize.py" \
+        --theme "$THEME" --panel "$PANEL" --only "$RESIZE" --out "$OUT"
+    status=$?
+    cp "$X/config/plasma-org.kde.plasma.desktop-appletsrc" "$OUT/appletsrc" 2>/dev/null
+    echo "run.sh: resize panel=$PANEL exit=$status out=$OUT"
+    exit $status
+fi
 env -i "${NEST_ENV[@]}" dbus-run-session -- python3 "$HERE/driver.py" \
     --theme "$THEME" --font "$FONT" --size "$SIZE" --panel "$PANEL" --out "$OUT" \
     $([ "$GDB" = 1 ] && echo --gdb) ${EXTRA:+--config "$EXTRA"}

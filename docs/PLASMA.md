@@ -78,14 +78,14 @@ The configure dialog of the widget holds these settings:
 | Appearance | `themeMode`, `pinnedTheme` | follow the terminal UI's theme, or pin one (see [THEMES.md](THEMES.md#5-how-the-plasma-widget-uses-themes)) |
 | Appearance | `accentOverride`, `densityOverride`, `pixelScale`, `rendererOverride` | override the theme's accent, density, art-pixel size and renderer |
 | Appearance | `colorMode` | follow the system colours, always light, always dark, or by the sun |
-| Appearance | `uiScale` | interface scale in percent (0 = automatic); also set by dragging the popup corner away from the panel (applied on release, double-click for automatic) |
+| Appearance | `uiScale` | interface scale in percent (0 = automatic); also set by resizing the popup at an edge or corner: Plasma resizes the window, the content follows its width (its height for the top or bottom edge), between 60 % and what fits the screen, and the value is stored when the button is let go (let go over another program's window, when the pointer is back or the popup closes: Qt passes on no other sign) |
 | Appearance | `xboxDarkMode`, `nothingLightMode`, `macosLightMode`, `braunLightMode` | old per-skin switches: read once into `colorMode`, then cleared |
 | Appearance | `weatherIconStyle` | `auto`, `modern`, `line`, `solid` or `pixel` weather icons |
 | Appearance | `moduleOrder`, `hiddenModules` | popup modules in order, and the ones to hide (`telemetry` starts hidden) |
 | Panel | `panelMode`, `panelDisplay` | `sky`, `readout`, `sparkline` or `ring`, and the display it describes (empty = average of all) |
 
 ### Popup size
-Plasma stores a popup size for each applet as `popupWidth` and `popupHeight` in the applet's `[Configuration]` section of `~/.config/plasma-org.kde.plasma.desktop-appletsrc`. The widget fits its popup window to the page on screen itself, so a stored height no longer keeps the window too tall or too short when the page changes. Plasma still records the size when you resize the window.
+Plasma stores a popup size for each applet as `popupWidth` and `popupHeight` in the applet's `[Configuration]` section of `~/.config/plasma-org.kde.plasma.desktop-appletsrc`. The widget fits its popup window to the page on screen itself, so a stored height no longer keeps the window too tall or too short when the page changes. Plasma still records the size; after a resize the scale decides it.
 
 ### Troubleshooting
 - **The popup does not fit, or keeps a wrong height.** Stop plasmashell (`systemctl --user stop plasma-plasmashell.service`). Delete the `popupHeight=` and `popupWidth=` lines in the `[Containments][N][Applets][M][Configuration]` section of the widget's applet (the one whose `plugin=org.sunreactor.plasma`). Start plasmashell again. Do not edit the file while plasmashell runs, because it rewrites the file.
