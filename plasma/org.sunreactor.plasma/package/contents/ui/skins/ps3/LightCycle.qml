@@ -252,7 +252,7 @@ ColumnLayout {
                     text: modelData.label
                     textFormat: Text.PlainText
                     font: root.style.legendFont
-                    color: root.style.inkDim
+                    color: root.style.ink
                 }
             }
 
