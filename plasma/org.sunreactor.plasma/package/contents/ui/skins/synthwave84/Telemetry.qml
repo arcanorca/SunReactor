@@ -17,9 +17,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules" as Mod
 import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
 import "../instrument" as Instrument
-import "../../components"
 
 ColumnLayout {
     id: root

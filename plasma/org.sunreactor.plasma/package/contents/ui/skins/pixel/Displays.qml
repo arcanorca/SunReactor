@@ -18,7 +18,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 import "../../Format.js" as Format
 
 Item {

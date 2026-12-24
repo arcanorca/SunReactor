@@ -11,8 +11,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../Format.js" as Format
-import "../../components"
 
 XboxCard {
     id: root
