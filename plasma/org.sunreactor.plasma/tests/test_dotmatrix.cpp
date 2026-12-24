@@ -208,6 +208,9 @@ void TestDotMatrix::aMarkStandsAboveTheBox()
 
 void TestDotMatrix::hostileInputsStayBounded()
 {
+    // A failed image allocation: no rows to trim, and no empty range to clamp to.
+    QVERIFY(PixelFallback::trimmed(QImage(), 6, 7).isNull());
+
     DotField field;
     field.setCols(INT_MAX);
     field.setRows(INT_MAX);
