@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -106,7 +107,10 @@ pub(crate) fn spawn_ipc_worker(
     thread::spawn(move || {
         let mut worker = Worker {
             target,
-            evt_tx,
+            events: Outbox {
+                tx: evt_tx,
+                waiting: VecDeque::new(),
+            },
             connection_state: DaemonConnection::Unknown,
             held: Vec::new(),
         };
@@ -178,9 +182,58 @@ fn run_monitor_discovery(evt_tx: &mpsc::SyncSender<IpcEvent>) {
     let _ = evt_tx.send(IpcEvent::MonitorDiscovery(Box::new(report)));
 }
 
+/// Events on their way to the UI. One that does not fit the queue waits here,
+/// so a connection change or a command's result is never lost, and the worker
+/// never blocks. A newer event of the same kind replaces a waiting one.
+struct Outbox {
+    tx: mpsc::SyncSender<IpcEvent>,
+    waiting: VecDeque<IpcEvent>,
+}
+
+impl Outbox {
+    fn post(&mut self, event: IpcEvent) {
+        self.waiting.retain(|old| !supersedes(&event, old));
+        self.waiting.push_back(event);
+        self.flush();
+    }
+
+    fn flush(&mut self) {
+        while let Some(event) = self.waiting.pop_front() {
+            match self.tx.try_send(event) {
+                Ok(()) => {}
+                Err(mpsc::TrySendError::Full(event)) => {
+                    self.waiting.push_front(event);
+                    return;
+                }
+                Err(mpsc::TrySendError::Disconnected(_)) => self.waiting.clear(),
+            }
+        }
+    }
+}
+
+fn supersedes(new: &IpcEvent, old: &IpcEvent) -> bool {
+    use IpcEvent::{CommandFailed, CommandSucceeded, CommandWaiting};
+    let command = |event: &IpcEvent| match event {
+        CommandSucceeded { command_id, .. }
+        | CommandFailed { command_id, .. }
+        | CommandWaiting { command_id, .. } => Some(*command_id),
+        _ => None,
+    };
+    match (new, old) {
+        (IpcEvent::Status(_), IpcEvent::Status(_))
+        | (IpcEvent::Connected, IpcEvent::Connected | IpcEvent::Disconnected(_))
+        // A status from before the daemon was lost is no longer true.
+        | (
+            IpcEvent::Disconnected(_),
+            IpcEvent::Connected | IpcEvent::Disconnected(_) | IpcEvent::Status(_),
+        ) => true,
+        _ => command(new).is_some() && command(new) == command(old),
+    }
+}
+
 struct Worker {
     target: WorkerTarget,
-    evt_tx: mpsc::SyncSender<IpcEvent>,
+    events: Outbox,
     connection_state: DaemonConnection,
     held: Vec<Held>,
 }
@@ -193,6 +246,10 @@ impl Worker {
                 // One last try, so a saved file is not left unread.
                 for held in std::mem::take(&mut self.held) {
                     self.send(held);
+                }
+                // The UI is leaving and reads until the worker has gone.
+                for event in self.events.waiting.drain(..) {
+                    let _ = self.events.tx.send(event);
                 }
                 return false;
             }
@@ -211,7 +268,7 @@ impl Worker {
                     retry_at: now,
                 });
             }
-            IpcCommand::DiscoverMonitors => discover_in_background(&self.target, &self.evt_tx),
+            IpcCommand::DiscoverMonitors => discover_in_background(&self.target, &self.events.tx),
         }
         true
     }
@@ -242,14 +299,14 @@ impl Worker {
         let outcome = exchange(
             &self.target,
             held.request.clone(),
-            &self.evt_tx,
+            &mut self.events,
             &mut self.connection_state,
         );
         let duration_ms = start.elapsed().as_millis() as u64;
         match outcome {
             Ok(message) => {
                 tracing::info!(command_id, action = ?action, duration_ms, response = %message, "tui_ipc_request_succeeded");
-                let _ = self.evt_tx.try_send(IpcEvent::CommandSucceeded {
+                self.events.post(IpcEvent::CommandSucceeded {
                     command_id,
                     action,
                     message,
@@ -261,13 +318,12 @@ impl Worker {
             {
                 held.retry_at = Instant::now() + self.target.busy_retry.every;
                 self.held.push(held);
-                let _ = self
-                    .evt_tx
-                    .try_send(IpcEvent::CommandWaiting { command_id, action });
+                self.events
+                    .post(IpcEvent::CommandWaiting { command_id, action });
             }
             Err((error_category, message)) => {
                 tracing::warn!(command_id, action = ?action, duration_ms, category = ?error_category, error = %message, "tui_ipc_request_failed");
-                let _ = self.evt_tx.try_send(IpcEvent::CommandFailed {
+                self.events.post(IpcEvent::CommandFailed {
                     command_id,
                     action,
                     error_category,
@@ -278,7 +334,8 @@ impl Worker {
     }
 
     fn poll_status(&mut self) {
-        poll_daemon_status(&self.target, &self.evt_tx, &mut self.connection_state);
+        self.events.flush();
+        poll_daemon_status(&self.target, &mut self.events, &mut self.connection_state);
     }
 }
 
@@ -286,11 +343,11 @@ impl Worker {
 fn exchange(
     target: &WorkerTarget,
     request: Request,
-    evt_tx: &mpsc::SyncSender<IpcEvent>,
+    events: &mut Outbox,
     connection_state: &mut DaemonConnection,
 ) -> Result<String, (ErrorCategory, String)> {
     let socket = target.socket().map_err(|error| {
-        mark_disconnected(evt_tx, connection_state, error.to_string());
+        mark_disconnected(events, connection_state, error.to_string());
         (
             ErrorCategory::DaemonUnavailable,
             String::from("daemon socket not found"),
@@ -299,7 +356,7 @@ fn exchange(
 
     match socket.send_request(&RequestEnvelope::new(request)) {
         Ok(response) => {
-            mark_connected(evt_tx, connection_state);
+            mark_connected(events, connection_state);
             let kind_name = response.kind_name();
             match response.response {
                 Response::Ack { message } => Ok(message),
@@ -315,7 +372,7 @@ fn exchange(
             }
         }
         Err(IpcError::Unavailable { message, .. }) => {
-            mark_disconnected(evt_tx, connection_state, message.clone());
+            mark_disconnected(events, connection_state, message.clone());
             Err((
                 ErrorCategory::DaemonUnavailable,
                 format!("daemon unavailable ({message})"),
@@ -326,7 +383,7 @@ fn exchange(
             String::from("daemon did not respond (timeout)"),
         )),
         Err(error) => {
-            mark_disconnected(evt_tx, connection_state, error.to_string());
+            mark_disconnected(events, connection_state, error.to_string());
             Err((ErrorCategory::Transport, error.to_string()))
         }
     }
@@ -348,7 +405,7 @@ fn is_timeout(kind: std::io::ErrorKind) -> bool {
 
 fn poll_daemon_status(
     target: &WorkerTarget,
-    evt_tx: &mpsc::SyncSender<IpcEvent>,
+    events: &mut Outbox,
     connection_state: &mut DaemonConnection,
 ) {
     let reason = match target.socket() {
@@ -357,8 +414,8 @@ fn poll_daemon_status(
                 let kind_name = response.kind_name();
                 match response.response {
                     Response::Status { status } => {
-                        mark_connected(evt_tx, connection_state);
-                        let _ = evt_tx.try_send(IpcEvent::Status(Box::new(status)));
+                        mark_connected(events, connection_state);
+                        events.post(IpcEvent::Status(Box::new(status)));
                         return;
                     }
                     // A daemon of another version refuses the request; say so.
@@ -370,25 +427,21 @@ fn poll_daemon_status(
         },
         Err(error) => error.to_string(),
     };
-    mark_disconnected(evt_tx, connection_state, reason);
+    mark_disconnected(events, connection_state, reason);
 }
 
 /// Notifies the UI thread if the daemon connection transitions to connected.
-fn mark_connected(evt_tx: &mpsc::SyncSender<IpcEvent>, state: &mut DaemonConnection) {
+fn mark_connected(events: &mut Outbox, state: &mut DaemonConnection) {
     if *state != DaemonConnection::Connected {
-        let _ = evt_tx.try_send(IpcEvent::Connected);
+        events.post(IpcEvent::Connected);
         *state = DaemonConnection::Connected;
     }
 }
 
 /// Notifies the UI thread if the daemon connection transitions to disconnected.
-fn mark_disconnected(
-    evt_tx: &mpsc::SyncSender<IpcEvent>,
-    state: &mut DaemonConnection,
-    reason: String,
-) {
+fn mark_disconnected(events: &mut Outbox, state: &mut DaemonConnection, reason: String) {
     if *state != DaemonConnection::Disconnected {
-        let _ = evt_tx.try_send(IpcEvent::Disconnected(reason));
+        events.post(IpcEvent::Disconnected(reason));
         *state = DaemonConnection::Disconnected;
     }
 }

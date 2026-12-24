@@ -12,7 +12,10 @@ mod input;
 mod land_mask;
 pub mod model;
 pub mod motion;
+#[cfg(all(test, target_os = "linux"))]
+mod resilience_tests;
 mod runtime;
+mod terminal_link;
 pub mod theme;
 pub mod ui;
 pub mod update;

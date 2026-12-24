@@ -32,11 +32,6 @@ pub enum PathError {
         "no safe runtime directory: set XDG_RUNTIME_DIR to a user-owned writable directory or set XDG_STATE_HOME (HOME is used by default) for the fallback runtime path"
     )]
     NoSafeRuntimeDirectory,
-    #[error("{env_var} must be an absolute path, got {}", value.display())]
-    InvalidAbsolutePath {
-        env_var: &'static str,
-        value: PathBuf,
-    },
     #[cfg(target_os = "windows")]
     #[error("Windows security/SID query failed: {0}")]
     WindowsSecurity(String),
@@ -205,22 +200,17 @@ impl AppPaths {
     }
 }
 
+/// The XDG base directory rule, for every variable: a value that is empty or
+/// relative is ignored.
 #[cfg(target_os = "linux")]
-fn resolve_user_dir(env_var: &'static str, fallback_suffix: &str) -> Result<PathBuf, PathError> {
-    match env::var_os(env_var) {
-        Some(value) if !value.is_empty() => {
-            let path = PathBuf::from(value);
-            if path.is_absolute() {
-                Ok(path)
-            } else {
-                Err(PathError::InvalidAbsolutePath {
-                    env_var,
-                    value: path,
-                })
-            }
-        }
-        _ => home_dir().map(|path| path.join(fallback_suffix)),
-    }
+pub(crate) fn xdg_path(value: Option<impl Into<PathBuf>>) -> Option<PathBuf> {
+    value.map(Into::into).filter(|path| path.is_absolute())
+}
+
+#[cfg(target_os = "linux")]
+fn resolve_user_dir(env_var: &str, fallback_suffix: &str) -> Result<PathBuf, PathError> {
+    xdg_path(env::var_os(env_var))
+        .map_or_else(|| home_dir().map(|path| path.join(fallback_suffix)), Ok)
 }
 
 #[cfg(target_os = "linux")]
@@ -233,36 +223,24 @@ fn home_dir() -> Result<PathBuf, PathError> {
 
 #[cfg(target_os = "linux")]
 fn resolve_runtime_base_dir() -> Result<PathBuf, PathError> {
-    match env::var_os("XDG_RUNTIME_DIR") {
-        Some(value) if !value.is_empty() => {
-            let path = PathBuf::from(value);
-            if path.is_absolute() {
-                if is_safe_runtime_dir(&path) {
-                    Ok(path.join(APP_DIR_NAME))
-                } else {
-                    Err(PathError::NoSafeRuntimeDirectory)
-                }
-            } else {
-                Err(PathError::InvalidAbsolutePath {
-                    env_var: "XDG_RUNTIME_DIR",
-                    value: path,
-                })
-            }
-        }
-        _ => {
-            let uid = current_uid().ok_or(PathError::MissingRuntimeUid)?;
-            let system_dir = Path::new("/run/user").join(uid.to_string());
-            if is_safe_runtime_dir(&system_dir) {
-                return Ok(system_dir.join(APP_DIR_NAME));
-            }
-
-            let state_base = resolve_user_dir("XDG_STATE_HOME", ".local/state")?;
-            let fallback = state_base.join(APP_DIR_NAME).join("run");
-            create_safe_runtime_dir(&fallback)
-                .then_some(fallback)
-                .ok_or(PathError::NoSafeRuntimeDirectory)
-        }
+    if let Some(path) = xdg_path(env::var_os("XDG_RUNTIME_DIR")) {
+        return if is_safe_runtime_dir(&path) {
+            Ok(path.join(APP_DIR_NAME))
+        } else {
+            Err(PathError::NoSafeRuntimeDirectory)
+        };
     }
+    let uid = current_uid().ok_or(PathError::MissingRuntimeUid)?;
+    let system_dir = Path::new("/run/user").join(uid.to_string());
+    if is_safe_runtime_dir(&system_dir) {
+        return Ok(system_dir.join(APP_DIR_NAME));
+    }
+
+    let state_base = resolve_user_dir("XDG_STATE_HOME", ".local/state")?;
+    let fallback = state_base.join(APP_DIR_NAME).join("run");
+    create_safe_runtime_dir(&fallback)
+        .then_some(fallback)
+        .ok_or(PathError::NoSafeRuntimeDirectory)
 }
 
 #[cfg(target_os = "linux")]

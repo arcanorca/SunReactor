@@ -227,6 +227,7 @@ struct World {
     fake: Fake,
     vars: BTreeMap<String, String>,
     system: System,
+    tty: bool,
 }
 
 struct Ran {
@@ -272,6 +273,7 @@ impl World {
             top,
             fake,
             vars,
+            tty: false,
             system: System {
                 distro: Distro::Arch,
                 systemd: true,
@@ -313,7 +315,7 @@ impl World {
                 source,
                 runner: &self.fake,
                 system: self.system,
-                tty: false,
+                tty: self.tty,
                 quiet: false,
                 interrupted: Arc::clone(&self.fake.interrupted),
                 out: RefCell::new(Box::new(out.clone())),
@@ -362,7 +364,7 @@ impl World {
 const OLD: &[(&str, &str)] = &[
     (".local/bin/sunreactord", "old daemon"),
     (".local/bin/sunreactorctl", "old CLI"),
-    (UNIT_FILE, "old service"),
+    (UNIT_FILE, "ExecStart=%h/.local/bin/sunreactord # old\n"),
 ];
 
 fn executable(path: &Path, content: &str) {
@@ -558,14 +560,8 @@ fn options_and_paths_are_checked() {
     assert_eq!(ran.code, 2);
     assert!(ran.err.contains("Unknown option: --frobnicate") && ran.err.contains("Usage:"));
     assert!(world.setup(&["--help"]).out.contains("--no-service"));
-    world.set("XDG_CONFIG_HOME", "relative");
-    let ran = world.setup(&[]);
-    assert_eq!(ran.code, 1);
-    assert!(
-        ran.err.contains("CONFIG_HOME must be an absolute path"),
-        "{}",
-        ran.err
-    );
+    world.set("HOME", "relative");
+    assert!(world.setup(&[]).err.contains("HOME must be set"));
     world.vars.remove("HOME");
     assert!(world.setup(&[]).err.contains("HOME must be set"));
 }
@@ -718,6 +714,10 @@ fn hints_name_only_what_is_missing() {
         !text.contains("--settle") && !text.contains("usermod"),
         "{text}"
     );
+
+    // Only openSUSE ships the udev rule as a package of its own.
+    world.system.distro = Distro::Arch;
+    assert!(!hints(&world).contains("udev-rules"));
 }
 
 /// A release archive and its manifests for this machine's architecture.
@@ -1244,7 +1244,7 @@ fn a_rollback_puts_back_modes_and_links() {
         fs::read_link(world.at(UNIT_FILE)).expect("still a link"),
         dotfile
     );
-    assert_eq!(fs::read_to_string(&dotfile).expect("target"), "old service");
+    assert_eq!(fs::read_to_string(&dotfile).expect("target"), OLD[2].1);
 }
 
 #[test]
@@ -1305,4 +1305,370 @@ fn systemd_accepts_the_rendered_unit() {
         !complaints.contains(&unit.display().to_string()),
         "{complaints}"
     );
+}
+
+#[test]
+fn the_unit_loads_from_a_home_with_any_name() {
+    if RealRunner.find("systemd-analyze").is_none() {
+        return;
+    }
+    for name in ["plain", "a$HOME", "ö ü", "o'brien"] {
+        let top = tempfile::tempdir().expect("tempdir");
+        let home = top.path().join(name);
+        let layout = super::layout::Layout {
+            bin: home.join(".local/bin"),
+            config_home: home.join(".config"),
+            state_home: home.join(".local/state"),
+            cache_home: home.join(".cache"),
+            data_home: home.join(".local/share"),
+            home: home.clone(),
+        };
+        fs::create_dir_all(&layout.bin).expect("bin");
+        for binary in ["sunreactord", "sunreactorctl"] {
+            executable(&layout.bin.join(binary), "#!/bin/sh\n");
+        }
+        let unit = top.path().join("sunreactord.service");
+        fs::write(&unit, service::render_unit(&layout)).expect("unit");
+        let out = std::process::Command::new("systemd-analyze")
+            .args(["--user", "verify"])
+            .arg(&unit)
+            .output()
+            .expect("verify");
+        let said = String::from_utf8_lossy(&out.stderr).into_owned();
+        let ours: Vec<&str> = said
+            .lines()
+            .filter(|l| l.contains(top.path().to_str().unwrap()))
+            .collect();
+        assert!(out.status.success() && ours.is_empty(), "{name}: {said}");
+    }
+}
+
+#[test]
+fn building_from_source_ends_in_setup() {
+    let readme = include_str!("../../README.md");
+    let section = readme
+        .split("### Building from Source")
+        .nth(1)
+        .and_then(|rest| rest.split("\n---").next())
+        .expect("the section");
+    assert!(section.contains("target/release/sunreactorctl setup"));
+    assert!(!section.contains("contrib/systemd"), "{section}");
+}
+
+#[test]
+fn a_relative_xdg_directory_is_never_purged() {
+    let mut world = World::new();
+    let relative = format!("relative-xdg-{}", std::process::id());
+    world.set("XDG_DATA_HOME", &relative);
+    let victim = PathBuf::from(&relative).join("sunreactor-backups/keep");
+    fs::create_dir_all(victim.parent().unwrap()).expect("dir");
+    fs::write(&victim, "x").expect("file");
+    let ran = world.setup(&["--uninstall", "--purge"]);
+    let kept = victim.is_file();
+    let _ = fs::remove_dir_all(&relative);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert!(kept, "a relative XDG_DATA_HOME was purged under the cwd");
+}
+
+#[test]
+fn the_stale_sweep_keeps_the_plugin_under_any_spelling() {
+    for spelled in [".local/lib/../lib64/qt6/qml", "link"] {
+        let mut world = World::new();
+        world.fake.tools.borrow_mut().extend([
+            "plasmashell",
+            "kpackagetool6",
+            "cmake",
+            "c++",
+            "qtpaths6",
+        ]);
+        let installed = world.at(".local/lib64/qt6/qml");
+        fs::create_dir_all(&installed).expect("qml");
+        if spelled == "link" {
+            std::os::unix::fs::symlink(&installed, world.at("link")).expect("link");
+        }
+        world.set("QML_IMPORT_PATH", world.at(spelled));
+        let source = world.top.path().join("src/plasma");
+        fs::create_dir_all(source.join("package")).expect("src");
+        fs::write(source.join("CMakeLists.txt"), "").expect("cmake");
+        fs::write(source.join("package/metadata.json"), "{}").expect("json");
+        let source = source.display().to_string();
+        let ran = world.setup(&["--plasma-source", &source]);
+        assert!(
+            installed.join("org/sunreactor/plasma/qmldir").is_file(),
+            "{spelled}: {}",
+            ran.err
+        );
+    }
+}
+
+#[test]
+fn packaged_removal_keeps_a_unit_of_the_users_own() {
+    let world = World::new();
+    let source = world.root().join("usr/bin");
+    fs::create_dir_all(&source).expect("dir");
+    for binary in ["sunreactord", "sunreactorctl"] {
+        executable(&source.join(binary), &format!("{binary} {VERSION}\n"));
+    }
+    let unit = world.at(UNIT_FILE);
+    fs::create_dir_all(unit.parent().unwrap()).expect("dir");
+    fs::write(&unit, "[Service]\nExecStart=/usr/bin/sunreactord --mine\n").expect("unit");
+    world.setup_from(source, &["--remove"]);
+    assert!(unit.is_file(), "the user's own unit is gone");
+}
+
+#[test]
+fn purge_alone_is_refused_and_installs_nothing() {
+    let world = World::new();
+    let ran = world.setup(&["--purge", "--no-plasma"]);
+    assert!(
+        ran.code != 0 && !world.at(".local/bin/sunreactord").exists(),
+        "installed instead: {}",
+        ran.err
+    );
+}
+
+#[test]
+fn empty_and_relative_xdg_values_are_ignored() {
+    for value in ["", "relative"] {
+        let mut world = World::new();
+        for name in ["XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME"] {
+            world.set(name, value);
+        }
+        let ran = world.setup(&["--no-plasma"]);
+        assert_eq!(ran.code, 0, "{}", ran.err);
+        assert!(world.at(UNIT_FILE).is_file());
+    }
+}
+
+#[test]
+fn a_directory_in_place_of_a_binary_changes_nothing() {
+    let world = World::new();
+    fs::create_dir_all(world.at(".local/bin/sunreactord/kept")).expect("dir");
+    let ran = world.setup(&["--no-plasma"]);
+    assert_eq!(ran.code, 1);
+    assert!(ran.err.contains("Nothing was changed"), "{}", ran.err);
+    assert!(world.at(".local/bin/sunreactord/kept").is_dir());
+}
+
+/// Answers every command with one output and records the program names.
+struct Says(Output, RefCell<Vec<String>>, &'static [&'static str]);
+
+impl Runner for Says {
+    fn run(&self, cmd: &Cmd) -> io::Result<Output> {
+        self.1
+            .borrow_mut()
+            .push(cmd.program.to_string_lossy().into_owned());
+        Ok(self.0.clone())
+    }
+    fn find(&self, program: &str) -> Option<PathBuf> {
+        self.2.contains(&program).then(|| program.into())
+    }
+}
+
+fn ctx_over<'a>(world: &World, runner: &'a Says) -> Ctx<'a> {
+    Ctx {
+        vars: world.vars.clone(),
+        root: world.root(),
+        source: PathBuf::new(),
+        runner,
+        system: world.system,
+        tty: false,
+        quiet: true,
+        interrupted: Arc::default(),
+        out: RefCell::new(Box::new(io::sink())),
+        err: RefCell::new(Box::new(io::sink())),
+    }
+}
+
+#[test]
+fn only_a_successful_absolute_answer_names_the_system_qml_directory() {
+    let world = World::new();
+    for (code, stdout, taken) in [
+        (0, "/opt/qt/qml\n", true),
+        (1, "/opt/qt/qml\n", false),
+        (0, "relative/qml\n", false),
+        (0, "/opt/qt/qml\n/other\n", false),
+    ] {
+        let runner = Says(
+            Output {
+                code: Some(code),
+                stdout: stdout.into(),
+                stderr: String::new(),
+            },
+            RefCell::default(),
+            &["qtpaths6"],
+        );
+        let found = super::plasma::system_qml_dir(&ctx_over(&world, &runner));
+        assert_eq!(
+            found == Path::new("/opt/qt/qml"),
+            taken,
+            "{stdout:?} {code}"
+        );
+    }
+}
+
+#[test]
+fn the_icon_cache_is_rebuilt_only_with_the_tool_and_the_icons() {
+    let world = World::new();
+    let ran = |tools: &'static [&'static str], icons: bool| {
+        let layout =
+            super::layout::Layout::new(&ctx_over(&world, &Says(ok(""), RefCell::default(), &[])))
+                .expect("layout");
+        let hicolor = layout.data_home.join("icons/hicolor");
+        let _ = fs::remove_dir_all(&hicolor);
+        if icons {
+            fs::create_dir_all(&hicolor).expect("icons");
+        }
+        let runner = Says(ok(""), RefCell::default(), tools);
+        super::plasma::refresh_caches(&ctx_over(&world, &runner), &layout);
+        let called = runner.1.borrow().clone();
+        called.iter().any(|c| c == "gtk-update-icon-cache")
+    };
+    assert!(ran(&["gtk-update-icon-cache"], true));
+    assert!(!ran(&["gtk-update-icon-cache"], false));
+    assert!(!ran(&[], true));
+}
+
+#[test]
+fn a_packaged_setup_rolls_back_only_what_it_touched() {
+    // Failing before anything is asked of the manager: nothing to restore.
+    for (fails, said) in [
+        ("--user daemon-reload", "Nothing was changed."),
+        // Enabling was attempted, starting was not.
+        ("--user enable", "previous installation was restored"),
+    ] {
+        let world = World::new();
+        let source = packaged(&world);
+        world.fake.fail.borrow_mut().push(fails.into());
+        let ran = world.setup_from(source, &["--no-plasma"]);
+        assert_eq!(ran.code, 1);
+        assert!(ran.err.contains(said), "{fails}: {}", ran.err);
+    }
+}
+
+#[test]
+fn a_packaged_widget_makes_a_per_user_copy_a_shadow() {
+    let world = World::new();
+    let source = packaged(&world);
+    let copy = world.at(".local/share/plasma/plasmoids/org.sunreactor.plasma");
+    fs::create_dir_all(&copy).expect("copy");
+    let ran = world.setup_from(source.clone(), &["--no-plasma"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    // The package brought no widget, so this user still gets the widget step.
+    assert!(ran.err.contains("Plasma widget skipped"), "{}", ran.err);
+    fs::create_dir_all(
+        world
+            .root()
+            .join("usr/share/plasma/plasmoids/org.sunreactor.plasma"),
+    )
+    .expect("packaged");
+    let ran = world.setup_from(source, &["--no-plasma"]);
+    assert_eq!(ran.code, 1);
+    assert!(ran.err.contains("setup --remove --widget"), "{}", ran.err);
+}
+
+#[test]
+fn the_dashboard_opens_only_on_a_terminal_that_wants_output() {
+    for (tty, args, opens) in [
+        (true, &["--no-plasma"][..], true),
+        (true, &["--no-plasma", "--quiet"][..], false),
+    ] {
+        let mut world = World::new();
+        world.tty = tty;
+        assert_eq!(world.setup(args).code, 0);
+        assert_eq!(world.fake.called("sunreactorctl tui"), opens, "{args:?}");
+    }
+}
+
+#[test]
+fn a_path_with_a_newline_or_a_quote_is_refused_before_anything_is_written() {
+    for bad in ["a\nb", "a\"b"] {
+        let mut world = World::new();
+        world.set("XDG_STATE_HOME", world.top.path().join(bad));
+        let ran = world.setup(&["--no-plasma"]);
+        assert_eq!(ran.code, 1, "{bad:?}");
+        assert!(ran.err.contains("STATE_HOME must not"), "{}", ran.err);
+        assert!(!world.at(".local").exists());
+    }
+}
+
+#[test]
+fn removing_the_widget_keeps_the_users_own_environment_file() {
+    let conf = ".config/environment.d/10-qml-import-path.conf";
+    for own in [false, true] {
+        let world = World::new();
+        let text = if own {
+            String::from("QML_IMPORT_PATH=\"/mine\"\n")
+        } else {
+            let dir = world.at(".local/lib64/qt6/qml");
+            super::plasma::environment_conf(&dir.display().to_string())
+        };
+        fs::create_dir_all(world.at(conf).parent().expect("parent")).expect("dirs");
+        fs::write(world.at(conf), &text).expect("conf");
+        assert_eq!(world.setup(&["--uninstall", "--widget"]).code, 0);
+        assert_eq!(world.at(conf).exists(), own, "{text}");
+    }
+}
+
+#[test]
+fn a_widget_left_behind_is_named_only_when_it_is_not_being_removed() {
+    for (args, named) in [
+        (&["--uninstall"][..], true),
+        (&["--uninstall", "--widget"][..], false),
+    ] {
+        let world = World::new();
+        fs::create_dir_all(world.at(".local/share/plasma/plasmoids/org.sunreactor.plasma"))
+            .expect("widget");
+        let ran = world.setup(args);
+        assert_eq!(ran.err.contains("was left in place"), named, "{}", ran.err);
+    }
+}
+
+#[test]
+fn readiness_is_asked_as_often_as_told() {
+    let mut world = World::new();
+    world.set("SUNREACTOR_IPC_READY_ATTEMPTS", "2");
+    world.fake.daemon_alive.set(false);
+    assert_eq!(world.setup(&["--no-plasma"]).code, 1);
+    let asked = world.fake.calls.borrow();
+    assert_eq!(
+        asked
+            .iter()
+            .filter(|c| c.ends_with("sunreactorctl status"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn a_stopped_plasmashell_is_not_called_running() {
+    let world = plasma_world();
+    prebuilt_release(&world, "6.8", true);
+    world.fake.tools.borrow_mut().insert("pgrep");
+    world.fake.fail.borrow_mut().push("-x plasmashell".into());
+    let ran = install_widget(&world);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert!(!ran.err.contains("is currently running"), "{}", ran.err);
+}
+
+#[test]
+fn the_real_runner_reports_exit_codes_and_finds_only_executables() {
+    for io in [Io::Capture, Io::Inherit] {
+        for (program, code) in [("true", 0), ("false", 1)] {
+            let ran = RealRunner.run(&Cmd::new(program).io(io)).expect("run");
+            assert_eq!(ran.code, Some(code), "{program} {io:?}");
+        }
+    }
+    let ran = RealRunner
+        .run(&Cmd::new("true").io(Io::Detach))
+        .expect("run");
+    assert!(ran.success());
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let file = dir.path().join("tool");
+    fs::write(&file, "").expect("file");
+    let name = file.to_str().expect("utf8");
+    assert_eq!(RealRunner.find(name), None);
+    executable(&file, "");
+    assert_eq!(RealRunner.find(name), Some(file.clone()));
 }

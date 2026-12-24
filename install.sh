@@ -5,10 +5,13 @@
 # shellcheck disable=SC2015
 set -eu
 
-[ -n "${HOME:-}" ] || {
-    printf 'ERROR: HOME must be set for a user-local installation.\n' >&2
-    exit 1
-}
+case "${HOME:-}" in
+    /*) ;;
+    *)
+        printf 'ERROR: HOME must be set to an absolute path for a user-local installation.\n' >&2
+        exit 1
+        ;;
+esac
 REPO="arcanorca/SunReactor"
 QUIET=0
 
@@ -196,11 +199,19 @@ installed_setup() {
     return 1
 }
 
+# The XDG base directory rule: an empty or relative value is ignored.
+xdg_dir() {
+    case "$1" in
+        /*) printf '%s\n' "$1" ;;
+        *) printf '%s\n' "$HOME/$2" ;;
+    esac
+}
+
 # For an installation from before 0.15, or one whose program is already gone.
 remove_known_files() {
-    config="${XDG_CONFIG_HOME:-$HOME/.config}"
-    state="${XDG_STATE_HOME:-$HOME/.local/state}"
-    cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+    config=$(xdg_dir "${XDG_CONFIG_HOME:-}" .config)
+    state=$(xdg_dir "${XDG_STATE_HOME:-}" .local/state)
+    cache=$(xdg_dir "${XDG_CACHE_HOME:-}" .cache)
     log_info "No installed sunreactorctl can do it: removing the known files."
     manager=0
     if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
@@ -219,7 +230,7 @@ remove_known_files() {
     rm -f "$HOME/.local/bin/sunreactord" "$HOME/.local/bin/sunreactorctl"
     if [ "$1" -eq 1 ]; then
         rm -rf "$config/sunreactor" "$state/sunreactor" "$cache/sunreactor" \
-            "${XDG_DATA_HOME:-$HOME/.local/share}/sunreactor-backups"
+            "$(xdg_dir "${XDG_DATA_HOME:-}" .local/share)/sunreactor-backups"
         log_success "SunReactor has been successfully uninstalled (purged)."
     else
         log_success "SunReactor has been successfully uninstalled."
@@ -246,6 +257,11 @@ main() {
                 ;;
         esac
     done
+
+    if [ "$purge" -eq 1 ] && [ "$uninstall" -eq 0 ]; then
+        log_error "--purge only works when uninstalling: add --uninstall"
+        exit 2
+    fi
 
     # From a checkout the widget is built from the local source.
     case "$0" in

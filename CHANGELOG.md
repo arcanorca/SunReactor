@@ -37,6 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- Closing the terminal window ends the TUI (it used to keep running at full CPU) and saves the last adjustment. A lost daemon is no longer shown as connected after Ctrl+Z, changing cloud dimming no longer forgets another unsaved edit, and the brightness value shows on the smallest screen.
+- `doctor` says so when no display can be driven, with the next step. On Fedora Atomic, Bazzite, SteamOS, Aeon and MicroOS it no longer suggests package commands that cannot work there.
+- The bug report hides the location however `config.toml` spells it, and shows monitor serials as `<serial-1>`, `<serial-2>`.
+- `ddcutil` output that is not its own report is named as an error instead of "no monitors".
+- Empty or relative XDG directories are ignored, so `--purge` cannot delete a folder below the current directory; `--purge` alone is refused. Installing keeps the widget it just installed and works with a quote in the home folder's name; removing a packaged installation keeps a service unit you wrote.
+- "Building from Source" in the README now installs a service that starts.
 - From this release, a client reads replies with error codes or weather, display and unit values it does not know, and a request from a newer protocol version is answered with `unsupported_version`.
 - The day curve no longer fails with more than nine displays: it is sampled more coarsely past six, and any reply over the socket's 64 KiB limit answers with an error instead of closing the connection.
 - A weather server that answers very slowly can no longer hold the weather worker for good: each request has one deadline from connect to the last byte, and a reply over 256 KiB is refused.

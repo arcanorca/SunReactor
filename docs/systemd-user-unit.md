@@ -1,7 +1,8 @@
 # systemd user-unit compatibility
 
-The shipped file is a template. `@BINDIR@` must be replaced once with an
-absolute path; `ExecStart` and `ExecReload` therefore cannot drift.
+The shipped file is a template that `sunreactorctl setup` renders: `@BIN_DIR@`
+(used by `ExecStart` and `ExecReload`, which therefore cannot drift) and the
+three XDG directories.
 
 | Directive | Classification | Reason |
 | --- | --- | --- |
