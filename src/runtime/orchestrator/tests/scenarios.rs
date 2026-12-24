@@ -18,6 +18,7 @@ use std::time::Instant;
 
 mod random;
 mod seat;
+mod second_opinion;
 
 const STEP_MS: u64 = 1_000;
 /// Coarser step for the hours a display spends asleep or a sunset takes.

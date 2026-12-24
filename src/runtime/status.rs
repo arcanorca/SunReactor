@@ -605,7 +605,6 @@ mod tests {
             failure_kind: crate::backends::FailureKind::Transient,
             consecutive_failures: 1,
             suppress_until_epoch_s: Some(NOON + 60),
-            ..Default::default()
         });
         let status =
             runtime.monitor_status(&monitor, Some(ReconcileAction::Present), None, None, NOON);

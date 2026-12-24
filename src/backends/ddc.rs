@@ -37,9 +37,23 @@ static DDC_LOCK_OPEN_WARNED: AtomicBool = AtomicBool::new(false);
 /// runs alone. Threads queue here: without the queue sibling writers would
 /// burn their per-command timeout polling the flock and fail into backoff.
 #[cfg(unix)]
-static ALL_BUSES: RwLock<()> = RwLock::new(());
+struct Queues {
+    all: RwLock<()>,
+    buses: [Mutex<()>; 256],
+}
+
 #[cfg(unix)]
-static BUSES: [Mutex<()>; 256] = [const { Mutex::new(()) }; 256];
+impl Queues {
+    const fn new() -> Self {
+        Self {
+            all: RwLock::new(()),
+            buses: [const { Mutex::new(()) }; 256],
+        }
+    }
+}
+
+#[cfg(unix)]
+static QUEUES: Queues = Queues::new();
 
 /// VCP 0x10 maximum learned from the last successful read, per monitor.
 /// Writes scale percent to this range; an unknown monitor is assumed to use
@@ -49,7 +63,7 @@ static VCP_MAX_CACHE: Mutex<BTreeMap<String, u16>> = Mutex::new(BTreeMap::new())
 /// When the write path last looked a VCP maximum up, per monitor. A monitor
 /// that did not answer (asleep, waking) is asked again, but not often.
 static VCP_MAX_ASKED: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());
-const VCP_MAX_RETRY: Duration = Duration::from_secs(900);
+const VCP_MAX_RETRY: Duration = Duration::from_mins(15);
 
 fn max_cache() -> MutexGuard<'static, BTreeMap<String, u16>> {
     VCP_MAX_CACHE.lock().unwrap_or_else(PoisonError::into_inner)
@@ -102,11 +116,13 @@ fn raw_to_percent(current: u16, max: u16) -> u8 {
 /// deadlock on the non-reentrant process locks.
 #[cfg(unix)]
 #[derive(Debug)]
+// The guards are only held, until the drop.
+#[allow(dead_code)]
 struct DdcLock {
-    _files: Vec<File>,
-    _bus: Option<MutexGuard<'static, ()>>,
-    _shared: Option<RwLockReadGuard<'static, ()>>,
-    _alone: Option<RwLockWriteGuard<'static, ()>>,
+    files: Vec<File>,
+    bus: Option<MutexGuard<'static, ()>>,
+    shared: Option<RwLockReadGuard<'static, ()>>,
+    alone: Option<RwLockWriteGuard<'static, ()>>,
     owner: bool,
 }
 
@@ -398,13 +414,23 @@ fn acquire_ddc_lock_at(
     bus: Option<u8>,
     timeout: Duration,
 ) -> Result<DdcLock, BackendError> {
+    acquire_ddc_lock_in(&QUEUES, lock_path, bus, timeout)
+}
+
+#[cfg(unix)]
+fn acquire_ddc_lock_in(
+    queues: &'static Queues,
+    lock_path: &Path,
+    bus: Option<u8>,
+    timeout: Duration,
+) -> Result<DdcLock, BackendError> {
     use rustix::fs::FlockOperation::{NonBlockingLockExclusive, NonBlockingLockShared};
 
     let mut lock = DdcLock {
-        _files: Vec::new(),
-        _bus: None,
-        _shared: None,
-        _alone: None,
+        files: Vec::new(),
+        bus: None,
+        shared: None,
+        alone: None,
         owner: false,
     };
     if DDC_LOCK_HELD.with(std::cell::Cell::get) {
@@ -413,14 +439,14 @@ fn acquire_ddc_lock_at(
     // The locks guard no data, so a panic in a previous holder leaves nothing
     // inconsistent; recover the guard instead of propagating the poison.
     if let Some(bus) = bus {
-        lock._shared = Some(ALL_BUSES.read().unwrap_or_else(PoisonError::into_inner));
-        lock._bus = Some(
-            BUSES[usize::from(bus)]
+        lock.shared = Some(queues.all.read().unwrap_or_else(PoisonError::into_inner));
+        lock.bus = Some(
+            queues.buses[usize::from(bus)]
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner),
         );
     } else {
-        lock._alone = Some(ALL_BUSES.write().unwrap_or_else(PoisonError::into_inner));
+        lock.alone = Some(queues.all.write().unwrap_or_else(PoisonError::into_inner));
     }
     let deadline = Instant::now()
         .checked_add(timeout)
@@ -440,7 +466,7 @@ fn acquire_ddc_lock_at(
     }
     for (path, operation) in wanted {
         match flock_by(&path, operation, deadline, timeout)? {
-            Some(file) => lock._files.push(file),
+            Some(file) => lock.files.push(file),
             None => break,
         }
     }
@@ -2266,7 +2292,10 @@ mod tests {
     fn a_slow_bus_does_not_delay_another() {
         let temp = tempfile::tempdir().expect("tempdir");
         let path = temp.path().join("ddc.lock");
-        let lock = |bus| super::acquire_ddc_lock_at(&path, bus, Duration::from_millis(60));
+        // Queues of its own: another test's `detect` waiting in the shared ones
+        // would hold this second bus back while the first is held.
+        static QUEUES: super::Queues = super::Queues::new();
+        let lock = |bus| super::acquire_ddc_lock_in(&QUEUES, &path, bus, Duration::from_millis(60));
         std::thread::scope(|scope| {
             let (held_tx, held_rx) = std::sync::mpsc::channel();
             let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
