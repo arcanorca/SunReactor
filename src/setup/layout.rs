@@ -35,6 +35,14 @@ impl Layout {
 
     /// Paths that end up in unit files and shell scripts; all are absolute.
     pub fn validate(&self) -> anyhow::Result<()> {
+        // A unit file is text, one setting per line.
+        anyhow::ensure!(
+            self.bin
+                .to_str()
+                .is_some_and(|bin| !bin.contains(char::is_control)),
+            "systemd cannot run programs from {:?}: HOME must be UTF-8 without control characters",
+            self.bin
+        );
         for (name, path) in [
             ("CONFIG_HOME", &self.config_home),
             ("STATE_HOME", &self.state_home),
