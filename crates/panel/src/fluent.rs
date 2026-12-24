@@ -145,7 +145,7 @@ impl Ui<'_, '_, '_> {
             Align::Centre => self.px(x) + ((most - line.width) / 2.0).round(),
             Align::Right => self.px(x) + most - line.width,
         };
-        let base = self.px(top + (size * 1.069).round());
+        let base = self.px(top + (size * 1.069).floor());
         self.s.line(line, at, base, color, true);
     }
 
@@ -170,7 +170,7 @@ impl Ui<'_, '_, '_> {
                 Align::Centre => self.px(x) + ((width - line.width) / 2.0).round(),
                 Align::Right => self.px(x) + width - line.width,
             };
-            let base = self.px(top + y + (size * 1.069).round());
+            let base = self.px(top + y + (size * 1.069).floor());
             self.s.line(line, at, base, color, true);
             y += Self::high(size);
         }
@@ -860,7 +860,7 @@ fn display_row(
     });
     let range_width = range
         .as_ref()
-        .map_or(0.0, |t| ui.measure(Family::Ui, BODY, t).ceil() + 48.0);
+        .map_or(0.0, |t| ui.measure(Family::Ui, BODY, t).ceil() + 50.0);
     let hint = Some(&row.state_text).filter(|t| !t.is_empty() && (all || !row.manual));
     let hint_width = hint.map_or(0.0, |t| ui.measure(Family::Ui, SMALL, t).ceil());
     let auto_width = if row.manual && !all { 40.0 } else { 0.0 };
@@ -1239,7 +1239,7 @@ fn weather(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
         );
         let effect = model::effect(words, status);
         if !effect.is_empty() {
-            y += 5.0;
+            y += 6.0;
             y += ui.lines(
                 Family::Ui,
                 SMALL,
@@ -1265,7 +1265,7 @@ fn weather(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
             ));
         }
         if !extras.is_empty() {
-            y += 5.0 + SPACING;
+            y += 4.0 + SPACING;
             let wide = ((w - SPACING * (extras.len() as f32 - 1.0)) / extras.len() as f32).floor();
             for (i, (name, value)) in extras.iter().enumerate() {
                 let text = words.with(
