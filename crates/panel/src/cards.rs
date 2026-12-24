@@ -81,13 +81,12 @@ impl Column<'_, '_, '_> {
         self.aligned(family, size, text, color, self.x, self.width);
     }
 
+    /// Lines from `x`, in every language: the widget is not mirrored.
     fn aligned(&mut self, family: Family, size: f32, text: &str, color: Color, x: f32, width: f32) {
         let size = self.px(size);
         let step = (size * 1.38).round();
-        let rtl = self.view.words.right_to_left();
         for line in self.s.wrap(family, size, text, width, 6) {
-            let at = if rtl { x + width - line.width } else { x };
-            self.s.line(line, at, self.y + size, color, true);
+            self.s.line(line, x, self.y + size, color, true);
             self.y += step;
         }
     }
@@ -376,7 +375,6 @@ impl Menu<'_> {
         );
         s.area(Id::Overlay, [x, y, self.width, height], None, 0, false);
         let size = px(13.0);
-        let rtl = self.view.words.right_to_left();
         let mut next = y + pad;
         for (id, text, checked, caption) in self.rows {
             let (ry, row) = (next, tall(&caption));
@@ -392,11 +390,7 @@ impl Menu<'_> {
             }
             let room = rw - px(34.0);
             let line = s.fonts.elided(Family::Ui, size, &text, room);
-            let tx = if rtl {
-                rx + px(8.0) + room - line.width
-            } else {
-                rx + px(26.0)
-            };
+            let tx = rx + px(26.0);
             let middle = if caption.is_empty() {
                 row / 2.0
             } else {
@@ -411,19 +405,10 @@ impl Menu<'_> {
             );
             if !caption.is_empty() {
                 let line = s.fonts.elided(Family::Ui, px(10.0), &caption, room);
-                let tx = if rtl {
-                    rx + px(8.0) + room - line.width
-                } else {
-                    rx + px(26.0)
-                };
                 s.line(line, tx, ry + px(33.0), skin.muted, true);
             }
             if checked {
-                let cx = if rtl {
-                    rx + rw - px(16.0)
-                } else {
-                    rx + px(8.0)
-                };
+                let cx = rx + px(8.0);
                 let points = vec![
                     (cx, ry + row / 2.0),
                     (cx + px(3.0), ry + row / 2.0 + px(3.0)),

@@ -155,3 +155,56 @@ fn every_language_and_scale_paints() {
         }
     }
 }
+
+#[test]
+fn the_theme_button_says_what_it_is() {
+    let now = Instant::now();
+    for (theme, name, x, y) in [
+        ("fluent", "Fluent", 376.0, 20.0),
+        ("handheld", "Handheld", 322.0, 40.0),
+    ] {
+        let mut panel = open(theme, now);
+        panel.input(Input::PointerMoved { x, y }, now);
+        let tip = panel.render(now).tooltip.expect(theme);
+        assert_eq!(tip.text, format!("Theme: {name} · pinned"));
+        let a = tip.anchor;
+        assert!(a.width > 0 && (a.x..a.x + a.width).contains(&(x as u32)));
+        panel.input(Input::PointerLeft, now);
+        assert!(panel.render(now).tooltip.is_none());
+    }
+}
+
+#[test]
+fn follow_takes_the_daemons_theme_when_the_panel_has_it() {
+    let now = Instant::now();
+    let status = include_str!("data/status.json");
+    for (daemon, width) in [("handheld", 342), ("dracula", 396)] {
+        let mut panel = open("follow", now);
+        let other = status.replace(r#""id":"fluent""#, &format!(r#""id":"{daemon}""#));
+        panel.receive(None, answer("status", &other), now);
+        assert_eq!(panel.render(now).width, width, "{daemon}");
+    }
+}
+
+#[test]
+fn an_external_hold_can_be_ended() {
+    let now = Instant::now();
+    let status = include_str!("data/status.json").replacen(
+        r#""drivable":true"#,
+        r#""drivable":true,"external_hold":{"remaining_s":600,"observed_percent":70}"#,
+        1,
+    );
+    let found = (1..40).any(|steps| {
+        let mut panel = open("fluent", now);
+        panel.receive(None, answer("status", &status), now);
+        panel.render(now);
+        for _ in 0..steps {
+            press(&mut panel, Key::Tab, now);
+        }
+        press(&mut panel, Key::Enter, now);
+        sent(&mut panel)
+            .iter()
+            .any(|r| matches!(r, Request::ClearExternalHold { .. }))
+    });
+    assert!(found);
+}
