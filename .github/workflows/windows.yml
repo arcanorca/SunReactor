@@ -117,6 +117,11 @@ jobs:
           min_multiplier = 0.75
           "@ | Set-Content -Path $cfg -Encoding UTF8
 
+            # An entry of an old version, which started the daemon at login.
+            $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+            New-Item -Path $runKey -Force -ErrorAction SilentlyContinue | Out-Null
+            Set-ItemProperty -Path $runKey -Name 'SunReactor' -Value "`"$daemon`""
+
             $trayProc = Start-Process -FilePath $tray -WorkingDirectory $InstallDir -PassThru
             $daemonAlive = $false
             for ($i = 0; $i -lt 30; $i++) {
@@ -183,23 +188,24 @@ jobs:
             }
             Say "redaction_ok=true"
 
-            # Run-key autostart value check (exact quoted Turkish path).
-            $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-            $expectedRun = "`"$tray`""
-            Set-ItemProperty -Path $runKey -Name 'SunReactor' -Value $expectedRun
+            # The tray itself must have rewritten the old entry to its own path.
             $actualRun = (Get-ItemProperty -Path $runKey -Name 'SunReactor').SunReactor
-            if ($actualRun -ne $expectedRun) { throw "Run value mismatch: $actualRun" }
-            Remove-ItemProperty -Path $runKey -Name 'SunReactor' -ErrorAction SilentlyContinue
-            Say "run_key_ok=true"
+            if ($guiNote) {
+              Say "run_key=NOT TESTED (no window in this session)"
+            } elseif ($actualRun -ne "`"$tray`"") {
+              throw "Run value mismatch: $actualRun"
+            } else {
+              Say "run_key_ok=true"
+            }
 
-            # Stop both tray and daemon cleanly.
+            # Stop both (the menu's Quit needs a desktop: not tested here).
             if ($trayProc -and -not $trayProc.HasExited) { $trayProc.Kill() }
             Get-Process -Name 'sunreactord','sunreactor-tray' -ErrorAction SilentlyContinue | Stop-Process -Force
             Start-Sleep -Milliseconds 500
             if (Get-Process -Name 'sunreactord','sunreactor-tray' -ErrorAction SilentlyContinue) {
               throw "processes still running after quit"
             }
-            Say "quit_ok=true"
+            Say "stopped=true"
           } catch {
             Say "ERROR: $($_.Exception.Message)"
             $code = 1
