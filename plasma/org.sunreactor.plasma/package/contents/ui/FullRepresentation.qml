@@ -95,8 +95,13 @@ PlasmaExtras.Representation {
 
     /*! The preferred width of the popup: 19 scaled grid units, or for a normal
         desktop widget the 22 of Plasma's own, unscaled applets. */
-    readonly property real popupWidth: root.theme.gridUnit * (root.theme.isNative ? 22 : 19)
-    Layout.minimumWidth: root.theme.gridUnit * 16
+    readonly property real popupWidth: Math.max(root.popupFloor,
+                                                 root.theme.gridUnit * (root.theme.isNative ? 22 : 19))
+    /*! main.qml's switchWidth/switchHeight: Plasma shows the panel icon instead of
+        a popup smaller than this, closing it. At a small scale a page that is
+        still loading would be. */
+    readonly property real popupFloor: root.desktopEmbedded ? 0 : Kirigami.Units.gridUnit * 12 + 1
+    Layout.minimumWidth: Math.max(root.popupFloor, root.theme.gridUnit * 16)
     Layout.preferredWidth: root.popupWidth
     Layout.maximumWidth: root.theme.gridUnit * 40
     // The height is the page on screen plus the chrome around it: see popupHeight.
@@ -111,13 +116,15 @@ PlasmaExtras.Representation {
     // popup height cannot feed back into the measure. A page taller than
     // popupMaxHeight scrolls.
 
-    /*! The smallest popup: 14 grid units. */
-    readonly property real popupMinHeight: root.theme.gridUnit * 14
+    /*! The smallest popup: 14 grid units, never under popupFloor. */
+    readonly property real popupMinHeight: Math.max(root.popupFloor, root.theme.gridUnit * 14)
     /*! The largest popup: 75% of the screen's available height, at most 34 grid
-        units (34 alone until the screen is known). */
-    readonly property real popupMaxHeight: Math.max(root.popupMinHeight, Math.min(
-        root.theme.gridUnit * 34,
-        Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight * 0.75 : root.theme.gridUnit * 34))
+        units (34 alone until the screen is known). Plasma's own grid units at
+        least: text has a smallest size, so a page shrinks less than the scale
+        does and would scroll. */
+    readonly property real popupCap: Math.max(root.theme.gridUnit, Kirigami.Units.gridUnit) * 34
+    readonly property real popupMaxHeight: Math.max(root.popupMinHeight, Math.min(root.popupCap,
+        Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight * 0.75 : root.popupCap))
     /*! Room kept right of the shown page for its scrollbar (PagePanel.gutter). */
     readonly property real gutter: pages.shownPanel ? pages.shownPanel.gutter : 0 // qmllint disable missing-property
     /*! Counts theme changes: every page then decides its gutter afresh. */
