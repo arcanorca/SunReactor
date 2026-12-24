@@ -143,14 +143,6 @@ Item {
                     condition: slot.modelData.condition
                     night: slot.modelData.isNight
                     size: Math.min(term.cy(3), slot.width)
-
-                    TerminalIcon {
-                        anchors.fill: parent
-                        theme: root.theme
-                        condition: slot.modelData.condition
-                        night: slot.modelData.isNight
-                        size: parent.width
-                    }
                 }
 
                 TermText {

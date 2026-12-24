@@ -1,13 +1,12 @@
 /*
  * Wii Forecast Channel glossy 3D weather icons, backed by pre-rendered HiDPI
- * assets in skins/wii/assets/weather/. Below 16 logical px it falls back to
- * WeatherGlyph so tiny panel icons remain readable.
+ * assets in skins/wii/assets/weather/, the same picture at every size.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../engine"
+import org.kde.kirigami as Kirigami
 
 Item {
     id: root
@@ -24,7 +23,6 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    readonly property bool iconMode: size >= 16
     readonly property string assetName: {
         switch (condition) {
         case "clear": return night ? "clear_night" : "clear_day";
@@ -42,22 +40,33 @@ Item {
         }
     }
 
+    readonly property url source: Qt.resolvedUrl("../../skins/wii/assets/weather/" + assetName + ".png")
+
+    // Off the channel's own ground on a pale surface the white clouds vanish:
+    // a thin dark edge, the picture's silhouette one device pixel to each side.
+    Repeater {
+        model: !Qt.colorEqual(root.surface, root.theme.bg) && root.theme.luminance(root.surface) > 0.1
+            ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : []
+
+        delegate: Kirigami.Icon {
+            required property var modelData
+
+            x: modelData[0] / root.theme.grid.devicePixelRatio
+            y: modelData[1] / root.theme.grid.devicePixelRatio
+            width: root.width
+            height: root.height
+            source: root.source
+            roundToIconSize: false
+            isMask: true
+            color: "#1b2632"
+        }
+    }
+
     Image {
-        visible: root.iconMode
         anchors.fill: parent
-        source: Qt.resolvedUrl("../../skins/wii/assets/weather/" + root.assetName + ".png")
+        source: root.source
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
-    }
-
-    WeatherGlyph {
-        anchors.centerIn: parent
-        visible: !root.iconMode
-        condition: root.condition
-        night: root.night
-        glyphStyle: "solid"
-        inks: root.theme.glyphColours(root.surface, root.ink)
-        size: Math.round(root.size)
     }
 }

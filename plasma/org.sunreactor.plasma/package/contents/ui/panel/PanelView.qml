@@ -4,9 +4,8 @@
  * to unsaved values for the live preview.
  *
  * Modes:
- *   sky        the weather the policy reacts to, as the theme's own weather icon
- *              (components/weathericons, by theme id or renderer); the generic
- *              glyph or pixel sprite when the user chose a weather icon style;
+ *   sky        the weather the policy reacts to, as the popup's weather icon
+ *              (PanelArt);
  *   readout    the brightness of one display (or the mean) in the theme's
  *              digits: bitmap font on a small "screen" for pixel themes,
  *              tabular mono with a level bar otherwise;
@@ -18,10 +17,8 @@
  * Colours: the panel is not themed, so text uses the panel's own colour
  * (Kirigami) and data marks use the theme's accent / state colours only when
  * they keep a 3:1 contrast against it, else they are pulled towards the panel
- * text colour. A theme's own drawing shows only on its own ground: LCD and dot
- * matrix themes put a tile of their background under it; other themes show
- * their weather art on a dark panel about as dark as they are (pale art does
- * not carry on a light one), and a plain glyph in the panel's colours elsewhere.
+ * text colour. LCD and dot matrix themes put a tile of their background under
+ * their readouts.
  */
 
 pragma ComponentBehavior: Bound
@@ -97,13 +94,9 @@ Item {
         const state = theme.stateColor(client.mode);
         return PanelData.contrast(state, theme.bg) >= 3 ? state : tileInk;
     }
-    /*! LCD and dot-matrix looks: their drawing sits on a tile of their own ground. */
+    /*! LCD and dot-matrix looks: their readouts sit on a tile of their own ground. */
     readonly property bool ownGround: theme.available
         && (theme.isPixel || theme.themeId === "casiodigital" || theme.themeId === "nothing")
-    /*! Whether the theme's own art reads here (see the header). */
-    readonly property bool themedArt: !theme.available || ownGround
-        || (!theme.isNative && PanelData.luminance(panelBackground) < 0.1
-            && PanelData.contrast(theme.bg, panelBackground) <= 1.35)
     readonly property color tileDim: theme.shades.length >= 3 ? theme.shades[1] : theme.borderInactive
 
     // --- geometry ------------------------------------------------------------------

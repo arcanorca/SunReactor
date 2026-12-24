@@ -798,6 +798,33 @@ private Q_SLOTS:
         }
     }
 
+    /*! The popup's weather icons are the registry file the panel loads: no skin
+        draws its own, except the two that draw from the same source. */
+    void popupDrawsThePanelsIcon_data() { skinRows(); }
+    void popupDrawsThePanelsIcon()
+    {
+        QFETCH(QString, themeId);
+        QFETCH(QString, renderer);
+        const QString skin = QString::fromLatin1(QTest::currentDataTag());
+        if (skin == QLatin1String("pixel") || skin == QLatin1String("hackergreen")) {
+            QSKIP("draws the atlas (Sprites.js) or the ASCII art (Hg.js) its icon file draws");
+        }
+        for (const char *file : {"Weather.qml", "Forecast.qml"}) {
+            if (!QFileInfo::exists(QStringLiteral(PLASMA_UI_DIR "/skins/%1/%2").arg(skin, QString::fromLatin1(file)))) {
+                continue;
+            }
+            Stage stage;
+            QVERIFY2(stage.load(skin, QString::fromLatin1(file), themeId, renderer), file);
+            QTest::qWait(200);
+            QList<QQuickItem *> todo{stage.module};
+            while (!todo.isEmpty()) {
+                QQuickItem *item = todo.takeLast();
+                QVERIFY2(!item->property("ownArt").toBool(), file);
+                todo.append(item->childItems());
+            }
+        }
+    }
+
     /*! An unknown brightness is said as such and never printed as a number,
         whether nothing answers, access is denied or the daemon went away. */
     void unknownIsDrawnAsUnknown_data() { skinRows(); }

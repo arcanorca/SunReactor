@@ -210,13 +210,6 @@ Item {
             night: tile.modelData.isNight
             anchors.horizontalCenter: parent.horizontalCenter
             y: tileHeader.y + tileHeader.height + Math.round(root.gu * 0.14)
-            NdsWeatherIcon {
-                anchors.centerIn: parent
-                size: Math.max(18, Math.round(Math.min(tile.width * 0.68, root.gu * 1.38)))
-                theme: root.theme
-                condition: tile.modelData.condition || ""
-                night: tile.modelData.isNight
-            }
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter

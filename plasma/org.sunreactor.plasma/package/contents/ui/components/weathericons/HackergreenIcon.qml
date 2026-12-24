@@ -1,14 +1,14 @@
 /*
- * hackergreen: the three-row ASCII sky of the popup (Hg.js), in the phosphor of
- * its condition: the accent for a clear sky, the muted ink for mist, the ink
- * otherwise. Below 9 device px of font the rows are too small to read, and the generic
- * line glyph is drawn instead.
+ * hackergreen: the ASCII sky of the popup (Hg.js), in the phosphor of its
+ * condition: the accent for a clear sky, the muted ink for mist, the ink
+ * otherwise. The four rows where the font reaches 9 device px; below that, the
+ * popup's compact three rows, set narrow to fit the square.
  */
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../engine"
+import "../../panel/PanelData.js" as PanelData
 import "../../skins/hackergreen/Hg.js" as Hg
 
 Item {
@@ -26,50 +26,49 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    /*! Font size of the rows: nine cells of 0.6 em across fit the square. */
-    readonly property int fontPx: Math.floor(size / 5.4)
-    /*! The rows need at least 9 device px of font to read. */
-    readonly property bool legible: fontPx * theme.grid.devicePixelRatio >= 9
-    readonly property color artColour: {
-        if (condition === "clear") {
-            return theme.accent;
-        }
-        if (condition === "mist" || condition === "fog" || condition === "atmospheric") {
-            return theme.textMuted;
-        }
-        return ink;
+    readonly property bool large: Math.floor(size / 5.4) * theme.grid.devicePixelRatio >= 9
+    readonly property var rows: large ? Hg.art(condition, night) : Hg.artCompact(condition, night)
+    /*! Height of a row, and the font that fills it. */
+    readonly property int fontPx: large ? Math.floor(size / 5.4) : Math.floor(size / 2.9)
+    readonly property real rowHeight: large ? Math.round(fontPx * 1.2) : size / 3
+    readonly property color artColour: PanelData.ink(condition === "clear" ? theme.accent
+        : (condition === "mist" || condition === "fog" || condition === "atmospheric" ? theme.textMuted : theme.fg),
+        surface, ink, 4.5) // more than 3:1: the strokes are thin
+
+    FontMetrics {
+        id: metrics
+
+        font.family: root.theme.monoFont
+        font.pixelSize: root.fontPx
+        font.bold: !root.large
     }
 
     Column {
+        id: art
+
         anchors.centerIn: parent
-        visible: root.legible
+        transform: Scale {
+            origin.x: art.width / 2
+            xScale: Math.min(1, root.size / Math.max(1, art.width))
+        }
 
         Repeater {
-            model: Hg.art(root.condition, root.night)
+            model: root.rows
 
             delegate: Text {
                 required property string modelData
 
                 text: modelData
                 textFormat: Text.PlainText
-                font.family: root.theme.monoFont
-                font.pixelSize: root.fontPx
-                font.kerning: false
-                font.features: ({ "calt": 0, "liga": 0, "clig": 0, "dlig": 0 })
+                font: metrics.font
+                // Hinted: thin strokes stay whole pixels at panel sizes.
+                renderType: Text.NativeRendering
+                style: root.large ? Text.Normal : Text.Outline
+                styleColor: Qt.alpha(root.artColour, 0.5)
                 color: root.artColour
-                height: Math.round(root.fontPx * 1.2)
+                height: root.rowHeight
                 verticalAlignment: Text.AlignVCenter
             }
         }
-    }
-
-    WeatherGlyph {
-        anchors.centerIn: parent
-        visible: !root.legible
-        condition: root.condition
-        night: root.night
-        glyphStyle: "line"
-        inks: root.theme.glyphColours(root.surface, root.ink)
-        size: Math.round(root.size)
     }
 }

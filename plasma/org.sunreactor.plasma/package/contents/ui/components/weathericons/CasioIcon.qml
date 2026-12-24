@@ -31,8 +31,10 @@ Item {
         theme: root.theme
     }
 
+    // Off the glass (the panel, the settings) the icon brings its own.
     Rectangle {
         anchors.fill: parent
+        visible: !Qt.colorEqual(root.surface, style.glass)
         radius: Math.round(root.size * 0.12)
         color: style.glass
         border.width: style.hairline

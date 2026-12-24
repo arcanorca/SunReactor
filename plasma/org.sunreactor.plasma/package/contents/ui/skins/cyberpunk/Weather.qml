@@ -43,7 +43,6 @@ ColumnLayout {
 
     readonly property int change: Math.round((1.0 - client.weatherMultiplier) * 100)
     /*! Line glyph: the sky in cyan, the sun and moon in yellow. */
-    readonly property var glyphColours: theme.glyphColours(theme.bg, theme.secondaryAccent)
     readonly property string stateNote: client.hasWeatherReading ? "" : weatherText.stateNote(client.weatherState)
     readonly property var extras: weatherText.detailsListInUnit(client.weatherDetails, "caps", client.isFahrenheit)
 
@@ -81,14 +80,6 @@ ColumnLayout {
                 night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignVCenter
                 visible: root.client.hasWeatherReading
-                WeatherGlyph {
-                    anchors.centerIn: parent
-                    condition: root.client.weatherCondition
-                    night: root.client.weatherIsNight
-                    glyphStyle: "line"
-                    inks: root.glyphColours
-                    size: Math.round(root.style.unit * 1.7)
-                }
             }
 
             PixelRow {

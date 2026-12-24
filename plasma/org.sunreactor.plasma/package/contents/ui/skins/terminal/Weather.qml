@@ -138,14 +138,6 @@ Item {
             condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
             night: root.client.weatherIsNight
             size: Math.min(term.cy(7) - term.cy(0), term.cx(root.artCols))
-
-            TerminalIcon {
-                anchors.fill: parent
-                theme: root.theme
-                condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.client.weatherIsNight
-                size: parent.width
-            }
         }
 
         // The condition, on the right of the picture's top row.

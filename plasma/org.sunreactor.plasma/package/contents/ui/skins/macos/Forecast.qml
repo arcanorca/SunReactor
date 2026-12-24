@@ -85,14 +85,6 @@ ColumnLayout {
                                 condition: hour.modelData.condition || ""
                                 night: hour.modelData.isNight
                                 Layout.alignment: Qt.AlignVCenter
-                                WeatherGlyph {
-                                    anchors.centerIn: parent
-                                    size: root.style.snap(20)
-                                    condition: hour.modelData.condition || ""
-                                    night: hour.modelData.isNight
-                                    glyphStyle: "solid"
-                                    inks: root.theme.glyphPalette
-                                }
                             }
 
                             Text {

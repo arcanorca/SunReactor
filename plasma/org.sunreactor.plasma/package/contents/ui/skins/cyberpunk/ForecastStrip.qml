@@ -37,7 +37,6 @@ ColumnLayout {
         theme: root.theme
     }
     /*! Line glyph colours: sky in cyan, sun and moon in yellow. */
-    readonly property var glyphColours: theme.glyphColours(theme.bg, theme.secondaryAccent)
 
     readonly property var points: ForecastRules.upcoming(client.forecast, client.nowEpochS, 5)
     readonly property bool available: (client.isConnected || client.statusStale) && client.weatherEnabled && points.length > 0
@@ -101,14 +100,6 @@ ColumnLayout {
                             condition: column.modelData.condition
                             night: column.modelData.isNight
                             Layout.alignment: Qt.AlignVCenter
-                            WeatherGlyph {
-                                anchors.centerIn: parent
-                                condition: column.modelData.condition
-                                night: column.modelData.isNight
-                                glyphStyle: "line"
-                                inks: root.glyphColours
-                                size: Math.round(root.style.unit * 1.0)
-                            }
                         }
                         Text {
                             Layout.alignment: Qt.AlignVCenter

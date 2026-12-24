@@ -150,14 +150,6 @@ ColumnLayout {
                 night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignRight
                 visible: root.hasReading
-                WeatherGlyph {
-                    anchors.centerIn: parent
-                    size: root.style.snap(34)
-                    condition: root.client.weatherCondition
-                    night: root.client.weatherIsNight
-                    glyphStyle: "solid"
-                    inks: root.theme.glyphPalette
-                }
             }
 
             Text {
