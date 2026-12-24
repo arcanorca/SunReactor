@@ -255,6 +255,10 @@ if (BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/plugin
     )
 
+    target_compile_definitions(test_pixelart PRIVATE
+        FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/fonts"
+    )
+
     target_link_libraries(test_pixelart PRIVATE
         Qt6::Core
         Qt6::Gui
