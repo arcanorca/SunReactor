@@ -27,3 +27,23 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings -D clippy::dbg_macro -D clippy::todo
       - name: Test
         run: cargo test --workspace --all-targets
+
+  package:
+    name: Windows test package (x64, static CRT)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build and verify package
+        shell: bash
+        run: bash scripts/package-windows.sh target/windows-pkg
+      - name: Upload Windows test package
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: SunReactor-windows-x64
+          path: target/windows-pkg/SunReactor-windows-x64
+          retention-days: 30
+          if-no-files-found: error

@@ -116,7 +116,7 @@ SunReactor derives candidate monitor identifiers using explicit precedence:
 
 | Output Technology | Classification | W3 Mutation Tier | Notes |
 | :--- | :--- | :--- | :--- |
-| `INTERNAL`, `DISPLAYPORT_EMBEDDED`, `LVDS`, `UDI_EMBEDDED` | **InternalPanel** | Deferred to W3 | Laptop screen; routed to WMI/WinRT backend in W3 |
+| `INTERNAL`, `DISPLAYPORT_EMBEDDED`, `LVDS`, `UDI_EMBEDDED` | **InternalPanel** | WMI (W3B) | Laptop screen; controlled via `ROOT\WMI` (`WmiMonitorBrightness` / `WmiSetBrightness`), default limits `15..=80`, never off |
 | `DISPLAYPORT_EXTERNAL`, `DISPLAYPORT_USB_TUNNEL`, `HDMI`, `DVI`, `HD15`, `UDI_EXTERNAL` | **ExternalMonitor** | Strong / ExplicitOnly | External desktop display; routed to DXVA2 in W3 |
 | `INDIRECT_WIRED` | **IndirectDisplay** | Ineligible (Pending Probe) | USB docks/dongles (DisplayLink); not assumed virtual, W3 probes physical handles |
 | `INDIRECT_VIRTUAL`, `MIRACAST` | **VirtualDisplay** | Ineligible | RDP sessions, virtual display drivers, wireless screens |
@@ -212,7 +212,7 @@ DestroyPhysicalMonitors (immediate drop cleanup)
 | Condition | Automatic Mutation Allowed? | Reason |
 | :--- | :--- | :--- |
 | `Strong` + Unique Match + Count == 1 | **Yes** | Fully qualified hardware identity with unique physical handle mapping. |
-| `StableDevice` | **No** (Fail closed) | Device-instance bound; port independence unverified. Manual/dev probe only. |
+| `StableDevice` | **Yes** (When unique) | Accepted when exactly one attached monitor matches (`candidates.len() == 1`); otherwise fails closed. |
 | `PortBound` | **No** (Fail closed) | Transient coordinate; volatile across cable moves. |
 | `Ambiguous` | **No** (Fail closed) | Multiple active monitors share candidate identifiers. |
 | `Virtual` | **No** (Fail closed) | Remote Desktop or driver loopback without physical DDC/CI controls. |
@@ -266,12 +266,11 @@ Protocol:
 
 ## Internal Panel Status
 
-Internal laptop panel control (via WMI `WmiMonitorBrightness` or WinRT) is **deferred to Milestone W3B**. External backend strictly rejects internal panels.
+Internal laptop panel control is implemented via a direct COM vtable client for `ROOT\WMI` (`WmiMonitorBrightness` / `WmiSetBrightness`, `src/platform/windows/wmi_panel.rs`) with a 3-second worker-thread deadline, default limits `15..=80`, and a positive-floor clamp so `0%` never turns the panel off. The external DXVA2 backend still strictly rejects internal panels.
 
-## Milestone W4 Input
+## Event Window & Notification-Area Host Status
 
-W4 event-driven recovery (handling `WM_DISPLAYCHANGE`, session reconnect, and power-resume events) can rely on:
-- All physical handles are ephemeral and never cached.
-- Recapturing topology via `capture_topology_snapshot()` always discovers current hardware status.
-- External monitor brightness backend fails closed cleanly on transient disconnects (`target_available = false`).
+- W4 event-driven recovery (`src/platform/windows/event_sources.rs`) runs a hidden `SunReactorEventWindow` handling `WM_DISPLAYCHANGE`, `WM_POWERBROADCAST`, `WM_WTSSESSION_CHANGE`, and clean shutdown via `WM_CLOSE`.
+- The notification-area icon and layered popup host live in `crates/tray` (`sunreactor-tray.exe`), with `crates/panel` rendering the popup.
+- First start creates `%LOCALAPPDATA%\SunReactor\config.toml`, estimates coordinates from the Windows time zone via CLDR mapping and embedded city coordinates when no city is configured, and writes daemon logs to `%LOCALAPPDATA%\SunReactor\sunreactord.log` (size-capped with one `.old` backup).
 
