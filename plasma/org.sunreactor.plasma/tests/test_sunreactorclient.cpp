@@ -113,6 +113,7 @@ private Q_SLOTS:
     void testDimmingAlreadySentIsNotRewritten();
     void testNewerValueForAllDisplaysEndsARefusedOne();
     void testRefusedCommandGoesBeforeANewerOne();
+    void g3bProbeValueSetWhileAllIsStillUnanswered();
 
 private:
     using Handler = std::function<QJsonObject(const QJsonObject &request)>;
@@ -3218,6 +3219,28 @@ void TestSunReactorClient::testRefusedCommandGoesBeforeANewerOne()
     }
     // Sent after "a 30", the retried value for all displays would undo it.
     QCOMPARE(sent, (QStringList{u"set * 80"_s, u"set * 80"_s, u"set a 30"_s}));
+}
+
+// G3b probe: "All" is on the wire, the user moves one display before the
+// daemon's "busy" arrives, and busy ends in between.
+void TestSunReactorClient::g3bProbeValueSetWhileAllIsStillUnanswered()
+{
+    int refusals = 1;
+    serveBusy(&refusals);
+    SunReactorClient client(m_socketPath);
+    client.m_busyRetryTimer->setInterval(50);
+    QTRY_VERIFY(client.isConnected() && !client.isBusy());
+    client.setGlobalOverride(80, 0);
+    client.setMonitorOverride(u"a"_s, 30, 0);
+    QTRY_COMPARE(countRequests(u"set_override"_s), 3);
+    QStringList sent;
+    for (const QJsonObject &request : std::as_const(m_received)) {
+        if (request.value(u"request"_s).toString() == u"set_override"_s) {
+            sent << describe(request);
+        }
+    }
+    // The last thing the daemon takes must be the user's last wish.
+    QCOMPARE(sent.constLast(), u"set a 30"_s);
 }
 
 QTEST_MAIN(TestSunReactorClient)
