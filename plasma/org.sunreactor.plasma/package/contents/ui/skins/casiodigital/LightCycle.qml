@@ -19,7 +19,6 @@ import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Clock.js" as Clock
-import "../../Format.js" as Format
 import "../../modules/DayCurve.js" as DayCurve
 import "Casio.js" as Casio
 
