@@ -141,12 +141,14 @@ test_a_bad_release_runs_nothing() {
     fi
 }
 
-# Copies of `sleep`: the installed daemon and somebody else's.
+# Copies of `bash`, waiting on a pipe nobody writes to: the installed daemon and
+# somebody else's. (`sleep` is no use: a multi-call coreutils goes by its name.)
 installation() {
     local home="$TOP/$1" path
     mkdir -p "$home/.local/bin" "$home/elsewhere"
-    cp "$(command -v sleep)" "$home/.local/bin/sunreactord"
-    cp "$(command -v sleep)" "$home/elsewhere/sunreactord"
+    cp "$(command -v bash)" "$home/.local/bin/sunreactord"
+    cp "$(command -v bash)" "$home/elsewhere/sunreactord"
+    mkfifo "$home/never"
     for path in .config/systemd/user/sunreactord.service .config/autostart/sunreactord.desktop \
         .config/sunreactor/config.toml .config/environment.d/sunreactor-plasma.conf \
         .local/share/plasma/plasmoids/org.sunreactor.plasma/metadata.json \
@@ -162,9 +164,9 @@ test_removal_without_a_program() {
     local script home ours other
     for script in "uninstall.sh --purge" "install.sh --uninstall --purge"; do
         home=$(installation "${script%% *}")
-        "$home/.local/bin/sunreactord" 60 &
+        "$home/.local/bin/sunreactord" -c 'read -rt 60 <>"$0"' "$home/never" &
         ours=$!
-        "$home/elsewhere/sunreactord" 60 &
+        "$home/elsewhere/sunreactord" -c 'read -rt 60 <>"$0"' "$home/never" &
         other=$!
         # A relative XDG value is ignored: nothing below the working directory goes.
         mkdir -p "$TOP/cwd/rel/sunreactor-backups" "$TOP/cwd/rel/sunreactor"
