@@ -1102,6 +1102,87 @@ fn validating_a_file_sees_its_neighbours_but_reports_only_itself() {
     assert_eq!(error.stem, "broken");
 }
 
+/// A base the user wrote and broke is not quietly replaced by the built-in.
+#[test]
+fn extending_a_broken_user_theme_says_so() {
+    let child = |base: &str| format!("id=\"child\"\nname=\"C\"\nextends=\"{base}\"\n");
+    // `nord` shadows a built-in, `mine` does not.
+    for base in ["nord", "mine"] {
+        let registry =
+            Registry::with_user_sources(vec![user(base, "not toml"), user("child", &child(base))]);
+        assert!(registry.get("child").is_none());
+        assert_eq!(
+            errors_for(&registry, "child"),
+            [ThemeError::BrokenBase { base: base.into() }]
+        );
+        let message = ThemeError::BrokenBase { base: base.into() }.to_string();
+        assert!(
+            message.contains(base) && message.contains("fix that file"),
+            "{message}"
+        );
+    }
+    // Extending one's own id still means the built-in.
+    let own = Registry::with_user_sources(vec![user("nord", "id=\"nord\"\nextends=\"nord\"\n")]);
+    assert_eq!(own.diagnostics(), []);
+}
+
+#[test]
+fn invisible_characters_are_refused_in_names_and_spelled_out_in_messages() {
+    for hidden in [
+        '\u{202e}',
+        '\u{2066}',
+        '\u{200f}',
+        '\u{200b}',
+        '\u{feff}',
+        '\u{2028}',
+        '\u{e0041}',
+    ] {
+        let complaint = complaint(&format!("name=\"a{hidden}b\""));
+        assert!(complaint.contains("name"), "{hidden:?}: {complaint}");
+        assert!(!complaint.contains(hidden), "{hidden:?}: {complaint}");
+        assert!(
+            complaint.contains(&hidden.escape_unicode().to_string()),
+            "{complaint}"
+        );
+    }
+    // Persian and Indic words and emoji are spelled with the joiners.
+    for name in ["می\u{200c}خانه", "क\u{94d}\u{200d}ष", "👩\u{200d}🚀"] {
+        assert_eq!(complaint(&format!("name=\"{name}\"")), "", "{name}");
+    }
+}
+
+#[test]
+fn an_upper_case_extension_is_reported_and_not_loaded() {
+    let scratch = Scratch::new("case");
+    let path = scratch.0.join("loud.TOML");
+    std::fs::write(&path, "id=\"loud\"\nname=\"L\"\nextends=\"nord\"\n").expect("write");
+
+    let registry = Registry::load_dir(&scratch.0);
+    assert!(registry.get("loud").is_none());
+    let message = registry.diagnostics()[0].to_string();
+    assert!(
+        message.contains("loud.TOML") && message.contains("lower case"),
+        "{message}"
+    );
+    let error = validate_file(&path, Some(&scratch.0)).expect_err("not loaded either");
+    assert!(error.to_string().contains("lower case"), "{error}");
+}
+
+#[test]
+fn an_overfull_directory_is_not_read_to_its_end() {
+    let scratch = Scratch::new("entries");
+    let add = |range: std::ops::Range<usize>| {
+        for index in range {
+            std::fs::write(scratch.0.join(format!("{index}.txt")), "").expect("write");
+        }
+    };
+    add(0..4096);
+    assert_eq!(Registry::load_dir(&scratch.0).diagnostics(), []);
+    add(4096..4097);
+    let message = Registry::load_dir(&scratch.0).diagnostics()[0].to_string();
+    assert!(message.contains("more than 4096 entries"), "{message}");
+}
+
 #[test]
 fn unknown_extends_reports_suggestions() {
     let registry = Registry::with_user_sources(vec![user(

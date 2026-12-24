@@ -17,7 +17,8 @@ The reference implementation is `src/theme/` (parser and validation in
 | User | `~/.config/sunreactor/themes/<id>.toml` | the file name must equal `id` |
 
 A user file shadows a built-in with the same `id`. Remove the user file to get
-the built-in back.
+the built-in back. Only a lower-case `.toml` extension is loaded; a file ending in
+`.TOML` or `.Toml` is reported and ignored.
 
 `tui.theme` in `config.toml` holds a theme id. Lookup accepts an id or any alias,
 ignores case, treats `-` and spaces as `_`, and when that is unambiguous also
@@ -170,7 +171,9 @@ file sets:
 - `name`, `family` and `group` are inherited when omitted;
 - `id` and `aliases` are never inherited;
 - chains are followed up to 8 levels. A cycle, an unknown base, or a chain that
-  is too deep is an error that names the chain.
+  is too deep is an error that names the chain;
+- a base that is a user file which cannot be read or parsed is an error too: the
+  built-in of the same name is not used in its place.
 
 `sunreactorctl theme export <id>` writes a standalone file (no `extends`) that
 you can use as the starting point instead.
@@ -180,7 +183,8 @@ you can use as the starting point instead.
 | Limit | Value |
 |---|---|
 | file size | 64 KiB |
-| `name` | 1 to 64 printable characters |
+| `name` | 1 to 64 printable characters; no control, bidirectional or other invisible characters (the joiners U+200C and U+200D are allowed) |
+| user theme files | 256; a directory is read up to 4096 entries |
 | `id` and each alias | `[a-z0-9_]+`, id at most 48 characters |
 | `aliases` | at most 16 |
 | `pixel_scale` | 0 to 6 |
