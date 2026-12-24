@@ -1504,6 +1504,9 @@ fn light_palettes_and_groups_come_from_theme_data() {
     assert_eq!(registry.get("nord").unwrap().group, Group::Editor);
     assert_eq!(registry.get("amber").unwrap().group, Group::Retro);
     assert_eq!(registry.get("braun").unwrap().group, Group::Hardware);
+    assert_eq!(registry.get("cyberpunk").unwrap().group, Group::Scifi);
+    assert_eq!(registry.get("hackergreen").unwrap().group, Group::Scifi);
+    assert_eq!(registry.get("synthwave84").unwrap().group, Group::Retro);
 }
 
 /// A scratch directory that is removed again.
@@ -1715,7 +1718,10 @@ fn colours_and_labels_read_as_documented() {
         assert!((colour.luminance() - expected).abs() < 1e-9, "{colour}");
     }
     let titles: Vec<&str> = Group::ALL.iter().map(|group| group.title()).collect();
-    assert_eq!(titles, ["Desktop", "Editor palettes", "Hardware", "Retro"]);
+    assert_eq!(
+        titles,
+        ["Desktop", "Editor palettes", "Hardware", "Sci-Fi", "Retro"]
+    );
     assert_eq!(ThemeSource::Builtin.label(), "builtin");
     assert_eq!(ThemeSource::User(PathBuf::from("x")).label(), "user");
 }

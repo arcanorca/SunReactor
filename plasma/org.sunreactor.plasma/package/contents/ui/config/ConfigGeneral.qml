@@ -141,6 +141,7 @@ KCM.SimpleKCM {
         desktop: i18ndc(root.domain, "Theme group", "Desktop"),
         editor: i18ndc(root.domain, "Theme group", "Editor palettes"),
         hardware: i18ndc(root.domain, "Theme group", "Hardware"),
+        scifi: i18ndc(root.domain, "Theme group", "Sci-Fi"),
         retro: i18ndc(root.domain, "Theme group", "Retro"),
     })
     readonly property var sortedThemes: {

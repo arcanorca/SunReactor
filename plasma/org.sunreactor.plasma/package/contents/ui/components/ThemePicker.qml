@@ -119,6 +119,8 @@ QQC2.Popup {
             return i18ndc(domain, "Theme group", "Desktop");
         case "editor":
             return i18ndc(domain, "Theme group", "Editor palettes");
+        case "scifi":
+            return i18ndc(domain, "Theme group", "Sci-Fi");
         case "retro":
             return i18ndc(domain, "Theme group", "Retro");
         default:
@@ -160,7 +162,7 @@ QQC2.Popup {
         the same theme when the list changes under it; a popover that was empty
         scrolls to the applied row once the rows arrive. */
     function rebuild() {
-        const order = ["desktop", "editor", "hardware", "retro"];
+        const order = ["desktop", "editor", "hardware", "scifi", "retro"];
         const sorted = root.themes.slice().sort((a, b) =>
             (order.indexOf(a.group) - order.indexOf(b.group)) || String(a.name).localeCompare(String(b.name)));
         const key = sorted.map(t => [t.id, t.name, t.group, t.bg, t.fg, t.accent, t.secondaryAccent].join("\n")).join("\n\n");

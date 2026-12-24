@@ -175,7 +175,7 @@ QString normalizeGroup(const QJsonValue &value, const QString &family)
         : family == QLatin1String("terminal")                   ? QStringLiteral("editor")
         : family == QLatin1String("pixel")                      ? QStringLiteral("retro")
                                                                 : QStringLiteral("hardware");
-    return oneOf(value, {"desktop", "editor", "hardware", "retro"}, fallback);
+    return oneOf(value, {"desktop", "editor", "hardware", "scifi", "retro"}, fallback);
 }
 
 } // namespace
