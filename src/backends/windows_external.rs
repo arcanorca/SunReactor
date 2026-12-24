@@ -66,16 +66,16 @@ fn map_wmi_error_to_backend_error(err: &WmiPanelError) -> BackendError {
                 message: err.to_string(),
             }
         }
-        WmiPanelError::NoActivePanel | WmiPanelError::ComError { .. } => {
-            BackendError::CommandFailed {
-                backend: BackendKind::Backlight,
-                program: String::from("WMI"),
-                exit_code: None,
-                detail: err.to_string(),
-                transient: true,
-                attempts: 1,
-            }
-        }
+        WmiPanelError::NoActivePanel
+        | WmiPanelError::ComError { .. }
+        | WmiPanelError::TimedOut { .. } => BackendError::CommandFailed {
+            backend: BackendKind::Backlight,
+            program: String::from("WMI"),
+            exit_code: None,
+            detail: err.to_string(),
+            transient: true,
+            attempts: 1,
+        },
         WmiPanelError::Unavailable(_) | WmiPanelError::InvalidData(_) => BackendError::Io {
             backend: BackendKind::Backlight,
             program: String::from("WMI"),
