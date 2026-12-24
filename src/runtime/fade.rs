@@ -232,6 +232,17 @@ mod tests {
     }
 
     #[test]
+    fn fade_steps_are_evenly_spaced_both_ways() {
+        let up: Vec<u8> = (1..=10).map(|step| 20 + 4 * step).collect();
+        let down: Vec<u8> = (1..=10).map(|step| 60 - 4 * step).collect();
+        for (start, target, expected) in [(20, 60, up), (60, 20, down)] {
+            let mut engine = FadeEngine::new();
+            assert!(engine.maybe_enqueue("m", start, target));
+            assert_eq!(drain(&mut engine), expected);
+        }
+    }
+
+    #[test]
     fn newer_target_supersedes_the_running_fade() {
         let mut engine = FadeEngine::new();
         assert!(engine.maybe_enqueue("m", 50, 100));

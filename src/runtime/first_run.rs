@@ -219,4 +219,48 @@ mod tests {
         daemon.finish_observation(&report(&["A"], true));
         assert_eq!(ids(&daemon), ["off"]);
     }
+
+    /// How long after a failed or empty observation the next one is due.
+    fn retry(daemon: &mut DaemonRuntime, report: &DiscoveryReport) -> u64 {
+        let started = std::time::Instant::now();
+        daemon.capability_refresh.note_started(started);
+        daemon.finish_observation(report);
+        daemon
+            .capability_refresh
+            .next_due(true)
+            .map_or(0, |at| (at - started).as_secs())
+    }
+
+    #[test]
+    fn a_blocked_machine_is_looked_at_again_soon_only_while_that_can_help() {
+        let safety_net = 30 * 60;
+        let hand_written = |backend: &str, selector: &str| {
+            let dir = tempfile::tempdir().expect("tempdir");
+            std::fs::write(
+                dir.path().join("config.toml"),
+                format!("[[monitors]]\nlogical_id = \"m\"\nbackend = \"{backend}\"\n{selector}\n"),
+            )
+            .expect("config");
+            let daemon = runtime(dir.path());
+            (dir, daemon)
+        };
+
+        let (_dir, mut ddc) = hand_written("ddc", "serial = \"Z\"");
+        assert_eq!(retry(&mut ddc, &report(&[], false)), 30);
+        assert_eq!(retry(&mut ddc, &report(&[], true)), safety_net);
+        let (_dir, mut panel) =
+            hand_written("backlight", "sysfs_path = \"/sys/class/backlight/x\"");
+        assert_eq!(retry(&mut panel, &report(&[], false)), safety_net);
+
+        // Nothing configured yet: retry while adoption can still happen.
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut fresh = runtime(dir.path());
+        assert_eq!(retry(&mut fresh, &report(&[], false)), 30);
+        assert_eq!(retry(&mut fresh, &report(&[], true)), 5 * 60);
+        assert_eq!(retry(&mut fresh, &report(&["A"], true)), safety_net);
+        assert!(
+            fresh.has_pending_apply(),
+            "the adopted display is set at once"
+        );
+    }
 }

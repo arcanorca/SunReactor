@@ -10,6 +10,7 @@ use crate::apply::dispatch::read_monitor_percent;
 use crate::apply::types::{
     ApplyRecord, ApplySettings, ApplyStatus, ExternalHold, Presence,
     BLIND_REASSERT_INTERVAL_SECONDS, EXTERNAL_CHANGE_THRESHOLD_PCT, OWN_WRITE_GRACE_SECONDS,
+    QUANTIZATION_LEARN_MAX_DELTA_PCT,
 };
 use crate::backends::{BackendObservation, ProcessRunner};
 use crate::state::health::HardwareEvidence;
@@ -81,9 +82,10 @@ impl Ownership {
     }
 
     /// True when `observed` should start a new external-change hold: detection
-    /// is enabled with a non-zero hold, the readback moved more than
-    /// [`EXTERNAL_CHANGE_THRESHOLD_PCT`] from our last write, and neither our
-    /// own recent write, a recovery window, nor a just-expired hold explains it.
+    /// is enabled with a non-zero hold, the readback is further from our last
+    /// write than a monitor rounds ([`QUANTIZATION_LEARN_MAX_DELTA_PCT`]), and
+    /// neither our own recent write, a recovery window, nor a just-expired hold
+    /// explains it.
     ///
     /// A 0% readback never counts: monitors report 0 after a standby /
     /// DisplayPort power-state reset (seen on Xiaomi Mi Monitor), and a
@@ -102,7 +104,7 @@ impl Ownership {
             && hold.as_secs() > 0
             && !is_reset_readback(observed)
             && last_applied_percent
-                .is_some_and(|last| observed.abs_diff(last) > EXTERNAL_CHANGE_THRESHOLD_PCT)
+                .is_some_and(|last| observed.abs_diff(last) > QUANTIZATION_LEARN_MAX_DELTA_PCT)
             && !self.own_write_recent
             && !self.in_recovery
             && !self.away
@@ -115,8 +117,8 @@ impl Ownership {
 /// as a match. Monitors quantize brightness to their own internal steps (the
 /// Lenovo P24h reads 44 after a write of 43, forever), so an off-by-one is
 /// hardware rounding, never drift or a user change; rewriting it only burns
-/// DDC bus time and panel EEPROM cycles. Deliberately smaller than
-/// [`EXTERNAL_CHANGE_THRESHOLD_PCT`], which gates holds.
+/// DDC bus time and panel EEPROM cycles. Anything larger is rewritten once, to
+/// tell a coarser grid from a real difference.
 pub(super) const QUANTIZATION_TOLERANCE_PCT: u8 = 1;
 
 /// Pause between a suspicious readback and its confirmation read (and between

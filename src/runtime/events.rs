@@ -581,6 +581,24 @@ mod tests {
             classify_uevent(b"change@/devices/pci/drm/card0\0DEVTYPE=drm_connector\0"),
             None
         );
+        // Neither a hotplug nor a change of a connector.
+        assert_eq!(
+            classify_uevent(b"add@/devices/pci/drm/card0-DP-1\0DEVTYPE=drm_connector\0"),
+            None
+        );
+        assert_eq!(
+            classify_uevent(b"change@/devices/pci/drm/card0-DP-1\0"),
+            None
+        );
+        assert_eq!(
+            classify_uevent(b"change@/devices/pci/drm/card0-DP-1\0DEVTYPE=drm_connector\0"),
+            Some(DisplayRecoveryReason::DrmConnectorChange)
+        );
+        assert_eq!(
+            connector_id(b"change\0CONNECTOR=\0CONNECTOR=511\0").as_deref(),
+            Some("511")
+        );
+        assert_eq!(connector_id(b"change\0CONNECTOR=\0HOTPLUG=1\0"), None);
         assert_eq!(
             classify_uevent(
                 b"change@/devices/pci/drm/card0-DP-1\0DEVTYPE=drm_connector\0HOTPLUG=1\0"

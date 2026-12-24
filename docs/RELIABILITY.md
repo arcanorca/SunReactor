@@ -169,14 +169,20 @@ for 0, 50 or 100. Nothing is held either after an absence the daemon started int
 minute of start): a script may still put back a value it saved before the restart, so the return
 opens a recovery window instead.
 
+A DDC monitor whose connector has no readable EDID is not read on return. After a lock, blank or
+sleep it loses its baseline, so that the next tick adopts or corrects what it finds instead of
+holding it.
+
 **3. Silence is not a choice.** A monitor that stops answering is not written for up to 15 minutes
 (after that it is treated as a monitor that only takes writes). A disconnected connector that does
 not answer is not written at all. A monitor that comes back with a factory value (0, 50, 100), or
 reconnects, gets its own recovery window.
 
-**4. Otherwise, a change is the user's.** A readback more than two percentage points from the last
+**4. Otherwise, a change is the user's.** A readback more than three percentage points from the last
 write, confirmed by a second read, places the monitor in an **external hold** for
-`daemon.external_change_hold_minutes` (30 by default, 0 through 1440; 0 means always correct).
+`daemon.external_change_hold_minutes` (30 by default, 0 through 1440; 0 means always correct). Up to
+three points may be the monitor rounding to its own grid: that is written once more, and accepted
+when it reads the same again. A held value counts as changed again beyond two points.
 It is not a hold when:
 
 - SunReactor wrote within the last five seconds (DDC readback lag);
@@ -254,6 +260,10 @@ is still reported as such.
   receive the sun's steps while nobody is there.
 - A change made within about 30 seconds of a wake or a daemon start is corrected.
 - A monitor that stores brightness per input looks like a user change when the input is switched.
+- A monitor that rounds by more than three points (a grid of 8 or more steps of 100) can still be
+  taken for a user change.
+- A monitor whose connector has no readable EDID is only read by ticks: it can be held at a factory
+  value (50 or 100) after a replug, and keeps a hold through a power cycle.
 - A lid sensor stuck on "closed" stops control of the built-in panel.
 
 ### Scenario Table

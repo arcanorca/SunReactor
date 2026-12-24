@@ -100,6 +100,15 @@ pub struct MonitorRuntimeState {
     pub last_problem: Option<crate::ipc::ProblemCode>,
 }
 
+impl MonitorRuntimeState {
+    /// What was last written is no evidence any more: the next read is adopted
+    /// or corrected, never taken for the user's change.
+    pub(crate) fn drop_baseline(&mut self) {
+        self.last_applied_percent = None;
+        self.last_applied_at_epoch_s = None;
+    }
+}
+
 /// Ephemeral per-monitor write accounting used by the write budget, learned
 /// quantization and tracing counters.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

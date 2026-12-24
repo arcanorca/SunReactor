@@ -17,6 +17,7 @@ use std::sync::atomic::AtomicU64;
 use std::time::Instant;
 
 mod random;
+mod seat;
 
 const STEP_MS: u64 = 1_000;
 /// Coarser step for the hours a display spends asleep or a sunset takes.
@@ -696,6 +697,28 @@ fn lock_screen() -> Row {
     sim.finish("lock screen dims and blanks, unlock", auto(DESK_DAY))
 }
 
+/// The monitor cannot be read on return (no EDID proves its bus), so only a
+/// later tick sees what changed behind the lock screen.
+fn changed_while_locked(name: &'static str, locked_s: u64) -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.on(DESK, |d| d.unverified = true);
+    sim.session(Change::Locked(true));
+    sim.run(5);
+    dim(&sim);
+    sim.run(locked_s);
+    sim.session(Change::Locked(false));
+    sim.run(1800);
+    sim.finish(name, auto(DESK_DAY))
+}
+
+fn changed_while_locked_long() -> Row {
+    changed_while_locked("unread monitor, changed while locked", 600)
+}
+
+fn changed_while_locked_briefly() -> Row {
+    changed_while_locked("unread monitor, changed in a short lock", 10)
+}
+
 fn lid_with_external() -> Row {
     let mut sim = Sim::new(&[DESK, PANEL]);
     sim.session(Change::Lid(true));
@@ -992,22 +1015,79 @@ fn morning_wake_quirks() -> Row {
     )
 }
 
-fn coarse_grid_across_sunset() -> Row {
+/// A monitor whose own grid is coarser than 100 steps rounds what it is given.
+/// That is never a person's change, at any point of a sunset.
+fn coarse_grid(name: &'static str, step: u8) -> Row {
     let mut sim = Sim::new(&[DESK]);
-    sim.on(DESK, |d| d.step = 5);
-    sim.run(7 * 3600);
+    sim.on(DESK, |d| d.step = step);
+    let mut held_minutes = 0;
+    for _ in 0..7 * 60 {
+        sim.run(60);
+        held_minutes += usize::from(!sim.runtime.external_holds.is_empty());
+    }
     let target = sim.target();
     let value = sim.value(DESK);
     let mut row = sim.finish(
-        "coarse step grid (5 %) across sunset",
+        name,
         Want {
             values: &[],
             hold: None,
             max_writes: None,
         },
     );
-    if value.abs_diff(target) > 3 {
+    if value.abs_diff(target) > step / 2 {
         row.problems.push(format!("{value}, target {target}"));
+    }
+    if held_minutes > 0 {
+        row.problems
+            .push(format!("held for {held_minutes} minutes"));
+    }
+    row
+}
+
+fn coarse_grid_of_five() -> Row {
+    coarse_grid("coarse step grid (5 %) across sunset", 5)
+}
+
+fn coarse_grid_of_seven() -> Row {
+    coarse_grid("coarse step grid (7 %) across sunset", 7)
+}
+
+/// Back right after a write that no probe has seen yet.
+fn coarse_grid_back_after_a_write() -> Row {
+    let mut sim = Sim::new(&[DESK]);
+    sim.on(DESK, |d| d.step = 7);
+    sim.run(7200);
+    sim.idle();
+    let mut rounded_far = false;
+    for _ in 0..3600 {
+        let writes = sim.write_count();
+        sim.run(1);
+        sim.on(DESK, |d| {
+            rounded_far = d.writes.last().is_some_and(|w| w.1.abs_diff(d.value) > 2);
+        });
+        rounded_far &= sim.write_count() > writes;
+        if rounded_far {
+            break;
+        }
+    }
+    sim.active();
+    let held = !sim.runtime.external_holds.is_empty();
+    sim.run(60);
+    let mut row = sim.finish(
+        "coarse step grid, back right after a write",
+        Want {
+            values: &[],
+            hold: None,
+            max_writes: None,
+        },
+    );
+    if !rounded_far {
+        row.problems.push(String::from("no write was rounded away"));
+    }
+    if held {
+        row.problems
+            .push(String::from("held its own rounding on return"));
     }
     row
 }
@@ -1857,7 +1937,11 @@ fn scenario_table() {
         session_switch,
         tty_without_compositor,
         morning_wake_quirks,
-        coarse_grid_across_sunset,
+        coarse_grid_of_five,
+        coarse_grid_of_seven,
+        coarse_grid_back_after_a_write,
+        changed_while_locked_long,
+        changed_while_locked_briefly,
         repeated_idle_cycles,
         coarse_panel_7,
         coarse_panel_15,

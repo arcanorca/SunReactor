@@ -295,6 +295,18 @@ mod linux {
         }
 
         #[test]
+        fn a_registered_signal_rings_the_loop() {
+            // Unhandled, SIGUSR2 would end the test process.
+            wake_loop_on_signal(libc::SIGUSR2).expect("handler");
+            // SAFETY: raises a signal this process now handles.
+            assert_eq!(unsafe { libc::raise(libc::SIGUSR2) }, 0);
+            let (quiet, _peer) = UnixStream::pair().expect("pair");
+            let started = Instant::now();
+            sleep_until_rung(quiet.as_raw_fd(), Duration::from_secs(30));
+            assert!(started.elapsed() < Duration::from_secs(5));
+        }
+
+        #[test]
         fn a_ring_ends_the_sleep_and_is_used_up() {
             // Nothing ever connects here.
             let (quiet, _peer) = UnixStream::pair().expect("pair");
