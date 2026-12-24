@@ -178,6 +178,8 @@ if (BUILD_TESTING)
     if (Python3_FOUND)
         add_test(NAME test_translations
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
+        add_test(NAME test_settings_plain_text
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_plain_text.py)
     endif()
 
     add_executable(test_sunreactorclient
