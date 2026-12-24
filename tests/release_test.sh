@@ -96,49 +96,6 @@ SH
         printf 'packaged service template was not extracted\n' >&2
         exit 1
     }
-    verify_binary_versions "$ARTIFACT_DIR" "$CARGO_VERSION"
-
-    mv "$ARTIFACT_DIR/sunreactord.service" "$fixture/sunreactord.service.saved"
-    if HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/config" \
-        XDG_STATE_HOME="$fixture/state" XDG_CACHE_HOME="$fixture/cache" \
-        SUNREACTOR_INSTALLER_LIBRARY=1 bash -c \
-        'source "$1"; ARTIFACT_DIR="$2"; render_service_unit "$3"' \
-        _ "$ROOT_DIR/install.sh" "$ARTIFACT_DIR" "$fixture/missing.service" \
-        >/dev/null 2>&1; then
-        printf 'installer accepted a release archive without its service template\n' >&2
-        exit 1
-    fi
-    mv "$fixture/sunreactord.service.saved" "$ARTIFACT_DIR/sunreactord.service"
-
-    HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/config" \
-        XDG_STATE_HOME="$fixture/state" XDG_CACHE_HOME="$fixture/cache" \
-        SUNREACTOR_INSTALLER_LIBRARY=1 bash -c \
-        'source "$1"; ARTIFACT_DIR="$2"; render_service_unit "$3"' \
-        _ "$ROOT_DIR/install.sh" "$ARTIFACT_DIR" "$fixture/rendered.service"
-    grep -Fq "ExecStart=\"$fixture/home/.local/bin/sunreactord\"" "$fixture/rendered.service" || {
-        printf 'installer did not render the downloaded service template using the install path\n' >&2
-        exit 1
-    }
-
-    cat >"$ARTIFACT_DIR/sunreactord" <<'SH'
-#!/usr/bin/env bash
-[[ ${1:-} == --version ]] && printf 'sunreactord 0.1.0\n'
-SH
-    chmod +x "$ARTIFACT_DIR/sunreactord"
-    if verify_binary_versions "$ARTIFACT_DIR" "$CARGO_VERSION"; then
-        printf 'installer accepted a stale binary from the downloaded archive\n' >&2
-        exit 1
-    fi
-
-    cat >"$ARTIFACT_DIR/sunreactord" <<SH
-#!/usr/bin/env bash
-[[ \${1:-} == --version ]] && printf 'sunreactord %s (991d5e4bb5d7-dirty)\\n' "$CARGO_VERSION"
-SH
-    chmod +x "$ARTIFACT_DIR/sunreactord"
-    if verify_binary_versions "$ARTIFACT_DIR" "$CARGO_VERSION"; then
-        printf 'installer accepted a dirty binary from the downloaded archive\n' >&2
-        exit 1
-    fi
 
     cat >"$target_dir/sunreactord" <<SH
 #!/usr/bin/env bash

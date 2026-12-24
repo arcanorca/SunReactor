@@ -39,6 +39,11 @@ impl Service {
         self.manager
     }
 
+    /// Whether the unit or the manager was changed, so must be put back.
+    pub fn touched(&self) -> bool {
+        self.unit_written || self.enable_attempted || self.start_attempted
+    }
+
     pub fn write_unit(
         &mut self,
         ctx: &Ctx,
@@ -193,7 +198,7 @@ fn wait_for_daemon(ctx: &Ctx, ctl: &Path) -> bool {
 }
 
 /// A value inside a unit file.
-fn escape(value: &Path) -> String {
+pub(super) fn escape(value: &Path) -> String {
     value
         .to_string_lossy()
         .replace('\\', "\\\\")
@@ -230,7 +235,7 @@ pub(super) fn write_autostart(
         "[Desktop Entry]\nType=Application\nName=SunReactor daemon\n\
          Comment=SunReactor adaptive display brightness daemon\nExec={}\n\
          X-GNOME-Autostart-enabled=true\nNoDisplay=true\n",
-        daemon.display()
+        exec_value(daemon)
     );
     transaction.replace(ctx, &file, entry.as_bytes(), 0o644)?;
     ctx.success(&format!(
@@ -239,6 +244,28 @@ pub(super) fn write_autostart(
     ));
     ctx.info(&format!("Start the daemon now with: {}", daemon.display()));
     Ok(())
+}
+
+/// The program as an `Exec=` value: quoted as the Desktop Entry
+/// Specification asks, then escaped as any string value.
+pub(super) fn exec_value(program: &Path) -> String {
+    const RESERVED: &str = " \t\n\"'\\><~|&;$*?#()`";
+    let text = program.to_string_lossy();
+    let mut quoted = String::new();
+    for c in text.chars() {
+        if matches!(c, '"' | '`' | '$' | '\\') {
+            quoted.push('\\');
+        }
+        quoted.push(c);
+    }
+    if text.contains(|c| RESERVED.contains(c)) {
+        quoted = format!("\"{quoted}\"");
+    }
+    quoted
+        .replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+        .replace('%', "%%")
 }
 
 /// Processes of this user whose `/proc/<pid>/exe` satisfies `matches`.

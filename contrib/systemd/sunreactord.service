@@ -6,7 +6,7 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-# Paths are rendered by install.sh for the selected installation environment.
+# Paths are rendered by sunreactorctl setup for the selected installation environment.
 Environment=XDG_CONFIG_HOME=@CONFIG_HOME@
 Environment=XDG_STATE_HOME=@STATE_HOME@
 Environment=XDG_CACHE_HOME=@CACHE_HOME@
