@@ -257,9 +257,16 @@ fn apply_with_runner_in<R: ProcessRunner>(
                 });
             }
             // A bus that stopped answering falls back to ddcutil's own
-            // identity matching for the retry.
-            use_bus = false;
-            continue;
+            // identity matching for the retry, where that names one display.
+            // Among twins only the bus is safe, and a refused fallback must
+            // not replace the error that was really met.
+            if refuse_ambiguous_identity(&monitor.selector, drm).is_ok() {
+                use_bus = false;
+                continue;
+            }
+            if should_retry(&error) {
+                continue;
+            }
         }
         return Err(error.with_attempts(attempts));
     }
@@ -462,13 +469,16 @@ fn read_with_runner_in<R: ProcessRunner>(
         DdcutilClient::run_with_compatible_arguments(runner, &args, timeout)
     };
     let bus_output = verified_bus_selection(&identity_selection, &monitor.selector, drm)
-        .map(|selection| read(&selection))
-        .filter(|output| output.as_ref().is_ok_and(CommandOutput::success));
-    let output = if let Some(output) = bus_output {
-        output
-    } else {
-        refuse_ambiguous_identity(&monitor.selector, drm)?;
-        read(&identity_selection)
+        .map(|selection| read(&selection));
+    let output = match bus_output {
+        Some(output) if output.as_ref().is_ok_and(CommandOutput::success) => output,
+        // Among twins there is no identity search to fall back to: what the
+        // bus said is the answer.
+        Some(output) if refuse_ambiguous_identity(&monitor.selector, drm).is_err() => output,
+        _ => {
+            refuse_ambiguous_identity(&monitor.selector, drm)?;
+            read(&identity_selection)
+        }
     }
     .map_err(|error| map_command_error(BackendKind::Ddc, error))?;
     parse_and_learn(&output, &cache_key)
@@ -2335,6 +2345,70 @@ mod tests {
         }
     }
 
+    /// Two panels with the same EDID and no serial, on buses 7 and 8.
+    fn twins(root: &std::path::Path) {
+        for (name, bus) in [("card1-DP-1", "i2c-7"), ("card1-DP-2", "i2c-8")] {
+            let dir = connector(root, name, "connected", &edid("Twin", ""));
+            std::fs::create_dir(dir.join(bus)).unwrap();
+        }
+    }
+
+    const TWIN_GET: [&str; 6] = ["--noconfig", "--terse", "--bus", "7", "getvcp", "10"];
+    const TWIN_SET: [&str; 7] = [
+        "--noconfig",
+        "--noverify",
+        "--bus",
+        "7",
+        "setvcp",
+        "10",
+        "40",
+    ];
+
+    #[test]
+    fn a_twin_monitor_stays_on_its_bus_after_a_transient_write_failure() {
+        let root = tempfile::tempdir().unwrap();
+        twins(root.path());
+        let runner = FakeRunner::new()
+            .with_success("ddcutil", &TWIN_GET, "VCP 10 C 60 100\n")
+            .with_output(
+                "ddcutil",
+                &TWIN_SET,
+                Some(1),
+                "",
+                "DDC communication failed",
+            )
+            .with_output(
+                "ddcutil",
+                &TWIN_GET,
+                Some(1),
+                "",
+                "DDC communication failed",
+            )
+            .with_success("ddcutil", &TWIN_SET, "");
+        let monitor = ddc_monitor(identified("card1-DP-1", "Twin", None));
+        let write =
+            apply_with_runner_in(&runner, &monitor, 40, Duration::from_secs(1), root.path())
+                .expect("the second try on the same bus lands");
+        assert_eq!(write.attempts, 2);
+    }
+
+    #[test]
+    fn a_twin_monitor_read_reports_the_real_error() {
+        let root = tempfile::tempdir().unwrap();
+        twins(root.path());
+        let runner = FakeRunner::new().with_output(
+            "ddcutil",
+            &TWIN_GET,
+            Some(1),
+            "",
+            "EACCES(13): Permission denied /dev/i2c-7",
+        );
+        let monitor = ddc_monitor(identified("card1-DP-1", "Twin", None));
+        let error = read_with_runner_in(&runner, &monitor, Duration::from_secs(1), root.path())
+            .expect_err("fails");
+        assert!(error.to_string().contains("Permission"), "got: {error}");
+    }
+
     #[test]
     fn identical_serialless_monitors_never_fall_back_to_the_first_match() {
         let root = tempfile::tempdir().unwrap();
@@ -2369,13 +2443,15 @@ mod tests {
             .expect("bus write");
         assert!(write.detail.contains("bus 9"));
 
-        // If that bus fails, `--model` would hit either monitor: refuse.
-        let failing =
-            FakeRunner::new().with_output("ddcutil", &bus_args, Some(1), "", "No monitor");
+        // If that bus fails, `--model` would hit either monitor: the bus's
+        // own error stands and nothing else is tried.
+        let failing = FakeRunner::new()
+            .with_output("ddcutil", &bus_args, Some(1), "", "No monitor")
+            .with_output("ddcutil", &bus_args, Some(1), "", "No monitor");
         let error =
             apply_with_runner_in(&failing, &monitor, 40, Duration::from_secs(4), root.path())
                 .expect_err("ambiguous fallback must fail");
-        assert!(error.to_string().contains("several connected displays"));
+        assert!(error.to_string().contains("No monitor"), "got: {error}");
         assert!(failing.calls().iter().all(|call| !call.contains("--model")));
 
         // Same for reads.
@@ -2388,7 +2464,7 @@ mod tests {
         );
         let error = read_with_runner_in(&read, &monitor, Duration::from_secs(4), root.path())
             .expect_err("ambiguous read fallback must fail");
-        assert!(error.to_string().contains("several connected displays"));
+        assert!(error.to_string().contains("No monitor"), "got: {error}");
         assert!(read.calls().iter().all(|call| !call.contains("--model")));
     }
 

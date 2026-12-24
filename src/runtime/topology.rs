@@ -887,3 +887,6 @@ mod tests {
         assert_eq!(actions, vec![ReconcileAction::Present]);
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod g4_probe;
