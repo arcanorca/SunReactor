@@ -360,6 +360,9 @@ impl System {
             | ProblemCode::DisplayNotAnswering
             | ProblemCode::DisplayWaking
             | ProblemCode::Unknown => None,
+            ProblemCode::PhysicalMonitorAmbiguous => Some(String::from(
+                "Switch Windows Display Settings from Duplicate to Extend these displays",
+            )),
         }
     }
 }
@@ -384,6 +387,9 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
             ProblemCode::DisplayOff => "The display is off.",
             ProblemCode::DisplayNotAnswering => "Waiting for the display.",
             ProblemCode::DisplayWaking => "The display is waking.",
+            ProblemCode::PhysicalMonitorAmbiguous => {
+                "Mirrored displays share one desktop output; brightness control stays off to avoid writing the wrong screen."
+            }
             ProblemCode::Unknown => "This display cannot be driven.",
         }),
         fix: System::detect().fix_command(code),
@@ -444,6 +450,10 @@ pub fn classify_write_error(backend: BackendKind, error: &BackendError) -> Probl
         ProblemCode::DisplayNotFound
     } else if ddc && text.contains("communication") {
         ProblemCode::DdcNotResponding
+    } else if ddc
+        && (text.contains("ambiguous physical mapping") || text.contains("physical monitors (>1)"))
+    {
+        ProblemCode::PhysicalMonitorAmbiguous
     } else {
         ProblemCode::WriteFailed
     }

@@ -677,6 +677,9 @@ pub enum ProblemCode {
     DisplayNotAnswering,
     /// Waiting: it answers but has not taken the value yet.
     DisplayWaking,
+    /// Windows: more than one physical monitor handle shares one HMONITOR
+    /// (mirrored/duplicated screens), so SunReactor stays fail-closed.
+    PhysicalMonitorAmbiguous,
     /// A code sent by a newer daemon.
     #[serde(other)]
     Unknown,

@@ -94,6 +94,7 @@ fn problem_tag(code: ProblemCode) -> &'static str {
         ProblemCode::DisplayOff => "Display off",
         ProblemCode::DisplayNotAnswering => "Waiting",
         ProblemCode::DisplayWaking => "Waking",
+        ProblemCode::PhysicalMonitorAmbiguous => "Mirrored",
         ProblemCode::Unknown => "Unavailable",
     }
 }

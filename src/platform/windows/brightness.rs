@@ -336,7 +336,10 @@ pub fn evaluate_mutation_safety_gate(
         return Err(WindowsExternalBrightnessError::IdentityAmbiguous { canonical_id });
     }
 
-    if matched.identity_quality != IdentityQuality::Strong {
+    if !matches!(
+        matched.identity_quality,
+        IdentityQuality::Strong | IdentityQuality::StableDevice
+    ) {
         return Err(WindowsExternalBrightnessError::IdentityNotEligible {
             canonical_id,
             quality: matched.identity_quality,
@@ -448,7 +451,12 @@ pub fn resolve_and_acquire_external_monitor(
         });
     }
 
-    if require_strong && matched.identity_quality != IdentityQuality::Strong {
+    if require_strong
+        && !matches!(
+            matched.identity_quality,
+            IdentityQuality::Strong | IdentityQuality::StableDevice
+        )
+    {
         return Err(WindowsExternalBrightnessError::IdentityNotEligible {
             canonical_id: canonical_id.to_string(),
             quality: matched.identity_quality,
@@ -1333,7 +1341,7 @@ pub mod tests {
     }
 
     #[test]
-    fn test_mutation_safety_gate_rejects_stable_device() {
+    fn test_mutation_safety_gate_accepts_unique_stable_device() {
         let obs = make_test_observation(
             IdentityQuality::StableDevice,
             WindowsDisplayKind::ExternalMonitor,
@@ -1342,13 +1350,7 @@ pub mod tests {
         );
         let range = NativeBrightnessRange::new(0, 50, 100).unwrap();
         let res = evaluate_mutation_safety_gate(&obs, 1, Some(0x02), Some(range));
-        assert!(matches!(
-            res,
-            Err(WindowsExternalBrightnessError::IdentityNotEligible {
-                quality: IdentityQuality::StableDevice,
-                ..
-            })
-        ));
+        assert!(res.is_ok());
     }
 
     #[test]

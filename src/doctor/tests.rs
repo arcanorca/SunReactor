@@ -636,3 +636,62 @@ fn logind_and_kde_are_asked_through_the_desktop_link() {
     );
     assert_eq!(hardware.backlight_access, BacklightAccessState::Logind);
 }
+
+#[test]
+fn windows_doctor_reports_mirrored_screens_and_wmi_panel() {
+    let machine = Machine::new();
+    let mut report = nothing_found(machine.dir.path());
+    report
+        .windows_displays
+        .push(crate::discovery::model::WindowsDisplayDiscovery {
+            display_number: 1,
+            canonical_id: Some(String::from(
+                "win-del-4198-00000000-0000-0000-0000-000000000001",
+            )),
+            display_label: Some(String::from("win-del-4198")),
+            stable_id: Some(String::from(
+                "win-del-4198-00000000-0000-0000-0000-000000000001",
+            )),
+            identity_quality: String::from("Strong"),
+            mutation_eligibility: String::from("AutomaticEligible"),
+            name: Some(String::from("Dell U2720Q")),
+            kind: String::from("ExternalMonitor"),
+            active: true,
+            target_available: true,
+            is_primary: true,
+            output_technology: String::from("HDMI"),
+            gdi_device_name: Some(String::from(r"\\.\DISPLAY1")),
+            adapter_luid: String::from("1000_0"),
+            source_id: 0,
+            target_id: 1,
+            connector_instance: 0,
+            container_id: None,
+            device_instance_id: None,
+            hardware_ids: Vec::new(),
+            edid_manufacturer: Some(String::from("DEL")),
+            edid_product_code: Some(0x4198),
+            physical_monitors_count: 2,
+            physical_monitor_description: None,
+            desktop_rect: None,
+            note: None,
+            brightness_capable: Some(false),
+            native_min: None,
+            native_current: None,
+            native_max: None,
+            normalized_current_percent: None,
+            capability_note: None,
+        });
+    report.backlight_devices.push(panel(&machine));
+    report.backends.brightnessctl.status = BackendStatusKind::Ok;
+    report.backends.brightnessctl.message =
+        String::from("WMI WmiMonitorBrightness active (1 panel(s))");
+
+    let checks = crate::doctor::windows_display_checks(&report);
+    let mirrored = checks
+        .iter()
+        .find(|c| c.code == "SR-WIN-MIRRORED")
+        .expect("mirrored screen warning");
+    assert_eq!(mirrored.status, CheckStatus::Warn);
+    assert!(mirrored.message.contains("2 physical monitor handles"));
+    assert!(checks.iter().any(|c| c.code == "SR-WMI-OK"));
+}

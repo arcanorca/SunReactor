@@ -29,12 +29,12 @@ pub(crate) fn apply_monitor_target<R: ProcessRunner>(
                     applied_percent,
                 )
             }
-            BackendKind::Backlight => Err(BackendError::Io {
-                backend: BackendKind::Backlight,
-                program: String::from("WMI/WinRT"),
-                message: String::from("Internal laptop panel brightness deferred to W3B"),
-                attempts: 0,
-            }),
+            BackendKind::Backlight => {
+                crate::backends::windows_external::apply_windows_panel_brightness(
+                    monitor,
+                    applied_percent,
+                )
+            }
         }
     }
 
@@ -65,12 +65,9 @@ pub(crate) fn read_monitor_percent<R: ProcessRunner>(
             BackendKind::Ddc => {
                 crate::backends::windows_external::read_windows_external_brightness(monitor)
             }
-            BackendKind::Backlight => Err(BackendError::Io {
-                backend: BackendKind::Backlight,
-                program: String::from("WMI/WinRT"),
-                message: String::from("Internal laptop panel brightness deferred to W3B"),
-                attempts: 0,
-            }),
+            BackendKind::Backlight => {
+                crate::backends::windows_external::read_windows_panel_brightness(monitor)
+            }
         }
     }
 
@@ -101,8 +98,16 @@ pub(crate) fn probe_monitor_percent<R: ProcessRunner>(
 
     #[cfg(target_os = "windows")]
     {
-        let _ = (runner, monitor, settings);
-        Ok(None)
+        let _ = (runner, settings);
+        match monitor.backend {
+            BackendKind::Ddc => {
+                crate::backends::windows_external::read_windows_external_brightness(monitor)
+                    .map(Some)
+            }
+            BackendKind::Backlight => {
+                crate::backends::windows_external::read_windows_panel_brightness(monitor).map(Some)
+            }
+        }
     }
 
     #[cfg(not(target_os = "windows"))]
