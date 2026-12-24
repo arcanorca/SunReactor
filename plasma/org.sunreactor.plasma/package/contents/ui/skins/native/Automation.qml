@@ -121,6 +121,8 @@ ColumnLayout {
 
                 parent: durationsButton
                 control: root.control
+                // A menu is its own window: it inherits no font.
+                font: durationsButton.font
                 y: durationsButton.height
             }
         }

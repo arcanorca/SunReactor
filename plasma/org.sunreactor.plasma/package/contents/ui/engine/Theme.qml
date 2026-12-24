@@ -273,6 +273,17 @@ Item {
     readonly property int fontSizeHeader: isNative ? Math.round(fontSizeBody * 1.2)
         : Math.max(13, Math.round(gridUnit * 0.88))
 
+    /*! The system's fonts in points at the chosen UI scale, for what takes a font
+        and no pixel size: the native family's controls. Exactly the system's own
+        at 100 percent; like the pixel sizes, never scaled below 9 px. */
+    readonly property real controlPointSize: scaledPointSize(Kirigami.Theme.defaultFont)
+    readonly property real smallPointSize: scaledPointSize(Kirigami.Theme.smallFont)
+
+    function scaledPointSize(font): real {
+        const px = font.pointSize * Screen.logicalPixelDensity * 25.4 / 72;
+        return font.pointSize * (isNative ? Math.max(scaleFactor, Math.min(1, 9 / px)) : 1);
+    }
+
     /*! A system font's size in logical px, times the chosen UI scale. */
     function systemPixelSize(font): int {
         const px = font.pixelSize > 0 ? font.pixelSize

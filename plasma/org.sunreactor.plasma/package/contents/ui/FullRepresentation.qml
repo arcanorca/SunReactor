@@ -44,6 +44,10 @@ PlasmaExtras.Representation {
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     readonly property Theme theme: engine.theme
 
+    // The native family's one scale rule for text that names no size: tabs,
+    // buttons, chips and plain labels inherit this font.
+    font.pointSize: root.theme.controlPointSize
+
     LayoutMirroring.enabled: theme.rightToLeft
     LayoutMirroring.childrenInherit: true
 
@@ -249,9 +253,9 @@ PlasmaExtras.Representation {
             || (Plasmoid.location !== PlasmaCore.Types.RightEdge && root.theme.rightToLeft)
         atBottom: Plasmoid.location === PlasmaCore.Types.TopEdge
         current: Math.round(root.theme.scaleFactor * 100)
-        // Under 70 a native tab title breaks inside its word. A smaller scale
-        // set by the slider is not raised by a drag.
-        minimum: Math.min(70, current)
+        // Under 60 a native tab title wraps. A smaller scale set by the slider
+        // is not raised by a drag.
+        minimum: Math.min(60, current)
         maximum: ScaleHelper.fittingScale(current, root.width, root.popupHeight,
                                           Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
         // Screenshot harness only (--config "grip=show"): a pointer in the corner.
@@ -545,6 +549,7 @@ PlasmaExtras.Representation {
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
                 visible: !root.hasLiveOrStale
                 pluginMissing: false
+                smallPointSize: root.theme.smallPointSize
                 iconName: root.offlineIcon
                 title: root.offlineTitle
                 explanation: root.offlineExplanation
@@ -565,7 +570,8 @@ PlasmaExtras.Representation {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
-                font: Kirigami.Theme.smallFont
+                font.family: Kirigami.Theme.smallFont.family
+                font.pointSize: root.theme.smallPointSize
                 color: root.theme.warning
 
                 Timer {
