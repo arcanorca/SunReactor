@@ -57,8 +57,8 @@ icons), from https://github.com/erikflowers/weather-icons; OFL-WeatherIcons.txt
 
 Pixelarticons by Gerrit Halfmann                  MIT      the pixel weather icons
 (icons/pixel/weather16.png and weather24.png, written out in
-tools/generate_weather_icons.py): the 24 px clear
-night's moon is its pixels, the other parts are drawn after its manner;
+tools/generate_weather_icons.py): the parts
+are drawn by hand after its manner;
 from https://github.com/halfmage/pixelarticons;
 MIT-Pixelarticons.txt
 
