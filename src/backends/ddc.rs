@@ -8,6 +8,8 @@ use std::path::Path;
 #[cfg(unix)]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+#[cfg(unix)]
+use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::Duration;
 use std::time::Instant;
 
@@ -29,11 +31,15 @@ const DEFAULT_DDC_ADDRESS: u16 = 0x37;
 const DDC_LOCK_FILE_NAME: &str = "sunreactor_i2c.lock";
 #[cfg(unix)]
 static DDC_LOCK_OPEN_WARNED: AtomicBool = AtomicBool::new(false);
-/// Serializes DDC traffic between threads of this process. The apply engine
-/// dispatches monitors concurrently; without this queue sibling writers would
+/// DDC traffic is serialized per bus: ddcutil itself takes a flock per
+/// `/dev/i2c` device (2.0 and later), and two buses are two cables. A command
+/// that names no bus (`detect`, an identity search) walks all of them, so it
+/// runs alone. Threads queue here: without the queue sibling writers would
 /// burn their per-command timeout polling the flock and fail into backoff.
 #[cfg(unix)]
-static DDC_PROCESS_LOCK: Mutex<()> = Mutex::new(());
+static ALL_BUSES: RwLock<()> = RwLock::new(());
+#[cfg(unix)]
+static BUSES: [Mutex<()>; 256] = [const { Mutex::new(()) }; 256];
 
 /// VCP 0x10 maximum learned from the last successful read, per monitor.
 /// Writes scale percent to this range; an unknown monitor is assumed to use
@@ -87,19 +93,28 @@ fn raw_to_percent(current: u16, max: u16) -> u8 {
     u8::try_from(percent.min(100)).unwrap_or(100)
 }
 
-/// Exclusive DDC access held for one ddcutil invocation.
+/// DDC access held for one ddcutil invocation: one bus, or all of them.
 ///
-/// Fields drop in declaration order: the cross-process flock is released
+/// Fields drop in declaration order: the cross-process flocks are released
 /// before the next in-process writer is let through. The lock is reentrant per
-/// thread: a thread already holding it gets a no-op guard, so nested helpers
+/// thread: a thread already holding one gets a no-op guard, so nested helpers
 /// (a read inside a write, a locked runner inside a locked section) can never
-/// deadlock on the non-reentrant process mutex.
+/// deadlock on the non-reentrant process locks.
 #[cfg(unix)]
 #[derive(Debug)]
 struct DdcLock {
-    _file: Option<File>,
-    _process: Option<MutexGuard<'static, ()>>,
+    _files: Vec<File>,
+    _bus: Option<MutexGuard<'static, ()>>,
+    _shared: Option<RwLockReadGuard<'static, ()>>,
+    _alone: Option<RwLockWriteGuard<'static, ()>>,
     owner: bool,
+}
+
+/// The bus a ddcutil command line names, if it names one.
+#[cfg(unix)]
+fn bus_of(args: &[String]) -> Option<u8> {
+    let at = args.iter().position(|arg| arg == "--bus")?;
+    args.get(at + 1)?.parse().ok()
 }
 
 #[cfg(unix)]
@@ -116,9 +131,9 @@ thread_local! {
     static DDC_LOCK_HELD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Runner decorator that serializes every `ddcutil` invocation (detect,
-/// capabilities, getvcp, setvcp) through the DDC process lock, so discovery
-/// and reads never interleave with writes on the I2C bus. Other programs pass
+/// Runner decorator that takes the DDC lock around every `ddcutil` invocation
+/// (detect, capabilities, getvcp, setvcp), so discovery and reads never
+/// interleave with writes on the same I2C bus. Other programs pass
 /// through untouched. Safe to nest inside an already locked section.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) struct DdcLockedRunner<'a, R: ProcessRunner> {
@@ -157,8 +172,8 @@ impl<R: ProcessRunner> ProcessRunner for DdcLockedRunner<'_, R> {
         let _lock = if program == "ddcutil" {
             Some(
                 match &self.lock_path {
-                    Some(path) => acquire_ddc_lock_at(path, timeout),
-                    None => acquire_ddc_lock(timeout),
+                    Some(path) => acquire_ddc_lock_at(path, bus_of(args), timeout),
+                    None => acquire_ddc_lock(bus_of(args), timeout),
                 }
                 .map_err(|error| crate::process::CommandError::Io {
                     program: program.to_owned(),
@@ -217,7 +232,8 @@ fn apply_with_runner_in<R: ProcessRunner>(
         // One lock section per attempt: the maximum lookup, the write and the
         // post-failure readback must not interleave with other DDC traffic.
         #[cfg(unix)]
-        let _lock = acquire_ddc_lock(timeout).map_err(|error| error.with_attempts(attempts))?;
+        let _lock = acquire_ddc_lock(bus_of(&selection.args), timeout)
+            .map_err(|error| error.with_attempts(attempts))?;
 
         ensure_max_known(runner, monitor, selection, &cache_key, timeout, drm);
         let max = learned_max(&cache_key);
@@ -355,7 +371,7 @@ fn readback_matches_target<R: ProcessRunner>(
 }
 
 #[cfg(unix)]
-fn acquire_ddc_lock(timeout: Duration) -> Result<DdcLock, BackendError> {
+fn acquire_ddc_lock(bus: Option<u8>, timeout: Duration) -> Result<DdcLock, BackendError> {
     // Unit tests must not contend with (or touch) a real daemon's lock file.
     #[cfg(test)]
     let lock_path = std::env::temp_dir().join(format!(
@@ -370,61 +386,95 @@ fn acquire_ddc_lock(timeout: Duration) -> Result<DdcLock, BackendError> {
         },
         |path| path.join(DDC_LOCK_FILE_NAME),
     );
-    acquire_ddc_lock_at(&lock_path, timeout)
+    acquire_ddc_lock_at(&lock_path, bus, timeout)
 }
 
 #[cfg(unix)]
 /// Waits (unbounded) for the in-process DDC queue, then takes the
-/// cross-process flock within `timeout`.
-fn acquire_ddc_lock_at(lock_path: &Path, timeout: Duration) -> Result<DdcLock, BackendError> {
+/// cross-process flocks within `timeout`: the file at `lock_path` shared with
+/// a file of the bus's own, or, without a bus, that file alone.
+fn acquire_ddc_lock_at(
+    lock_path: &Path,
+    bus: Option<u8>,
+    timeout: Duration,
+) -> Result<DdcLock, BackendError> {
+    use rustix::fs::FlockOperation::{NonBlockingLockExclusive, NonBlockingLockShared};
+
+    let mut lock = DdcLock {
+        _files: Vec::new(),
+        _bus: None,
+        _shared: None,
+        _alone: None,
+        owner: false,
+    };
     if DDC_LOCK_HELD.with(std::cell::Cell::get) {
-        return Ok(DdcLock {
-            _file: None,
-            _process: None,
-            owner: false,
-        });
+        return Ok(lock);
     }
-    // The mutex guards no data, so a panic in a previous holder leaves nothing
+    // The locks guard no data, so a panic in a previous holder leaves nothing
     // inconsistent; recover the guard instead of propagating the poison.
-    let process = DDC_PROCESS_LOCK
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let lock_file = match OpenOptions::new()
+    if let Some(bus) = bus {
+        lock._shared = Some(ALL_BUSES.read().unwrap_or_else(PoisonError::into_inner));
+        lock._bus = Some(
+            BUSES[usize::from(bus)]
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+    } else {
+        lock._alone = Some(ALL_BUSES.write().unwrap_or_else(PoisonError::into_inner));
+    }
+    let deadline = Instant::now()
+        .checked_add(timeout)
+        .unwrap_or_else(Instant::now);
+    let mut wanted = vec![(
+        lock_path.to_path_buf(),
+        if bus.is_some() {
+            NonBlockingLockShared
+        } else {
+            NonBlockingLockExclusive
+        },
+    )];
+    if let Some(bus) = bus {
+        let mut name = lock_path.as_os_str().to_owned();
+        name.push(format!(".{bus}"));
+        wanted.push((name.into(), NonBlockingLockExclusive));
+    }
+    for (path, operation) in wanted {
+        match flock_by(&path, operation, deadline, timeout)? {
+            Some(file) => lock._files.push(file),
+            None => break,
+        }
+    }
+    DDC_LOCK_HELD.with(|held| held.set(true));
+    lock.owner = true;
+    Ok(lock)
+}
+
+/// Flocks `path` before `deadline`. `None`: the file cannot be opened, and DDC
+/// goes on without the cross-process lock.
+#[cfg(unix)]
+fn flock_by(
+    path: &Path,
+    operation: rustix::fs::FlockOperation,
+    deadline: Instant,
+    timeout: Duration,
+) -> Result<Option<File>, BackendError> {
+    let file = match OpenOptions::new()
         .create(true)
         .write(true)
         .truncate(false)
-        .open(lock_path)
+        .open(path)
     {
         Ok(file) => file,
         Err(error) => {
             if !DDC_LOCK_OPEN_WARNED.swap(true, Ordering::AcqRel) {
-                tracing::warn!(path = %lock_path.display(), error = %error, "ddc_lock_unavailable_continuing_without_lock");
+                tracing::warn!(path = %path.display(), error = %error, "ddc_lock_unavailable_continuing_without_lock");
             }
-            DDC_LOCK_HELD.with(|held| held.set(true));
-            return Ok(DdcLock {
-                _file: None,
-                _process: Some(process),
-                owner: true,
-            });
+            return Ok(None);
         }
     };
-
-    let deadline = Instant::now()
-        .checked_add(timeout)
-        .unwrap_or_else(Instant::now);
     loop {
-        match rustix::fs::flock(
-            &lock_file,
-            rustix::fs::FlockOperation::NonBlockingLockExclusive,
-        ) {
-            Ok(()) => {
-                DDC_LOCK_HELD.with(|held| held.set(true));
-                return Ok(DdcLock {
-                    _file: Some(lock_file),
-                    _process: Some(process),
-                    owner: true,
-                });
-            }
+        match rustix::fs::flock(&file, operation) {
+            Ok(()) => return Ok(Some(file)),
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 let remaining = deadline.saturating_duration_since(Instant::now());
                 if remaining.is_zero() {
@@ -432,7 +482,7 @@ fn acquire_ddc_lock_at(lock_path: &Path, timeout: Duration) -> Result<DdcLock, B
                         backend: BackendKind::Ddc,
                         program: String::from(DDC_LOCK_FILE_NAME),
                         after: timeout,
-                        detail: format!("timed out acquiring {}", lock_path.display()),
+                        detail: format!("timed out acquiring {}", path.display()),
                         attempts: 1,
                     });
                 }
@@ -442,7 +492,7 @@ fn acquire_ddc_lock_at(lock_path: &Path, timeout: Duration) -> Result<DdcLock, B
                 return Err(BackendError::Io {
                     backend: BackendKind::Ddc,
                     program: String::from(DDC_LOCK_FILE_NAME),
-                    message: format!("failed to acquire {}: {error}", lock_path.display()),
+                    message: format!("failed to acquire {}: {error}", path.display()),
                     attempts: 1,
                 });
             }
@@ -1211,7 +1261,7 @@ mod tests {
             .expect("holder should acquire lock");
 
         let started = std::time::Instant::now();
-        let error = super::acquire_ddc_lock_at(&lock_path, Duration::from_millis(60))
+        let error = super::acquire_ddc_lock_at(&lock_path, Some(200), Duration::from_millis(60))
             .expect_err("contended lock should time out");
         assert!(matches!(error, super::BackendError::CommandTimeout { .. }));
         assert!(started.elapsed() < Duration::from_secs(1));
@@ -1228,8 +1278,9 @@ mod tests {
         let holder_path = lock_path.clone();
         let (held_tx, held_rx) = std::sync::mpsc::channel();
         let holder = std::thread::spawn(move || {
-            let lock = super::acquire_ddc_lock_at(&holder_path, Duration::from_millis(60))
-                .expect("first writer acquires the lock");
+            let lock =
+                super::acquire_ddc_lock_at(&holder_path, Some(202), Duration::from_millis(60))
+                    .expect("first writer acquires the lock");
             held_tx.send(()).expect("signal held");
             // Longer than the second writer's timeout, like a slow setvcp.
             std::thread::sleep(Duration::from_millis(200));
@@ -1237,7 +1288,7 @@ mod tests {
         });
         held_rx.recv().expect("holder took the lock");
 
-        let second = super::acquire_ddc_lock_at(&lock_path, Duration::from_millis(60));
+        let second = super::acquire_ddc_lock_at(&lock_path, Some(202), Duration::from_millis(60));
         holder.join().expect("holder thread");
         assert!(
             second.is_ok(),
@@ -1431,8 +1482,8 @@ mod tests {
         // Reentrant: running a locked ddcutil call inside a locked section on
         // the same thread must not deadlock.
         {
-            let _held =
-                super::acquire_ddc_lock_at(&lock_path, Duration::from_secs(1)).expect("outer lock");
+            let _held = super::acquire_ddc_lock_at(&lock_path, None, Duration::from_secs(1))
+                .expect("outer lock");
             let runner = super::DdcLockedRunner::with_lock_path(&inner, lock_path.clone());
             runner
                 .run("ddcutil", &[String::from("detect")], Duration::from_secs(1))
@@ -1441,7 +1492,8 @@ mod tests {
 
         // Cross-thread: the call waits for the holder.
         let inner = FakeRunner::new().with_success("ddcutil", &["detect"], "ok");
-        let held = super::acquire_ddc_lock_at(&lock_path, Duration::from_secs(1)).expect("lock");
+        let held =
+            super::acquire_ddc_lock_at(&lock_path, None, Duration::from_secs(1)).expect("lock");
         let worker_path = lock_path.clone();
         std::thread::scope(|scope| {
             let handle = scope.spawn(|| {
@@ -2207,6 +2259,66 @@ mod tests {
 
     const NO_DRM: &str = "/nonexistent-drm";
 
+    /// One display taking seconds per command holds up its own bus, not the
+    /// other one.
+    #[cfg(unix)]
+    #[test]
+    fn a_slow_bus_does_not_delay_another() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("ddc.lock");
+        let lock = |bus| super::acquire_ddc_lock_at(&path, bus, Duration::from_millis(60));
+        std::thread::scope(|scope| {
+            let (held_tx, held_rx) = std::sync::mpsc::channel();
+            let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+            scope.spawn(move || {
+                let _slow = lock(Some(210)).expect("first bus");
+                held_tx.send(()).expect("held");
+                let _ = done_rx.recv();
+            });
+            held_rx.recv().expect("held");
+            let started = std::time::Instant::now();
+            drop(lock(Some(211)).expect("another bus"));
+            assert!(started.elapsed() < Duration::from_secs(1));
+            done_tx.send(()).expect("done");
+        });
+    }
+
+    /// `detect` walks every bus, so it waits for all and all wait for it.
+    #[cfg(unix)]
+    #[test]
+    fn a_command_without_a_bus_runs_alone() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("ddc.lock");
+        let hold = |name: &str| {
+            let file = OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .write(true)
+                .open(temp.path().join(name))
+                .expect("lock file");
+            rustix::fs::flock(&file, rustix::fs::FlockOperation::LockExclusive).expect("holder");
+            file
+        };
+        let lock = |bus| super::acquire_ddc_lock_at(&path, bus, Duration::from_millis(40));
+        // Another process's command on bus 212.
+        let other = hold("ddc.lock.212");
+        lock(Some(212)).expect_err("its bus is taken");
+        drop(lock(Some(213)).expect("another is free"));
+        drop(other);
+        // Another process's detect.
+        let detect = hold("ddc.lock");
+        lock(Some(212)).expect_err("every bus is taken");
+        lock(None).expect_err("so is detect");
+        drop(detect);
+        drop(lock(None).expect("free again"));
+        let args = |line: &str| line.split(' ').map(String::from).collect::<Vec<_>>();
+        assert_eq!(
+            super::bus_of(&args("--noconfig --bus 7 getvcp 10")),
+            Some(7)
+        );
+        assert_eq!(super::bus_of(&args("--noconfig --terse detect")), None);
+    }
+
     #[test]
     fn an_unanswered_maximum_is_asked_for_again_later() {
         let start = std::time::Instant::now();
@@ -2749,7 +2861,8 @@ mod tests {
     fn a_released_lock_is_really_taken_again() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("lock");
-        let take = || super::acquire_ddc_lock_at(&path, Duration::from_secs(1)).expect("lock");
+        let take =
+            || super::acquire_ddc_lock_at(&path, None, Duration::from_secs(1)).expect("lock");
         drop(take());
         let outer = take();
         assert!(outer.owner);
