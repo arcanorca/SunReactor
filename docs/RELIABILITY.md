@@ -53,8 +53,12 @@ and `status` reports `readback_stale`. Any other value, or a power cycle, ends t
 ### Stopping With a Hung Command
 
 On `SIGTERM` or `SIGINT` the daemon kills the command it is running, starts no other one and
-exits within two seconds. While it runs, a hung `ddcutil` still holds the control loop until
-the command's timeout.
+exits within two seconds.
+
+While it runs, a hung display still delays the others: the daemon does its hardware work on
+one thread. Until the hung command times out (`ddc_timeout_seconds`, default 4, and it may be
+tried twice), no other monitor is written and ticks, lock, sleep and hotplug wait. `status`
+keeps answering after 5 seconds, with what it last knew.
 
 ### Identical Monitors
 

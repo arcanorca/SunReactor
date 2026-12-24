@@ -2290,11 +2290,11 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_slow_bus_does_not_delay_another() {
-        let temp = tempfile::tempdir().expect("tempdir");
-        let path = temp.path().join("ddc.lock");
         // Queues of its own: another test's `detect` waiting in the shared ones
         // would hold this second bus back while the first is held.
         static QUEUES: super::Queues = super::Queues::new();
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("ddc.lock");
         let lock = |bus| super::acquire_ddc_lock_in(&QUEUES, &path, bus, Duration::from_millis(60));
         std::thread::scope(|scope| {
             let (held_tx, held_rx) = std::sync::mpsc::channel();
