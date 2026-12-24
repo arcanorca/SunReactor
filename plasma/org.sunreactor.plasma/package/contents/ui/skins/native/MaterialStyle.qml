@@ -63,13 +63,16 @@ NativeStyle {
         readonly property bool chosen: host !== null && host.checked
         readonly property bool first: host !== null && host.segment === 0
         readonly property bool last: host !== null && host.segment === host.segments - 1
+        // Which end of the drawn row this is: mirrored, the first is on the right.
+        readonly property bool atLeft: material.theme.rightToLeft ? last : first
+        readonly property bool atRight: material.theme.rightToLeft ? first : last
         readonly property real inner: chosen ? height / 2 : material.dp(8)
 
         implicitHeight: material.buttonHeight
-        topLeftRadius: first ? height / 2 : inner
-        bottomLeftRadius: first ? height / 2 : inner
-        topRightRadius: last ? height / 2 : inner
-        bottomRightRadius: last ? height / 2 : inner
+        topLeftRadius: atLeft ? height / 2 : inner
+        bottomLeftRadius: atLeft ? height / 2 : inner
+        topRightRadius: atRight ? height / 2 : inner
+        bottomRightRadius: atRight ? height / 2 : inner
         color: chosen ? material.secondaryContainer
             : host !== null && host.hovered ? material.surfaceContainerHigh : material.surfaceContainer
         border.width: host !== null && host.visualFocus ? 2 : 0

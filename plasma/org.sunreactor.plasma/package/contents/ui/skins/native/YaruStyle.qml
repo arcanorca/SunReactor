@@ -60,6 +60,9 @@ NativeStyle {
         readonly property int segment: host !== null ? host.segment : 0
         readonly property bool first: segment === 0
         readonly property bool last: host !== null && segment === host.segments - 1
+        // Which end of the drawn row this is: mirrored, the first is on the right.
+        readonly property bool atLeft: yaru.theme.rightToLeft ? last : first
+        readonly property bool atRight: yaru.theme.rightToLeft ? first : last
 
         implicitHeight: yaru.buttonHeight
 
@@ -68,9 +71,9 @@ NativeStyle {
             // border; only the outer corners are round.
             anchors.fill: parent
             anchors.leftMargin: linked.first ? 0 : -1
-            topLeftRadius: linked.first ? yaru.radius : 0
+            topLeftRadius: linked.atLeft ? yaru.radius : 0
             bottomLeftRadius: topLeftRadius
-            topRightRadius: linked.last ? yaru.radius : 0
+            topRightRadius: linked.atRight ? yaru.radius : 0
             bottomRightRadius: topRightRadius
             color: linked.host !== null && (linked.host.down || linked.host.checked) ? yaru.faceDown
                 : linked.host !== null && linked.host.hovered ? yaru.faceHover : yaru.face

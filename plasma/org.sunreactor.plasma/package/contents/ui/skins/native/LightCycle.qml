@@ -146,7 +146,8 @@ ColumnLayout {
 
         readonly property real pad: root.theme.spacing
         function xAt(t) {
-            return (t - root.t0) / Math.max(1, root.t1 - root.t0) * width;
+            const along = (t - root.t0) / Math.max(1, root.t1 - root.t0);
+            return (root.theme.rightToLeft ? 1 - along : along) * width;
         }
         function yAt(pct) {
             return pad + (1 - Math.max(0, Math.min(100, pct)) / 100) * (height - 2 * pad);
@@ -280,8 +281,8 @@ ColumnLayout {
             id: scrub
 
             readonly property bool active: containsMouse && root.available
-            readonly property real time: root.t0 + Math.max(0, Math.min(1, mouseX / Math.max(1, width)))
-                * (root.t1 - root.t0)
+            readonly property real along: Math.max(0, Math.min(1, mouseX / Math.max(1, width)))
+            readonly property real time: root.t0 + (root.theme.rightToLeft ? 1 - along : along) * (root.t1 - root.t0)
 
             anchors.fill: parent
             hoverEnabled: true

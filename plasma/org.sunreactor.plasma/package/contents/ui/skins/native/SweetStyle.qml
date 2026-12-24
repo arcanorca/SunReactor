@@ -65,6 +65,9 @@ NativeStyle {
         readonly property int segment: host !== null ? host.segment : 0
         readonly property bool first: segment === 0
         readonly property bool last: host !== null && segment === host.segments - 1
+        // Which end of the drawn row this is: mirrored, the first is on the right.
+        readonly property bool atLeft: sweet.theme.rightToLeft ? last : first
+        readonly property bool atRight: sweet.theme.rightToLeft ? first : last
         readonly property bool active: host !== null && (host.down || host.checked)
 
         implicitHeight: sweet.buttonHeight
@@ -72,9 +75,9 @@ NativeStyle {
         Rectangle {
             anchors.fill: parent
             anchors.leftMargin: linked.first ? 0 : -1
-            topLeftRadius: linked.first ? sweet.radius : 0
+            topLeftRadius: linked.atLeft ? sweet.radius : 0
             bottomLeftRadius: topLeftRadius
-            topRightRadius: linked.last ? sweet.radius : 0
+            topRightRadius: linked.atRight ? sweet.radius : 0
             bottomRightRadius: topRightRadius
             color: linked.active ? sweet.fill
                 : linked.host !== null && linked.host.hovered ? sweet.trackColor : sweet.controlColor

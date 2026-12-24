@@ -189,6 +189,7 @@ PlasmaComponents3.ItemDelegate {
                 PlasmaComponents3.Label {
                     id: nameLabel
 
+                    x: root.theme.rightToLeft ? header.width - width : 0
                     y: header.stacked ? 0 : Math.round((header.height - height) / 2)
                     width: header.stacked ? header.width
                         : Math.max(0, header.width - controls.width - root.theme.spacing)
@@ -207,7 +208,7 @@ PlasmaComponents3.ItemDelegate {
                 RowLayout {
                     id: controls
 
-                    x: header.width - width
+                    x: root.theme.rightToLeft ? 0 : header.width - width
                     y: header.stacked ? nameLabel.height + root.theme.spacing
                         : Math.round((header.height - height) / 2)
                     width: implicitWidth

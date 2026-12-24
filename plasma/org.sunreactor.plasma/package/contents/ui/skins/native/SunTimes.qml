@@ -125,6 +125,7 @@ NativeCard {
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
+                x: root.theme.rightToLeft ? parent.width - width : 0
                 width: parent.width * root.dayProgress
                 height: root.theme.lineWidth * 2
                 radius: root.theme.isVector ? height / 2 : 0
@@ -134,7 +135,7 @@ NativeCard {
             WeatherIcon {
                 // The sprite's native 16 px, on a whole logical pixel.
                 size: Math.round(16 * root.theme.scaleFactor)
-                x: Math.round(root.dayProgress * (track.width - width))
+                x: Math.round((root.theme.rightToLeft ? 1 - root.dayProgress : root.dayProgress) * (track.width - width))
                 anchors.verticalCenter: parent.verticalCenter
                 theme: root.theme
                 condition: "clear"

@@ -87,6 +87,11 @@ Item {
     /*! Smooth shapes and theme radius: the vector skins and the native one. */
     readonly property bool isVector: renderer === "vector" || isNative
     readonly property bool isNative: renderer === "native"
+    /*!
+     * The native family mirrors in a right-to-left desktop, time axes included;
+     * a stylised skin keeps its drawn layout.
+     */
+    readonly property bool rightToLeft: isNative && Application.layoutDirection === Qt.RightToLeft
 
     // --- palette ---------------------------------------------------------------
 
