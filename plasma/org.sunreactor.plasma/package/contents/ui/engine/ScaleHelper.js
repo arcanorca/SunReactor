@@ -94,3 +94,25 @@ function resolveScale(uiScale, screen) {
     }
     return calculateAutoScale(screen);
 }
+
+/*
+ * The popup's corner drag: the start scale times how much farther from the
+ * opposite corner the pointer is than at the press, in steps of 5.
+ */
+function dragScale(start, startDistance, distance, minimum, maximum) {
+    const step = Math.round(start * distance / Math.max(1, startDistance) / 5) * 5;
+    return Math.max(minimum, Math.min(maximum, step));
+}
+
+/*
+ * The largest scale, in steps of 5, at which a popup of this size at `scale`
+ * still fits the screen: 75% of its height (popupMaxHeight) and 90% of its
+ * width, within the settings slider's 250.
+ */
+function fittingScale(scale, width, height, screenWidth, screenHeight) {
+    if (!(screenWidth > 0 && screenHeight > 0 && width > 0 && height > 0)) {
+        return 250;
+    }
+    const fit = scale * Math.min(screenWidth * 0.9 / width, screenHeight * 0.75 / height);
+    return Math.min(250, Math.floor(fit / 5) * 5);
+}
