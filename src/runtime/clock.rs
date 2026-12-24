@@ -195,6 +195,8 @@ impl DaemonRuntime {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
+    use crate::apply;
 
     fn hold(since: u64, until: u64) -> ExternalHold {
         ExternalHold {
@@ -251,5 +253,96 @@ mod tests {
         assert_eq!(holds["bad"].since_epoch_s, now);
         assert_eq!(holds["bad"].until_epoch_s, now + 3_600);
         assert_eq!(holds["ok"], hold(now - 60, now + 1_800));
+    }
+
+    /// `/proc/uptime` is the same clock, in seconds.
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn the_boot_clock_counts_milliseconds_since_boot() {
+        let uptime = std::fs::read_to_string("/proc/uptime").expect("uptime");
+        let now = boottime_ms();
+        let seconds: f64 = uptime
+            .split_whitespace()
+            .next()
+            .expect("field")
+            .parse()
+            .expect("number");
+        let drift = now - (seconds * 1000.0) as i64;
+        assert!((0..5_000).contains(&drift), "{drift}");
+    }
+
+    #[test]
+    fn only_more_than_the_threshold_is_a_jump_and_a_hold_at_the_limit_stays() {
+        let mut watch = ClockWatch::new(0, 0);
+        assert_eq!(watch.observe(CLOCK_JUMP_THRESHOLD_MS, 0), None);
+        let now = 100_000;
+        let limit = now + CLOCK_SKEW_TOLERANCE_S;
+        let mut holds = BTreeMap::from([(String::from("a"), hold(limit, limit + 3_600))]);
+        assert_eq!(clamp_holds(&mut holds, now, 3_600), 0);
+    }
+
+    #[test]
+    fn the_fallback_clock_runs() {
+        let first = fallback_monotonic_ms();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        assert!(fallback_monotonic_ms() >= first + 20);
+    }
+
+    #[cfg(target_os = "linux")]
+    fn runtime() -> (crate::runtime::orchestrator::tests::TempDir, DaemonRuntime) {
+        let temp = crate::runtime::orchestrator::tests::TempDir::new();
+        let runtime = crate::runtime::orchestrator::tests::ddc_runtime(
+            temp.path().join("state.json"),
+            temp.path().join("s.sock"),
+        );
+        (temp, runtime)
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn a_jump_moves_the_recovery_window_with_the_clock() {
+        let (_temp, mut runtime) = runtime();
+        for (wall_ms, expected) in [(7_200_000, 17_200), (-7_200_000, 2_800)] {
+            runtime.clock_watch = ClockWatch::new(0, 0);
+            runtime.recovery_until_epoch_s = Some(10_000);
+            runtime.clock_warned = true;
+            runtime.observe_clock_at(wall_ms, 0);
+            assert_eq!(runtime.recovery_until_epoch_s, Some(expected));
+            assert!(!runtime.clock_warned);
+        }
+        // The real clocks are years past this watch.
+        runtime.clock_watch = ClockWatch::new(0, 0);
+        runtime.recovery_until_epoch_s = Some(10_000);
+        runtime.observe_clock();
+        assert!(runtime.recovery_until_epoch_s > Some(1_700_000_000));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn whatever_is_left_in_the_future_is_cut_and_warned_about_once() {
+        let (_temp, mut runtime) = runtime();
+        let now = 100_000;
+        let edge = now + CLOCK_SKEW_TOLERANCE_S + apply::RECOVERY_WINDOW_SECONDS;
+        runtime.recovery_until_epoch_s = Some(edge);
+        runtime.clamp_future_windows(now);
+        assert_eq!(runtime.recovery_until_epoch_s, Some(edge));
+        assert!(!runtime.clock_warned);
+
+        runtime.recovery_until_epoch_s = Some(edge + 1);
+        runtime.clamp_future_windows(now);
+        assert_eq!(
+            runtime.recovery_until_epoch_s,
+            Some(now + apply::RECOVERY_WINDOW_SECONDS)
+        );
+        assert!(runtime.clock_warned);
+
+        runtime.clock_warned = false;
+        runtime
+            .external_holds
+            .insert(String::from("desk"), hold(now + 10_000, now + 20_000));
+        runtime.clamp_future_windows(now);
+        assert!(runtime.clock_warned);
+        runtime.clamp_future_windows(now);
+        assert!(!runtime.clock_warned, "the episode is over");
     }
 }

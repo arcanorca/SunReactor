@@ -1,7 +1,7 @@
 use crate::backends::{BackendKind, FailureKind};
 use crate::state::types::{
-    EffectiveControlState, FailureBackoffState, ManualOverrideState, MonitorRuntimeState,
-    PersistedHold, RuntimeState, WriteLedger, STATE_SCHEMA_VERSION,
+    EffectiveControlState, FailureBackoffState, ManualOverrideState, MonitorOverride,
+    MonitorRuntimeState, PersistedHold, RuntimeState, WriteLedger, STATE_SCHEMA_VERSION,
 };
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -40,19 +40,26 @@ impl RuntimeState {
         let global_override_until_epoch_s = manual_override
             .filter(|manual_override| manual_override.global_active(now_epoch_s))
             .and_then(|manual_override| manual_override.global_expires_at_epoch_s);
-        let per_monitor_override_until_epoch_s = manual_override
-            .filter(|manual_override| manual_override.targets_active(now_epoch_s))
-            .and_then(|manual_override| manual_override.expires_at_epoch_s);
-        let per_monitor_overrides: BTreeMap<String, u8> = manual_override
-            .filter(|manual_override| manual_override.targets_active(now_epoch_s))
-            .map(|manual_override| {
-                manual_override
-                    .targets
-                    .iter()
-                    .map(|(logical_id, percent)| (logical_id.clone(), (*percent).min(100)))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let mut per_monitor_overrides = BTreeMap::new();
+        let mut per_monitor_override_ends = BTreeMap::new();
+        let mut indefinite = false;
+        for (logical_id, held) in manual_override.into_iter().flat_map(|held| &held.monitors) {
+            if !held.active(now_epoch_s) {
+                continue;
+            }
+            per_monitor_overrides.insert(logical_id.clone(), held.percent.min(100));
+            match held.expires_at_epoch_s {
+                Some(until) => {
+                    per_monitor_override_ends.insert(logical_id.clone(), until);
+                }
+                None => indefinite = true,
+            }
+        }
+        let per_monitor_override_until_epoch_s = per_monitor_override_ends
+            .values()
+            .copied()
+            .max()
+            .filter(|_| !indefinite);
 
         EffectiveControlState {
             suspended: self.is_suspended(now_epoch_s),
@@ -64,22 +71,16 @@ impl RuntimeState {
             manual_override_active: global_override_percent.is_some()
                 || !per_monitor_overrides.is_empty(),
             per_monitor_override_until_epoch_s,
+            per_monitor_override_ends,
             global_override_percent,
             global_override_until_epoch_s,
             per_monitor_overrides,
         }
     }
 
-    pub fn refresh_effective_control<'a, I>(
-        &mut self,
-        now_epoch_s: u64,
-        automation_targets: I,
-    ) -> EffectiveControlState
-    where
-        I: IntoIterator<Item = (&'a str, u8)>,
-    {
+    /// Drops what has ended and says what holds now.
+    pub fn refresh_effective_control(&mut self, now_epoch_s: u64) -> EffectiveControlState {
         self.expire_transient_flags(now_epoch_s);
-        self.clear_auto_matched_monitor_overrides(now_epoch_s, automation_targets);
         self.effective_control(now_epoch_s)
     }
 
@@ -104,16 +105,11 @@ impl RuntimeState {
         });
 
         if let Some(manual_override) = self.manual_override.as_mut() {
-            let original_len = manual_override.targets.len();
+            let original_len = manual_override.monitors.len();
             manual_override
-                .targets
+                .monitors
                 .retain(|logical_id, _| valid_ids.contains(logical_id));
-            if manual_override.targets.len() != original_len {
-                changed = true;
-            }
-            if manual_override.targets.is_empty() {
-                changed |= manual_override.expires_at_epoch_s.take().is_some();
-            }
+            changed |= manual_override.monitors.len() != original_len;
             if manual_override.is_empty() {
                 self.manual_override = None;
                 changed = true;
@@ -132,10 +128,13 @@ impl RuntimeState {
         let manual_override = self
             .manual_override
             .get_or_insert_with(ManualOverrideState::default);
-        manual_override
-            .targets
-            .insert(logical_id.trim().to_owned(), percent.min(100));
-        manual_override.expires_at_epoch_s = expires_at_epoch_s;
+        manual_override.monitors.insert(
+            logical_id.trim().to_owned(),
+            MonitorOverride {
+                percent: percent.min(100),
+                expires_at_epoch_s,
+            },
+        );
     }
 
     pub fn set_global_override(&mut self, percent: u8, expires_at_epoch_s: Option<u64>) {
@@ -174,10 +173,7 @@ impl RuntimeState {
             return false;
         };
 
-        let changed = manual_override.targets.remove(logical_id).is_some();
-        if manual_override.targets.is_empty() {
-            manual_override.expires_at_epoch_s = None;
-        }
+        let changed = manual_override.monitors.remove(logical_id).is_some();
         if manual_override.is_empty() {
             self.manual_override = None;
         }
@@ -213,42 +209,6 @@ impl RuntimeState {
                 self.manual_override = None;
                 changed = true;
             }
-        }
-
-        changed
-    }
-
-    pub fn clear_auto_matched_monitor_overrides<'a, I>(
-        &mut self,
-        now_epoch_s: u64,
-        automation_targets: I,
-    ) -> bool
-    where
-        I: IntoIterator<Item = (&'a str, u8)>,
-    {
-        let Some(manual_override) = self.manual_override.as_mut() else {
-            return false;
-        };
-        if !manual_override.targets_active(now_epoch_s) {
-            return false;
-        }
-
-        let mut changed = false;
-        for (logical_id, target_percent) in automation_targets {
-            if manual_override
-                .target_percent(logical_id, now_epoch_s)
-                .is_some_and(|override_percent| override_percent == target_percent)
-            {
-                changed |= manual_override.targets.remove(logical_id).is_some();
-            }
-        }
-
-        if manual_override.targets.is_empty() {
-            changed |= manual_override.expires_at_epoch_s.take().is_some();
-        }
-        if manual_override.is_empty() {
-            self.manual_override = None;
-            changed = true;
         }
 
         changed
@@ -562,13 +522,10 @@ impl RuntimeState {
                 manual_override.global_expires_at_epoch_s = None;
             }
             manual_override
-                .targets
+                .monitors
                 .retain(|logical_id, _| !logical_id.trim().is_empty());
-            for percent in manual_override.targets.values_mut() {
-                *percent = (*percent).min(100);
-            }
-            if manual_override.targets.is_empty() {
-                manual_override.expires_at_epoch_s = None;
+            for held in manual_override.monitors.values_mut() {
+                held.percent = held.percent.min(100);
             }
             if manual_override.is_empty() {
                 self.manual_override = None;
@@ -605,22 +562,10 @@ impl ManualOverrideState {
 
     #[must_use]
     pub fn target_percent(&self, logical_id: &str, now_epoch_s: u64) -> Option<u8> {
-        if self.targets_active(now_epoch_s) {
-            self.targets
-                .get(logical_id)
-                .copied()
-                .map(|percent| percent.min(100))
-        } else {
-            None
-        }
-    }
-
-    #[must_use]
-    pub fn targets_active(&self, now_epoch_s: u64) -> bool {
-        !self.targets.is_empty()
-            && self
-                .expires_at_epoch_s
-                .is_none_or(|until| until > now_epoch_s)
+        self.monitors
+            .get(logical_id)
+            .filter(|held| held.active(now_epoch_s))
+            .map(|held| held.percent.min(100))
     }
 
     #[must_use]
@@ -643,19 +588,10 @@ impl ManualOverrideState {
             changed = true;
         }
 
-        if self
-            .expires_at_epoch_s
-            .is_some_and(|until| until <= now_epoch_s)
-        {
-            self.targets.clear();
-            self.expires_at_epoch_s = None;
-            changed = true;
-        }
-
-        if self.targets.is_empty() && self.expires_at_epoch_s.is_some() {
-            self.expires_at_epoch_s = None;
-            changed = true;
-        }
+        let held = self.monitors.len();
+        self.monitors
+            .retain(|_, monitor| monitor.active(now_epoch_s));
+        changed |= self.monitors.len() != held;
 
         if self.global_percent.is_none() && self.global_expires_at_epoch_s.is_some() {
             self.global_expires_at_epoch_s = None;
@@ -667,7 +603,15 @@ impl ManualOverrideState {
 
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.global_percent.is_none() && self.targets.is_empty()
+        self.global_percent.is_none() && self.monitors.is_empty()
+    }
+}
+
+impl MonitorOverride {
+    #[must_use]
+    pub fn active(&self, now_epoch_s: u64) -> bool {
+        self.expires_at_epoch_s
+            .is_none_or(|until| until > now_epoch_s)
     }
 }
 
@@ -675,6 +619,12 @@ impl EffectiveControlState {
     #[must_use]
     pub fn monitor_override_percent(&self, logical_id: &str) -> Option<u8> {
         self.per_monitor_overrides.get(logical_id).copied()
+    }
+
+    /// When the override of this monitor ends, if it has one with an end.
+    #[must_use]
+    pub fn monitor_override_until(&self, logical_id: &str) -> Option<u64> {
+        self.per_monitor_override_ends.get(logical_id).copied()
     }
 
     /// The percent `logical_id` should show. `min_pct` is the monitor's
@@ -832,6 +782,13 @@ mod tests {
     use crate::state::{ManualOverrideState, MonitorRuntimeState, RuntimeState};
     use std::collections::BTreeMap;
 
+    fn held(percent: u8, expires_at_epoch_s: Option<u64>) -> MonitorOverride {
+        MonitorOverride {
+            percent,
+            expires_at_epoch_s,
+        }
+    }
+
     #[test]
     fn step_limiting_moves_toward_requested_target_without_overshoot() {
         assert_eq!(limit_step_size(Some(40), 70, 6), 46);
@@ -853,8 +810,7 @@ mod tests {
             manual_override: Some(ManualOverrideState {
                 global_percent: Some(55),
                 global_expires_at_epoch_s: Some(90),
-                targets: BTreeMap::from([(String::from("desk"), 40)]),
-                expires_at_epoch_s: Some(110),
+                monitors: BTreeMap::from([(String::from("desk"), held(40, Some(110)))]),
             }),
             ..RuntimeState::default()
         };
@@ -878,8 +834,7 @@ mod tests {
             manual_override: Some(ManualOverrideState {
                 global_percent: Some(55),
                 global_expires_at_epoch_s: Some(90),
-                targets: BTreeMap::from([(String::from("desk"), 40)]),
-                expires_at_epoch_s: Some(90),
+                monitors: BTreeMap::from([(String::from("desk"), held(40, Some(90)))]),
             }),
             ..RuntimeState::default()
         };
@@ -911,41 +866,41 @@ mod tests {
     }
 
     #[test]
-    fn refresh_effective_control_clears_monitor_overrides_that_match_automation() {
-        let mut state = RuntimeState {
-            manual_override: Some(ManualOverrideState {
-                global_percent: Some(55),
-                global_expires_at_epoch_s: Some(150),
-                targets: BTreeMap::from([
-                    (String::from("desk"), 40),
-                    (String::from("internal"), 25),
-                ]),
-                expires_at_epoch_s: Some(150),
-            }),
-            ..RuntimeState::default()
-        };
+    fn each_monitors_override_ends_at_its_own_time() {
+        let mut state = RuntimeState::default();
+        state.set_monitor_override("a", 40, Some(1_600)); // `--minutes 10`
+        state.set_monitor_override("b", 60, None); // until resumed
+        state.set_monitor_override("c", 70, Some(9_000));
 
-        let control = state.refresh_effective_control(100, [("desk", 40), ("internal", 20)]);
+        let before = state.refresh_effective_control(1_000);
+        assert_eq!(before.monitor_override_until("a"), Some(1_600));
+        assert_eq!(before.monitor_override_until("b"), None);
+        // One has no end, so neither has the lot.
+        assert_eq!(before.per_monitor_override_until_epoch_s, None);
 
-        assert!(control.manual_override_active);
-        assert_eq!(control.global_override_percent, Some(55));
-        assert_eq!(control.monitor_override_percent("desk"), None);
-        assert_eq!(control.monitor_override_percent("internal"), Some(25));
-        assert_eq!(control.effective_percent_for("desk", 40, 0), 55);
-        assert_eq!(control.effective_percent_for("internal", 20, 0), 25);
+        let after = state.refresh_effective_control(1_600);
+        assert_eq!(after.monitor_override_percent("a"), None);
+        assert_eq!(after.monitor_override_percent("b"), Some(60));
+        assert_eq!(after.monitor_override_percent("c"), Some(70));
+
+        assert!(state.clear_monitor_override("b"));
+        let timed = state.effective_control(1_600);
+        assert_eq!(timed.per_monitor_override_until_epoch_s, Some(9_000));
+    }
+
+    /// A short override given later does not end one given without an end, and
+    /// neither does the automatic curve reaching its value.
+    #[test]
+    fn an_override_lasts_as_long_as_the_user_said() {
+        let mut state = RuntimeState::default();
+        state.set_monitor_override("a", 40, None);
+        state.set_monitor_override("b", 60, Some(1_600));
+        for now in [100, 200, 5_000] {
+            state.refresh_effective_control(now);
+        }
         assert_eq!(
-            state
-                .manual_override
-                .as_ref()
-                .and_then(|manual_override| manual_override.target_percent("desk", 100)),
-            None
-        );
-        assert_eq!(
-            state
-                .manual_override
-                .as_ref()
-                .and_then(|manual_override| manual_override.target_percent("internal", 100)),
-            Some(25)
+            state.effective_control(5_000).monitor_override_percent("a"),
+            Some(40)
         );
     }
 
@@ -966,8 +921,10 @@ mod tests {
         state.manual_override = Some(ManualOverrideState {
             global_percent: None,
             global_expires_at_epoch_s: None,
-            targets: BTreeMap::from([(String::from("desk"), 60), (String::from("internal"), 40)]),
-            expires_at_epoch_s: Some(200),
+            monitors: BTreeMap::from([
+                (String::from("desk"), held(60, Some(200))),
+                (String::from("internal"), held(40, Some(200))),
+            ]),
         });
 
         assert!(state.prune_to_configured_monitors(["internal"].iter().copied()));
@@ -1029,10 +986,6 @@ mod tests {
         state.set_global_override(55, None);
         assert!(state.clear_override());
         assert_eq!(state.manual_override, None);
-
-        state.set_global_override(55, None);
-        state.set_monitor_override("desk", 40, None);
-        assert!(state.clear_auto_matched_monitor_overrides(100, [("desk", 40)]));
     }
 
     #[test]
@@ -1157,11 +1110,10 @@ mod tests {
         let manual = ManualOverrideState {
             global_percent: Some(55),
             global_expires_at_epoch_s: Some(100),
-            targets: BTreeMap::from([(String::from("desk"), 40)]),
-            expires_at_epoch_s: Some(100),
+            monitors: BTreeMap::from([(String::from("desk"), held(40, Some(100)))]),
         };
-        assert!(manual.global_active(99) && manual.targets_active(99));
-        assert!(!manual.global_active(100) && !manual.targets_active(100));
+        assert!(manual.global_active(99) && manual.target_percent("desk", 99) == Some(40));
+        assert!(!manual.global_active(100) && manual.target_percent("desk", 100).is_none());
 
         let mut running = manual.clone();
         assert!(!running.clear_expired(99));

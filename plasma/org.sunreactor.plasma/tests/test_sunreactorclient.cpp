@@ -43,6 +43,7 @@ private Q_SLOTS:
     void testUnknownBrightnessStaysUnknown();
     void testDisplayProblemReachesQml();
     void testDaemonVerdictAndOlderDaemonFallback();
+    void testEachDisplaysOverrideHasItsOwnEnd();
     void testHostileStatusFieldsAreBounded();
     void testModePrecedence();
     void testStaleWeatherRemainsVisible();
@@ -557,6 +558,36 @@ void TestSunReactorClient::testDisplayProblemReachesQml()
              QStringLiteral("KDE is not kept in step: why."));
     QCOMPARE(client.displayProblem().value(QStringLiteral("code")).toString(),
              QStringLiteral("i2c_permission_denied"));
+}
+
+void TestSunReactorClient::testEachDisplaysOverrideHasItsOwnEnd()
+{
+    const auto display = [](const QString &id, int percent) {
+        QJsonObject monitor;
+        monitor[QStringLiteral("logical_id")] = id;
+        monitor[QStringLiteral("override_percent")] = percent;
+        return monitor;
+    };
+    QJsonObject timed = display(QStringLiteral("timed"), 40);
+    timed[QStringLiteral("override_until_epoch_s")] = 1774002000;
+    const QJsonObject endless = display(QStringLiteral("endless"), 60);
+
+    QJsonObject status;
+    status[QStringLiteral("per_monitor_override_until_epoch_s")] = QJsonValue::Null;
+    status[QStringLiteral("monitors")] = QJsonArray{timed, endless};
+    serveStatus(status);
+
+    SunReactorClient client(m_socketPath);
+    QSignalSpy monitorsSpy(&client, &SunReactorClient::monitorsChanged);
+    QVERIFY(monitorsSpy.wait(2000));
+    const QVariantList monitors = client.monitors();
+    QCOMPARE(monitors.size(), 2);
+    const auto until = [&monitors](int row) {
+        return monitors.at(row).toMap().value(QStringLiteral("overrideUntilEpochS")).toLongLong();
+    };
+    QCOMPARE(until(0), 1774002000);
+    // No end of its own, and no shared one to fall back on.
+    QCOMPARE(until(1), 0);
 }
 
 void TestSunReactorClient::testDaemonVerdictAndOlderDaemonFallback()

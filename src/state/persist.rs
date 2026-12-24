@@ -152,6 +152,33 @@ pub(crate) fn repair_corrupt_state_file(path: &Path, default_state: &RuntimeStat
     }
 
     let _ = atomic_write_json(path, default_state);
+    prune_corrupt_backups(path);
+}
+
+/// How many set-aside files are kept: enough to see what went wrong, and a
+/// state that breaks on every start cannot fill the disk.
+const KEPT_CORRUPT_FILES: usize = 3;
+
+fn prune_corrupt_backups(path: &Path) {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return;
+    };
+    let Some(entries) = path.parent().and_then(|parent| fs::read_dir(parent).ok()) else {
+        return;
+    };
+    let prefix = format!("{name}.corrupt-");
+    let mut backups: Vec<(u128, PathBuf)> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let written = name.to_str()?.strip_prefix(&prefix)?.parse().ok()?;
+            Some((written, entry.path()))
+        })
+        .collect();
+    backups.sort_unstable_by_key(|(written, _)| std::cmp::Reverse(*written));
+    for (_, old) in backups.into_iter().skip(KEPT_CORRUPT_FILES) {
+        let _ = fs::remove_file(old);
+    }
 }
 
 /// Renames a state file written by an unknown schema to
@@ -207,6 +234,7 @@ pub(crate) fn corrupt_backup_path(path: &Path) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    use crate::state::MonitorOverride;
     use std::collections::BTreeMap;
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -219,6 +247,13 @@ mod tests {
         FailureBackoffState, ManualOverrideState, MonitorRuntimeState, RuntimeState,
         WeatherSnapshotMetadata,
     };
+
+    fn held(percent: u8, expires_at_epoch_s: Option<u64>) -> MonitorOverride {
+        MonitorOverride {
+            percent,
+            expires_at_epoch_s,
+        }
+    }
 
     #[test]
     fn cold_start_returns_default_state_when_file_is_missing() {
@@ -247,11 +282,10 @@ mod tests {
             manual_override: Some(ManualOverrideState {
                 global_percent: Some(48),
                 global_expires_at_epoch_s: Some(2_050),
-                targets: BTreeMap::from([
-                    (String::from("desk"), 64),
-                    (String::from("internal"), 33),
+                monitors: BTreeMap::from([
+                    (String::from("desk"), held(64, Some(2_100))),
+                    (String::from("internal"), held(33, Some(2_100))),
                 ]),
-                expires_at_epoch_s: Some(2_100),
             }),
             weather: Some(WeatherSnapshotMetadata {
                 provider: String::from("openweather"),
@@ -289,6 +323,30 @@ mod tests {
         let loaded = RuntimeState::load_from_path(&path).expect("state should load");
 
         assert_eq!(loaded, state);
+    }
+
+    /// 0.14 kept one end for all per-monitor overrides. An older version reads
+    /// the new file without them, and without failing.
+    #[test]
+    fn a_shared_override_end_goes_to_each_monitor_of_an_old_file() {
+        let temp = TempDir::new();
+        let path = temp.path().join(RUNTIME_STATE_FILE_NAME);
+        let old = br#"{"schema_version":1,"monitors":{},"manual_override":
+            {"global_percent":null,"targets":{"a":40,"b":60},"expires_at_epoch_s":2000}}"#;
+        fs::write(&path, old).expect("old state should write");
+
+        let state = RuntimeState::load_from_path(&path).expect("old state should load");
+        let monitors = &state.manual_override.as_ref().expect("override").monitors;
+        assert_eq!(monitors["a"], held(40, Some(2_000)));
+        assert_eq!(monitors["b"], held(60, Some(2_000)));
+
+        state.save_to_path(&path).expect("state should save");
+        let saved: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).expect("read")).expect("json");
+        let written = &saved["manual_override"];
+        assert_eq!(saved["schema_version"], 1);
+        assert!(written.get("targets").is_none() && written.get("expires_at_epoch_s").is_none());
+        assert_eq!(written["monitor_overrides"]["a"]["percent"], 40);
     }
 
     #[test]
@@ -479,6 +537,31 @@ mod tests {
         assert_eq!(
             RuntimeState::load_from_path(&path).expect("state should load"),
             state.normalized()
+        );
+    }
+
+    #[test]
+    fn only_the_newest_corrupt_files_are_kept() {
+        let temp = TempDir::new();
+        let path = temp.path().join(RUNTIME_STATE_FILE_NAME);
+        let other = temp.path().join("runtime-state.json.corrupt-notes");
+        fs::write(&other, "mine").expect("write");
+        for round in 0..5 {
+            fs::write(&path, format!("broken {round}")).expect("write");
+            RuntimeState::load_from_path(&path).expect("recovers");
+        }
+
+        let mut kept: Vec<String> = fs::read_dir(temp.path())
+            .expect("list")
+            .map(|entry| entry.expect("entry").path())
+            .filter(|file| *file != path && *file != other)
+            .map(|file| fs::read_to_string(file).expect("read"))
+            .collect();
+        kept.sort();
+        assert_eq!(kept, ["broken 2", "broken 3", "broken 4"]);
+        assert!(
+            other.exists(),
+            "only the files SunReactor named are removed"
         );
     }
 

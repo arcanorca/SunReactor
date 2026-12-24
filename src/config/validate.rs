@@ -357,6 +357,18 @@ fn validate_monitor(
         ));
     }
 
+    // `backend` defaults to backlight, so a forgotten line would leave the
+    // display this names undriven without a word.
+    if monitor.enabled
+        && monitor.backend == crate::backends::BackendKind::Backlight
+        && monitor.selector.ddc_bus.is_some()
+    {
+        errors.push(ValidationError::new(
+            format!("{field_prefix}.backend"),
+            "ddc_bus selects an external display; add backend = \"ddc\"",
+        ));
+    }
+
     if let Some(address) = monitor.selector.ddc_address {
         if address > 127 {
             errors.push(ValidationError::new(

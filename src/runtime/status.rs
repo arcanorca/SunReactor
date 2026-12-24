@@ -144,9 +144,10 @@ impl DaemonRuntime {
         let contested_until = self.state.health.contested_until(id, now_epoch_s);
         let mut status = ipc::MonitorStatus {
             logical_id: id.clone(),
-            backend: monitor.backend,
+            backend: Some(monitor.backend),
             enabled: monitor.enabled,
             override_percent,
+            override_until_epoch_s: None,
             last_applied_percent: monitor_state
                 .and_then(|state| state.last_applied_percent)
                 .or(last_known),
@@ -242,7 +243,10 @@ impl DaemonRuntime {
                     .iter()
                     .find(|target| target.logical_id == monitor.logical_id)
                     .map(|target| target.percent);
-                self.monitor_status(monitor, action, override_percent, target, now_epoch_s)
+                let mut status =
+                    self.monitor_status(monitor, action, override_percent, target, now_epoch_s);
+                status.override_until_epoch_s = control.monitor_override_until(&monitor.logical_id);
+                status
             })
             .collect();
 
@@ -307,15 +311,15 @@ impl DaemonRuntime {
     /// `day_curve`: today's policy curve for one or all monitors.
     ///
     /// Pure computation over the in-memory config (no hardware, no I/O);
-    /// bounded to one local day at [`DAY_CURVE_STEP_MINUTES`] resolution.
+    /// bounded to one local day at [`served_step_minutes`] resolution.
     ///
-    /// [`DAY_CURVE_STEP_MINUTES`]: crate::policy::preview::DAY_CURVE_STEP_MINUTES
+    /// [`served_step_minutes`]: crate::policy::preview::served_step_minutes
     pub(super) fn day_curve_response(
         &mut self,
         monitor_id: Option<&str>,
         now_utc: chrono::DateTime<chrono::Utc>,
     ) -> ipc::ResponseEnvelope {
-        use crate::policy::preview::{day_curve, PreviewInputs, DAY_CURVE_STEP_MINUTES};
+        use crate::policy::preview::{day_curve, served_step_minutes, PreviewInputs};
 
         let selected: Vec<crate::config::MonitorConfig> = match monitor_id {
             Some(id) => match self.config.monitors.iter().find(|m| m.logical_id == id) {
@@ -358,7 +362,8 @@ impl DaemonRuntime {
             config: &self.config.solar,
             monitors: &selected,
         };
-        match day_curve(&inputs, now_utc, DAY_CURVE_STEP_MINUTES, weather_multiplier) {
+        let step = served_step_minutes(selected.len());
+        match day_curve(&inputs, now_utc, step, weather_multiplier) {
             Ok(curve) => {
                 let response = ipc::DayCurveResponse::from_curve(&curve, now_epoch_s);
                 self.day_curve_cache = cache_key.map(|key| (key, response.clone()));
@@ -512,6 +517,188 @@ fn control_path_note(monitor: &crate::config::MonitorConfig) -> Option<String> {
     {
         let _ = monitor;
         None
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    use crate::apply::types::MAX_WRITES_PER_WINDOW;
+    use crate::backends::FailureKind;
+    use crate::runtime::orchestrator::tests::{ddc_runtime, TempDir};
+
+    /// 2026-12-23 12:00 in Istanbul, where the fixture is.
+    const NOON: u64 = 1_798_016_400;
+
+    fn runtime() -> (TempDir, DaemonRuntime) {
+        let temp = TempDir::new();
+        let runtime = ddc_runtime(temp.path().join("state.json"), temp.path().join("s.sock"));
+        (temp, runtime)
+    }
+
+    #[test]
+    fn writes_are_deferred_while_a_fade_is_parked_or_the_budget_is_spent() {
+        let (_temp, mut runtime) = runtime();
+        let deferred = |runtime: &DaemonRuntime| runtime.write_budget_status("desk", NOON).deferred;
+        assert!(!deferred(&runtime));
+        assert!(runtime.fade_engine.maybe_enqueue("desk", 60, 20));
+        assert!(!deferred(&runtime), "a running fade is not parked");
+        for (resume_at, parked) in [(NOON + 1, true), (NOON, false), (NOON - 1, false)] {
+            runtime
+                .fade_engine
+                .active_fades
+                .get_mut("desk")
+                .expect("fade")
+                .resume_at_epoch_s = Some(resume_at);
+            assert_eq!(deferred(&runtime), parked, "resume at {resume_at}");
+        }
+        runtime.state.monitor_mut("desk").ledger.recent_events = vec![NOON; MAX_WRITES_PER_WINDOW];
+        assert!(deferred(&runtime));
+    }
+
+    #[test]
+    fn a_discovery_problem_is_shown_where_it_can_matter() {
+        let (_temp, mut runtime) = runtime();
+        let ddc = runtime.config.monitors[0].clone();
+        let mut panel = ddc.clone();
+        panel.backend = BackendKind::Backlight;
+        let mut off = ddc.clone();
+        off.enabled = false;
+        let other = ProblemCode::DdcutilMissing;
+        let access = ProblemCode::I2cPermissionDenied;
+        for (monitors, code, shown) in [
+            (vec![ddc.clone()], other, true),
+            (vec![], other, true),
+            (vec![panel.clone()], other, false),
+            (vec![off.clone()], other, false),
+            (vec![panel], access, true),
+            (vec![off], ProblemCode::I2cDevMissing, true),
+        ] {
+            runtime.config.monitors = monitors;
+            runtime
+                .last_capabilities
+                .as_mut()
+                .expect("topology")
+                .ddc_problem = Some(code);
+            assert_eq!(
+                runtime.display_problem(),
+                shown.then_some(code),
+                "{code:?}, {:?}",
+                runtime.config.monitors
+            );
+        }
+    }
+
+    #[test]
+    fn a_dark_display_is_waiting_unless_access_to_it_is_broken() {
+        let (_temp, mut runtime) = runtime();
+        let monitor = runtime.config.monitors[0].clone();
+        runtime.session.screens_off = true;
+        let reason = |runtime: &DaemonRuntime| {
+            runtime
+                .status_reason(&monitor, Some(ReconcileAction::TemporarilyUnavailable))
+                .0
+                .expect("a reason")
+                .code
+        };
+        assert!(reason(&runtime).is_waiting());
+        runtime
+            .last_capabilities
+            .as_mut()
+            .expect("topology")
+            .ddc_problem = Some(ProblemCode::I2cPermissionDenied);
+        assert_eq!(reason(&runtime), ProblemCode::I2cPermissionDenied);
+    }
+
+    #[test]
+    fn a_failure_is_backed_off_only_while_it_is_one() {
+        let (_temp, mut runtime) = runtime();
+        let monitor = runtime.config.monitors[0].clone();
+        let present = Some(ReconcileAction::Present);
+        runtime
+            .state
+            .record_apply_failure("desk", BackendKind::Ddc, FailureKind::Transient, NOON);
+        let until = |runtime: &DaemonRuntime| {
+            runtime
+                .monitor_status(&monitor, present, None, None, NOON)
+                .backoff_until_epoch_s
+        };
+        assert!(until(&runtime).is_some());
+        runtime.session.screens_off = true;
+        assert_eq!(until(&runtime), None, "only waiting");
+        runtime.session.screens_off = false;
+        runtime.state.record_apply_failure(
+            "desk",
+            BackendKind::Backlight,
+            FailureKind::Transient,
+            NOON,
+        );
+        assert_eq!(until(&runtime), None, "another backend's");
+    }
+
+    #[test]
+    fn an_expired_hold_is_not_reported() {
+        let (_temp, mut runtime) = runtime();
+        let monitor = runtime.config.monitors[0].clone();
+        for (until_epoch_s, shown) in [(NOON + 1, true), (NOON, false)] {
+            runtime.external_holds.insert(
+                String::from("desk"),
+                crate::apply::ExternalHold {
+                    since_epoch_s: NOON - 60,
+                    until_epoch_s,
+                    observed_percent: 30,
+                },
+            );
+            let status = runtime.monitor_status(&monitor, None, None, None, NOON);
+            assert_eq!(status.external_hold.is_some(), shown, "{until_epoch_s}");
+        }
+    }
+
+    #[test]
+    fn each_monitor_is_told_its_own_target() {
+        let (_temp, mut runtime) = runtime();
+        let mut second = runtime.config.monitors[0].clone();
+        second.logical_id = String::from("low");
+        second.max_pct = 30;
+        runtime.config.monitors.push(second);
+        let status = runtime.status_response(NOON);
+        let targets: Vec<_> = status.monitors.iter().map(|m| m.target_percent).collect();
+        assert_eq!(targets[1], Some(30));
+        assert!(targets[0] > Some(30), "{targets:?}");
+    }
+
+    #[test]
+    fn sunrise_and_sunset_are_today_s() {
+        let (_temp, runtime) = runtime();
+        let status = runtime.status_response(NOON);
+        let (sunrise, sunset) = (status.sunrise_epoch_s, status.sunset_epoch_s);
+        assert!(sunrise.is_some_and(|at| at < NOON && NOON - at < 12 * 3600));
+        assert!(sunset.is_some_and(|at| at > NOON && at - NOON < 12 * 3600));
+    }
+
+    #[test]
+    fn a_snapshot_without_a_provider_or_time_reports_neither() {
+        let (_temp, mut runtime) = runtime();
+        runtime.config.weather.enabled = true;
+        for (provider, valid_at, named) in [("  ", 0, false), ("open-meteo", NOON, true)] {
+            runtime.state.weather = Some(crate::state::WeatherSnapshotMetadata {
+                provider: String::from(provider),
+                fetched_at_epoch_s: NOON,
+                valid_at_epoch_s: valid_at,
+                source_kind: crate::weather::WeatherSourceKind::default(),
+                cloud_cover_percent: None,
+                smoothed_cloud_cover_percent: None,
+                temperature: None,
+                condition: crate::weather::WeatherCondition::default(),
+                condition_description: None,
+                day_phase: None,
+                forecast: Vec::new(),
+                details: crate::state::WeatherDetails::default(),
+            });
+            let weather = runtime.weather_status(NOON).expect("enabled");
+            assert_eq!(weather.provider.as_deref(), named.then_some(provider));
+            assert_eq!(weather.valid_at_epoch_s, named.then_some(valid_at));
+        }
     }
 }
 

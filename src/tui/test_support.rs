@@ -20,9 +20,10 @@ pub(crate) fn dummy_status(monitor_count: usize) -> StatusResponse {
         .map(|index| MonitorStatus {
             problem: None,
             logical_id: format!("mon-{index}"),
-            backend: BackendKind::Ddc,
+            backend: Some(BackendKind::Ddc),
             enabled: true,
             override_percent: None,
+            override_until_epoch_s: None,
             last_applied_percent: Some(25),
             last_applied_at_epoch_s: None,
             backoff_until_epoch_s: None,

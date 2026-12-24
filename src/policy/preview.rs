@@ -16,8 +16,20 @@ use crate::policy::{
 };
 use crate::solar::{self, Location, SolarError};
 
-/// Sampling step of [`day_curve`] as served over IPC.
+/// Sampling step of [`day_curve`] as served over IPC for a few displays.
 pub const DAY_CURVE_STEP_MINUTES: u32 = 10;
+
+/// The served step: coarser for many displays, so that one reply for all of
+/// them stays within the frame limit of the control socket.
+#[must_use]
+pub fn served_step_minutes(monitors: usize) -> u32 {
+    match monitors {
+        0..=6 => DAY_CURVE_STEP_MINUTES,
+        7..=12 => 20,
+        13..=18 => 30,
+        _ => 60,
+    }
+}
 /// Upper bound on samples in one curve (25 h day at 1 min); keeps requests bounded.
 pub const MAX_CURVE_SAMPLES: usize = 25 * 60 + 1;
 
@@ -433,5 +445,28 @@ mod tests {
             assert_eq!(*percent, inputs.targets_at(at, None).unwrap()[0].percent);
         }
         assert!(coarse[0].contains(&0) && coarse[0].contains(&100));
+    }
+
+    #[test]
+    fn the_served_curve_of_many_displays_fits_one_frame() {
+        let location = Location::from_timezone_name(41.0, 29.0, "Europe/Istanbul").unwrap();
+        let config = SolarPolicyConfig::default();
+        for count in 1..=24 {
+            let monitors: Vec<_> = (0..count)
+                .map(|i| monitor(&format!("external-monitor-{i}"), 0, 100))
+                .collect();
+            let inputs = PreviewInputs {
+                location: &location,
+                config: &config,
+                monitors: &monitors,
+            };
+            let now = Utc.with_ymd_and_hms(2026, 6, 21, 9, 0, 0).unwrap();
+            let curve = day_curve(&inputs, now, served_step_minutes(count), Some(0.9)).unwrap();
+            let reply = crate::ipc::ResponseEnvelope::day_curve(
+                crate::ipc::DayCurveResponse::from_curve(&curve, 0),
+            );
+            let bytes = serde_json::to_vec(&reply).unwrap().len();
+            assert!(bytes <= 64 * 1024, "{count} displays: {bytes} bytes");
+        }
     }
 }

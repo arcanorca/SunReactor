@@ -1,19 +1,29 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::backends::ddc::{selector_relation, DdcSelectorRelation};
 use crate::backends::BackendKind;
 use crate::discovery::DiscoveryReport;
 
-use super::{parse_text, save_raw_to_path, ConfigError, MonitorConfig, DEFAULT_CONFIG_TEMPLATE};
+use super::{
+    config_exists, parse_text, save_raw_to_path, ConfigError, MonitorConfig,
+    DEFAULT_CONFIG_TEMPLATE,
+};
+
+/// Backups kept beside the config: `.bak` is the newest, then `.bak.1`, `.bak.2`.
+const KEPT_BACKUPS: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DiscoveredApplyResult {
     pub path: PathBuf,
     pub backup_path: Option<PathBuf>,
     pub added_monitor_ids: Vec<String>,
+    /// Discovered displays that were not added, each with the configured
+    /// monitor it may be.
+    pub covered: BTreeMap<String, String>,
     pub unchanged: bool,
 }
 
@@ -41,7 +51,7 @@ pub fn apply_discovered_transaction<F>(
 where
     F: FnMut() -> Result<(), String>,
 {
-    let existed = path.exists();
+    let existed = config_exists(path)?;
     let original = if existed {
         fs::read_to_string(path).map_err(|source| DiscoveredApplyError::Io {
             path: path.to_path_buf(),
@@ -53,22 +63,21 @@ where
     let current = parse_text(&original, path)?;
     let candidates = parse_text(&report.config_snippet, Path::new("<discovery>"))?.monitors;
 
-    let existing_identities = current
-        .monitors
-        .iter()
-        .map(monitor_identity)
-        .collect::<HashSet<_>>();
     let mut used_logical_ids = current
         .monitors
         .iter()
         .map(|monitor| monitor.logical_id.clone())
         .collect::<HashSet<_>>();
-    let mut selected = Vec::new();
-    let mut selected_identities = HashSet::new();
+    let mut selected: Vec<MonitorConfig> = Vec::new();
+    let mut covered = BTreeMap::new();
 
     for mut candidate in candidates {
-        let identity = monitor_identity(&candidate);
-        if existing_identities.contains(&identity) || !selected_identities.insert(identity) {
+        let same = |other: &&MonitorConfig| may_be_the_same(other, &candidate);
+        if let Some(monitor) = current.monitors.iter().find(same) {
+            covered.insert(candidate.logical_id.clone(), monitor.logical_id.clone());
+            continue;
+        }
+        if selected.iter().any(|other| same(&other)) {
             continue;
         }
         candidate.logical_id = allocate_logical_id(&candidate.logical_id, &mut used_logical_ids);
@@ -80,6 +89,7 @@ where
             path: path.to_path_buf(),
             backup_path: None,
             added_monitor_ids: Vec::new(),
+            covered,
             unchanged: true,
         });
     }
@@ -94,6 +104,7 @@ where
 
     let backup_path = existed.then(|| backup_path(path));
     if let Some(backup) = &backup_path {
+        rotate_backups(backup)?;
         save_raw_to_path(&original, backup)?;
     }
     save_raw_to_path(&updated, path)?;
@@ -121,6 +132,7 @@ where
             .into_iter()
             .map(|monitor| monitor.logical_id)
             .collect(),
+        covered,
         unchanged: false,
     })
 }
@@ -135,37 +147,25 @@ fn render_monitor_blocks(monitors: &[MonitorConfig]) -> Result<String, ConfigErr
         .map_err(|source| ConfigError::Serialize { source })
 }
 
-fn monitor_identity(monitor: &MonitorConfig) -> String {
-    let selector = &monitor.selector;
-    match monitor.backend {
-        BackendKind::Backlight => format!(
-            "backlight:{}",
-            normalize(selector.sysfs_path.as_deref()).unwrap_or(&monitor.logical_id)
-        ),
-        BackendKind::Ddc => {
-            if let Some(edid) = normalize(selector.edid.as_deref()) {
-                return format!("ddc:edid:{edid}");
-            }
-            if let Some(serial) = normalize(selector.serial.as_deref()) {
-                return format!(
-                    "ddc:serial:{}:{}",
-                    normalize(selector.model.as_deref()).unwrap_or(""),
-                    serial
-                );
-            }
-            if let Some(bus) = selector.ddc_bus {
-                return format!(
-                    "ddc:bus:{}:{}",
-                    bus,
-                    normalize(selector.model.as_deref()).unwrap_or("")
-                );
-            }
-            format!(
-                "ddc:connector:{}:{}",
-                normalize(selector.connector.as_deref()).unwrap_or(""),
-                normalize(selector.model.as_deref()).unwrap_or(&monitor.logical_id)
-            )
+/// Whether a config may not hold both: for DDC the rule the validation applies.
+fn may_be_the_same(left: &MonitorConfig, right: &MonitorConfig) -> bool {
+    if left.backend != right.backend {
+        return false;
+    }
+    match left.backend {
+        BackendKind::Backlight => {
+            let path = |monitor: &MonitorConfig| {
+                normalize(monitor.selector.sysfs_path.as_deref())
+                    .unwrap_or(&monitor.logical_id)
+                    .to_owned()
+            };
+            path(left) == path(right)
         }
+        // A selector ddcutil cannot use (a disabled entry) matches by name only.
+        BackendKind::Ddc => selector_relation(&left.selector, &right.selector).map_or_else(
+            |_| left.logical_id == right.logical_id,
+            |relation| relation != DdcSelectorRelation::ProvablyDisjoint,
+        ),
     }
 }
 
@@ -190,6 +190,29 @@ fn backup_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(".bak");
     PathBuf::from(name)
+}
+
+/// Makes room for a new `backup`: `.bak.1` becomes `.bak.2`, and `.bak`, which
+/// stays for now, is copied to `.bak.1`.
+fn rotate_backups(backup: &Path) -> Result<(), DiscoveredApplyError> {
+    let numbered = |n: usize| {
+        let mut name = backup.as_os_str().to_owned();
+        name.push(format!(".{n}"));
+        PathBuf::from(name)
+    };
+    let failed = |source| DiscoveredApplyError::Io {
+        path: backup.to_path_buf(),
+        source,
+    };
+    for n in (1..KEPT_BACKUPS - 1).rev() {
+        if numbered(n).exists() {
+            fs::rename(numbered(n), numbered(n + 1)).map_err(failed)?;
+        }
+    }
+    if backup.exists() {
+        fs::copy(backup, numbered(1)).map_err(failed)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -252,6 +275,68 @@ mod tests {
         assert!(error.to_string().contains("previous config was restored"));
         assert_eq!(fs::read_to_string(path).expect("read restored"), original);
         assert_eq!(verification_attempts.get(), 2);
+    }
+
+    fn ddc(id: &str, selector: &str) -> String {
+        format!("[[monitors]]\nlogical_id = \"{id}\"\nbackend = \"ddc\"\n{selector}\n")
+    }
+
+    /// A hand-written entry may name a panel differently than discovery does.
+    #[test]
+    fn a_display_the_config_may_already_name_is_reported_and_the_others_added() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("config.toml");
+        let by_hand = ddc("desk", "model = \"Mi Monitor\"\nmax_pct = 70");
+        fs::write(&path, &by_hand).expect("seed config");
+        let found = ddc("mi", "model = \"Mi Monitor\"\nserial = \"123\"")
+            + &ddc("dell", "model = \"DELL\"\nserial = \"9\"");
+
+        let result = apply_discovered_transaction(&path, &report_with_snippet(&found), || Ok(()))
+            .expect("apply");
+
+        assert_eq!(result.added_monitor_ids, ["dell"]);
+        assert_eq!(result.covered, [("mi".into(), "desk".into())].into());
+        assert!(fs::read_to_string(path)
+            .expect("read")
+            .starts_with(&by_hand));
+    }
+
+    /// A bus number cannot be told apart from any serial or model, so nothing
+    /// is added that the validation would then refuse.
+    #[test]
+    fn a_bus_entry_keeps_discovery_from_adding_what_it_may_be() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("config.toml");
+        fs::write(&path, ddc("desk", "ddc_bus = 6")).expect("seed config");
+        let found = ddc("mi", "model = \"Mi Monitor\"\nserial = \"123\"");
+
+        let result = apply_discovered_transaction(&path, &report_with_snippet(&found), || Ok(()))
+            .expect("apply");
+
+        assert!(result.unchanged);
+        assert_eq!(result.covered, [("mi".into(), "desk".into())].into());
+    }
+
+    #[test]
+    fn three_backups_are_kept_newest_first() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("config.toml");
+        fs::write(&path, "# v0\n").expect("seed config");
+        for n in 1..=5 {
+            let found = ddc("d", &format!("serial = \"{n}\""));
+            apply_discovered_transaction(&path, &report_with_snippet(&found), || Ok(()))
+                .expect("apply");
+        }
+        let entries = |name: &str| {
+            fs::read_to_string(temp.path().join(name))
+                .expect(name)
+                .matches("[[monitors]]")
+                .count()
+        };
+        assert_eq!(entries("config.toml.bak"), 4);
+        assert_eq!(entries("config.toml.bak.1"), 3);
+        assert_eq!(entries("config.toml.bak.2"), 2);
+        assert!(!temp.path().join("config.toml.bak.3").exists());
     }
 
     #[test]

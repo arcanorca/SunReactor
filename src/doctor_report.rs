@@ -19,6 +19,7 @@ const REDACTED: &str = "<redacted>";
 const SECRET_KEY_PARTS: &[&str] = &[
     "api_key",
     "apikey",
+    "appid",
     "token",
     "secret",
     "password",
@@ -83,12 +84,35 @@ pub fn redact_text(text: &str, ctx: &RedactionContext) -> String {
     out = redact_home_dirs(&out);
     out = redact_url_credentials(&out);
     out = redact_secret_query_params(&out);
+    out = redact_weather_keys(&out);
     if let Some(user) = ctx.username.as_deref().filter(|user| user.len() >= 3) {
         out = replace_word_ci(&out, user, "<user>");
     }
     if let Some(host) = ctx.computer_name.as_deref().filter(|host| host.len() >= 3) {
         out = replace_word_ci(&out, host, "<computer>");
     }
+    out
+}
+
+/// An OpenWeather key is 32 hex digits, wherever a config has put it.
+fn redact_weather_keys(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut run = String::new();
+    // The extra space closes a run that ends the text.
+    for c in text.chars().chain([' ']) {
+        if c.is_ascii_alphanumeric() {
+            run.push(c);
+            continue;
+        }
+        if run.len() == 32 && run.bytes().all(|b| b.is_ascii_hexdigit()) {
+            out.push_str(REDACTED);
+        } else {
+            out.push_str(&run);
+        }
+        run.clear();
+        out.push(c);
+    }
+    out.pop();
     out
 }
 
@@ -131,17 +155,17 @@ fn redact_key_value_line(line: &str) -> String {
         return line.to_owned();
     }
     // Scrub inline tables such as `weather = { api_key = "..." }`.
-    if let Some(inner) = value_trim
-        .strip_prefix('{')
-        .and_then(|s| s.strip_suffix('}'))
-    {
-        let scrubbed = inner
-            .split(',')
+    if let Some(inner) = value_trim.strip_prefix('{') {
+        // Without a closing brace (broken, or a comment after it) the last
+        // entry may swallow the rest of the line: better than showing it.
+        let (inner, end) = inner.strip_suffix('}').map_or((inner, ""), |i| (i, "}"));
+        let scrubbed = split_entries(inner)
+            .into_iter()
             .map(redact_key_value_line)
             .collect::<Vec<_>>()
             .join(",");
         let key_part = &trimmed[..=sep];
-        return format!("{}{key_part} {{{scrubbed}}}", &line[..indent_len]);
+        return format!("{}{key_part} {{{scrubbed}{end}", &line[..indent_len]);
     }
     let (body, trailing) = split_trailing_comma(value_trim);
     let key_part = &trimmed[..=sep];
@@ -167,6 +191,28 @@ fn redact_key_value_line(line: &str) -> String {
         Some(value) => format!("{}{key_part} {value}{trailing}", &line[..indent_len]),
         None => line.to_owned(),
     }
+}
+
+/// The entries of an inline table: a comma inside quotes separates nothing.
+fn split_entries(inner: &str) -> Vec<&str> {
+    let mut entries = Vec::new();
+    let (mut start, mut quote, mut escaped) = (0, None, false);
+    for (at, c) in inner.char_indices() {
+        match quote {
+            Some(_) if escaped => escaped = false,
+            Some('"') if c == '\\' => escaped = true,
+            Some(open) if c == open => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == ',' => {
+                entries.push(&inner[start..at]);
+                start = at + 1;
+            }
+            None => {}
+        }
+    }
+    entries.push(&inner[start..]);
+    entries
 }
 
 fn split_trailing_comma(value: &str) -> (&str, &str) {
@@ -951,6 +997,42 @@ mod tests {
         assert_eq!(redact_text("al and also", &ctx), "al and also");
     }
 
+    /// A report holds the config as written, and an OpenWeather key may be on
+    /// any line of a broken one.
+    #[test]
+    fn a_weather_key_is_redacted_under_any_name() {
+        let key = "0123456789abcdef0123456789ABCDEF";
+        for line in [
+            format!("weather = {{ api_key = \"{key}\" }}"),
+            format!("appid = \"{key}\""),
+            format!("api_key_env = \"{key}\""),
+            format!("aip_key = '{key}'"),
+            key.to_owned(),
+        ] {
+            let out = redact_config(&line, &ctx());
+            assert!(!out.contains(key), "{out}");
+        }
+        // Longer and shorter runs of hex are other things.
+        let commit = "commit 0123456789abcdef0123456789abcdef01234567";
+        assert_eq!(redact_text(commit, &ctx()), commit);
+        assert_eq!(redact_text("é 0123456789ab é", &ctx()), "é 0123456789ab é");
+    }
+
+    /// The doctor puts the config error into the report as it stands.
+    #[test]
+    fn the_report_of_a_broken_config_does_not_carry_the_key() {
+        let error = crate::config::parse_text(
+            "[weather]\napi_key = \"SECRET0123456789\n",
+            std::path::Path::new("c.toml"),
+        )
+        .expect_err("unterminated string")
+        .to_string();
+        let json =
+            serde_json::json!({"checks": [{"id": "SR-CONFIG-ERR", "message": error}]}).to_string();
+        let out = redact_config(&json, &ctx());
+        assert!(!out.contains("SECRET0123456789"), "{out}");
+    }
+
     #[test]
     fn redaction_is_idempotent() {
         let input = "latitude = 41.5\napi_key = \"k\"\npath=/home/alice/x https://u:p@h/?token=t";
@@ -1317,13 +1399,21 @@ mod tests {
     }
 
     #[test]
-    fn broken_config_error_omits_source_line_and_secrets() {
-        let raw = "api_key = \"sk-openweather-SECRET\" broken\n";
-        let err = crate::config::parse_text(raw, std::path::Path::new(r"C:\Users\me\config.toml"))
-            .unwrap_err();
-        let safe = err.without_source_line();
-        assert!(!safe.contains("sk-openweather-SECRET"), "{safe}");
-        assert!(!safe.contains("broken"), "{safe}");
-        assert!(safe.contains("failed to parse"), "{safe}");
+    fn a_secret_in_an_inline_table_is_hidden_whole() {
+        for line in [
+            r#"weather = { enabled = true, api_key = "ab,SECRET" }"#,
+            r#"weather = { api_key = "a\",SECRET", enabled = true }"#,
+            "weather = { api_key = 'a,SECRET' }",
+            r#"weather = { api_key = "SECRET" } # mine"#,
+            r#"weather = { api_key = "SECRET""#,
+        ] {
+            let out = redact_key_value_line(line);
+            assert!(!out.contains("SECRET"), "{out}");
+            assert!(out.starts_with("weather = {"), "{out}");
+        }
+        assert_eq!(
+            redact_key_value_line(r#"weather = { enabled = true, provider = "a,b" }"#),
+            r#"weather = { enabled = true, provider = "a,b" }"#
+        );
     }
 }

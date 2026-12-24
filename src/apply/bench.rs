@@ -22,6 +22,8 @@ pub(crate) struct Display {
     pub(crate) silent: bool,
     /// Takes writes but no longer answers reads.
     pub(crate) mute: bool,
+    /// No EDID names it and its bus: a quick probe leaves it unread.
+    pub(crate) unverified: bool,
     /// The panel shows nothing (blanked, lid closed, asleep), whether or not
     /// it still answers. Writing to it now is writing to a sleeping display.
     pub(crate) dark: bool,
@@ -49,6 +51,7 @@ impl Display {
             plugged: true,
             silent: false,
             mute: false,
+            unverified: false,
             dark: false,
             glitches: Vec::new(),
             ignore_writes: 0,
@@ -139,6 +142,19 @@ pub(super) fn read(monitor: &MonitorConfig) -> Option<Result<BackendObservation,
     }
     let percent = display.glitch().unwrap_or(display.value);
     Some(Ok(BackendObservation { percent }))
+}
+
+pub(super) fn quick_read(
+    monitor: &MonitorConfig,
+) -> Option<Result<Option<BackendObservation>, BackendError>> {
+    let unverified = display(monitor)?
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .unverified;
+    if unverified {
+        return Some(Ok(None));
+    }
+    read(monitor).map(|result| result.map(Some))
 }
 
 pub(super) fn write(
