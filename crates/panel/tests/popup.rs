@@ -208,3 +208,67 @@ fn an_external_hold_can_be_ended() {
     });
     assert!(found);
 }
+
+#[test]
+fn away_displays_can_be_forgotten_by_keyboard_and_waiting_rows_disable_sliders() {
+    let now = Instant::now();
+    let mut status: serde_json::Value =
+        serde_json::from_str(include_str!("data/status.json")).unwrap();
+    let monitors = status["monitors"].as_array_mut().unwrap();
+    assert!(monitors.len() >= 2);
+    let away_id = monitors[0]["logical_id"].as_str().unwrap().to_owned();
+    monitors[0]["connected"] = serde_json::json!(false);
+    monitors[1]["connected"] = serde_json::json!(true);
+    monitors[1]["state"] = serde_json::json!("waiting");
+    monitors[1]["drivable"] = serde_json::json!(false);
+    monitors[1]["problem"] = serde_json::json!({
+        "code": "display_off",
+        "message": "The display is off.",
+        "fix": null
+    });
+    let body = serde_json::to_string(&status).unwrap();
+
+    let mut sliders = 0;
+    let mut forgot = false;
+    for steps in 1..40 {
+        let mut panel = open("fluent", now);
+        panel.receive(None, answer("status", &body), now);
+        panel.render(now);
+        for _ in 0..steps {
+            press(&mut panel, Key::Tab, now);
+        }
+        press(&mut panel, Key::Enter, now);
+        if sent(&mut panel)
+            .iter()
+            .any(|r| matches!(r, Request::Forget { monitor_id } if *monitor_id == away_id))
+        {
+            forgot = true;
+        }
+        let mut slider_panel = open("fluent", now);
+        slider_panel.receive(None, answer("status", &body), now);
+        slider_panel.render(now);
+        for _ in 0..steps {
+            press(&mut slider_panel, Key::Tab, now);
+        }
+        press(&mut slider_panel, Key::Left, now);
+        slider_panel.render(now + Duration::from_millis(400));
+        if sent(&mut slider_panel)
+            .iter()
+            .any(|r| matches!(r, Request::SetOverride { .. }))
+        {
+            sliders += 1;
+        }
+    }
+    assert_eq!(sliders, 0, "waiting display must not have a live slider");
+    assert!(forgot, "Forget must be reachable by keyboard");
+
+    // All away: calm line, still forgettable.
+    for m in status["monitors"].as_array_mut().unwrap() {
+        m["connected"] = serde_json::json!(false);
+    }
+    let all_away_body = serde_json::to_string(&status).unwrap();
+    let mut panel = open("fluent", now);
+    panel.receive(None, answer("status", &all_away_body), now);
+    let frame = panel.render(now);
+    assert!(frame.width > 0 && frame.height > 0);
+}

@@ -333,16 +333,29 @@ pub fn offline(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32, width: f32) -
 /// Whether the guide stands above the brightness page.
 pub fn guide_wanted(view: &View<'_>) -> bool {
     view.session.status.as_ref().is_some_and(|status| {
-        status.monitors.is_empty() || blocking_problem(&status.monitors).is_some()
+        status.monitors.is_empty()
+            || model::all_away(status)
+            || blocking_problem(&status.monitors).is_some()
     })
 }
 
-/// No display configured, or none that can be driven.
+/// No display configured, none connected, or none that can be driven.
 pub fn guide(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32, width: f32) -> f32 {
     let Some(status) = &view.session.status else {
         return 0.0;
     };
     let words = view.words;
+    if model::all_away(status) {
+        let skin = themed(view);
+        let skin = Skin {
+            card: skin.ground,
+            ..skin
+        };
+        let line = words.tr("No display is connected. Settings are kept.");
+        return card(s, view, skin, [x, y, width], |c| {
+            c.text(Family::Ui, 12.0, &line, skin.muted);
+        });
+    }
     let configured = !status.monitors.is_empty();
     let problem = if configured {
         blocking_problem(&status.monitors)
@@ -399,6 +412,78 @@ pub fn guide(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32, width: f32) -> 
             "Reporting a problem? Copy a diagnosis to paste into it."
         });
         c.report(&label, &words.tr("Copy report"));
+    })
+}
+
+/// Whether the saved-displays card should show (only when a saved display is away).
+pub fn saved_displays_wanted(view: &View<'_>) -> bool {
+    view.session
+        .status
+        .as_ref()
+        .is_some_and(|status| !model::away_monitors(status).is_empty())
+}
+
+/// Lists saved displays that are not connected, with a Forget button each.
+pub fn saved_displays(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32, width: f32) -> f32 {
+    let Some(status) = &view.session.status else {
+        return 0.0;
+    };
+    let away = model::away_monitors(status);
+    if away.is_empty() {
+        return 0.0;
+    }
+    let words = view.words;
+    let skin = themed(view);
+    card(s, view, skin, [x, y, width], |c| {
+        let heading = words.tr("Saved displays");
+        c.text(Family::UiStrong, 12.0, &heading, skin.ink);
+        let away_label = words.tr("Not connected");
+        let forget_label = words.tr("Forget");
+        let size = c.px(12.0);
+        let btn_text = c.s.shape(Family::Ui, size, &forget_label);
+        let btn_w = btn_text.width.ceil() + c.px(18.0);
+        let btn_h = c.px(26.0);
+        for monitor in away {
+            c.gap(6.0);
+            let row_top = c.y;
+            let room = (c.width - btn_w - c.px(8.0)).max(c.px(40.0));
+            let name_line =
+                c.s.fonts
+                    .elided(Family::Ui, size, &monitor.logical_id, room);
+            let sub_size = c.px(10.5);
+            let sub_line = c.s.fonts.elided(Family::Ui, sub_size, &away_label, room);
+            c.s.line(name_line, c.x, row_top + size, skin.muted, true);
+            c.s.line(sub_line, c.x, row_top + size + c.px(14.0), skin.muted, true);
+            let id = Id::Forget(monitor.logical_id.clone());
+            let bx = c.x + c.width - btn_w;
+            let by = row_top + ((c.px(28.0) - btn_h) / 2.0).max(0.0).round();
+            let fill = if c.view.hovered(&id) || c.view.pressed(&id) {
+                skin.card.mix(skin.ink, 0.1)
+            } else {
+                skin.ground
+            };
+            let edge = if c.view.focused(&id) {
+                skin.accent
+            } else {
+                skin.border
+            };
+            c.s.round(bx, by, btn_w, btn_h, c.px(4.0), fill);
+            c.s.frame(
+                bx,
+                by,
+                btn_w,
+                btn_h,
+                c.px(4.0),
+                c.px(if c.view.focused(&id) { 2.0 } else { 1.0 }).max(1.0),
+                edge,
+            );
+            let label = c.s.shape(Family::Ui, size, &forget_label);
+            let lx = bx + ((btn_w - label.width) / 2.0).round();
+            let ly = by + ((btn_h + size * 0.72) / 2.0).round();
+            c.s.line(label, lx, ly, skin.ink, true);
+            c.s.hit(id, bx, by, btn_w, btn_h);
+            c.y = row_top + c.px(30.0).max(btn_h);
+        }
     })
 }
 

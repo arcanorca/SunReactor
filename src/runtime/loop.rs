@@ -467,11 +467,14 @@ impl DaemonRuntime {
 
         // `ddcutil detect` + capabilities is heavy bus traffic: observe only on
         // startup, on hotplug/resume/reload/explicit request, and as a slow
-        // safety net, never on every tick.
+        // safety net, never on every tick. Once a snapshot exists, pause
+        // observation while the session is locked or displays are off so dark
+        // monitors are not polled.
         let refresh_now = Instant::now();
-        if self
-            .capability_refresh
-            .due(refresh_now, self.last_capabilities.is_some())
+        if !self.refresh_paused()
+            && self
+                .capability_refresh
+                .due(refresh_now, self.last_capabilities.is_some())
         {
             self.capability_refresh.set_pending();
             self.capability_refresh.note_started(refresh_now);
@@ -644,12 +647,26 @@ impl DaemonRuntime {
         )
     }
 
+    fn refresh_paused(&self) -> bool {
+        self.last_capabilities.is_some()
+            && (self.session.sleeping
+                || self.session.inactive
+                || self.session.screens_off
+                || self.session.locked)
+    }
+
     pub(super) fn next_wake_deadline(&self, desktop_idle: &DesktopIdleSync) -> Option<Instant> {
         #[cfg(target_os = "linux")]
         let desktop_settles =
             crate::backends::desktop::link().and_then(crate::backends::desktop::Link::settles_at);
         #[cfg(not(target_os = "linux"))]
         let desktop_settles = None;
+        let capability_due = (!self.refresh_paused())
+            .then(|| {
+                self.capability_refresh
+                    .next_due(self.last_capabilities.is_some())
+            })
+            .flatten();
         [
             desktop_settles,
             desktop_idle.next_deadline(),
@@ -657,8 +674,7 @@ impl DaemonRuntime {
             self.deferred_manual_deadline(),
             self.settling_deadline(),
             self.parked_fade_deadline(),
-            self.capability_refresh
-                .next_due(self.last_capabilities.is_some()),
+            capability_due,
         ]
         .into_iter()
         .flatten()

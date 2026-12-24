@@ -8,22 +8,27 @@ use crate::icon::IconState;
 /// Maximum characters (excluding NUL terminator) in `NOTIFYICONDATAW::szTip`.
 pub const MAX_TOOLTIP_CHARS: usize = 127;
 
-/// Computes the primary display brightness percentage to show in the tooltip.
+/// Computes the primary display brightness percentage to show in the tooltip,
+/// ignoring displays proven disconnected (`connected == Some(false)`).
 #[must_use]
 pub fn summary_percent(status: &StatusResponse) -> Option<u8> {
+    if !status.monitors.is_empty() && status.monitors.iter().all(|m| m.connected == Some(false)) {
+        return None;
+    }
     status
         .global_override_percent
         .or_else(|| {
             status
                 .monitors
                 .iter()
-                .find(|m| m.enabled)
+                .find(|m| m.enabled && m.connected != Some(false))
                 .and_then(|m| m.last_applied_percent.or(m.target_percent))
         })
         .or_else(|| {
             status
                 .monitors
-                .first()
+                .iter()
+                .find(|m| m.connected != Some(false))
                 .and_then(|m| m.last_applied_percent.or(m.target_percent))
         })
 }
@@ -121,6 +126,34 @@ mod tests {
         assert_ne!(
             format_tooltip(Some(&status_with(62, false, false)), "tr"),
             "SunReactor — 62% (Automatic)"
+        );
+    }
+
+    #[test]
+    fn tooltip_skips_disconnected_displays() {
+        let mut status = status_with(62, false, false);
+        status.monitors.push(
+            serde_json::from_value(serde_json::json!({
+                "logical_id": "m2",
+                "backend": "ddc",
+                "enabled": true,
+                "last_applied_percent": 25,
+                "connected": true
+            }))
+            .expect("monitor"),
+        );
+        status.monitors[0].connected = Some(false);
+        assert_eq!(summary_percent(&status), Some(25));
+        assert_eq!(
+            format_tooltip(Some(&status), "en"),
+            "SunReactor — 25% (Automatic)"
+        );
+
+        status.monitors[1].connected = Some(false);
+        assert_eq!(summary_percent(&status), None);
+        assert_eq!(
+            format_tooltip(Some(&status), "en"),
+            "SunReactor — Automatic"
         );
     }
 

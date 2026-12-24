@@ -222,7 +222,32 @@ pub struct Row {
     pub hold: Option<u64>,
     /// Silent with its reason shown: nothing to drag.
     pub hidden: bool,
+    /// Off, silent or waking: muted calm row, no warning colour, slider disabled.
+    pub waiting: bool,
     pub expanded: bool,
+}
+
+/// Monitors that have not been proven disconnected (`connected != Some(false)`).
+pub fn visible_monitors(status: &StatusResponse) -> Vec<&MonitorStatus> {
+    status
+        .monitors
+        .iter()
+        .filter(|m| m.connected != Some(false))
+        .collect()
+}
+
+/// Saved monitors proven disconnected (`connected == Some(false)`).
+pub fn away_monitors(status: &StatusResponse) -> Vec<&MonitorStatus> {
+    status
+        .monitors
+        .iter()
+        .filter(|m| m.connected == Some(false))
+        .collect()
+}
+
+/// True when there are saved monitors and every one of them is disconnected.
+pub fn all_away(status: &StatusResponse) -> bool {
+    !status.monitors.is_empty() && status.monitors.iter().all(|m| m.connected == Some(false))
 }
 
 fn percent_of(session: &Session, m: &MonitorStatus) -> Option<u8> {
@@ -238,11 +263,11 @@ pub fn rows(session: &Session, words: &Words, expanded: &[String]) -> Vec<Row> {
         return Vec::new();
     };
     let now = status.now_epoch_s;
+    let shown = visible_monitors(status);
     let guide_shows_fix = blocking_problem(&status.monitors).is_some();
     let mut rows = Vec::new();
-    if status.monitors.len() > 1 {
-        let applied: Vec<u32> = status
-            .monitors
+    if shown.len() > 1 {
+        let applied: Vec<u32> = shown
             .iter()
             .filter(|m| m.enabled)
             .filter_map(|m| m.last_applied_percent.map(u32::from))
@@ -271,9 +296,10 @@ pub fn rows(session: &Session, words: &Words, expanded: &[String]) -> Vec<Row> {
             ..Row::default()
         });
     }
-    for m in &status.monitors {
+    for m in shown {
         let state = m.display_state(now);
         let off = state == DisplayState::Off;
+        let waiting = state == DisplayState::Waiting;
         let unavailable = state == DisplayState::Unavailable;
         let manual = m.override_percent.is_some();
         let hold = m.external_hold.as_ref().filter(|h| h.remaining_s > 0);
@@ -374,13 +400,14 @@ pub fn rows(session: &Session, words: &Words, expanded: &[String]) -> Vec<Row> {
             id: Some(m.logical_id.clone()),
             name: m.logical_id.clone(),
             percent: percent_of(session, m),
-            controllable: m.drivable.unwrap_or_else(|| m.is_drivable(now)),
+            controllable: !waiting && m.drivable.unwrap_or_else(|| m.is_drivable(now)),
             manual,
             hint,
             state_text,
             notice,
             hold: hold.filter(|_| held).map(|h| h.remaining_s),
             hidden: unavailable && m.problem.is_some(),
+            waiting,
             expanded: limits.is_some() && expanded.contains(&m.logical_id),
             reason,
             fix,
@@ -403,14 +430,30 @@ pub fn value_at(samples: &[DayCurveSample], t: f64, clear: bool) -> Option<f64> 
     Some(value(a) + (value(b) - value(a)) * f)
 }
 
-/// The curves, when there is a day to draw.
-pub fn curves(session: &Session) -> &[DayCurveMonitor] {
-    match &session.curve {
-        Some(curve) if curve.monitors.first().is_some_and(|m| m.samples.len() > 1) => {
-            &curve.monitors
-        }
-        _ => &[],
+/// The curves for connected displays, when there is a day to draw.
+pub fn curves(session: &Session) -> Vec<&DayCurveMonitor> {
+    let Some(curve) = &session.curve else {
+        return Vec::new();
+    };
+    if !curve.monitors.first().is_some_and(|m| m.samples.len() > 1) {
+        return Vec::new();
     }
+    let Some(status) = &session.status else {
+        return curve.monitors.iter().collect();
+    };
+    if all_away(status) {
+        return Vec::new();
+    }
+    curve
+        .monitors
+        .iter()
+        .filter(|c| {
+            !status
+                .monitors
+                .iter()
+                .any(|m| m.logical_id == c.monitor_id && m.connected == Some(false))
+        })
+        .collect()
 }
 
 /// The short name of a display on a chip.

@@ -865,10 +865,11 @@ fn display_row(
 ) -> f32 {
     let view = ui.view;
     let (words, inks) = (view.words, ui.inks);
+    let primary_ink = if row.waiting { inks.muted } else { inks.fg };
     if all {
-        sun_icon(ui, left, y, inks.fg);
+        sun_icon(ui, left, y, primary_ink);
     } else {
-        display_icon(ui, left, y, inks.fg);
+        display_icon(ui, left, y, primary_ink);
     }
     let x = left + 32.0 + 18.0;
     let w = width - 32.0 - 18.0;
@@ -948,7 +949,7 @@ fn display_row(
         [x, name_top, room],
         3,
         Align::Left,
-        inks.fg,
+        primary_ink,
     );
 
     let middle = if stacked {
@@ -966,7 +967,7 @@ fn display_row(
         text_top(BODY),
         value_width,
         Align::Right,
-        inks.fg,
+        primary_ink,
     );
     if let (Some(id), Some(range)) = (&row.id, &range) {
         at -= range_width + SPACING;
@@ -992,7 +993,7 @@ fn display_row(
     }
     if let Some(hint) = hint {
         at -= hint_width + SPACING;
-        let ink = if row.reason.is_empty() && row.hint.is_empty() {
+        let ink = if row.waiting || (row.reason.is_empty() && row.hint.is_empty()) {
             inks.muted
         } else {
             inks.warning
@@ -1145,7 +1146,7 @@ fn display_row(
             [x, end, w],
             4,
             Align::Left,
-            inks.fg,
+            primary_ink,
         );
     }
     if !row.fix.is_empty() {

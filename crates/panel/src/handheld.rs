@@ -651,8 +651,9 @@ fn displays(s: &mut Scene<'_>, view: &View<'_>, grid: Grid, w: f32) -> Option<f3
             } else {
                 ((head - name_height) / 2.0).floor()
             };
+            let row_ink = if row.waiting { inks.dim } else { inks.ink };
             for (line, label) in name.iter().enumerate() {
-                grid.draw(s, label, 0.0, y + top + line as f32 * 10.0, inks.ink);
+                grid.draw(s, label, 0.0, y + top + line as f32 * 10.0, row_ink);
             }
             let mut x = w - across;
             for (button, bw, _) in actions {
@@ -660,7 +661,7 @@ fn displays(s: &mut Scene<'_>, view: &View<'_>, grid: Grid, w: f32) -> Option<f3
                     Some(button) => button.draw(s, view, grid, x, y + head - tall),
                     None => {
                         let at = y + head - tall + ((tall - 7.0) / 2.0).floor();
-                        grid.text(s, &row.hint, x, at, inks.ink);
+                        grid.text(s, &row.hint, x, at, row_ink);
                         let rect = [
                             grid.x + x * grid.k,
                             grid.y + at * grid.k,
@@ -678,7 +679,7 @@ fn displays(s: &mut Scene<'_>, view: &View<'_>, grid: Grid, w: f32) -> Option<f3
                 y += 2.0;
                 let lines = grid.lines(s, &row.reason, w, 4);
                 for (line, label) in lines.iter().enumerate() {
-                    grid.draw(s, label, 0.0, y + line as f32 * 10.0, inks.ink);
+                    grid.draw(s, label, 0.0, y + line as f32 * 10.0, row_ink);
                 }
                 y += lines.len() as f32 * 10.0 - 2.0;
             }
@@ -716,7 +717,7 @@ fn displays(s: &mut Scene<'_>, view: &View<'_>, grid: Grid, w: f32) -> Option<f3
                     .percent
                     .map_or_else(|| String::from("--"), |p| words.percent(p.into()));
                 let label = grid.label(s, &text, 1.0);
-                grid.draw(s, &label, w - label.width, y, inks.ink);
+                grid.draw(s, &label, w - label.width, y, row_ink);
                 y += 8.0;
             }
             if let (true, Some(id), Some((min, max))) = (row.expanded, &row.id, row.limits) {

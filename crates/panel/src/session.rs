@@ -23,6 +23,7 @@ pub enum Control {
     /// One display's brightness, or all of them.
     Percent(Option<String>),
     Limits(String),
+    Forget(String),
     Mode,
     Dimming,
     Weather,
@@ -33,6 +34,7 @@ fn control(request: &Request) -> Control {
     match request {
         Request::SetOverride { monitor_id, .. } => Control::Percent(monitor_id.clone()),
         Request::SetMonitorLimits { monitor_id, .. } => Control::Limits(monitor_id.clone()),
+        Request::Forget { monitor_id } => Control::Forget(monitor_id.clone()),
         Request::SetCloudDimming { .. } => Control::Dimming,
         Request::RefreshWeather => Control::Weather,
         Request::DayCurve { .. } => Control::Curve,

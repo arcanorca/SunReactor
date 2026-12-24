@@ -276,6 +276,10 @@ impl Panel {
                     y += cards::guide(&mut s, &view, inset, y, across) + gap;
                 }
                 y += page(&mut s, &view, inset, y, across);
+                if view.page() == Page::Brightness && cards::saved_displays_wanted(&view) {
+                    let gap = (8.0 * scale).round();
+                    y += cards::saved_displays(&mut s, &view, inset, y, across) + gap;
+                }
                 let content = y - (page_top - self.state.scroll);
                 if gutter == 0.0 && page_top + content > max {
                     gutter = metrics.gutter;
@@ -745,6 +749,9 @@ impl Panel {
                     },
                     now,
                 );
+            }
+            Id::Forget(monitor_id) => {
+                self.session.send(Request::Forget { monitor_id }, now);
             }
             Id::Chip(chip) => self.state.chip = Some(chip),
             Id::Limits(monitor) => {

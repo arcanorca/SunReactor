@@ -26,6 +26,8 @@ pub enum Id {
     Auto(Option<String>),
     /// Ends the hold of a change made outside SunReactor.
     ClearHold(String),
+    /// Forgets a saved display that is not connected.
+    Forget(String),
     ThemeFollow,
     Mode(crate::model::Choice),
     PauseArrow,
