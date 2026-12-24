@@ -59,6 +59,7 @@ pub fn tr<'a>(language: &str, msgid: &'a str) -> &'a str {
 }
 
 /// Composes the pause-for-1-hour menu label from existing widget messages.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 #[must_use]
 pub fn pause_one_hour_label(language: &str) -> String {
     format!("{} · {}", tr(language, "Pause"), tr(language, "For 1 Hour"))

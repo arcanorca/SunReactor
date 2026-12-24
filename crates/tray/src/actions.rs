@@ -35,6 +35,15 @@ pub fn automatic_requests(status: Option<&StatusResponse>) -> Vec<Request> {
     out
 }
 
+/// Returns `true` if a Run-key command line points at `sunreactord` rather
+/// than `sunreactor-tray.exe` (legacy entry from before the tray existed).
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+#[must_use]
+pub fn is_legacy_daemon_autostart(command: &str) -> bool {
+    let lower = command.trim().trim_matches('"').to_ascii_lowercase();
+    lower.ends_with("sunreactord.exe") || lower.ends_with("sunreactord")
+}
+
 /// Normalizes a persisted theme name to the supported panel choices
 /// (`fluent`, `handheld`, or `follow`).
 #[must_use]
@@ -96,6 +105,17 @@ mod tests {
         assert_eq!(normalize_theme("FOLLOW"), "follow");
         assert_eq!(normalize_theme("FLUENT"), "fluent");
         assert_eq!(normalize_theme("unknown"), "fluent");
+    }
+
+    #[test]
+    fn detects_legacy_daemon_autostart_entries() {
+        assert!(is_legacy_daemon_autostart(
+            r#""C:\Users\me\AppData\Local\SunReactor\sunreactord.exe""#
+        ));
+        assert!(is_legacy_daemon_autostart(r"C:\SunReactor\sunreactord"));
+        assert!(!is_legacy_daemon_autostart(
+            r#""C:\Users\me\AppData\Local\SunReactor\sunreactor-tray.exe""#
+        ));
     }
 
     #[test]

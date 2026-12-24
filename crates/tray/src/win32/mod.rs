@@ -637,6 +637,7 @@ pub fn run() -> i32 {
         };
         app.refresh_system_settings();
         app.add_tray_icon();
+        app.maybe_migrate_autostart();
         if auto_open && app.click.on_external_open() == ToggleAction::Open {
             app.open_panel(false);
         }

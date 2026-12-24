@@ -5,7 +5,7 @@ use std::ptr::{null, null_mut};
 
 use sunreactor::ipc::Request;
 use sunreactor::platform::windows::autostart::{
-    disable_autostart, enable_autostart, is_autostart_enabled, AUTOSTART_VALUE_NAME,
+    disable_autostart, enable_autostart, read_autostart, AUTOSTART_VALUE_NAME,
 };
 use windows_sys::Win32::Foundation::{POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -14,9 +14,9 @@ use windows_sys::Win32::Graphics::Gdi::{
     MONITORINFO, MONITOR_DEFAULTTONEAREST,
 };
 use windows_sys::Win32::UI::Shell::{
-    Shell_NotifyIconGetRect, Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD,
-    NIM_DELETE, NIM_MODIFY, NIM_SETVERSION, NOTIFYICONDATAW, NOTIFYICONIDENTIFIER,
-    NOTIFYICON_VERSION_4,
+    Shell_NotifyIconGetRect, Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP,
+    NIIF_ERROR, NIIF_INFO, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION, NOTIFYICONDATAW,
+    NOTIFYICONIDENTIFIER, NOTIFYICON_VERSION_4,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconIndirect, CreatePopupMenu, DestroyIcon, DestroyMenu, GetCursorPos,
@@ -27,7 +27,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::system::{spawn_sibling, to_wide_null};
 use super::{TrayApp, WM_TRAY_ICON};
-use crate::actions::{automatic_requests, sibling_exe_in_own_dir};
+use crate::actions::{automatic_requests, is_legacy_daemon_autostart};
 use crate::i18n::{pause_one_hour_label, tr};
 use crate::icon::{render_icon_bgra, IconState};
 use crate::placement::ScreenRect;
@@ -251,6 +251,48 @@ pub(super) struct MenuSnapshot {
 }
 
 impl TrayApp {
+    pub(super) fn show_tray_notice(&self, title: &str, body: &str, is_error: bool) {
+        let mut data = self.build_notify_data();
+        data.uFlags |= NIF_INFO;
+        data.dwInfoFlags = if is_error { NIIF_ERROR } else { NIIF_INFO };
+        let title_w: Vec<u16> = title
+            .encode_utf16()
+            .take(data.szInfoTitle.len() - 1)
+            .collect();
+        data.szInfoTitle[..title_w.len()].copy_from_slice(&title_w);
+        let body_w: Vec<u16> = body.encode_utf16().take(data.szInfo.len() - 1).collect();
+        data.szInfo[..body_w.len()].copy_from_slice(&body_w);
+        // SAFETY: valid initialized `NOTIFYICONDATAW` with NUL-terminated UTF-16 buffers.
+        unsafe {
+            Shell_NotifyIconW(NIM_MODIFY, &raw mut data);
+        }
+    }
+
+    pub(super) fn maybe_migrate_autostart(&self) {
+        if let Ok(Some(cmd)) = read_autostart(AUTOSTART_VALUE_NAME) {
+            if is_legacy_daemon_autostart(&cmd) {
+                match std::env::current_exe() {
+                    Ok(exe) => {
+                        if let Err(err) = enable_autostart(AUTOSTART_VALUE_NAME, &exe) {
+                            self.show_tray_notice(
+                                "SunReactor",
+                                &format!("Could not update login autostart: {err}"),
+                                true,
+                            );
+                        }
+                    }
+                    Err(err) => {
+                        self.show_tray_notice(
+                            "SunReactor",
+                            &format!("Could not update login autostart: {err}"),
+                            true,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     pub(super) fn prepare_context_menu(&mut self) -> MenuSnapshot {
         self.click.on_explicit_close();
         self.close_panel();
@@ -259,7 +301,18 @@ impl TrayApp {
             .last_status
             .as_ref()
             .is_some_and(|s| !s.suspended && !s.manual_override_active);
-        let autostart = is_autostart_enabled(AUTOSTART_VALUE_NAME).unwrap_or(false);
+        let autostart = match read_autostart(AUTOSTART_VALUE_NAME) {
+            Ok(Some(cmd)) => !is_legacy_daemon_autostart(&cmd),
+            Ok(None) => false,
+            Err(err) => {
+                self.show_tray_notice(
+                    "SunReactor",
+                    &format!("Could not read login autostart: {err}"),
+                    true,
+                );
+                false
+            }
+        };
         MenuSnapshot {
             host_hwnd: self.host_hwnd,
             auto_checked,
@@ -287,15 +340,30 @@ impl TrayApp {
                 self.pipe.request_status_now();
             }
             MENU_TERMINAL => {
-                let _ = spawn_sibling("sunreactorctl.exe", &[], false);
+                if !spawn_sibling("sunreactorctl.exe", &[], false) {
+                    self.show_tray_notice(
+                        "SunReactor",
+                        "Could not start sunreactorctl.exe from the tray folder.",
+                        true,
+                    );
+                }
             }
             MENU_AUTOSTART => {
-                if snapshot.autostart {
-                    let _ = disable_autostart(AUTOSTART_VALUE_NAME);
-                } else if let Ok(exe) = std::env::current_exe() {
-                    if let Some(daemon) = sibling_exe_in_own_dir(&exe, "sunreactord.exe") {
-                        let _ = enable_autostart(AUTOSTART_VALUE_NAME, &daemon);
-                    }
+                let res = if snapshot.autostart {
+                    disable_autostart(AUTOSTART_VALUE_NAME).map_err(|e| e.to_string())
+                } else {
+                    std::env::current_exe()
+                        .map_err(|e| e.to_string())
+                        .and_then(|exe| {
+                            enable_autostart(AUTOSTART_VALUE_NAME, &exe).map_err(|e| e.to_string())
+                        })
+                };
+                if let Err(err) = res {
+                    self.show_tray_notice(
+                        "SunReactor",
+                        &format!("Could not change login autostart: {err}"),
+                        true,
+                    );
                 }
             }
             MENU_QUIT => {

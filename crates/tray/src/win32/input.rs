@@ -53,7 +53,13 @@ impl TrayApp {
             match action {
                 Action::Send { id, request } => self.pipe.send(Some(id), request),
                 Action::ThemeChosen(theme) => {
-                    let _ = save_theme_pref(&self.theme_path, &theme);
+                    if let Err(err) = save_theme_pref(&self.theme_path, &theme) {
+                        self.show_tray_notice(
+                            "SunReactor",
+                            &format!("Could not save theme setting: {err}"),
+                            true,
+                        );
+                    }
                     self.settings.theme = normalize_theme(&theme);
                     if let Some(panel) = &mut self.panel {
                         panel.set_settings(self.settings.clone());
@@ -62,7 +68,13 @@ impl TrayApp {
                 Action::CopyText(text) => copy_text_to_clipboard(self.popup_hwnd, &text),
                 Action::CopyDoctorReport => copy_doctor_report(self.popup_hwnd),
                 Action::OpenTerminalInterface => {
-                    let _ = spawn_sibling("sunreactorctl.exe", &[], false);
+                    if !spawn_sibling("sunreactorctl.exe", &[], false) {
+                        self.show_tray_notice(
+                            "SunReactor",
+                            "Could not start sunreactorctl.exe from the tray folder.",
+                            true,
+                        );
+                    }
                 }
                 Action::Close => should_close = true,
             }
