@@ -12,6 +12,7 @@ import QtQuick.Layouts
 import org.sunreactor.plasma
 
 import "../../engine"
+import "../../Clock.js" as Clock
 import "../../Format.js" as Format
 import "NdsStatusRules.js" as StatusRules
 
@@ -31,14 +32,9 @@ RowLayout {
     property bool showState: false
 
     readonly property string clock: Format.timeText(client.nowEpochS)
-    readonly property string clockDigitsPart: {
-        const m = root.clock.match(/[0-9:]+/);
-        return m ? m[0] : "";
-    }
-    readonly property string clockSuffixPart: {
-        const suffix = root.clock.replace(/[0-9:]+/, "").trim();
-        return suffix;
-    }
+    // Digits are sprites; the day period is text, on the side the locale puts it.
+    readonly property var time: Clock.parts(client.nowEpochS)
+    readonly property string clockDigitsPart: time.hour === "" ? "" : time.digits
     readonly property var clockGlyphList: {
         const list = [];
         for (let i = 0; i < root.clockDigitsPart.length; ++i) {
@@ -108,35 +104,41 @@ RowLayout {
     }
 
     Row {
-        visible: root.clockGlyphList.length > 0
         Layout.alignment: Qt.AlignVCenter
-        spacing: 2
+        spacing: root.spacing
+        layoutDirection: root.time.periodFirst ? Qt.RightToLeft : Qt.LeftToRight
 
-        Repeater {
-            model: root.clockGlyphList
+        Row {
+            visible: root.clockGlyphList.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
 
-            delegate: Image {
-                required property string modelData
-                readonly property string glyphKey: modelData === ":" ? "colon" : modelData
+            Repeater {
+                model: root.clockGlyphList
 
-                width: 8
-                height: 10
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                source: Qt.resolvedUrl("assets/ds_cal_" + glyphKey + (root.useDarkBarSprites ? "_dark.png" : ".png"))
-                fillMode: Image.PreserveAspectFit
-                smooth: false
+                delegate: Image {
+                    required property string modelData
+                    readonly property string glyphKey: modelData === ":" ? "colon" : modelData
+
+                    width: 8
+                    height: 10
+                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                    source: Qt.resolvedUrl("assets/ds_cal_" + glyphKey + (root.useDarkBarSprites ? "_dark.png" : ".png"))
+                    fillMode: Image.PreserveAspectFit
+                    smooth: false
+                }
             }
         }
-    }
 
-    Text {
-        textFormat: Text.PlainText
-        visible: root.clockSuffixPart.length > 0 || root.clockGlyphList.length === 0
-        Layout.alignment: Qt.AlignVCenter
-        text: root.clockGlyphList.length > 0 ? root.clockSuffixPart : root.clock
-        font.family: root.style.family
-        font.weight: Font.Bold
-        font.pixelSize: Math.round(root.style.gu * 0.64)
-        color: root.ink
+        Text {
+            textFormat: Text.PlainText
+            visible: root.time.period.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.time.period
+            font.family: root.style.family
+            font.weight: Font.Bold
+            font.pixelSize: Math.round(root.style.gu * 0.64)
+            color: root.ink
+        }
     }
 }

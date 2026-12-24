@@ -14,6 +14,7 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
+import "../../Clock.js" as Clock
 import "../../Format.js" as Format
 import "Casio.js" as Casio
 
@@ -32,7 +33,7 @@ Item {
         settings: root.settings
     }
     readonly property bool available: client.isConnected || client.statusStale
-    readonly property var clock: Casio.clockParts(Format.timeText(client.nowEpochS))
+    readonly property var clock: Clock.parts(client.nowEpochS)
     readonly property string temperature: client.hasTemperature
         ? Casio.numberText(Format.tempValue(client.temperatureC, client.isFahrenheit), 3) : "---"
 
@@ -72,19 +73,24 @@ Item {
             Layout.fillWidth: true
             spacing: root.style.gapWide
 
-            CasioDigits {
-                style: root.style
-                size: root.style.digitMedium
-                text: root.clock.digits
-                Accessible.name: root.clock.digits.trim()
-            }
-            Text {
-                Layout.alignment: Qt.AlignBottom
-                visible: root.clock.suffix.length > 0
-                text: root.clock.suffix.toLocaleUpperCase()
-                textFormat: Text.PlainText
-                font: root.style.cap(root.style.sizeCap)
-                color: root.style.inkMuted
+            RowLayout {
+                spacing: root.style.gapWide
+                layoutDirection: root.clock.periodFirst ? Qt.RightToLeft : Qt.LeftToRight
+
+                CasioDigits {
+                    style: root.style
+                    size: root.style.digitMedium
+                    text: root.clock.digits.padStart(5, " ")
+                    Accessible.name: Format.timeText(root.client.nowEpochS)
+                }
+                Text {
+                    Layout.alignment: Qt.AlignBottom
+                    visible: root.clock.period.length > 0
+                    text: root.clock.period.toLocaleUpperCase()
+                    textFormat: Text.PlainText
+                    font: root.style.cap(root.style.sizeCap)
+                    color: root.style.inkMuted
+                }
             }
 
             Item {

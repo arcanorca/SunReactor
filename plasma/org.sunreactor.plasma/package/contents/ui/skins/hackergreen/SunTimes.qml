@@ -19,6 +19,7 @@ import "../../engine"
 import "../../modules"
 import "../terminal"
 import "../../Format.js" as Format
+import "../terminal/Term.js" as Term
 
 Item {
     id: root
@@ -71,7 +72,9 @@ Item {
             theme: root.theme
             width: root.width
             columns: [{ title: i18ndc(root.domain, "Column title: the sun event", "EVENT"), cells: 0 },
-                      { title: i18ndc(root.domain, "Column title: the time of the sun event", "TIME"), cells: 8, right: true }]
+                      // As wide as the locale's longest of them ("π.μ." is not "PM").
+                      { title: i18ndc(root.domain, "Column title: the time of the sun event", "TIME"),
+                        cells: Math.max(8, ...root.entries.map(e => Term.len(Format.timeText(e.epoch)))), right: true }]
             rows: root.entries.map(e => ({
                 values: [e.icon + " " + e.label, e.epoch > 0 ? Format.timeText(e.epoch) : "—"],
                 current: e.epoch === root.nextEpoch,

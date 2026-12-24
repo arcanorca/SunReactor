@@ -20,15 +20,17 @@
  *              overflow there is scrolling). Otherwise it leaves the popup's
  *              content viewport horizontally. Containers are checked innermost
  *              first; one finding per item.
- *   ELIDED     text cut with an ellipsis: QtQuick Text with truncated, a
+ *   ELIDED     text cut with an ellipsis: a terminal cell string that already
+ *              ends in one (the skin cut it itself), QtQuick Text with truncated, a
  *              PixelLabel/PixelGlyphs with elided, or a PixelText whose natural
  *              width (measured by a probe with the same font and no limit)
  *              exceeds maximumArtWidth.
  *   CLIPPED    QtQuick Text with elide: none whose contentWidth exceeds width
  *              by more than 1 px.
- *   COLLISION  two text items in the same row or layout (Row, Grid, Column,
- *              Flow, RowLayout, ...) whose boxes overlap by more than 2 px in
- *              both directions. Only the outermost text of each subtree counts.
+ *   COLLISION  two text items under one row or layout (Row, Grid, Column,
+ *              Flow, RowLayout, ...), however deep, whose boxes overlap by more
+ *              than 2 px in both directions: also two neighbouring cells of a row
+ *              that are rows themselves. Only the outermost text of each subtree counts.
  *              Not counted: the same text a pixel or two away (shadow, glow)
  *              and rules of box-drawing or dash characters (a label on a rule).
  *
@@ -148,7 +150,7 @@ Item {
         const vp = audit.representation;
         const vpBox = { l: 0, t: 0, r: vp.width, b: vp.height };
         const st = { findings: [], candidates: [], scroll: [], pending: 0, nodes: 0, vp: vp };
-        const top = { opacity: 1, path: [], file: "", containers: [], row: null, inText: false, reportedText: false };
+        const top = { opacity: 1, path: [], file: "", containers: [], rows: [], inText: false, reportedText: false };
         audit.walk([vp.contentItem, vp.footer], top, st, vpBox);
         audit.collide(st);
         const rep = vp;
@@ -251,6 +253,10 @@ Item {
             }
             return null;
         }
+        // A table that fitted its cells itself hands over a text that is already cut.
+        if (/^(Term|Hg)/.test(audit.classOf(item)) && /[^ .]…( |$)/.test(item.text)) {
+            return { kind: "ELIDED", detail: { cut: true } };
+        }
         if (typeof item.truncated === "boolean" && typeof item.contentWidth === "number") {
             const detail = {
                 elide: item.elide, width: round2(item.width), contentWidth: round2(item.contentWidth),
@@ -294,7 +300,7 @@ Item {
                 path: ctx.path.concat([label]),
                 file: ctx.file,
                 containers: ctx.containers,
-                row: ctx.row,
+                rows: ctx.rows,
                 inText: ctx.inText,
                 reportedText: ctx.reportedText,
             };
@@ -331,7 +337,7 @@ Item {
                     next.containers = ctx.containers.concat([{ kind: "clip", box: box, label: label }]);
                 }
                 if (audit.rowRe.test(base)) {
-                    next.row = c;
+                    next.rows = ctx.rows.concat([c]);
                 }
             }
 
@@ -344,8 +350,8 @@ Item {
             }
 
             if (typeof c.text === "string" && c.text.length > 0) {
-                if (!ctx.inText && box && ctx.row !== null) {
-                    st.candidates.push({ row: ctx.row, box: box, label: label, path: next.path, file: next.file,
+                if (!ctx.inText && box && ctx.rows.length > 0) {
+                    st.candidates.push({ rows: ctx.rows, box: box, label: label, path: next.path, file: next.file,
                         text: c.text.slice(0, 80) });
                 }
                 next.inText = true;
@@ -370,7 +376,7 @@ Item {
             for (let j = i + 1; j < cands.length; ++j) {
                 const a = cands[i];
                 const b = cands[j];
-                if (a.row !== b.row) {
+                if (!a.rows.some(row => b.rows.indexOf(row) >= 0)) {
                     continue;
                 }
                 // The same text a pixel or two away is a shadow or glow, not a collision.

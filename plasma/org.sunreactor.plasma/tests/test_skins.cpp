@@ -8,6 +8,8 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QLocale>
+#include <QScopeGuard>
 #include <QPointer>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -778,6 +780,46 @@ private Q_SLOTS:
         }
         wrong.removeDuplicates();
         QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("\n") + wrong.join(u'\n')));
+    }
+
+    /*! A segment clock reads the hour in any locale: ASCII digits from the epoch,
+        12 or 24 hours and the day period as the locale writes them. */
+    void clockReadsInEveryLocale_data()
+    {
+        QTest::addColumn<QString>("locale");
+        for (const char *name : {"en_US", "de_DE", "ar_EG", "fa_IR", "hi_IN", "bn_BD", "el_GR", "ko_KR"}) {
+            QTest::newRow(name) << QString::fromLatin1(name);
+        }
+    }
+    void clockReadsInEveryLocale()
+    {
+        QFETCH(QString, locale);
+        const QLocale before;
+        const auto restore = qScopeGuard([&]() { QLocale::setDefault(before); });
+        const QLocale wanted(locale);
+        QLocale::setDefault(wanted);
+        const QString format = wanted.timeFormat(QLocale::ShortFormat);
+        const bool twelve = format.contains(u'a', Qt::CaseInsensitive);
+        const QDateTime rise = QDateTime::fromSecsSinceEpoch(1700024400);
+        const int hour = twelve ? (rise.time().hour() + 11) % 12 + 1 : rise.time().hour();
+        const QString digits = QStringLiteral("%1:%2")
+                                   .arg(hour, format.contains(QLatin1String("hh"), Qt::CaseInsensitive) ? 2 : 1, 10, QLatin1Char('0'))
+                                   .arg(rise.time().minute(), 2, 10, QLatin1Char('0'));
+        const QString period = !twelve ? QString()
+            : (rise.time().hour() < 12 ? wanted.amText() : wanted.pmText());
+
+        Stage stage;
+        QVERIFY(stage.load(QStringLiteral("casiodigital"), QStringLiteral("SunTimes.qml"),
+                           QStringLiteral("casiodigital"), QStringLiteral("vector")));
+        QTest::qWait(100);
+        QStringList drawn, said;
+        texts(stage.module, drawn, said);
+        const QString all = drawn.join(u'|');
+        QVERIFY2(drawn.contains(digits.rightJustified(5, u' ')), qPrintable(digits + u" not in " + all));
+        QVERIFY2(!all.contains(QLatin1String("--:--")), qPrintable(all));
+        if (twelve) {
+            QVERIFY2(all.contains(wanted.toUpper(period)), qPrintable(period + u" not in " + all));
+        }
     }
 
     void curveScrubs_data() { skinRows(); }

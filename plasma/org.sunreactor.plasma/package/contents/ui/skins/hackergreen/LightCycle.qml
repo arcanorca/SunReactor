@@ -31,6 +31,7 @@ import "../terminal"
 import "../terminal/Term.js" as Term
 import "Hg.js" as Hg
 import "../../modules/DayCurve.js" as DayCurve
+import "../../Clock.js" as Clock
 import "../../Format.js" as Format
 
 Item {
@@ -49,7 +50,7 @@ Item {
     }
     property alias selected: day.selected
 
-    readonly property bool use12h: /a/i.test(Qt.locale().timeFormat(Locale.ShortFormat))
+    readonly property bool use12h: Clock.twelveHour()
 
     TermMetrics {
         id: term
