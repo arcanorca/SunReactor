@@ -203,10 +203,60 @@ fn a_fade_stops_when_the_desktop_takes_the_displays() {
 /// keeps following the sun.
 #[test]
 fn the_sun_is_followed_while_nobody_types() {
+    // Also where only the ticks can read the monitor.
+    for unread in [false, true] {
+        let mut sim = Sim::new(&[DESK]);
+        sim.on(DESK, |d| d.unverified = unread);
+        sim.idle();
+        sim.run(7 * 3600);
+        assert_eq!(sim.value(DESK), sim.target(), "unread: {unread}");
+        detach(&sim);
+    }
+}
+
+/// One that never answered may only take writes, and is written blind.
+#[test]
+fn a_monitor_that_never_answered_is_written_without_input_too() {
     let mut sim = Sim::new(&[DESK]);
+    sim.on(DESK, |d| d.mute = true);
+    sim.restart();
     sim.idle();
+    let writes = sim.write_count();
     sim.run(7 * 3600);
+    assert!(sim.write_count() > writes);
     assert_eq!(sim.value(DESK), sim.target());
+    detach(&sim);
+}
+
+#[test]
+fn a_hold_is_neither_written_over_nor_ended_over_a_dim() {
+    let mut sim = Sim::new(&[DESK]);
+    sim.on(DESK, |d| {
+        d.unverified = true;
+        d.set(85);
+    });
+    let now = state::current_epoch_s();
+    sim.runtime.external_holds.insert(
+        String::from(DESK),
+        ExternalHold {
+            since_epoch_s: now,
+            until_epoch_s: now + 600,
+            observed_percent: 85,
+        },
+    );
+    sim.run(300);
+    assert_eq!(sim.value(DESK), 85, "written over an active hold");
+
+    sim.idle();
+    sim.on(DESK, |d| d.set(18));
+    sim.run(600);
+    assert_eq!(sim.value(DESK), 18, "written over a dim");
+    assert!(held(&sim, DESK), "ended over a dim");
+
+    sim.on(DESK, |d| d.set(85));
+    sim.run(120);
+    assert!(!held(&sim, DESK));
+    assert_eq!(sim.value(DESK), DAY);
     detach(&sim);
 }
 
