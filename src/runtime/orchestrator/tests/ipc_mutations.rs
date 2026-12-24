@@ -1,5 +1,6 @@
 //! IPC requests that edit state or config and queue an apply.
 
+#[cfg(target_os = "linux")]
 use super::held;
 use super::*;
 
