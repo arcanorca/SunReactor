@@ -337,6 +337,37 @@ impl Model {
         };
     }
 
+    /// Whether the selected display is saved but not connected.
+    pub(crate) fn can_forget(&self, logical_id: &str) -> bool {
+        self.status.as_ref().is_some_and(|status| {
+            status
+                .monitors
+                .iter()
+                .any(|monitor| monitor.logical_id == logical_id && monitor.connected == Some(false))
+        })
+    }
+
+    pub(crate) fn ask_to_forget(&mut self) {
+        if let Some(id) = self.selected_monitor_logical_id().map(str::to_owned) {
+            if self.can_forget(&id) {
+                self.active_modal = ActiveModal::Forget(id);
+            }
+        }
+    }
+
+    pub(crate) fn forget_display(&mut self, monitor_id: String) {
+        if self.in_flight(ActionKind::Forget) {
+            return;
+        }
+        let command_id = self.send_command(ActionKind::Forget, Request::Forget { monitor_id });
+        self.action_state = ActionState::Pending {
+            command_id,
+            action: ActionKind::Forget,
+            description: String::from("Forgetting the display…"),
+            started_at: Instant::now(),
+        };
+    }
+
     pub fn retry_weather(&mut self) {
         if self.in_flight(ActionKind::RefreshWeather) {
             return;

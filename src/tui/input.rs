@@ -30,6 +30,7 @@ pub(crate) enum UiAction {
     Suspend,
     ContextualReset,
     RetryWeather,
+    Forget,
 }
 
 /// Maps normal-mode keys to a deliberately small semantic action vocabulary.
@@ -80,6 +81,7 @@ pub(crate) fn map_normal_key(key: KeyEvent) -> Option<UiAction> {
         KeyCode::Char('s') => Some(UiAction::Suspend),
         KeyCode::Char('r') => Some(UiAction::ContextualReset),
         KeyCode::Char('R') => Some(UiAction::RetryWeather),
+        KeyCode::Char('f') => Some(UiAction::Forget),
         _ => None,
     }
 }

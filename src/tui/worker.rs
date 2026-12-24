@@ -85,6 +85,7 @@ fn slot(action: ActionKind) -> u8 {
         ActionKind::SaveConfig | ActionKind::ReloadConfig => 1,
         ActionKind::SetCloudDimming => 2,
         ActionKind::RefreshWeather => 3,
+        ActionKind::Forget => 4,
     }
 }
 
