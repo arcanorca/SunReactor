@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
 "Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
-"POT-Creation-Date: 2026-12-24 02:19+0300\n"
+"POT-Creation-Date: 2026-12-24 15:12+0300\n"
 "PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: machine translation\n"
 "Language-Team: none\n"
@@ -21,127 +21,126 @@ msgstr "Chung"
 #: package/contents/ui/components/WeatherText.qml:197
 #: package/contents/ui/skins/macos/LightCycle.qml:54
 #: package/contents/ui/skins/macos/Weather.qml:77
-#: package/contents/ui/skins/native/DisplayItem.qml:372
-#: package/contents/ui/skins/native/DisplayItem.qml:407
-#: package/contents/ui/skins/nothing/Weather.qml:88
+#: package/contents/ui/skins/native/DisplayItem.qml:379
+#: package/contents/ui/skins/native/DisplayItem.qml:416
+#: package/contents/ui/skins/nothing/Weather.qml:86
 #: package/contents/ui/skins/synthwave84/Weather.qml:48
 #: package/contents/ui/skins/wii/Weather.qml:65
-#: package/contents/ui/skins/winxp/ForecastTable.qml:56
 #: package/contents/ui/skins/xbox360/Weather.qml:54
 #, kde-format
 msgctxt "Percentage"
 msgid "%1%"
 msgstr "%1%"
 
-#: package/contents/ui/FullRepresentation.qml:342
+#: package/contents/ui/FullRepresentation.qml:345
 msgctxt "Tab title: the weather page"
 msgid "Weather"
 msgstr "Thời tiết"
 
-#: package/contents/ui/FullRepresentation.qml:343
+#: package/contents/ui/FullRepresentation.qml:346
 msgctxt "Tab title: the brightness page"
 msgid "Brightness"
 msgstr "Độ sáng"
 
-#: package/contents/ui/FullRepresentation.qml:420
+#: package/contents/ui/FullRepresentation.qml:423
 msgid "Permission denied"
 msgstr "Bị từ chối quyền"
 
-#: package/contents/ui/FullRepresentation.qml:422
+#: package/contents/ui/FullRepresentation.qml:425
 msgid "Version mismatch"
 msgstr "Phiên bản không khớp"
 
-#: package/contents/ui/FullRepresentation.qml:424
+#: package/contents/ui/FullRepresentation.qml:427
 msgid "Connection timed out"
 msgstr "Hết thời gian kết nối"
 
-#: package/contents/ui/FullRepresentation.qml:426
+#: package/contents/ui/FullRepresentation.qml:429
 msgid "Protocol error"
 msgstr "Lỗi giao thức"
 
-#: package/contents/ui/FullRepresentation.qml:428
+#: package/contents/ui/FullRepresentation.qml:431
 #: package/contents/ui/components/StatusLamp.qml:50
 #: package/contents/ui/main.qml:183
 msgid "Not connected"
 msgstr "Chưa kết nối"
 
-#: package/contents/ui/FullRepresentation.qml:435
+#: package/contents/ui/FullRepresentation.qml:438
 msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
 msgstr "Không truy cập được ổ cắm điều khiển của sunreactord. Hãy kiểm tra quyền và phiên người dùng."
 
-#: package/contents/ui/FullRepresentation.qml:438
+#: package/contents/ui/FullRepresentation.qml:441
 msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
 msgstr "Tiện ích và sunreactord dùng phiên bản giao thức không tương thích. Hãy cập nhật cả hai."
 
-#: package/contents/ui/FullRepresentation.qml:441
+#: package/contents/ui/FullRepresentation.qml:444
 msgid "sunreactord did not answer in time. Check its status or restart it with:"
 msgstr "sunreactord không trả lời kịp. Kiểm tra trạng thái hoặc khởi động lại bằng:"
 
-#: package/contents/ui/FullRepresentation.qml:444
+#: package/contents/ui/FullRepresentation.qml:447
 msgid "Received an unexpected or malformed response from sunreactord."
 msgstr "Nhận được phản hồi bất thường hoặc sai định dạng từ sunreactord."
 
-#: package/contents/ui/FullRepresentation.qml:448
+#: package/contents/ui/FullRepresentation.qml:451
 msgid "The background service is not answering. Start it with:"
 msgstr "Dịch vụ nền không trả lời. Khởi động bằng:"
 
-#: package/contents/ui/components/CopyCommand.qml:73
-#: package/contents/ui/components/ProblemNote.qml:84
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/CopyCommand.qml:74
+#: package/contents/ui/components/ProblemNote.qml:85
+#: package/contents/ui/skins/pixel/Displays.qml:218
 msgid "Copy command"
 msgstr "Chép lệnh"
 
-#: package/contents/ui/components/CopyCommand.qml:76
-#: package/contents/ui/components/ProblemNote.qml:83
-#: package/contents/ui/skins/pixel/Displays.qml:216
+#: package/contents/ui/components/CopyCommand.qml:77
+#: package/contents/ui/components/ProblemNote.qml:84
+#: package/contents/ui/skins/pixel/Displays.qml:218
 msgid "Copied"
 msgstr "Đã chép"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:115
 msgid "Displays cannot be controlled"
 msgstr "Không điều khiển được màn hình"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:116
 msgid "Your displays can't be reached yet"
 msgstr "Chưa truy cập được màn hình"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:118
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:117
 msgid "No displays configured yet"
 msgstr "Chưa cấu hình màn hình nào"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:128
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:127
 msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
 msgstr "SunReactor tự thêm các màn hình điều khiển được. Để xem nó phát hiện gì, chọn thành phố và chỉnh giới hạn độ sáng, hãy mở phần thiết lập:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:144
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:143
 msgid "Run this; SunReactor retries by itself:"
 msgstr "Chạy lệnh này; SunReactor sẽ tự thử lại:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:169
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:168
 msgid "Interactive setup (displays, city & schedule):"
 msgstr "Thiết lập tương tác (màn hình, thành phố, lịch):"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:195
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:194
 msgid "Or auto-detect displays directly:"
 msgstr "Hoặc tự dò màn hình trực tiếp:"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:222
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:221
 msgid "Reporting a problem? Copy a diagnosis to paste into it."
 msgstr "Báo lỗi? Chép bản chẩn đoán để dán vào."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:232
 msgid "Copy report"
 msgstr "Chép báo cáo"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:236
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:235
 msgid "Collecting the report…"
 msgstr "Đang thu thập báo cáo…"
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:247
 msgid "Report copied."
 msgstr "Đã chép báo cáo."
 
-#: package/contents/ui/components/EmptyDisplaysGuide.qml:249
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
 msgid "Could not run it here; the command was copied."
 msgstr "Không chạy được ở đây; lệnh đã được chép."
 
@@ -165,61 +164,61 @@ msgctxt "@action:inmenu"
 msgid "Until I Resume"
 msgstr "Đến khi tôi tiếp tục"
 
-#: package/contents/ui/components/SetupGuide.qml:81
+#: package/contents/ui/components/SetupGuide.qml:82
 msgid "Install SunReactor Service"
 msgstr "Cài dịch vụ SunReactor"
 
-#: package/contents/ui/components/SetupGuide.qml:91
+#: package/contents/ui/components/SetupGuide.qml:92
 msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
 msgstr "Gói KDE Store này cần dịch vụ nền SunReactor và phần bổ trợ Plasma C++. Một lệnh cài tất cả:"
 
-#: package/contents/ui/components/SetupGuide.qml:107
+#: package/contents/ui/components/SetupGuide.qml:108
 msgid "Start background service:"
 msgstr "Khởi động dịch vụ nền:"
 
-#: package/contents/ui/components/SetupGuide.qml:129
+#: package/contents/ui/components/SetupGuide.qml:130
 msgid "1. Install daemon and native plugin:"
 msgstr "1. Cài dịch vụ và phần bổ trợ gốc:"
 
-#: package/contents/ui/components/SetupGuide.qml:130
+#: package/contents/ui/components/SetupGuide.qml:131
 msgid "Not installed yet? Single-shot setup:"
 msgstr "Chưa cài? Thiết lập một bước:"
 
-#: package/contents/ui/components/SetupGuide.qml:151
+#: package/contents/ui/components/SetupGuide.qml:152
 msgid "2. Reload Plasma:"
 msgstr "2. Tải lại Plasma:"
 
-#: package/contents/ui/components/SetupGuide.qml:172
+#: package/contents/ui/components/SetupGuide.qml:173
 msgid "Still stuck? This report helps with a bug report:"
 msgstr "Vẫn chưa được? Báo cáo này giúp ích khi báo lỗi:"
 
-#: package/contents/ui/components/SetupGuide.qml:193
+#: package/contents/ui/components/SetupGuide.qml:194
 msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
 msgstr "Gỡ bất cứ lúc nào bằng uninstall.sh (--purge xoá cả cấu hình)."
 
 #: package/contents/ui/components/StateText.qml:19
 #: package/contents/ui/skins/hackergreen/Automation.qml:118
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:44
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:45
 msgctxt "Daemon state in the status line"
 msgid "OFFLINE"
 msgstr "NGOẠI TUYẾN"
 
 #: package/contents/ui/components/StateText.qml:21
 #: package/contents/ui/skins/hackergreen/Automation.qml:120
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:48
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:49
 msgctxt "Daemon state in the status line"
 msgid "PAUSED"
 msgstr "ĐÃ TẠM DỪNG"
 
 #: package/contents/ui/components/StateText.qml:23
 #: package/contents/ui/skins/hackergreen/Automation.qml:122
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:50
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:51
 msgctxt "Daemon state in the status line"
 msgid "MANUAL"
 msgstr "THỦ CÔNG"
 
 #: package/contents/ui/components/StateText.qml:25
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:52
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:53
 msgctxt "Daemon state in the status line"
 msgid "IDLE"
 msgstr "NGHỈ"
@@ -316,7 +315,7 @@ msgid "Follow SunReactor (%1)"
 msgstr "Theo SunReactor (%1)"
 
 #: package/contents/ui/components/ThemePicker.qml:372
-#: package/contents/ui/config/ConfigGeneral.qml:546
+#: package/contents/ui/config/ConfigGeneral.qml:563
 msgid "Follow SunReactor"
 msgstr "Theo SunReactor"
 
@@ -325,7 +324,12 @@ msgctxt "Placeholder is a theme name"
 msgid "Terminal theme: %1"
 msgstr "Chủ đề dòng lệnh: %1"
 
-#: package/contents/ui/components/ThemePicker.qml:506
+#: package/contents/ui/components/ThemePicker.qml:426
+#: package/contents/ui/config/ConfigGeneral.qml:656
+msgid "Themes not shown because the list is full: %1"
+msgstr "Số chủ đề không hiển thị vì danh sách đã đầy: %1"
+
+#: package/contents/ui/components/ThemePicker.qml:520
 msgctxt "Theme name, then its group"
 msgid "Pin %1 (%2)"
 msgstr "Ghim %1 (%2)"
@@ -603,7 +607,7 @@ msgid "Not changing brightness right now"
 msgstr "Hiện không đổi độ sáng"
 
 #: package/contents/ui/components/WeatherText.qml:188
-#: package/contents/ui/skins/nothing/Weather.qml:83
+#: package/contents/ui/skins/nothing/Weather.qml:81
 msgctxt "Short legend: apparent temperature"
 msgid "FEELS"
 msgstr "CẢM GIÁC"
@@ -624,23 +628,23 @@ msgstr "Cảm giác như"
 
 #: package/contents/ui/components/WeatherText.qml:191
 #: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:115
-#: package/contents/ui/skins/hackergreen/Forecast.qml:124
-#: package/contents/ui/skins/instrument/Forecast.qml:126
+#: package/contents/ui/skins/hackergreen/Forecast.qml:119
+#: package/contents/ui/skins/instrument/Forecast.qml:125
 #: package/contents/ui/skins/macos/Forecast.qml:101
 #: package/contents/ui/skins/macos/Weather.qml:72
 #: package/contents/ui/skins/macos/Weather.qml:122
 #: package/contents/ui/skins/native/Forecast.qml:80
-#: package/contents/ui/skins/nds/Forecast.qml:209
+#: package/contents/ui/skins/nds/Forecast.qml:224
 #: package/contents/ui/skins/nothing/Forecast.qml:119
-#: package/contents/ui/skins/nothing/Telemetry.qml:45
-#: package/contents/ui/skins/nothing/Weather.qml:85
-#: package/contents/ui/skins/nothing/Weather.qml:160
+#: package/contents/ui/skins/nothing/Telemetry.qml:44
+#: package/contents/ui/skins/nothing/Weather.qml:83
+#: package/contents/ui/skins/nothing/Weather.qml:158
 #: package/contents/ui/skins/pixel/Forecast.qml:65
 #: package/contents/ui/skins/ps3/Forecast.qml:109
 #: package/contents/ui/skins/synthwave84/ForecastStrip.qml:127
 #: package/contents/ui/skins/synthwave84/Weather.qml:44
-#: package/contents/ui/skins/terminal/Forecast.qml:168
-#: package/contents/ui/skins/wii/Forecast.qml:98
+#: package/contents/ui/skins/terminal/Forecast.qml:162
+#: package/contents/ui/skins/wii/Forecast.qml:88
 #: package/contents/ui/skins/wii/Weather.qml:61
 #: package/contents/ui/skins/winxp/ForecastTable.qml:54
 #: package/contents/ui/skins/xbox360/Forecast.qml:52
@@ -652,7 +656,7 @@ msgstr "%1°"
 
 #: package/contents/ui/components/WeatherText.qml:194
 #: package/contents/ui/components/WeatherText.qml:195
-#: package/contents/ui/skins/nothing/Weather.qml:86
+#: package/contents/ui/skins/nothing/Weather.qml:84
 msgctxt "Short legend: relative humidity"
 msgid "RH"
 msgstr "ĐA"
@@ -663,7 +667,7 @@ msgid "Humidity"
 msgstr "Độ ẩm"
 
 #: package/contents/ui/components/WeatherText.qml:200
-#: package/contents/ui/skins/nothing/Weather.qml:89
+#: package/contents/ui/skins/nothing/Weather.qml:87
 msgctxt "Short legend: wind speed"
 msgid "WIND"
 msgstr "GIÓ"
@@ -684,10 +688,12 @@ msgid "Wind"
 msgstr "Gió"
 
 #: package/contents/ui/components/WeatherText.qml:203
+#: package/contents/ui/skins/hackergreen/Weather.qml:65
 #: package/contents/ui/skins/macos/Weather.qml:82
 #: package/contents/ui/skins/native/Weather.qml:125
-#: package/contents/ui/skins/nothing/Weather.qml:91
+#: package/contents/ui/skins/nothing/Weather.qml:89
 #: package/contents/ui/skins/synthwave84/Weather.qml:52
+#: package/contents/ui/skins/terminal/Weather.qml:68
 #: package/contents/ui/skins/wii/Weather.qml:69
 #: package/contents/ui/skins/xbox360/Weather.qml:58
 msgctxt "Wind speed in metres per second"
@@ -696,7 +702,7 @@ msgstr "%1 m/s"
 
 #: package/contents/ui/components/WeatherText.qml:206
 #: package/contents/ui/components/WeatherText.qml:207
-#: package/contents/ui/skins/nothing/Weather.qml:92
+#: package/contents/ui/skins/nothing/Weather.qml:90
 #: package/contents/ui/skins/synthwave84/Weather.qml:55
 msgctxt "Short legend: US EPA air quality index"
 msgid "AQI"
@@ -723,8 +729,8 @@ msgid "%1 · %2"
 msgstr "%1 · %2"
 
 #: package/contents/ui/components/footer/RefreshControl.qml:15
-#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:29
-#: package/contents/ui/skins/nothing/RefreshControl.qml:26
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:30
+#: package/contents/ui/skins/nothing/RefreshControl.qml:27
 #: package/contents/ui/skins/ps3/RefreshControl.qml:22
 #: package/contents/ui/skins/wii/RefreshControl.qml:21
 #: package/contents/ui/skins/xbox360/RefreshControl.qml:21
@@ -733,33 +739,45 @@ msgid "Update Now"
 msgstr "Cập nhật ngay"
 
 #: package/contents/ui/components/footer/RefreshControl.qml:16
-#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:27
-#: package/contents/ui/skins/nothing/RefreshControl.qml:24
+#: package/contents/ui/skins/cyberpunk/RefreshControl.qml:28
+#: package/contents/ui/skins/nothing/RefreshControl.qml:25
 #: package/contents/ui/skins/ps3/RefreshControl.qml:40
 #: package/contents/ui/skins/wii/RefreshControl.qml:39
 #: package/contents/ui/skins/xbox360/RefreshControl.qml:39
 msgid "Re-read the sun position and weather, then apply the result"
 msgstr "Đọc lại vị trí mặt trời và thời tiết rồi áp dụng"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:165
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:50
+#: package/contents/ui/components/tabs/PixelTabs.qml:35
+#: package/contents/ui/components/tabs/TerminalTabs.qml:58
+#: package/contents/ui/skins/cyberpunk/CyberTabs.qml:31
+#: package/contents/ui/skins/macos/Tabs.qml:39
+#: package/contents/ui/skins/native/Tabs.qml:30
+#: package/contents/ui/skins/nds/Tabs.qml:33
+#: package/contents/ui/skins/nothing/Tabs.qml:45
+#: package/contents/ui/skins/ps3/Tabs.qml:34
+#: package/contents/ui/skins/synthwave84/Tabs.qml:32
+#: package/contents/ui/skins/wii/Tabs.qml:33
+#: package/contents/ui/skins/winxp/Tabs.qml:35
+#: package/contents/ui/skins/xbox360/Tabs.qml:36
+msgid "Pages"
+msgstr "Trang"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:167
 msgid "Switch Braun skin to Dark mode"
 msgstr "Chuyển chủ đề Braun sang tối"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:166
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:168
 msgid "Switch Braun skin to Light mode"
 msgstr "Chuyển chủ đề Braun sang sáng"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:173
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:175
 msgid "Switch to Matte Black Panel"
 msgstr "Chuyển sang bảng đen mờ"
 
-#: package/contents/ui/components/tabs/InstrumentTabs.qml:174
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:176
 msgid "Switch to Warm Cream Panel"
 msgstr "Chuyển sang bảng màu kem ấm"
-
-#: package/contents/ui/components/tabs/PixelTabs.qml:35
-msgid "Pages"
-msgstr "Trang"
 
 #: package/contents/ui/config/ConfigGeneral.qml:79
 msgid "%1 minute"
@@ -807,399 +825,401 @@ msgctxt "Popup section"
 msgid "Sun times"
 msgstr "Giờ mặt trời"
 
-#: package/contents/ui/config/ConfigGeneral.qml:310
+#: package/contents/ui/config/ConfigGeneral.qml:318
 #: package/contents/ui/panel/PanelLabels.qml:36
 msgctxt "Temperature in degrees, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:312
-#: package/contents/ui/config/ConfigGeneral.qml:325
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:163
-#: package/contents/ui/skins/instrument/LightCycle.qml:182
-#: package/contents/ui/skins/instrument/Telemetry.qml:156
-#: package/contents/ui/skins/macos/DisplayRow.qml:122
-#: package/contents/ui/skins/native/DisplayItem.qml:66
-#: package/contents/ui/skins/nothing/Displays.qml:279
-#: package/contents/ui/skins/nothing/Displays.qml:310
-#: package/contents/ui/skins/nothing/Telemetry.qml:117
-#: package/contents/ui/skins/synthwave84/Displays.qml:242
-#: package/contents/ui/skins/wii/Displays.qml:135
-#: package/contents/ui/skins/wii/Displays.qml:273
+#: package/contents/ui/config/ConfigGeneral.qml:320
+#: package/contents/ui/config/ConfigGeneral.qml:334
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:167
+#: package/contents/ui/skins/instrument/LightCycle.qml:183
+#: package/contents/ui/skins/instrument/Telemetry.qml:140
+#: package/contents/ui/skins/macos/DisplayRow.qml:126
+#: package/contents/ui/skins/native/DisplayItem.qml:69
+#: package/contents/ui/skins/nothing/Displays.qml:283
+#: package/contents/ui/skins/nothing/Displays.qml:314
+#: package/contents/ui/skins/nothing/Telemetry.qml:105
+#: package/contents/ui/skins/synthwave84/Displays.qml:246
+#: package/contents/ui/skins/wii/Displays.qml:138
+#: package/contents/ui/skins/wii/Displays.qml:280
 msgctxt "No value is known yet"
 msgid "—"
 msgstr "—"
 
-#: package/contents/ui/config/ConfigGeneral.qml:324
+#: package/contents/ui/config/ConfigGeneral.qml:333
 #: package/contents/ui/panel/PanelLabels.qml:38
 msgctxt "Sun height above the horizon, panel-sized"
 msgid "%1°"
 msgstr "%1°"
 
-#: package/contents/ui/config/ConfigGeneral.qml:337
+#: package/contents/ui/config/ConfigGeneral.qml:347
 msgid "How the widget looks in the panel right now"
 msgstr "Hình dạng tiện ích trên bảng lúc này"
 
-#: package/contents/ui/config/ConfigGeneral.qml:338
+#: package/contents/ui/config/ConfigGeneral.qml:348
 msgid "Preview — the background service is not answering"
 msgstr "Xem trước — dịch vụ nền không trả lời"
 
-#: package/contents/ui/config/ConfigGeneral.qml:351
+#: package/contents/ui/config/ConfigGeneral.qml:361
 msgid "In the panel"
 msgstr "Trên bảng"
 
-#: package/contents/ui/config/ConfigGeneral.qml:355
+#: package/contents/ui/config/ConfigGeneral.qml:365
 msgid "Show:"
 msgstr "Hiện:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:358
+#: package/contents/ui/config/ConfigGeneral.qml:368
 msgctxt "Panel item"
 msgid "Weather picture"
 msgstr "Hình thời tiết"
 
-#: package/contents/ui/config/ConfigGeneral.qml:359
+#: package/contents/ui/config/ConfigGeneral.qml:369
 msgctxt "Panel item"
 msgid "Brightness number"
 msgstr "Số độ sáng"
 
-#: package/contents/ui/config/ConfigGeneral.qml:360
+#: package/contents/ui/config/ConfigGeneral.qml:370
 msgctxt "Panel item"
 msgid "Today's brightness curve"
 msgstr "Đường độ sáng hôm nay"
 
-#: package/contents/ui/config/ConfigGeneral.qml:361
+#: package/contents/ui/config/ConfigGeneral.qml:371
 msgctxt "Panel item"
 msgid "Brightness ring"
 msgstr "Vòng độ sáng"
 
-#: package/contents/ui/config/ConfigGeneral.qml:367
+#: package/contents/ui/config/ConfigGeneral.qml:377
 msgid "Display:"
 msgstr "Màn hình:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:370
+#: package/contents/ui/config/ConfigGeneral.qml:380
 msgid "All displays together"
 msgstr "Gộp tất cả màn hình"
 
-#: package/contents/ui/config/ConfigGeneral.qml:377
+#: package/contents/ui/config/ConfigGeneral.qml:387
 msgid "Also show:"
 msgstr "Hiện thêm:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:378
+#: package/contents/ui/config/ConfigGeneral.qml:388
 msgid "The outside temperature"
 msgstr "Nhiệt độ ngoài trời"
 
-#: package/contents/ui/config/ConfigGeneral.qml:383
+#: package/contents/ui/config/ConfigGeneral.qml:393
 msgid "How high the sun stands"
 msgstr "Độ cao mặt trời"
 
-#: package/contents/ui/config/ConfigGeneral.qml:388
+#: package/contents/ui/config/ConfigGeneral.qml:398
 msgid "How long your changes last"
 msgstr "Thời gian giữ thay đổi của bạn"
 
-#: package/contents/ui/config/ConfigGeneral.qml:393
+#: package/contents/ui/config/ConfigGeneral.qml:403
 msgid "Brightness you set by hand:"
 msgstr "Độ sáng đặt bằng tay:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:403
+#: package/contents/ui/config/ConfigGeneral.qml:414
 msgid "When the time is up, brightness follows the sun again."
 msgstr "Hết thời gian, độ sáng lại theo mặt trời."
 
-#: package/contents/ui/config/ConfigGeneral.qml:411
+#: package/contents/ui/config/ConfigGeneral.qml:422
 msgid "Pausing:"
 msgstr "Tạm dừng:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:421
+#: package/contents/ui/config/ConfigGeneral.qml:433
 msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
 msgstr "Dùng cho nút Tạm dừng và bấm chuột giữa vào biểu tượng. Trong cửa sổ bật lên còn dừng được đến bình minh hoặc hoàng hôn."
 
-#: package/contents/ui/config/ConfigGeneral.qml:429
+#: package/contents/ui/config/ConfigGeneral.qml:441
 #: package/contents/ui/skins/casiodigital/Weather.qml:51
-#: package/contents/ui/skins/nothing/Weather.qml:109
+#: package/contents/ui/skins/nothing/Weather.qml:107
 msgid "Weather"
 msgstr "Thời tiết"
 
-#: package/contents/ui/config/ConfigGeneral.qml:433
+#: package/contents/ui/config/ConfigGeneral.qml:445
+#: package/contents/ui/config/ConfigGeneral.qml:461
 msgid "Maximum cloud dimming:"
 msgstr "Mức làm mờ tối đa do mây:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:469
-#: package/contents/ui/config/ConfigGeneral.qml:478
+#: package/contents/ui/config/ConfigGeneral.qml:483
+#: package/contents/ui/config/ConfigGeneral.qml:493
 msgid "Daemon offline"
 msgstr "Dịch vụ ngoại tuyến"
 
-#: package/contents/ui/config/ConfigGeneral.qml:477
+#: package/contents/ui/config/ConfigGeneral.qml:492
 msgid "Applied to the daemon immediately"
 msgstr "Đã áp dụng ngay vào dịch vụ"
 
-#: package/contents/ui/config/ConfigGeneral.qml:486
+#: package/contents/ui/config/ConfigGeneral.qml:501
 msgid "Location and weather:"
 msgstr "Vị trí và thời tiết:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:487
+#: package/contents/ui/config/ConfigGeneral.qml:502
 msgctxt "@action:button"
 msgid "Open in terminal"
 msgstr "Mở trong dòng lệnh"
 
-#: package/contents/ui/config/ConfigGeneral.qml:497
+#: package/contents/ui/config/ConfigGeneral.qml:513
 msgid "Set them on the Location and Weather tabs."
 msgstr "Đặt ở thẻ Vị trí và Thời tiết."
 
-#: package/contents/ui/config/ConfigGeneral.qml:529
+#: package/contents/ui/config/ConfigGeneral.qml:546
 msgid "Look"
 msgstr "Giao diện"
 
-#: package/contents/ui/config/ConfigGeneral.qml:544
+#: package/contents/ui/config/ConfigGeneral.qml:561
 msgid "Theme:"
 msgstr "Chủ đề:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:559
+#: package/contents/ui/config/ConfigGeneral.qml:576
 msgid "Pick one for this widget"
 msgstr "Chọn cho tiện ích này"
 
-#: package/contents/ui/config/ConfigGeneral.qml:616
+#: package/contents/ui/config/ConfigGeneral.qml:633
 msgid "Selected"
 msgstr "Đã chọn"
 
-#: package/contents/ui/config/ConfigGeneral.qml:639
+#: package/contents/ui/config/ConfigGeneral.qml:667
 msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
 msgstr "Dịch vụ nền quá cũ nên không có chủ đề khác; tiện ích vẫn theo chủ đề của dòng lệnh."
 
-#: package/contents/ui/config/ConfigGeneral.qml:640
+#: package/contents/ui/config/ConfigGeneral.qml:668
 msgid "The theme list appears once the background service answers."
 msgstr "Danh sách chủ đề hiện khi dịch vụ trả lời."
 
-#: package/contents/ui/config/ConfigGeneral.qml:647
+#: package/contents/ui/config/ConfigGeneral.qml:675
 msgid "Accent colour:"
 msgstr "Màu nhấn:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:663
+#: package/contents/ui/config/ConfigGeneral.qml:691
 msgid "Theme default, or #rrggbb"
 msgstr "Theo chủ đề, hoặc #rrggbb"
 
-#: package/contents/ui/config/ConfigGeneral.qml:670
+#: package/contents/ui/config/ConfigGeneral.qml:698
 msgid "Use the theme's accent"
 msgstr "Dùng màu nhấn của chủ đề"
 
-#: package/contents/ui/config/ConfigGeneral.qml:680
+#: package/contents/ui/config/ConfigGeneral.qml:708
 msgid "Density:"
 msgstr "Mật độ:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:683
-#: package/contents/ui/config/ConfigGeneral.qml:753
+#: package/contents/ui/config/ConfigGeneral.qml:711
+#: package/contents/ui/config/ConfigGeneral.qml:784
 msgid "Theme default"
 msgstr "Theo chủ đề"
 
-#: package/contents/ui/config/ConfigGeneral.qml:684
+#: package/contents/ui/config/ConfigGeneral.qml:712
 msgid "Compact"
 msgstr "Gọn"
 
-#: package/contents/ui/config/ConfigGeneral.qml:685
+#: package/contents/ui/config/ConfigGeneral.qml:713
 msgid "Comfortable"
 msgstr "Thoáng"
 
-#: package/contents/ui/config/ConfigGeneral.qml:692
+#: package/contents/ui/config/ConfigGeneral.qml:720
 msgid "Interface scale:"
 msgstr "Tỉ lệ giao diện:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:695
+#: package/contents/ui/config/ConfigGeneral.qml:723
 msgctxt "Scale option"
 msgid "Automatic (screen-based)"
 msgstr "Tự động (theo màn hình)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:697
+#: package/contents/ui/config/ConfigGeneral.qml:725
 #, kde-format
 msgctxt "Scale option"
 msgid "%1% (Standard)"
 msgstr "%1% (chuẩn)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:709
+#: package/contents/ui/config/ConfigGeneral.qml:737
+#: package/contents/ui/config/ConfigGeneral.qml:742
 msgid "Fine scale adjustment:"
 msgstr "Tinh chỉnh tỉ lệ:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:724
+#: package/contents/ui/config/ConfigGeneral.qml:754
 #, kde-format
 msgctxt "Scale status"
 msgid "Auto (%1%)"
 msgstr "Tự động (%1%)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:725
+#: package/contents/ui/config/ConfigGeneral.qml:755
 #, kde-format
 msgctxt "Percentage scale"
 msgid "%1%"
 msgstr "%1%"
 
-#: package/contents/ui/config/ConfigGeneral.qml:732
+#: package/contents/ui/config/ConfigGeneral.qml:762
 msgid "Reset to automatic scale"
 msgstr "Về tỉ lệ tự động"
 
-#: package/contents/ui/config/ConfigGeneral.qml:743
+#: package/contents/ui/config/ConfigGeneral.qml:774
 msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
 msgstr "Co giãn chữ, biểu tượng và bố cục ở mọi chủ đề. Tự động chọn cỡ hợp với độ phân giải và mật độ màn hình."
 
-#: package/contents/ui/config/ConfigGeneral.qml:750
+#: package/contents/ui/config/ConfigGeneral.qml:781
 msgid "Drawing style:"
 msgstr "Kiểu vẽ:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:754
+#: package/contents/ui/config/ConfigGeneral.qml:785
 msgctxt "Drawing style"
 msgid "Pixel art"
 msgstr "Tranh điểm ảnh"
 
-#: package/contents/ui/config/ConfigGeneral.qml:755
+#: package/contents/ui/config/ConfigGeneral.qml:786
 msgctxt "Drawing style"
 msgid "Instrument panel"
 msgstr "Bảng đồng hồ"
 
-#: package/contents/ui/config/ConfigGeneral.qml:756
+#: package/contents/ui/config/ConfigGeneral.qml:787
 msgctxt "Drawing style"
 msgid "Terminal text"
 msgstr "Chữ dòng lệnh"
 
-#: package/contents/ui/config/ConfigGeneral.qml:757
+#: package/contents/ui/config/ConfigGeneral.qml:788
 msgctxt "Drawing style"
 msgid "Normal desktop widget"
 msgstr "Tiện ích thông thường"
 
-#: package/contents/ui/config/ConfigGeneral.qml:764
+#: package/contents/ui/config/ConfigGeneral.qml:796
 msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
 msgstr "“Tiện ích thông thường” hiện màu của chủ đề, như Nord hay Dracula, với điều khiển bình thường và phông hệ thống."
 
-#: package/contents/ui/config/ConfigGeneral.qml:771
+#: package/contents/ui/config/ConfigGeneral.qml:803
 msgid "Light or dark:"
 msgstr "Sáng hay tối:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:775
+#: package/contents/ui/config/ConfigGeneral.qml:807
 msgctxt "Colour mode"
 msgid "Follow the system colours"
 msgstr "Theo màu hệ thống"
 
-#: package/contents/ui/config/ConfigGeneral.qml:776
+#: package/contents/ui/config/ConfigGeneral.qml:808
 msgctxt "Colour mode"
 msgid "Always light"
 msgstr "Luôn sáng"
 
-#: package/contents/ui/config/ConfigGeneral.qml:777
+#: package/contents/ui/config/ConfigGeneral.qml:809
 msgctxt "Colour mode"
 msgid "Always dark"
 msgstr "Luôn tối"
 
-#: package/contents/ui/config/ConfigGeneral.qml:778
+#: package/contents/ui/config/ConfigGeneral.qml:810
 msgctxt "Colour mode"
 msgid "Light by day, dark at night"
 msgstr "Ngày sáng, đêm tối"
 
-#: package/contents/ui/config/ConfigGeneral.qml:786
+#: package/contents/ui/config/ConfigGeneral.qml:819
 msgid "This theme has a single palette."
 msgstr "Chủ đề này chỉ có một bảng màu."
 
-#: package/contents/ui/config/ConfigGeneral.qml:793
+#: package/contents/ui/config/ConfigGeneral.qml:826
 msgid "Pixel size:"
 msgstr "Cỡ điểm ảnh:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:797
+#: package/contents/ui/config/ConfigGeneral.qml:830
 msgctxt "Pixel size chosen from the screen scale"
 msgid "Automatic"
 msgstr "Tự động"
 
-#: package/contents/ui/config/ConfigGeneral.qml:798
+#: package/contents/ui/config/ConfigGeneral.qml:831
 msgid "%1 pixel"
 msgid_plural "%1 pixels"
 msgstr[0] "%1 điểm ảnh"
 
-#: package/contents/ui/config/ConfigGeneral.qml:805
+#: package/contents/ui/config/ConfigGeneral.qml:839
 msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
 msgstr "Chủ đề điểm ảnh vẽ mỗi điểm thành một khối nguyên điểm ảnh màn hình nên sắc nét ở mọi tỉ lệ."
 
-#: package/contents/ui/config/ConfigGeneral.qml:812
+#: package/contents/ui/config/ConfigGeneral.qml:846
 msgid "Weather icons:"
 msgstr "Biểu tượng thời tiết:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:815
+#: package/contents/ui/config/ConfigGeneral.qml:849
 msgctxt "Weather icon style"
 msgid "Match the theme"
 msgstr "Hợp với chủ đề"
 
-#: package/contents/ui/config/ConfigGeneral.qml:816
+#: package/contents/ui/config/ConfigGeneral.qml:850
 msgctxt "Weather icon style"
 msgid "Modern (colour)"
 msgstr "Hiện đại (màu)"
 
-#: package/contents/ui/config/ConfigGeneral.qml:817
+#: package/contents/ui/config/ConfigGeneral.qml:851
 msgctxt "Weather icon style"
 msgid "Outline"
 msgstr "Đường viền"
 
-#: package/contents/ui/config/ConfigGeneral.qml:818
+#: package/contents/ui/config/ConfigGeneral.qml:852
 msgctxt "Weather icon style"
 msgid "Filled"
 msgstr "Tô đặc"
 
-#: package/contents/ui/config/ConfigGeneral.qml:819
+#: package/contents/ui/config/ConfigGeneral.qml:853
 msgctxt "Weather icon style"
 msgid "Pixel art"
 msgstr "Tranh điểm ảnh"
 
-#: package/contents/ui/config/ConfigGeneral.qml:826
+#: package/contents/ui/config/ConfigGeneral.qml:860
 msgid "Popup sections"
 msgstr "Các mục trong cửa sổ"
 
-#: package/contents/ui/config/ConfigGeneral.qml:830
+#: package/contents/ui/config/ConfigGeneral.qml:864
 msgid "Status line:"
 msgstr "Dòng trạng thái:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:831
+#: package/contents/ui/config/ConfigGeneral.qml:865
 msgid "Show the status line at the top of the popup"
 msgstr "Hiện dòng trạng thái ở đầu cửa sổ"
 
-#: package/contents/ui/config/ConfigGeneral.qml:837
+#: package/contents/ui/config/ConfigGeneral.qml:871
 msgid "Show and arrange:"
 msgstr "Hiện và sắp xếp:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:865
+#: package/contents/ui/config/ConfigGeneral.qml:899
 msgid "Move up"
 msgstr "Lên"
 
-#: package/contents/ui/config/ConfigGeneral.qml:870
+#: package/contents/ui/config/ConfigGeneral.qml:904
 msgid "Move %1 up"
 msgstr "Đưa %1 lên"
 
-#: package/contents/ui/config/ConfigGeneral.qml:877
+#: package/contents/ui/config/ConfigGeneral.qml:911
 msgid "Move down"
 msgstr "Xuống"
 
-#: package/contents/ui/config/ConfigGeneral.qml:882
+#: package/contents/ui/config/ConfigGeneral.qml:916
 msgid "Move %1 down"
 msgstr "Đưa %1 xuống"
 
-#: package/contents/ui/config/ConfigGeneral.qml:891
+#: package/contents/ui/config/ConfigGeneral.qml:925
 msgid "Use the theme's sections"
 msgstr "Dùng các mục của chủ đề"
 
-#: package/contents/ui/config/ConfigGeneral.qml:897
+#: package/contents/ui/config/ConfigGeneral.qml:931
 msgid "Your own themes"
 msgstr "Chủ đề riêng"
 
-#: package/contents/ui/config/ConfigGeneral.qml:902
+#: package/contents/ui/config/ConfigGeneral.qml:937
 msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
 msgstr "Chủ đề riêng là tệp văn bản trong một thư mục ở thư mục cá nhân, mỗi chủ đề một tệp. Chép chủ đề có sẵn vào đó và đổi màu; nó hiện trong danh sách khi dịch vụ nạp lại thiết lập."
 
-#: package/contents/ui/config/ConfigGeneral.qml:908
+#: package/contents/ui/config/ConfigGeneral.qml:943
 msgid "Open themes folder"
 msgstr "Mở thư mục chủ đề"
 
-#: package/contents/ui/config/ConfigGeneral.qml:910
+#: package/contents/ui/config/ConfigGeneral.qml:945
 msgid "The themes folder could not be opened."
 msgstr "Không mở được thư mục chủ đề."
 
-#: package/contents/ui/config/ConfigGeneral.qml:921
+#: package/contents/ui/config/ConfigGeneral.qml:957
 msgid "Advanced"
 msgstr "Nâng cao"
 
-#: package/contents/ui/config/ConfigGeneral.qml:926
+#: package/contents/ui/config/ConfigGeneral.qml:962
 msgid "Service socket:"
 msgstr "Ổ cắm dịch vụ:"
 
-#: package/contents/ui/config/ConfigGeneral.qml:927
+#: package/contents/ui/config/ConfigGeneral.qml:963
 msgid "Leave empty to use the default location"
 msgstr "Để trống để dùng vị trí mặc định"
 
@@ -1282,43 +1302,48 @@ msgctxt "@action:inmenu"
 msgid "Open in Terminal…"
 msgstr "Mở trong dòng lệnh…"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:147
+#: package/contents/ui/modules/DisplayRowModel.qml:42
+msgctxt "Display name, while its brightness is not known"
+msgid "%1, unknown brightness"
+msgstr "%1, không rõ độ sáng"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:169
 msgctxt "Display state: excluded from automation"
 msgid "Off"
 msgstr "Tắt"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:150
+#: package/contents/ui/modules/DisplayRowModel.qml:172
 msgctxt "Display state: not answering"
 msgid "Unavailable"
 msgstr "Không dùng được"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:156
-#: package/contents/ui/skins/winxp/Displays.qml:110
+#: package/contents/ui/modules/DisplayRowModel.qml:178
+#: package/contents/ui/skins/winxp/Displays.qml:115
 msgctxt "Display state: set by hand"
 msgid "Manual"
 msgstr "Thủ công"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:158
+#: package/contents/ui/modules/DisplayRowModel.qml:180
 msgctxt "Display state: changed outside SunReactor"
 msgid "Held · %1"
 msgstr "Đang giữ · %1"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:163
+#: package/contents/ui/modules/DisplayRowModel.qml:185
 msgctxt "Display state, short: excluded from automation"
 msgid "Off"
 msgstr "Tắt"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:166
+#: package/contents/ui/modules/DisplayRowModel.qml:188
 msgctxt "Display state, short: not answering"
 msgid "N/A"
 msgstr "N/A"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:172
+#: package/contents/ui/modules/DisplayRowModel.qml:194
 msgctxt "Display state, short: set by hand"
 msgid "Man"
 msgstr "Tay"
 
-#: package/contents/ui/modules/DisplayRowModel.qml:174
+#: package/contents/ui/modules/DisplayRowModel.qml:196
 msgctxt "Display state, short: changed outside SunReactor"
 msgid "Held"
 msgstr "Giữ"
@@ -1351,13 +1376,13 @@ msgid "Stop adjusting brightness for a while. The arrow offers other durations"
 msgstr "Ngừng chỉnh độ sáng một lúc. Mũi tên có các thời lượng khác"
 
 #: package/contents/ui/modules/ModeControl.qml:104
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:73
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:74
 msgctxt "Milestone name, then the brightness it targets"
 msgid "%1 → %2%"
 msgstr "%1 → %2%"
 
 #: package/contents/ui/modules/ModeControl.qml:106
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:75
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:76
 msgctxt "Time of the next step, then what happens then"
 msgid "Next %1 · %2"
 msgstr "Kế tiếp %1 · %2"
@@ -1516,119 +1541,165 @@ msgctxt "Command error"
 msgid "No terminal found. Run this yourself: %1"
 msgstr "Không thấy dòng lệnh. Hãy tự chạy: %1"
 
-#: package/contents/ui/modules/ModuleSettings.qml:91
+#: package/contents/ui/modules/ModuleSettings.qml:84
+msgctxt "Command error"
+msgid "Too many changes were waiting; the oldest one was dropped"
+msgstr "Có quá nhiều thay đổi đang chờ; thay đổi cũ nhất đã bị bỏ"
+
+#: package/contents/ui/modules/ModuleSettings.qml:93
 msgctxt "Short label for a display problem"
 msgid "No ddcutil"
 msgstr "Thiếu ddcutil"
 
-#: package/contents/ui/modules/ModuleSettings.qml:92
+#: package/contents/ui/modules/ModuleSettings.qml:94
 msgctxt "Short label for a display problem"
 msgid "No i2c-dev"
 msgstr "Thiếu i2c-dev"
 
-#: package/contents/ui/modules/ModuleSettings.qml:93
+#: package/contents/ui/modules/ModuleSettings.qml:95
 msgctxt "Short label for a display problem"
 msgid "No access"
 msgstr "Không có quyền"
 
-#: package/contents/ui/modules/ModuleSettings.qml:94
+#: package/contents/ui/modules/ModuleSettings.qml:96
 msgctxt "Short label for a display problem"
 msgid "Not found"
 msgstr "Không thấy"
 
-#: package/contents/ui/modules/ModuleSettings.qml:95
+#: package/contents/ui/modules/ModuleSettings.qml:97
 msgctxt "Short label for a display problem"
 msgid "No DDC/CI"
 msgstr "Không DDC/CI"
 
-#: package/contents/ui/modules/ModuleSettings.qml:96
+#: package/contents/ui/modules/ModuleSettings.qml:98
 msgctxt "Short label for a display problem"
 msgid "Timeout"
 msgstr "Hết giờ"
 
-#: package/contents/ui/modules/ModuleSettings.qml:97
+#: package/contents/ui/modules/ModuleSettings.qml:99
 msgctxt "Short label for a display problem"
 msgid "Read-only"
 msgstr "Chỉ đọc"
 
-#: package/contents/ui/modules/ModuleSettings.qml:98
+#: package/contents/ui/modules/ModuleSettings.qml:100
 msgctxt "Short label for a display problem"
 msgid "Failed"
 msgstr "Thất bại"
 
-#: package/contents/ui/modules/ModuleSettings.qml:100
+#: package/contents/ui/modules/ModuleSettings.qml:102
 msgctxt "Short label for a display problem"
 msgid "Config error"
 msgstr "Lỗi cấu hình"
 
-#: package/contents/ui/modules/ModuleSettings.qml:101
+#: package/contents/ui/modules/ModuleSettings.qml:103
 msgctxt "Short label for a display problem"
 msgid "Display off"
 msgstr "Màn hình tắt"
 
-#: package/contents/ui/modules/ModuleSettings.qml:102
+#: package/contents/ui/modules/ModuleSettings.qml:104
 msgctxt "Short label for a display problem"
 msgid "Waiting"
 msgstr "Đang đợi"
 
-#: package/contents/ui/modules/ModuleSettings.qml:103
+#: package/contents/ui/modules/ModuleSettings.qml:105
 msgctxt "Short label for a display problem"
 msgid "Waking"
 msgstr "Đang thức"
 
-#: package/contents/ui/modules/ModuleSettings.qml:104
+#: package/contents/ui/modules/ModuleSettings.qml:106
+msgctxt "Short label for a display problem"
+msgid "Which one?"
+msgstr "Cái nào?"
+
+#: package/contents/ui/modules/ModuleSettings.qml:107
+msgctxt "Short label for a display problem"
+msgid "Bus only"
+msgstr "Chỉ bus"
+
+#: package/contents/ui/modules/ModuleSettings.qml:108
+msgctxt "Short label for a display problem"
+msgid "Duplicate"
+msgstr "Trùng lặp"
+
+#: package/contents/ui/modules/ModuleSettings.qml:110
+msgctxt "Short label for a display problem"
+msgid "Unchecked"
+msgstr "Không kiểm tra"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
 msgctxt "Short label for a display problem"
 msgid "Error"
 msgstr "Lỗi"
 
-#: package/contents/ui/modules/ModuleSettings.qml:113
+#: package/contents/ui/modules/ModuleSettings.qml:120
 msgid "ddcutil is not installed."
 msgstr "Chưa cài ddcutil."
 
-#: package/contents/ui/modules/ModuleSettings.qml:114
+#: package/contents/ui/modules/ModuleSettings.qml:121
 msgid "i2c-dev module not loaded."
 msgstr "Chưa nạp mô-đun i2c-dev."
 
-#: package/contents/ui/modules/ModuleSettings.qml:115
+#: package/contents/ui/modules/ModuleSettings.qml:122
 msgid "Permission denied: /dev/i2c bus."
 msgstr "Bị từ chối quyền: bus /dev/i2c."
 
-#: package/contents/ui/modules/ModuleSettings.qml:116
+#: package/contents/ui/modules/ModuleSettings.qml:123
 msgid "Display not found."
 msgstr "Không thấy màn hình."
 
-#: package/contents/ui/modules/ModuleSettings.qml:118
+#: package/contents/ui/modules/ModuleSettings.qml:125
 msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
 msgstr "Không có phản hồi DDC/CI. Hãy bật DDC/CI trong menu màn hình."
 
-#: package/contents/ui/modules/ModuleSettings.qml:120
+#: package/contents/ui/modules/ModuleSettings.qml:127
 msgid "Monitor timed out."
 msgstr "Màn hình trả lời quá chậm."
 
-#: package/contents/ui/modules/ModuleSettings.qml:121
+#: package/contents/ui/modules/ModuleSettings.qml:128
 msgid "Permission denied: backlight."
 msgstr "Bị từ chối quyền: đèn nền."
 
-#: package/contents/ui/modules/ModuleSettings.qml:122
+#: package/contents/ui/modules/ModuleSettings.qml:129
 msgid "Brightness write failed."
 msgstr "Không đặt được độ sáng."
 
-#: package/contents/ui/modules/ModuleSettings.qml:123
+#: package/contents/ui/modules/ModuleSettings.qml:130
 msgid "The display is off."
 msgstr "Màn hình đang tắt."
 
-#: package/contents/ui/modules/ModuleSettings.qml:124
+#: package/contents/ui/modules/ModuleSettings.qml:131
 msgid "Waiting for the display."
 msgstr "Đang đợi màn hình."
 
-#: package/contents/ui/modules/ModuleSettings.qml:125
+#: package/contents/ui/modules/ModuleSettings.qml:132
 msgid "The display is waking."
 msgstr "Màn hình đang thức dậy."
 
-#: package/contents/ui/modules/ModuleSettings.qml:129
+#: package/contents/ui/modules/ModuleSettings.qml:134
+msgid "Two displays match this entry. Name its connector in config.toml, then reload."
+msgstr "Có hai màn hình khớp với mục này. Ghi cổng kết nối trong config.toml rồi tải lại."
+
+#: package/contents/ui/modules/ModuleSettings.qml:137
+msgid "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload."
+msgstr "Mục này chỉ ghi bus I2C, có thể bị màn hình khác chiếm. Ghi kiểu máy hoặc số sê-ri trong config.toml rồi tải lại."
+
+#: package/contents/ui/modules/ModuleSettings.qml:140
+msgid "Same panel as another entry, which drives it. Disable this entry in config.toml."
+msgstr "Cùng tấm nền với một mục khác đang điều khiển nó. Tắt mục này trong config.toml."
+
+#: package/contents/ui/modules/ModuleSettings.qml:144
+msgid "This display reports an old brightness, so it is written unchecked. Switch it off and on again."
+msgstr "Màn hình này báo độ sáng cũ nên được ghi mà không kiểm tra. Hãy tắt rồi bật lại."
+
+#: package/contents/ui/modules/ModuleSettings.qml:149
 #, kde-format
 msgid "Last known brightness: %1%."
 msgstr "Độ sáng biết được gần nhất: %1%."
+
+#: package/contents/ui/modules/TelemetryLine.qml:36
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
 
 #: package/contents/ui/panel/Readout.qml:198
 msgctxt "Percent sign after a brightness value in the panel"
@@ -1640,98 +1711,106 @@ msgctxt "Automation mode, printed on the case"
 msgid "Mode"
 msgstr "Chế độ"
 
-#: package/contents/ui/skins/casiodigital/CasioFlag.qml:34
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:35
 msgctxt "Screen reader: an indicator that is not lit"
 msgid "%1 (off)"
 msgstr "%1 (tắt đèn)"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:93
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:92
-#: package/contents/ui/skins/hackergreen/Displays.qml:296
-#: package/contents/ui/skins/pixel/Displays.qml:172
-#: package/contents/ui/skins/terminal/Displays.qml:335
+#: package/contents/ui/skins/casiodigital/Displays.qml:97
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:96
+#: package/contents/ui/skins/hackergreen/Displays.qml:302
+#: package/contents/ui/skins/pixel/Displays.qml:174
+#: package/contents/ui/skins/terminal/Displays.qml:349
 msgctxt "@action:button"
 msgid "Automatic brightness for %1"
 msgstr "Độ sáng tự động cho %1"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:125
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:175
-#: package/contents/ui/skins/hackergreen/Displays.qml:278
-#: package/contents/ui/skins/nds/Displays.qml:184
-#: package/contents/ui/skins/pixel/Displays.qml:181
-#: package/contents/ui/skins/terminal/Displays.qml:317
-#: package/contents/ui/skins/winxp/Displays.qml:83
+#: package/contents/ui/skins/casiodigital/Displays.qml:129
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:179
+#: package/contents/ui/skins/hackergreen/Displays.qml:284
+#: package/contents/ui/skins/nds/Displays.qml:190
+#: package/contents/ui/skins/pixel/Displays.qml:183
+#: package/contents/ui/skins/terminal/Displays.qml:331
+#: package/contents/ui/skins/winxp/Displays.qml:87
 msgctxt "@action:button"
 msgid "Limits for %1: %2%–%3%"
 msgstr "Giới hạn của %1: %2%–%3%"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:170
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:196
-#: package/contents/ui/skins/nothing/Displays.qml:184
+#: package/contents/ui/skins/casiodigital/Displays.qml:175
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:200
+#: package/contents/ui/skins/nothing/Displays.qml:188
 msgctxt "Night minimum boundary, compact"
 msgid "MIN"
 msgstr "THẤP"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:184
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:212
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:310
-#: package/contents/ui/skins/macos/DisplayRow.qml:199
-#: package/contents/ui/skins/native/DisplayItem.qml:351
-#: package/contents/ui/skins/native/DisplayItem.qml:366
-#: package/contents/ui/skins/nds/Displays.qml:273
-#: package/contents/ui/skins/nothing/Displays.qml:198
-#: package/contents/ui/skins/pixel/Displays.qml:291
-#: package/contents/ui/skins/synthwave84/Displays.qml:291
-#: package/contents/ui/skins/wii/Displays.qml:373
-#: package/contents/ui/skins/xbox360/Displays.qml:348
+#: package/contents/ui/skins/casiodigital/Displays.qml:189
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:216
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:314
+#: package/contents/ui/skins/macos/DisplayRow.qml:203
+#: package/contents/ui/skins/native/DisplayItem.qml:357
+#: package/contents/ui/skins/native/DisplayItem.qml:372
+#: package/contents/ui/skins/nds/Displays.qml:281
+#: package/contents/ui/skins/nothing/Displays.qml:202
+#: package/contents/ui/skins/pixel/Displays.qml:293
+#: package/contents/ui/skins/ps3/DisplayRow.qml:241
+#: package/contents/ui/skins/synthwave84/Displays.qml:295
+#: package/contents/ui/skins/wii/Displays.qml:380
+#: package/contents/ui/skins/winxp/Displays.qml:163
+#: package/contents/ui/skins/xbox360/Displays.qml:355
 msgctxt "Night minimum boundary"
 msgid "Night minimum"
 msgstr "Tối thiểu ban đêm"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:203
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:231
-#: package/contents/ui/skins/nothing/Displays.qml:217
+#: package/contents/ui/skins/casiodigital/Displays.qml:208
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:235
+#: package/contents/ui/skins/nothing/Displays.qml:221
 msgctxt "Day maximum boundary, compact"
 msgid "MAX"
 msgstr "CAO"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:217
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:247
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:281
-#: package/contents/ui/skins/macos/DisplayRow.qml:165
-#: package/contents/ui/skins/native/DisplayItem.qml:386
-#: package/contents/ui/skins/native/DisplayItem.qml:401
-#: package/contents/ui/skins/nds/Displays.qml:274
-#: package/contents/ui/skins/nothing/Displays.qml:231
-#: package/contents/ui/skins/pixel/Displays.qml:292
-#: package/contents/ui/skins/synthwave84/Displays.qml:323
-#: package/contents/ui/skins/wii/Displays.qml:341
-#: package/contents/ui/skins/xbox360/Displays.qml:316
+#: package/contents/ui/skins/casiodigital/Displays.qml:222
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:251
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:285
+#: package/contents/ui/skins/macos/DisplayRow.qml:169
+#: package/contents/ui/skins/native/DisplayItem.qml:394
+#: package/contents/ui/skins/native/DisplayItem.qml:409
+#: package/contents/ui/skins/nds/Displays.qml:282
+#: package/contents/ui/skins/nothing/Displays.qml:235
+#: package/contents/ui/skins/pixel/Displays.qml:294
+#: package/contents/ui/skins/ps3/DisplayRow.qml:253
+#: package/contents/ui/skins/synthwave84/Displays.qml:327
+#: package/contents/ui/skins/wii/Displays.qml:348
+#: package/contents/ui/skins/winxp/Displays.qml:194
+#: package/contents/ui/skins/xbox360/Displays.qml:323
 msgctxt "Day maximum boundary"
 msgid "Day maximum"
 msgstr "Tối đa ban ngày"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:248
+#: package/contents/ui/skins/casiodigital/Displays.qml:253
+#: package/contents/ui/skins/hackergreen/Displays.qml:75
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:256
 #: package/contents/ui/skins/nds/Displays.qml:57
 #: package/contents/ui/skins/nothing/Displays.qml:64
-#: package/contents/ui/skins/nothing/Displays.qml:267
-#: package/contents/ui/skins/terminal/Displays.qml:109
+#: package/contents/ui/skins/nothing/Displays.qml:271
+#: package/contents/ui/skins/terminal/Displays.qml:90
+#: package/contents/ui/skins/terminal/Displays.qml:111
+#: package/contents/ui/skins/terminal/LightCycle.qml:125
 msgid "Displays"
 msgstr "Màn hình"
 
-#: package/contents/ui/skins/casiodigital/Displays.qml:250
+#: package/contents/ui/skins/casiodigital/Displays.qml:255
 #: package/contents/ui/skins/cyberpunk/Displays.qml:52
 msgctxt "Number of display channels"
 msgid "%1 CH"
 msgstr "%1 KÊNH"
 
-#: package/contents/ui/skins/casiodigital/Forecast.qml:72
+#: package/contents/ui/skins/casiodigital/Forecast.qml:73
 #: package/contents/ui/skins/nothing/Forecast.qml:51
-#: package/contents/ui/skins/terminal/Forecast.qml:96
+#: package/contents/ui/skins/terminal/Forecast.qml:89
 msgid "Forecast"
 msgstr "Dự báo"
 
-#: package/contents/ui/skins/casiodigital/Forecast.qml:73
+#: package/contents/ui/skins/casiodigital/Forecast.qml:74
 msgctxt "Forecast horizon in hours"
 msgid "%1 H"
 msgstr "%1 H"
@@ -1741,7 +1820,7 @@ msgid "Light cycle"
 msgstr "Chu kỳ ánh sáng"
 
 #: package/contents/ui/skins/casiodigital/LightCycle.qml:69
-#: package/contents/ui/skins/native/LightCycle.qml:122
+#: package/contents/ui/skins/native/LightCycle.qml:123
 msgid "Today"
 msgstr "Hôm nay"
 
@@ -1759,84 +1838,84 @@ msgstr "Độ sáng đường cong đang hướng tới"
 msgid "Target now"
 msgstr "Mục tiêu lúc này"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:163
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:164
 #, kde-format
 msgid "Applied %1%"
 msgstr "Đã đặt %1%"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:164
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:165
 msgid "Applied: unknown"
 msgstr "Đã đặt: chưa rõ"
 
-#: package/contents/ui/skins/casiodigital/LightCycle.qml:179
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:57
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:247
-#: package/contents/ui/skins/instrument/LightCycle.qml:63
-#: package/contents/ui/skins/native/LightCycle.qml:62
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:180
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:58
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:248
+#: package/contents/ui/skins/instrument/LightCycle.qml:64
+#: package/contents/ui/skins/native/LightCycle.qml:63
 #: package/contents/ui/skins/nds/LightCycle.qml:112
 #: package/contents/ui/skins/nothing/LightCycle.qml:87
 #: package/contents/ui/skins/pixel/LightCycle.qml:83
-#: package/contents/ui/skins/ps3/LightCycle.qml:57
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:82
-#: package/contents/ui/skins/terminal/LightCycle.qml:116
-#: package/contents/ui/skins/wii/LightCycle.qml:51
-#: package/contents/ui/skins/xbox360/LightCycle.qml:51
+#: package/contents/ui/skins/ps3/LightCycle.qml:58
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:83
+#: package/contents/ui/skins/terminal/LightCycle.qml:117
+#: package/contents/ui/skins/wii/LightCycle.qml:52
+#: package/contents/ui/skins/xbox360/LightCycle.qml:52
 msgid "Today's brightness curve"
 msgstr "Đường độ sáng hôm nay"
 
-#: package/contents/ui/skins/casiodigital/SunTimes.qml:160
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
 msgid "Sun"
 msgstr "Mặt trời"
 
-#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:162
 msgid "Day"
 msgstr "Ngày"
 
-#: package/contents/ui/skins/casiodigital/SunTimes.qml:161
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:162
 msgid "Night"
 msgstr "Đêm"
 
-#: package/contents/ui/skins/casiodigital/SunTimes.qml:179
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:180
 msgid "Rise"
 msgstr "Mọc"
 
-#: package/contents/ui/skins/casiodigital/SunTimes.qml:189
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:190
 #: package/contents/ui/skins/terminal/SunTimes.qml:128
 msgid "Noon"
 msgstr "Trưa"
 
-#: package/contents/ui/skins/casiodigital/SunTimes.qml:198
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:199
 msgid "Set"
 msgstr "Lặn"
 
-#: package/contents/ui/skins/casiodigital/SunTimes.qml:229
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:230
 msgid "Where the sun is between sunrise and sunset"
 msgstr "Vị trí mặt trời giữa lúc mọc và lặn"
 
-#: package/contents/ui/skins/casiodigital/Telemetry.qml:56
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:57
 msgctxt "Watch indicator, very short"
 msgid "AUTO"
 msgstr "TỰ ĐỘNG"
 
-#: package/contents/ui/skins/casiodigital/Telemetry.qml:61
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:62
 msgctxt "Watch indicator, very short"
 msgid "MAN"
 msgstr "TAY"
 
-#: package/contents/ui/skins/casiodigital/Telemetry.qml:66
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:67
 msgctxt "Watch indicator, very short"
 msgid "PAUSE"
 msgstr "DỪNG"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:53
-#: package/contents/ui/skins/cyberpunk/Weather.qml:144
+#: package/contents/ui/skins/cyberpunk/Weather.qml:138
 msgctxt "Tag: the weather reading is out of date"
 msgid "STALE"
 msgstr "ĐÃ CŨ"
 
 #: package/contents/ui/skins/casiodigital/Weather.qml:112
 #: package/contents/ui/skins/cyberpunk/Weather.qml:122
-#: package/contents/ui/skins/hackergreen/Weather.qml:164
+#: package/contents/ui/skins/hackergreen/Weather.qml:162
 #: package/contents/ui/skins/instrument/Weather.qml:135
 #: package/contents/ui/skins/native/Weather.qml:36
 #: package/contents/ui/skins/nds/Weather.qml:35
@@ -1844,27 +1923,27 @@ msgstr "ĐÃ CŨ"
 #: package/contents/ui/skins/pixel/Weather.qml:29
 #: package/contents/ui/skins/ps3/Weather.qml:129
 #: package/contents/ui/skins/synthwave84/Weather.qml:134
-#: package/contents/ui/skins/terminal/Weather.qml:174
+#: package/contents/ui/skins/terminal/Weather.qml:164
 #: package/contents/ui/skins/wii/Weather.qml:159
 #: package/contents/ui/skins/winxp/Weather.qml:122
 #: package/contents/ui/skins/xbox360/Weather.qml:147
 msgid "No weather reading"
 msgstr "Không có số liệu thời tiết"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:131
-#: package/contents/ui/skins/cyberpunk/Weather.qml:151
+#: package/contents/ui/skins/casiodigital/Weather.qml:127
+#: package/contents/ui/skins/cyberpunk/Weather.qml:145
 msgctxt "Legend: weather is dimming the displays"
 msgid "DIM"
 msgstr "LÀM MỜ"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:132
-#: package/contents/ui/skins/cyberpunk/Weather.qml:152
+#: package/contents/ui/skins/casiodigital/Weather.qml:128
+#: package/contents/ui/skins/cyberpunk/Weather.qml:146
 msgctxt "Legend: weather is brightening the displays"
 msgid "BOOST"
 msgstr "TĂNG SÁNG"
 
-#: package/contents/ui/skins/casiodigital/Weather.qml:133
-#: package/contents/ui/skins/cyberpunk/Weather.qml:153
+#: package/contents/ui/skins/casiodigital/Weather.qml:129
+#: package/contents/ui/skins/cyberpunk/Weather.qml:147
 msgctxt "Legend: weather has no effect now"
 msgid "NO EFFECT"
 msgstr "KHÔNG ĐỔI"
@@ -1874,13 +1953,13 @@ msgctxt "Panel title: automation mode"
 msgid "Automation"
 msgstr "Tự động hoá"
 
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:134
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:189
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:138
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:190
 msgctxt "Label before the automatic target value"
 msgid "TARGET"
 msgstr "MỤC TIÊU"
 
-#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:152
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:156
 msgctxt "Label before the automatic minimum and maximum"
 msgid "RANGE"
 msgstr "DẢI"
@@ -1900,76 +1979,82 @@ msgctxt "Number of forecast columns"
 msgid "%1 SLOTS"
 msgstr "%1 MỐC"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:60
-#: package/contents/ui/skins/instrument/LightCycle.qml:66
-#: package/contents/ui/skins/native/LightCycle.qml:65
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:143
+#: package/contents/ui/skins/hackergreen/Weather.qml:62
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "Mây"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:61
+#: package/contents/ui/skins/instrument/LightCycle.qml:67
+#: package/contents/ui/skins/native/LightCycle.qml:66
 #: package/contents/ui/skins/nds/LightCycle.qml:114
 #: package/contents/ui/skins/nothing/LightCycle.qml:90
 #: package/contents/ui/skins/pixel/LightCycle.qml:85
-#: package/contents/ui/skins/ps3/LightCycle.qml:60
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:85
-#: package/contents/ui/skins/wii/LightCycle.qml:54
-#: package/contents/ui/skins/xbox360/LightCycle.qml:54
+#: package/contents/ui/skins/ps3/LightCycle.qml:61
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:86
+#: package/contents/ui/skins/wii/LightCycle.qml:55
+#: package/contents/ui/skins/xbox360/LightCycle.qml:55
 msgctxt "Display name, then the brightness the curve targets now"
 msgid "%1: %2% now"
 msgstr "%1: hiện %2%"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:66
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
 msgctxt "Panel title: today's brightness curve"
 msgid "Light cycle"
 msgstr "Chu kỳ ánh sáng"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:67
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:68
 msgctxt "Plot window in hours"
 msgid "%1 H WINDOW"
 msgstr "CỬA SỔ %1 GIỜ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:79
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:80
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:89
 msgctxt "Readout caption, then the time under the pointer"
 msgid "CURSOR · %1"
 msgstr "CON TRỎ · %1"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:86
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:87
 msgctxt "Readout caption: every display is plotted"
 msgid "TODAY · ALL DISPLAYS"
 msgstr "HÔM NAY · MỌI MÀN HÌNH"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:91
 msgctxt "Readout caption: what the curve targets right now"
 msgid "TARGET · NOW"
 msgstr "MỤC TIÊU · HIỆN TẠI"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:119
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:120
 msgctxt "Channel chip: every display"
 msgid "ALL"
 msgstr "TẤT CẢ"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:170
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:211
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:171
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
 msgctxt "Readout: target with a clear sky"
 msgid "CLEAR SKY"
 msgstr "TRỜI QUANG"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:212
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:213
 #: package/contents/ui/skins/nothing/LightCycle.qml:198
 msgctxt "Readout: brightness the daemon last applied"
 msgid "APPLIED"
 msgstr "ĐÃ ĐẶT"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:231
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:232
 #: package/contents/ui/skins/nothing/LightCycle.qml:205
 msgctxt "Readout: brightness the weather takes away"
 msgid "WEATHER"
 msgstr "THỜI TIẾT"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:250
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:251
 #: package/contents/ui/skins/nothing/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "RANGE"
 msgstr "DẢI"
 
-#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:546
 msgctxt "Cursor tag: the current time"
 msgid "NOW %1"
 msgstr "HIỆN %1"
@@ -2022,12 +2107,12 @@ msgctxt "Length of daylight, hours and minutes, compact"
 msgid "DAY %1H %2M"
 msgstr "NGÀY %1G %2P"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:56
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:55
 msgctxt "HUD readout label: system luminance, very short"
 msgid "SYS.LUM"
 msgstr "SYS.LUM"
 
-#: package/contents/ui/skins/cyberpunk/Telemetry.qml:59
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:58
 msgctxt "HUD readout label: luminance of display %1, very short"
 msgid "%1.LUM"
 msgstr "%1.LUM"
@@ -2058,7 +2143,7 @@ msgid "PAUSE"
 msgstr "DỪNG"
 
 #: package/contents/ui/skins/hackergreen/Automation.qml:116
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:54
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:55
 msgctxt "Daemon state in the status line"
 msgid "OK"
 msgstr "OK"
@@ -2074,209 +2159,212 @@ msgctxt "Key hint for the automation mode switch"
 msgid "← → choose · ⏎ select · ↓ durations"
 msgstr "← → chọn · ⏎ xác nhận · ↓ thời lượng"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:92
+#: package/contents/ui/skins/hackergreen/Displays.qml:96
 msgctxt "Section title of the displays"
 msgid "DISPLAYS"
 msgstr "MÀN HÌNH"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:94
-#: package/contents/ui/skins/terminal/Displays.qml:115
+#: package/contents/ui/skins/hackergreen/Displays.qml:98
+#: package/contents/ui/skins/terminal/Displays.qml:117
 msgctxt "Position of the selected display in the list"
 msgid "%1 of %2"
 msgstr "%1 / %2"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:240
+#: package/contents/ui/skins/hackergreen/Displays.qml:246
 #, kde-format
 msgctxt "Display is not answering; seconds until the next try"
 msgid "[ RETRY %1s ]"
 msgstr "[ THỬ LẠI %1s ]"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:248
+#: package/contents/ui/skins/hackergreen/Displays.qml:254
 msgctxt "Brightness follows the automatic curve"
 msgid "AUTO"
 msgstr "TỰ ĐỘNG"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:253
-#: package/contents/ui/skins/terminal/Displays.qml:293
+#: package/contents/ui/skins/hackergreen/Displays.qml:259
+#: package/contents/ui/skins/terminal/Displays.qml:307
 msgctxt "Brightness range limits"
 msgid "range %1–%2%"
 msgstr "dải %1–%2%"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:260
-#: package/contents/ui/skins/terminal/Displays.qml:121
-#: package/contents/ui/skins/terminal/Displays.qml:263
-#: package/contents/ui/skins/terminal/Displays.qml:306
+#: package/contents/ui/skins/hackergreen/Displays.qml:266
+#: package/contents/ui/skins/terminal/Displays.qml:123
+#: package/contents/ui/skins/terminal/Displays.qml:277
+#: package/contents/ui/skins/terminal/Displays.qml:320
 msgctxt "Key hint: back to automatic brightness"
 msgid "auto"
 msgstr "tự động"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:264
-#: package/contents/ui/skins/terminal/Displays.qml:300
+#: package/contents/ui/skins/hackergreen/Displays.qml:270
+#: package/contents/ui/skins/terminal/Displays.qml:314
 #, kde-format
 msgctxt "Placeholder is the brightness the curve targets now"
 msgid "target %1%"
 msgstr "mục tiêu %1%"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:330
-#: package/contents/ui/skins/terminal/Displays.qml:369
+#: package/contents/ui/skins/hackergreen/Displays.qml:336
+#: package/contents/ui/skins/terminal/Displays.qml:383
 msgctxt "@info accessible name"
 msgid "Brightness limits of %1"
 msgstr "Giới hạn độ sáng của %1"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:366
+#: package/contents/ui/skins/hackergreen/Displays.qml:373
 msgctxt "Night minimum boundary"
 msgid "minimum"
 msgstr "tối thiểu"
 
-#: package/contents/ui/skins/hackergreen/Displays.qml:367
+#: package/contents/ui/skins/hackergreen/Displays.qml:374
 msgctxt "Day maximum boundary"
 msgid "maximum"
 msgstr "tối đa"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:59
+#: package/contents/ui/skins/hackergreen/Forecast.qml:54
 msgctxt "Section title of the forecast"
 msgid "FORECAST"
 msgstr "DỰ BÁO"
 
-#: package/contents/ui/skins/hackergreen/Forecast.qml:61
-#: package/contents/ui/skins/terminal/Forecast.qml:98
+#: package/contents/ui/skins/hackergreen/Forecast.qml:56
+#: package/contents/ui/skins/terminal/Forecast.qml:91
 msgid "next hour"
 msgid_plural "next %1 h"
 msgstr[0] "%1 giờ tới"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:150
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:151
 msgctxt "Every display on the chart"
 msgid "all displays"
 msgstr "mọi màn hình"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:154
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:155
 msgctxt "Brightness target now"
 msgid "target now"
 msgstr "mục tiêu lúc này"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:170
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:171
 msgctxt "Target at the time under the pointer"
 msgid "target "
 msgstr "mục tiêu "
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:175
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:176
 #, kde-format
 msgctxt "Brightness the weather is taking away right now"
 msgid "weather −%1%"
 msgstr "thời tiết −%1%"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:178
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:179
 msgctxt "The weather takes nothing away right now"
 msgid "no weather cost"
 msgstr "thời tiết không giảm"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
 msgctxt "Phase of the day"
 msgid "DAWN"
 msgstr "BÌNH MINH"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:216
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:219
 msgctxt "Phase of the day"
 msgid "NIGHT"
 msgstr "ĐÊM"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
 msgctxt "Phase of the day"
 msgid "AFTERNOON"
 msgstr "BUỔI CHIỀU"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:217
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
 msgctxt "Phase of the day"
 msgid "MORNING"
 msgstr "BUỔI SÁNG"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:219
 msgctxt "Phase of the day"
 msgid "DUSK"
 msgstr "CHẠNG VẠNG"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:257
-#: package/contents/ui/skins/instrument/LightCycle.qml:91
-#: package/contents/ui/skins/native/LightCycle.qml:93
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:259
+#: package/contents/ui/skins/instrument/LightCycle.qml:92
+#: package/contents/ui/skins/native/LightCycle.qml:94
 #: package/contents/ui/skins/nds/LightCycle.qml:44
 #: package/contents/ui/skins/pixel/LightCycle.qml:131
 #: package/contents/ui/skins/pixel/LightCycle.qml:169
-#: package/contents/ui/skins/terminal/LightCycle.qml:127
+#: package/contents/ui/skins/terminal/LightCycle.qml:129
 msgctxt "Show the curves of every display"
 msgid "All"
 msgstr "Tất cả"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:269
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:271
 msgctxt "Section title of the light cycle"
 msgid "BRIGHTNESS"
 msgstr "ĐỘ SÁNG"
 
-#: package/contents/ui/skins/hackergreen/LightCycle.qml:448
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:450
 msgctxt "The current time on the chart"
 msgid "NOW %1"
 msgstr "HIỆN %1"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:33
-#: package/contents/ui/skins/native/SunTimes.qml:32
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:34
+#: package/contents/ui/skins/native/SunTimes.qml:31
 msgid "Sunrise"
 msgstr "Bình minh"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:34
-#: package/contents/ui/skins/native/SunTimes.qml:33
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:35
+#: package/contents/ui/skins/native/SunTimes.qml:31
 #: package/contents/ui/skins/terminal/SunTimes.qml:128
 msgid "Solar noon"
 msgstr "Chính ngọ"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:35
-#: package/contents/ui/skins/native/SunTimes.qml:34
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:36
+#: package/contents/ui/skins/native/SunTimes.qml:31
 msgid "Sunset"
 msgstr "Hoàng hôn"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:61
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:62
 msgctxt "Section title of the sun times"
 msgid "SUN"
 msgstr "MẶT TRỜI"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:63
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:64
 msgctxt "Length of the day, followed by a duration"
 msgid "DAYLIGHT"
 msgstr "ÁNH SÁNG NGÀY"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:73
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:74
 msgctxt "Column title: the sun event"
 msgid "EVENT"
 msgstr "SỰ KIỆN"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:74
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:76
 msgctxt "Column title: the time of the sun event"
 msgid "TIME"
 msgstr "GIỜ"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:88
-msgctxt "Label before the sun's elevation angle"
-msgid "sun now"
-msgstr "mặt trời lúc này"
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:93
+#: package/contents/ui/skins/native/SunTimes.qml:171
+#: package/contents/ui/skins/nothing/SunTimes.qml:179
+#: package/contents/ui/skins/pixel/SunTimes.qml:152
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "Mặt trời %1° trên chân trời"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:90
-msgid "above the horizon"
-msgstr "trên chân trời"
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:94
+#: package/contents/ui/skins/native/SunTimes.qml:173
+#: package/contents/ui/skins/nothing/SunTimes.qml:181
+#: package/contents/ui/skins/pixel/SunTimes.qml:154
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "Mặt trời %1° dưới chân trời"
 
-#: package/contents/ui/skins/hackergreen/SunTimes.qml:91
-msgid "below the horizon"
-msgstr "dưới chân trời"
-
-#: package/contents/ui/skins/hackergreen/Telemetry.qml:63
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:162
-#: package/contents/ui/skins/macos/DisplayRow.qml:121
-#: package/contents/ui/skins/native/DisplayItem.qml:65
-#: package/contents/ui/skins/nothing/Displays.qml:278
-#: package/contents/ui/skins/nothing/Displays.qml:309
+#: package/contents/ui/skins/hackergreen/Telemetry.qml:64
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:166
+#: package/contents/ui/skins/macos/DisplayRow.qml:125
+#: package/contents/ui/skins/native/DisplayItem.qml:68
+#: package/contents/ui/skins/nothing/Displays.qml:282
+#: package/contents/ui/skins/nothing/Displays.qml:313
 #: package/contents/ui/skins/ps3/DisplayRow.qml:31
-#: package/contents/ui/skins/synthwave84/Displays.qml:241
-#: package/contents/ui/skins/terminal/Telemetry.qml:61
-#: package/contents/ui/skins/wii/Displays.qml:134
-#: package/contents/ui/skins/wii/Displays.qml:272
+#: package/contents/ui/skins/synthwave84/Displays.qml:245
+#: package/contents/ui/skins/terminal/Telemetry.qml:60
+#: package/contents/ui/skins/wii/Displays.qml:137
+#: package/contents/ui/skins/wii/Displays.qml:279
 #, kde-format
 msgctxt "Brightness percentage"
 msgid "%1%"
@@ -2292,39 +2380,34 @@ msgctxt "Relative humidity"
 msgid "Humidity"
 msgstr "Độ ẩm"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:62
-msgctxt "Share of the sky covered by cloud"
-msgid "Cloud"
-msgstr "Mây"
-
 #: package/contents/ui/skins/hackergreen/Weather.qml:65
-#: package/contents/ui/skins/terminal/Weather.qml:78
+#: package/contents/ui/skins/terminal/Weather.qml:68
 msgctxt "Wind speed"
 msgid "Wind"
 msgstr "Gió"
 
 #: package/contents/ui/skins/hackergreen/Weather.qml:68
-#: package/contents/ui/skins/terminal/Weather.qml:81
+#: package/contents/ui/skins/terminal/Weather.qml:71
 msgctxt "US EPA air quality index"
 msgid "AQI"
 msgstr "AQI"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:107
+#: package/contents/ui/skins/hackergreen/Weather.qml:105
 msgctxt "Section title of the weather"
 msgid "WEATHER"
 msgstr "THỜI TIẾT"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:111
+#: package/contents/ui/skins/hackergreen/Weather.qml:109
 msgctxt "Weather reading state"
 msgid "NO READING"
 msgstr "KHÔNG CÓ SỐ"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:114
+#: package/contents/ui/skins/hackergreen/Weather.qml:112
 msgctxt "Weather reading state"
 msgid "STALE"
 msgstr "ĐÃ CŨ"
 
-#: package/contents/ui/skins/hackergreen/Weather.qml:116
+#: package/contents/ui/skins/hackergreen/Weather.qml:114
 msgctxt "Weather reading state"
 msgid "OK"
 msgstr "OK"
@@ -2336,76 +2419,76 @@ msgstr "Tự động hoá"
 
 #: package/contents/ui/skins/instrument/ChannelStrip.qml:64
 #: package/contents/ui/skins/instrument/Displays.qml:61
-#: package/contents/ui/skins/synthwave84/Displays.qml:150
+#: package/contents/ui/skins/synthwave84/Displays.qml:154
 msgctxt "Channel label of the master fader for every display"
 msgid "All"
 msgstr "Tất cả"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:107
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:111
 msgctxt "Placeholder is a time of day"
 msgid "Until %1"
 msgstr "Đến %1"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:117
-#: package/contents/ui/skins/macos/DisplayRow.qml:91
-#: package/contents/ui/skins/native/DisplayItem.qml:272
-#: package/contents/ui/skins/pixel/Displays.qml:171
-#: package/contents/ui/skins/ps3/DisplayRow.qml:221
-#: package/contents/ui/skins/wii/Displays.qml:99
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:121
+#: package/contents/ui/skins/macos/DisplayRow.qml:95
+#: package/contents/ui/skins/native/DisplayItem.qml:277
+#: package/contents/ui/skins/pixel/Displays.qml:173
+#: package/contents/ui/skins/ps3/DisplayRow.qml:226
 #: package/contents/ui/skins/wii/Displays.qml:102
-#: package/contents/ui/skins/wii/Displays.qml:222
-#: package/contents/ui/skins/wii/Displays.qml:225
-#: package/contents/ui/skins/xbox360/Displays.qml:92
-#: package/contents/ui/skins/xbox360/Displays.qml:94
-#: package/contents/ui/skins/xbox360/Displays.qml:206
-#: package/contents/ui/skins/xbox360/Displays.qml:208
+#: package/contents/ui/skins/wii/Displays.qml:105
+#: package/contents/ui/skins/wii/Displays.qml:229
+#: package/contents/ui/skins/wii/Displays.qml:232
+#: package/contents/ui/skins/xbox360/Displays.qml:95
+#: package/contents/ui/skins/xbox360/Displays.qml:97
+#: package/contents/ui/skins/xbox360/Displays.qml:213
+#: package/contents/ui/skins/xbox360/Displays.qml:215
 msgctxt "Return to automatic solar tracking"
 msgid "Auto"
 msgstr "Tự động"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:190
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:194
 msgctxt "Strip legend: where the automatic curve is now"
 msgid "Target"
 msgstr "Mục tiêu"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:211
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:215
 msgctxt "Strip legend: what the daemon last wrote"
 msgid "Applied"
 msgstr "Đã đặt"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:228
-#: package/contents/ui/skins/wii/Displays.qml:296
-#: package/contents/ui/skins/xbox360/Displays.qml:272
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:232
+#: package/contents/ui/skins/wii/Displays.qml:303
+#: package/contents/ui/skins/xbox360/Displays.qml:279
 msgctxt "Strip legend: the display has not reported a value"
 msgid "No reading"
 msgstr "Không có số"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:247
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:251
 msgctxt "Strip control: automatic range, opens the limit faders"
 msgid "Range %1–%2 %3"
 msgstr "Dải %1–%2 %3"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:249
-#: package/contents/ui/skins/native/DisplayItem.qml:303
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:253
+#: package/contents/ui/skins/native/DisplayItem.qml:308
 #, kde-format
 msgctxt "Range limits"
 msgid "%1%–%2%"
 msgstr "%1%–%2%"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:266
-#: package/contents/ui/skins/macos/DisplayRow.qml:149
-#: package/contents/ui/skins/synthwave84/Displays.qml:308
-#: package/contents/ui/skins/wii/Displays.qml:327
-#: package/contents/ui/skins/xbox360/Displays.qml:302
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:270
+#: package/contents/ui/skins/macos/DisplayRow.qml:153
+#: package/contents/ui/skins/synthwave84/Displays.qml:312
+#: package/contents/ui/skins/wii/Displays.qml:334
+#: package/contents/ui/skins/xbox360/Displays.qml:309
 msgctxt "Day maximum boundary"
 msgid "Day max"
 msgstr "Tối đa ngày"
 
-#: package/contents/ui/skins/instrument/ChannelStrip.qml:295
-#: package/contents/ui/skins/macos/DisplayRow.qml:183
-#: package/contents/ui/skins/synthwave84/Displays.qml:276
-#: package/contents/ui/skins/wii/Displays.qml:359
-#: package/contents/ui/skins/xbox360/Displays.qml:334
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:299
+#: package/contents/ui/skins/macos/DisplayRow.qml:187
+#: package/contents/ui/skins/synthwave84/Displays.qml:280
+#: package/contents/ui/skins/wii/Displays.qml:366
+#: package/contents/ui/skins/xbox360/Displays.qml:341
 msgctxt "Night minimum boundary"
 msgid "Night min"
 msgstr "Tối thiểu đêm"
@@ -2420,151 +2503,153 @@ msgctxt "Number of display channels"
 msgid "%1 ch"
 msgstr "%1 kênh"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:44
-#: package/contents/ui/skins/instrument/Forecast.qml:238
-msgctxt "Forecast row legend: cloud cover"
-msgid "Cloud"
-msgstr "Mây"
-
-#: package/contents/ui/skins/instrument/Forecast.qml:73
-msgctxt "Instrument legend over the weather forecast"
-msgid "Forecast"
-msgstr "Dự báo"
-
-#: package/contents/ui/skins/instrument/Forecast.qml:88
-msgctxt "Forecast row legend"
-msgid "Time"
-msgstr "Giờ"
-
-#: package/contents/ui/skins/instrument/Forecast.qml:114
+#: package/contents/ui/skins/instrument/Forecast.qml:47
 msgctxt "Forecast row legend"
 msgid "Temp"
 msgstr "Nhiệt"
 
-#: package/contents/ui/skins/instrument/Forecast.qml:187
+#: package/contents/ui/skins/instrument/Forecast.qml:47
+msgctxt "Forecast row legend"
+msgid "Time"
+msgstr "Giờ"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:48
 msgctxt "Forecast row legend"
 msgid "Sky"
 msgstr "Trời"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:73
+#: package/contents/ui/skins/instrument/Forecast.qml:49
+msgctxt "Forecast row legend: cloud cover"
+msgid "Cloud"
+msgstr "Mây"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:78
+msgctxt "Instrument legend over the weather forecast"
+msgid "Forecast"
+msgstr "Dự báo"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:74
 msgctxt "Instrument legend over today's brightness curve"
 msgid "Light cycle"
 msgstr "Chu kỳ ánh sáng"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:126
+#: package/contents/ui/skins/instrument/LightCycle.qml:127
 msgctxt "Readout caption: every display is plotted"
 msgid "Today · all displays"
 msgstr "Hôm nay · mọi màn hình"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:128
-#: package/contents/ui/skins/ps3/LightCycle.qml:78
+#: package/contents/ui/skins/instrument/LightCycle.qml:129
+#: package/contents/ui/skins/ps3/LightCycle.qml:79
 msgctxt "Readout caption, then the time under the pointer"
 msgid "Cursor · %1"
 msgstr "Con trỏ · %1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:130
-#: package/contents/ui/skins/ps3/LightCycle.qml:80
+#: package/contents/ui/skins/instrument/LightCycle.qml:131
+#: package/contents/ui/skins/ps3/LightCycle.qml:81
 msgctxt "Readout caption: what the curve targets right now"
 msgid "Target · now"
 msgstr "Mục tiêu · hiện tại"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:172
+#: package/contents/ui/skins/instrument/LightCycle.qml:173
 msgctxt "Readout: target with a clear sky"
 msgid "Clear sky"
 msgstr "Trời quang"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:173
+#: package/contents/ui/skins/instrument/LightCycle.qml:174
 msgctxt "Readout: brightness the daemon last applied"
 msgid "Applied"
 msgstr "Đã đặt"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:190
+#: package/contents/ui/skins/instrument/LightCycle.qml:191
 msgctxt "Readout: brightness the weather takes away"
 msgid "Weather"
 msgstr "Thời tiết"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:199
+#: package/contents/ui/skins/instrument/LightCycle.qml:200
 msgctxt "Brightness the weather takes away, in percent points"
 msgid "−%1"
 msgstr "−%1"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:209
+#: package/contents/ui/skins/instrument/LightCycle.qml:210
 msgctxt "Readout: the display's automatic minimum and maximum"
 msgid "Range"
 msgstr "Dải"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:217
+#: package/contents/ui/skins/instrument/LightCycle.qml:218
 msgctxt "Minimum to maximum percent"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:476
+#: package/contents/ui/skins/instrument/LightCycle.qml:477
 msgctxt "Plot label: automatic maximum"
 msgid "Max"
 msgstr "Cao"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:477
+#: package/contents/ui/skins/instrument/LightCycle.qml:478
 msgctxt "Plot label: automatic minimum"
 msgid "Min"
 msgstr "Thấp"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:599
+#: package/contents/ui/skins/instrument/LightCycle.qml:598
 msgctxt "Scope readout: every channel"
 msgid "ALL CH"
 msgstr "MỌI KÊNH"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:600
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
 msgctxt "Scope readout: channel number and display"
 msgid "CH%1 %2"
 msgstr "CH%1 %2"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:603
+#: package/contents/ui/skins/instrument/LightCycle.qml:602
 msgctxt "Scope readout: vertical scale"
 msgid "12.5%/DIV"
 msgstr "12.5%/DIV"
 
-#: package/contents/ui/skins/instrument/LightCycle.qml:605
+#: package/contents/ui/skins/instrument/LightCycle.qml:604
 msgctxt "Scope readout: horizontal scale in hours"
 msgid "%1H/DIV"
 msgstr "%1H/DIV"
 
-#: package/contents/ui/skins/instrument/SunTimes.qml:51
+#: package/contents/ui/skins/instrument/SunTimes.qml:52
+#: package/contents/ui/skins/native/SunTimes.qml:36
 #: package/contents/ui/skins/ps3/SunTimes.qml:36
 #: package/contents/ui/skins/synthwave84/SunLine.qml:31
 msgctxt "Short legend: sunrise"
 msgid "Rise"
 msgstr "Mọc"
 
-#: package/contents/ui/skins/instrument/SunTimes.qml:52
+#: package/contents/ui/skins/instrument/SunTimes.qml:53
+#: package/contents/ui/skins/native/SunTimes.qml:38
 #: package/contents/ui/skins/ps3/SunTimes.qml:37
-#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+#: package/contents/ui/skins/synthwave84/SunLine.qml:33
 msgctxt "Short legend: solar noon"
 msgid "Noon"
 msgstr "Trưa"
 
-#: package/contents/ui/skins/instrument/SunTimes.qml:53
+#: package/contents/ui/skins/instrument/SunTimes.qml:54
+#: package/contents/ui/skins/native/SunTimes.qml:40
 #: package/contents/ui/skins/ps3/SunTimes.qml:38
-#: package/contents/ui/skins/synthwave84/SunLine.qml:33
+#: package/contents/ui/skins/synthwave84/SunLine.qml:35
 msgctxt "Short legend: sunset"
 msgid "Set"
 msgstr "Lặn"
 
-#: package/contents/ui/skins/instrument/SunTimes.qml:71
+#: package/contents/ui/skins/instrument/SunTimes.qml:72
 msgctxt "Instrument legend over sunrise and sunset"
 msgid "Sun"
 msgstr "Mặt trời"
 
-#: package/contents/ui/skins/instrument/SunTimes.qml:73
+#: package/contents/ui/skins/instrument/SunTimes.qml:74
 msgctxt "Length of daylight, hours and minutes, compact"
 msgid "Day %1 h %2"
 msgstr "Ngày %1 giờ %2"
 
-#: package/contents/ui/skins/instrument/SunTimes.qml:172
+#: package/contents/ui/skins/instrument/SunTimes.qml:177
 msgctxt "Short legend: the sun's height above the horizon"
 msgid "Elev"
 msgstr "Góc cao"
 
-#: package/contents/ui/skins/instrument/SunTimes.qml:179
+#: package/contents/ui/skins/instrument/SunTimes.qml:184
 #: package/contents/ui/skins/wii/SunTimes.qml:187
 #: package/contents/ui/skins/winxp/SunStatus.qml:100
 msgctxt "Angle in degrees"
@@ -2583,42 +2668,38 @@ msgctxt "Tag: the weather reading is out of date"
 msgid "Stale"
 msgstr "Đã cũ"
 
-#: package/contents/ui/skins/instrument/Weather.qml:155
-#: package/contents/ui/skins/nothing/Weather.qml:68
+#: package/contents/ui/skins/instrument/Weather.qml:151
 msgctxt "Legend: weather is dimming the displays"
 msgid "Dim"
 msgstr "Làm mờ"
 
-#: package/contents/ui/skins/instrument/Weather.qml:156
-#: package/contents/ui/skins/nothing/Weather.qml:72
+#: package/contents/ui/skins/instrument/Weather.qml:152
 msgctxt "Legend: weather is brightening the displays"
 msgid "Boost"
 msgstr "Tăng sáng"
 
-#: package/contents/ui/skins/instrument/Weather.qml:157
-#: package/contents/ui/skins/nothing/Weather.qml:75
+#: package/contents/ui/skins/instrument/Weather.qml:153
+#: package/contents/ui/skins/nothing/Weather.qml:73
 msgctxt "Legend: weather has no effect now"
 msgid "No effect"
 msgstr "Không đổi"
 
-#: package/contents/ui/skins/instrument/Weather.qml:190
+#: package/contents/ui/skins/instrument/Weather.qml:186
 #: package/contents/ui/skins/macos/Weather.qml:86
-#: package/contents/ui/skins/nothing/Weather.qml:69
-#: package/contents/ui/skins/winxp/Weather.qml:176
+#: package/contents/ui/skins/winxp/Weather.qml:172
 #, kde-format
 msgctxt "Percent points removed"
 msgid "−%1%"
 msgstr "−%1%"
 
-#: package/contents/ui/skins/instrument/Weather.qml:191
-#: package/contents/ui/skins/nothing/Weather.qml:73
-#: package/contents/ui/skins/winxp/Weather.qml:177
+#: package/contents/ui/skins/instrument/Weather.qml:187
+#: package/contents/ui/skins/winxp/Weather.qml:173
 #, kde-format
 msgctxt "Percent points added"
 msgid "+%1%"
 msgstr "+%1%"
 
-#: package/contents/ui/skins/macos/DisplayRow.qml:101
+#: package/contents/ui/skins/macos/DisplayRow.qml:105
 msgctxt "Range button: the automatic minimum and maximum"
 msgid "Range %1–%2"
 msgstr "Dải %1–%2"
@@ -2653,12 +2734,12 @@ msgctxt "Brightness the weather takes away, in percent points"
 msgid "Weather %1"
 msgstr "Thời tiết %1"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:44
+#: package/contents/ui/skins/macos/SunTimes.qml:45
 msgctxt "Length of the day, hours and minutes"
 msgid "%1 h %2 min"
 msgstr "%1 giờ %2 phút"
 
-#: package/contents/ui/skins/macos/SunTimes.qml:68
+#: package/contents/ui/skins/macos/SunTimes.qml:69
 msgctxt "Accessible name of the sun times"
 msgid "Sun"
 msgstr "Mặt trời"
@@ -2678,52 +2759,52 @@ msgctxt "Sunset time"
 msgid "Set %1"
 msgstr "Lặn %1"
 
-#: package/contents/ui/skins/macos/Tabs.qml:75
+#: package/contents/ui/skins/macos/Tabs.qml:77
 msgid "Switch macOS skin to Dark mode"
 msgstr "Chuyển chủ đề macOS sang tối"
 
-#: package/contents/ui/skins/macos/Tabs.qml:76
+#: package/contents/ui/skins/macos/Tabs.qml:78
 msgid "Switch macOS skin to Light mode"
 msgstr "Chuyển chủ đề macOS sang sáng"
 
-#: package/contents/ui/skins/macos/Tabs.qml:83
+#: package/contents/ui/skins/macos/Tabs.qml:85
 msgid "Switch to Dark Appearance"
 msgstr "Chuyển sang giao diện tối"
 
-#: package/contents/ui/skins/macos/Tabs.qml:84
+#: package/contents/ui/skins/macos/Tabs.qml:86
 msgid "Switch to Light Appearance"
 msgstr "Chuyển sang giao diện sáng"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:40
+#: package/contents/ui/skins/macos/Telemetry.qml:44
 #: package/contents/ui/skins/terminal/Automation.qml:134
-#: package/contents/ui/skins/terminal/Telemetry.qml:41
+#: package/contents/ui/skins/terminal/Telemetry.qml:42
 #: package/contents/ui/skins/wii/Telemetry.qml:37
 msgctxt "Daemon state in the status line"
 msgid "Offline"
 msgstr "Ngoại tuyến"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:42
+#: package/contents/ui/skins/macos/Telemetry.qml:46
 #: package/contents/ui/skins/wii/Telemetry.qml:39
 msgctxt "Daemon state in the status line"
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:44
-#: package/contents/ui/skins/terminal/Telemetry.qml:45
+#: package/contents/ui/skins/macos/Telemetry.qml:48
+#: package/contents/ui/skins/terminal/Telemetry.qml:46
 #: package/contents/ui/skins/wii/Telemetry.qml:41
 msgctxt "Daemon state in the status line"
 msgid "Manual"
 msgstr "Thủ công"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:46
+#: package/contents/ui/skins/macos/Telemetry.qml:50
 #: package/contents/ui/skins/wii/Telemetry.qml:43
 msgctxt "Daemon state in the status line"
 msgid "Idle"
 msgstr "Nghỉ"
 
-#: package/contents/ui/skins/macos/Telemetry.qml:48
+#: package/contents/ui/skins/macos/Telemetry.qml:52
 #: package/contents/ui/skins/terminal/Automation.qml:132
-#: package/contents/ui/skins/terminal/Telemetry.qml:49
+#: package/contents/ui/skins/terminal/Telemetry.qml:50
 msgctxt "Daemon state in the status line"
 msgid "Live"
 msgstr "Đang chạy"
@@ -2778,71 +2859,43 @@ msgctxt "Accessible name of the pause durations arrow"
 msgid "Pause durations"
 msgstr "Thời lượng tạm dừng"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:79
+#: package/contents/ui/skins/native/DisplayItem.qml:82
 msgctxt "External brightness hold badge"
 msgid "Held · %1"
 msgstr "Đang giữ · %1"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:85
+#: package/contents/ui/skins/native/DisplayItem.qml:88
 msgctxt "External brightness hold tooltip"
 msgid "Brightness was changed outside SunReactor; auto resumes in %1"
 msgstr "Độ sáng bị đổi ngoài SunReactor; tự động trở lại sau %1"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:254
+#: package/contents/ui/skins/native/DisplayItem.qml:259
 msgid "Cancel external brightness hold"
 msgstr "Thôi giữ độ sáng bên ngoài"
 
-#: package/contents/ui/skins/native/DisplayItem.qml:276
+#: package/contents/ui/skins/native/DisplayItem.qml:281
 msgid "Return this display to automatic"
 msgstr "Đưa màn hình này về tự động"
 
-#: package/contents/ui/skins/native/LightCycle.qml:119
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:463
+#: package/contents/ui/skins/native/LightCycle.qml:120
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:260
 msgctxt "Time of day, then the brightness the curve targets then"
 msgid "%1 · %2%"
 msgstr "%1 · %2%"
 
-#: package/contents/ui/skins/native/LightCycle.qml:124
+#: package/contents/ui/skins/native/LightCycle.qml:125
 #, kde-format
 msgctxt "Brightness the curve targets now"
 msgid "Now %1%"
 msgstr "Hiện %1%"
 
-#: package/contents/ui/skins/native/LightCycle.qml:135
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:526
-#: package/contents/ui/skins/terminal/LightCycle.qml:150
+#: package/contents/ui/skins/native/LightCycle.qml:136
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:315
+#: package/contents/ui/skins/terminal/LightCycle.qml:152
 #, kde-format
 msgctxt "Brightness the weather is taking away right now"
 msgid "Weather −%1%"
 msgstr "Thời tiết −%1%"
-
-#: package/contents/ui/skins/native/SunTimes.qml:159
-#: package/contents/ui/skins/nothing/SunTimes.qml:179
-#: package/contents/ui/skins/pixel/SunTimes.qml:151
-msgctxt "Placeholder is an angle in degrees"
-msgid "Sun %1° above the horizon"
-msgstr "Mặt trời %1° trên chân trời"
-
-#: package/contents/ui/skins/native/SunTimes.qml:161
-#: package/contents/ui/skins/nothing/SunTimes.qml:181
-#: package/contents/ui/skins/pixel/SunTimes.qml:153
-msgctxt "Placeholder is an angle in degrees"
-msgid "Sun %1° below the horizon"
-msgstr "Mặt trời %1° dưới chân trời"
-
-#: package/contents/ui/skins/native/Telemetry.qml:41
-#: package/contents/ui/skins/ps3/Telemetry.qml:63
-#: package/contents/ui/skins/xbox360/Telemetry.qml:44
-msgctxt "Short display name, then its applied brightness"
-msgid "%1 %2%"
-msgstr "%1 %2%"
-
-#: package/contents/ui/skins/native/Telemetry.qml:43
-#: package/contents/ui/skins/ps3/Telemetry.qml:65
-#: package/contents/ui/skins/xbox360/Telemetry.qml:46
-msgctxt "Short display name whose brightness is unknown"
-msgid "%1 —"
-msgstr "%1 —"
 
 #: package/contents/ui/skins/native/Weather.qml:108
 msgctxt "Apparent temperature, compact"
@@ -2858,18 +2911,17 @@ msgctxt "Weather reading: its name, then its value"
 msgid "%1 %2"
 msgstr "%1 %2"
 
-#: package/contents/ui/skins/nds/Displays.qml:238
+#: package/contents/ui/skins/nds/Displays.qml:245
 msgctxt "Night minimum boundary, compact"
 msgid "Min"
 msgstr "Thấp"
 
-#: package/contents/ui/skins/nds/Displays.qml:239
+#: package/contents/ui/skins/nds/Displays.qml:246
 msgctxt "Day maximum boundary, compact"
 msgid "Max"
 msgstr "Cao"
 
 #: package/contents/ui/skins/nds/Forecast.qml:42
-#: package/contents/ui/skins/winxp/WinTrackbar.qml:43
 msgid "Brightness"
 msgstr "Độ sáng"
 
@@ -2901,18 +2953,18 @@ msgctxt "Title of the forecast panel"
 msgid "Forecast"
 msgstr "Dự báo"
 
-#: package/contents/ui/skins/nds/LightCycle.qml:189
+#: package/contents/ui/skins/nds/LightCycle.qml:190
 msgctxt "@action:button"
 msgid "Show the next display's curve"
 msgstr "Hiện đường của màn hình kế"
 
-#: package/contents/ui/skins/nds/LightCycle.qml:212
+#: package/contents/ui/skins/nds/LightCycle.qml:215
 #: package/contents/ui/skins/pixel/LightCycle.qml:170
 msgctxt "The curve's brightness right now"
 msgid "Now"
 msgstr "Hiện tại"
 
-#: package/contents/ui/skins/nds/LightCycle.qml:223
+#: package/contents/ui/skins/nds/LightCycle.qml:227
 #: package/contents/ui/skins/pixel/LightCycle.qml:186
 #, kde-format
 msgctxt "Brightness the display has right now"
@@ -2934,81 +2986,102 @@ msgctxt "Mode segment, compact: stop adjusting for a while"
 msgid "Pause"
 msgstr "Dừng"
 
-#: package/contents/ui/skins/nds/NdsStatusBar.qml:57
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:53
 msgctxt "Daemon state in the status bar"
 msgid "Offline"
 msgstr "Ngoại tuyến"
 
-#: package/contents/ui/skins/nds/NdsStatusBar.qml:59
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:55
 msgctxt "Daemon state in the status bar"
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
-#: package/contents/ui/skins/nds/NdsStatusBar.qml:61
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:57
 msgctxt "Daemon state in the status bar"
 msgid "Manual"
 msgstr "Thủ công"
 
-#: package/contents/ui/skins/nds/NdsStatusBar.qml:63
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:59
 msgctxt "Daemon state in the status bar"
 msgid "Idle"
 msgstr "Nghỉ"
 
-#: package/contents/ui/skins/nds/NdsStatusBar.qml:65
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:61
 msgctxt "Daemon state in the status bar"
 msgid "Live"
 msgstr "Đang chạy"
 
-#: package/contents/ui/skins/nds/SunTimes.qml:30
-#: package/contents/ui/skins/pixel/SunTimes.qml:26
-#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+#: package/contents/ui/skins/nds/SunTimes.qml:31
+#: package/contents/ui/skins/pixel/SunTimes.qml:27
 msgctxt "Sunrise, compact"
 msgid "Rise"
 msgstr "Mọc"
 
-#: package/contents/ui/skins/nds/SunTimes.qml:31
-#: package/contents/ui/skins/pixel/SunTimes.qml:27
-#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+#: package/contents/ui/skins/nds/SunTimes.qml:32
+#: package/contents/ui/skins/synthwave84/SunLine.qml:32
+#: package/contents/ui/skins/wii/SunTimes.qml:159
+#: package/contents/ui/skins/xbox360/SunTimes.qml:127
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "Mọc %1"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:33
+#: package/contents/ui/skins/pixel/SunTimes.qml:28
 msgctxt "Solar noon, compact"
 msgid "Noon"
 msgstr "Trưa"
 
-#: package/contents/ui/skins/nds/SunTimes.qml:32
-#: package/contents/ui/skins/pixel/SunTimes.qml:28
-#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+#: package/contents/ui/skins/nds/SunTimes.qml:34
+#: package/contents/ui/skins/synthwave84/SunLine.qml:34
+#: package/contents/ui/skins/wii/SunTimes.qml:169
+#: package/contents/ui/skins/xbox360/SunTimes.qml:135
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "Trưa %1"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:35
+#: package/contents/ui/skins/pixel/SunTimes.qml:29
 msgctxt "Sunset, compact"
 msgid "Set"
 msgstr "Lặn"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:36
+#: package/contents/ui/skins/synthwave84/SunLine.qml:36
+#: package/contents/ui/skins/wii/SunTimes.qml:179
+#: package/contents/ui/skins/xbox360/SunTimes.qml:142
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "Lặn %1"
 
 #: package/contents/ui/skins/nothing/Automation.qml:119
 msgctxt "Section label of the automation card"
 msgid "Automation"
 msgstr "Tự động hoá"
 
-#: package/contents/ui/skins/nothing/Displays.qml:158
+#: package/contents/ui/skins/nothing/Displays.qml:162
 msgctxt "Range limits"
 msgid "RANGE %1–%2"
 msgstr "DẢI %1–%2"
 
-#: package/contents/ui/skins/nothing/Displays.qml:159
+#: package/contents/ui/skins/nothing/Displays.qml:163
 msgid "Open brightness range limits"
 msgstr "Mở giới hạn độ sáng"
 
-#: package/contents/ui/skins/nothing/Displays.qml:167
+#: package/contents/ui/skins/nothing/Displays.qml:171
 msgctxt "Return to automatic solar tracking"
 msgid "AUTO"
 msgstr "TỰ ĐỘNG"
 
-#: package/contents/ui/skins/nothing/Displays.qml:168
+#: package/contents/ui/skins/nothing/Displays.qml:172
 msgid "Return this display to automatic brightness"
 msgstr "Đưa màn hình này về độ sáng tự động"
 
-#: package/contents/ui/skins/nothing/Displays.qml:300
+#: package/contents/ui/skins/nothing/Displays.qml:304
 msgctxt "Override badge: set by hand until a time of day"
 msgid "Manual until %1"
 msgstr "Thủ công đến %1"
 
-#: package/contents/ui/skins/nothing/Displays.qml:307
+#: package/contents/ui/skins/nothing/Displays.qml:311
 msgctxt "Target of a display, in small caps"
 msgid "TARGET %1"
 msgstr "MỤC TIÊU %1"
@@ -3039,26 +3112,37 @@ msgid "CLEAR SKY"
 msgstr "TRỜI QUANG"
 
 #: package/contents/ui/skins/nothing/SunTimes.qml:72
-#: package/contents/ui/skins/synthwave84/SunLine.qml:49
 #: package/contents/ui/skins/wii/SunTimes.qml:43
 msgid "Sun times"
 msgstr "Giờ mặt trời"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:98
+#: package/contents/ui/skins/nothing/Tabs.qml:100
 msgid "Switch Nothing skin to Dark mode"
 msgstr "Chuyển chủ đề Nothing sang tối"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:99
+#: package/contents/ui/skins/nothing/Tabs.qml:101
 msgid "Switch Nothing skin to Light mode"
 msgstr "Chuyển chủ đề Nothing sang sáng"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:106
+#: package/contents/ui/skins/nothing/Tabs.qml:108
 msgid "Switch to OLED Dark"
 msgstr "Chuyển sang tối OLED"
 
-#: package/contents/ui/skins/nothing/Tabs.qml:107
+#: package/contents/ui/skins/nothing/Tabs.qml:109
 msgid "Switch to Ceramic Light"
 msgstr "Chuyển sang sáng gốm"
+
+#: package/contents/ui/skins/nothing/Weather.qml:68
+#, kde-format
+msgctxt "Weather is dimming the displays by so many points"
+msgid "Dim −%1%"
+msgstr "Làm mờ −%1%"
+
+#: package/contents/ui/skins/nothing/Weather.qml:71
+#, kde-format
+msgctxt "Weather is brightening the displays by so many points"
+msgid "Boost +%1%"
+msgstr "Tăng sáng +%1%"
 
 #: package/contents/ui/skins/pixel/Automation.qml:82
 msgctxt "Title of the automation panel"
@@ -3070,22 +3154,22 @@ msgctxt "Accessible name of the drop-down next to Paused"
 msgid "Pause for"
 msgstr "Tạm dừng trong"
 
-#: package/contents/ui/skins/pixel/Displays.qml:90
+#: package/contents/ui/skins/pixel/Displays.qml:89
 msgctxt "Title of the displays panel"
 msgid "Displays"
 msgstr "Màn hình"
 
-#: package/contents/ui/skins/pixel/Displays.qml:180
+#: package/contents/ui/skins/pixel/Displays.qml:182
 msgctxt "Range limits, compact"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/pixel/Displays.qml:275
+#: package/contents/ui/skins/pixel/Displays.qml:277
 msgctxt "Night minimum boundary, compact"
 msgid "Night"
 msgstr "Đêm"
 
-#: package/contents/ui/skins/pixel/Displays.qml:276
+#: package/contents/ui/skins/pixel/Displays.qml:278
 msgctxt "Day maximum boundary, compact"
 msgid "Day"
 msgstr "Ngày"
@@ -3101,13 +3185,13 @@ msgctxt "Brightness the weather takes away"
 msgid "Weather −%1%"
 msgstr "Thời tiết −%1%"
 
-#: package/contents/ui/skins/pixel/SunTimes.qml:73
+#: package/contents/ui/skins/pixel/SunTimes.qml:74
 #: package/contents/ui/skins/xbox360/SunTimes.qml:48
 msgctxt "Title of the sun times panel"
 msgid "Sun"
 msgstr "Mặt trời"
 
-#: package/contents/ui/skins/pixel/SunTimes.qml:140
+#: package/contents/ui/skins/pixel/SunTimes.qml:141
 msgctxt "How much of the day has passed"
 msgid "Daylight"
 msgstr "Ánh sáng ngày"
@@ -3117,7 +3201,7 @@ msgctxt "Title of the weather panel"
 msgid "Weather"
 msgstr "Thời tiết"
 
-#: package/contents/ui/skins/ps3/LightCycle.qml:121
+#: package/contents/ui/skins/ps3/LightCycle.qml:122
 msgctxt "Readout caption: the brightness applied now"
 msgid "Applied"
 msgstr "Đã đặt"
@@ -3132,12 +3216,12 @@ msgctxt "Accessible name of the display faders"
 msgid "Displays"
 msgstr "Màn hình"
 
-#: package/contents/ui/skins/synthwave84/Displays.qml:218
+#: package/contents/ui/skins/synthwave84/Displays.qml:222
 msgctxt "Range limits"
 msgid "%1–%2%"
 msgstr "%1–%2%"
 
-#: package/contents/ui/skins/synthwave84/Displays.qml:248
+#: package/contents/ui/skins/synthwave84/Displays.qml:252
 msgctxt "Button: drop the brightness set by hand"
 msgid "Auto"
 msgstr "Tự động"
@@ -3147,12 +3231,12 @@ msgctxt "Synthwave heading of the forecast"
 msgid "Forecast"
 msgstr "Dự báo"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:160
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:161
 msgctxt "Synthwave heading of the brightness curve"
 msgid "Daylight"
 msgstr "Ánh sáng ngày"
 
-#: package/contents/ui/skins/synthwave84/LightCycle.qml:464
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:261
 msgctxt "Label above the hero percentage: the brightness right now"
 msgid "Now"
 msgstr "Hiện tại"
@@ -3183,67 +3267,67 @@ msgstr "Chú ý"
 msgid "Automation"
 msgstr "Tự động hoá"
 
-#: package/contents/ui/skins/terminal/Displays.qml:118
+#: package/contents/ui/skins/terminal/Displays.qml:120
 msgctxt "Key hint"
 msgid "select"
 msgstr "chọn"
 
-#: package/contents/ui/skins/terminal/Displays.qml:119
+#: package/contents/ui/skins/terminal/Displays.qml:121
 msgctxt "Key hint"
 msgid "adjust"
 msgstr "chỉnh"
 
-#: package/contents/ui/skins/terminal/Displays.qml:120
+#: package/contents/ui/skins/terminal/Displays.qml:122
 msgctxt "Key hint"
 msgid "range"
 msgstr "dải"
 
-#: package/contents/ui/skins/terminal/Displays.qml:256
-#: package/contents/ui/skins/terminal/Displays.qml:288
+#: package/contents/ui/skins/terminal/Displays.qml:270
+#: package/contents/ui/skins/terminal/Displays.qml:302
 msgctxt "Brightness follows the automatic curve"
 msgid "Auto"
 msgstr "Tự động"
 
-#: package/contents/ui/skins/terminal/Displays.qml:259
+#: package/contents/ui/skins/terminal/Displays.qml:273
 msgctxt "Applies to every display at once"
 msgid "every display"
 msgstr "mọi màn hình"
 
-#: package/contents/ui/skins/terminal/Displays.qml:274
+#: package/contents/ui/skins/terminal/Displays.qml:288
 #, kde-format
 msgctxt "Display is not answering; seconds until the next try"
 msgid "Retrying in %1s"
 msgstr "Thử lại sau %1s"
 
-#: package/contents/ui/skins/terminal/Displays.qml:283
+#: package/contents/ui/skins/terminal/Displays.qml:297
 msgctxt "Placeholder is a time of day"
 msgid "until %1"
 msgstr "đến %1"
 
-#: package/contents/ui/skins/terminal/Displays.qml:401
+#: package/contents/ui/skins/terminal/Displays.qml:415
 msgctxt "Night minimum boundary"
 msgid "Minimum"
 msgstr "Tối thiểu"
 
-#: package/contents/ui/skins/terminal/Displays.qml:402
+#: package/contents/ui/skins/terminal/Displays.qml:416
 msgctxt "Day maximum boundary"
 msgid "Maximum"
 msgstr "Tối đa"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:139
+#: package/contents/ui/skins/terminal/LightCycle.qml:141
 msgid "Today's light cycle"
 msgstr "Chu kỳ ánh sáng hôm nay"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:177
+#: package/contents/ui/skins/terminal/LightCycle.qml:169
 msgctxt "Brightness the curve targets at the time under the pointer"
 msgid "target"
 msgstr "mục tiêu"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:181
+#: package/contents/ui/skins/terminal/LightCycle.qml:189
 msgid "Brightness target"
 msgstr "Độ sáng mục tiêu"
 
-#: package/contents/ui/skins/terminal/LightCycle.qml:359
+#: package/contents/ui/skins/terminal/LightCycle.qml:371
 msgctxt "The current time on the chart"
 msgid "Now %1"
 msgstr "Hiện %1"
@@ -3256,107 +3340,92 @@ msgstr "Chưa biết giờ mặt trời"
 msgid "Sun now"
 msgstr "Mặt trời lúc này"
 
-#: package/contents/ui/skins/terminal/Telemetry.qml:43
+#: package/contents/ui/skins/terminal/Telemetry.qml:44
 msgctxt "Daemon state in the status line"
 msgid "Suspended"
 msgstr "Tạm hoãn"
 
-#: package/contents/ui/skins/terminal/Telemetry.qml:47
+#: package/contents/ui/skins/terminal/Telemetry.qml:48
 msgctxt "Daemon state in the status line"
 msgid "Idle dimmed"
 msgstr "Đã làm mờ"
 
-#: package/contents/ui/skins/terminal/Weather.qml:72
+#: package/contents/ui/skins/terminal/Weather.qml:62
 msgctxt "Short label: apparent temperature"
 msgid "Feels"
 msgstr "Cảm giác"
 
-#: package/contents/ui/skins/terminal/Weather.qml:75
+#: package/contents/ui/skins/terminal/Weather.qml:65
 msgctxt "Short label: relative humidity"
 msgid "RH"
 msgstr "ĐA"
 
-#: package/contents/ui/skins/terminal/Weather.qml:133
+#: package/contents/ui/skins/terminal/Weather.qml:123
 msgctxt "City weather section title"
 msgid "Weather · %1"
 msgstr "Thời tiết · %1"
 
-#: package/contents/ui/skins/terminal/Weather.qml:134
+#: package/contents/ui/skins/terminal/Weather.qml:124
 #: package/contents/ui/skins/winxp/Weather.qml:56
 msgid "Current conditions"
 msgstr "Điều kiện hiện tại"
 
-#: package/contents/ui/skins/terminal/Weather.qml:138
+#: package/contents/ui/skins/terminal/Weather.qml:128
 msgctxt "Weather reading state"
 msgid "No reading"
 msgstr "Không có số"
 
-#: package/contents/ui/skins/terminal/Weather.qml:141
+#: package/contents/ui/skins/terminal/Weather.qml:131
 msgctxt "Weather reading state"
 msgid "Out of date"
 msgstr "Đã cũ"
 
-#: package/contents/ui/skins/terminal/Weather.qml:143
+#: package/contents/ui/skins/terminal/Weather.qml:133
 msgctxt "Weather reading state"
 msgid "Up to date"
 msgstr "Mới nhất"
 
-#: package/contents/ui/skins/wii/Displays.qml:79
-#: package/contents/ui/skins/xbox360/Displays.qml:72
+#: package/contents/ui/skins/wii/Displays.qml:82
+#: package/contents/ui/skins/xbox360/Displays.qml:75
 msgctxt "Channel badge for master brightness row"
 msgid "ALL"
 msgstr "TẤT CẢ"
 
-#: package/contents/ui/skins/wii/Displays.qml:232
-#: package/contents/ui/skins/xbox360/Displays.qml:215
+#: package/contents/ui/skins/wii/Displays.qml:239
+#: package/contents/ui/skins/xbox360/Displays.qml:222
 msgctxt "Automatic range of a display, as min–max percent"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: package/contents/ui/skins/wii/Displays.qml:238
-#: package/contents/ui/skins/xbox360/Displays.qml:220
+#: package/contents/ui/skins/wii/Displays.qml:245
+#: package/contents/ui/skins/xbox360/Displays.qml:227
 msgctxt "Strip control: automatic range, opens the limit sliders"
 msgid "Range %1–%2"
 msgstr "Dải %1–%2"
 
-#: package/contents/ui/skins/wii/Displays.qml:288
-#: package/contents/ui/skins/xbox360/Displays.qml:264
+#: package/contents/ui/skins/wii/Displays.qml:295
+#: package/contents/ui/skins/xbox360/Displays.qml:271
 msgctxt "Strip legend: where the automatic curve is now"
 msgid "Target %1"
 msgstr "Mục tiêu %1"
 
-#: package/contents/ui/skins/wii/Displays.qml:292
-#: package/contents/ui/skins/xbox360/Displays.qml:268
+#: package/contents/ui/skins/wii/Displays.qml:299
+#: package/contents/ui/skins/xbox360/Displays.qml:275
 msgctxt "Strip legend: what the daemon last wrote"
 msgid "Applied %1"
 msgstr "Đã đặt %1"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:100
-#: package/contents/ui/skins/xbox360/LightCycle.qml:124
+#: package/contents/ui/skins/wii/LightCycle.qml:101
+#: package/contents/ui/skins/xbox360/LightCycle.qml:125
 msgctxt "Brightness the curve targets at the current time"
 msgid "Target now"
 msgstr "Mục tiêu lúc này"
 
-#: package/contents/ui/skins/wii/LightCycle.qml:108
-#: package/contents/ui/skins/xbox360/LightCycle.qml:136
+#: package/contents/ui/skins/wii/LightCycle.qml:109
+#: package/contents/ui/skins/xbox360/LightCycle.qml:137
 msgctxt "What the daemon last wrote, in percent"
 msgid "Applied %1"
 msgstr "Đã đặt %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:159
-msgctxt "Sun times: sunrise, then the time"
-msgid "Rise %1"
-msgstr "Mọc %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:169
-msgctxt "Sun times: solar noon, then the time"
-msgid "Noon %1"
-msgstr "Trưa %1"
-
-#: package/contents/ui/skins/wii/SunTimes.qml:179
-msgctxt "Sun times: sunset, then the time"
-msgid "Set %1"
-msgstr "Lặn %1"
 
 #: package/contents/ui/skins/wii/Telemetry.qml:45
 msgctxt "Daemon state in the status line"
@@ -3404,17 +3473,17 @@ msgctxt "Window title of the display brightness"
 msgid "Displays"
 msgstr "Màn hình"
 
-#: package/contents/ui/skins/winxp/Displays.qml:147
+#: package/contents/ui/skins/winxp/Displays.qml:152
 msgctxt "Range trackbar: the automatic minimum"
 msgid "Min"
 msgstr "Thấp"
 
-#: package/contents/ui/skins/winxp/Displays.qml:177
+#: package/contents/ui/skins/winxp/Displays.qml:183
 msgctxt "Range trackbar: the automatic maximum"
 msgid "Max"
 msgstr "Cao"
 
-#: package/contents/ui/skins/winxp/Displays.qml:215
+#: package/contents/ui/skins/winxp/Displays.qml:222
 msgctxt "Group box caption over the display rows"
 msgid "Brightness"
 msgstr "Độ sáng"
@@ -3444,17 +3513,17 @@ msgctxt "Forecast column: cloud cover"
 msgid "Cloud"
 msgstr "Mây"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:34
+#: package/contents/ui/skins/winxp/LightCycle.qml:35
 msgctxt "Window title of the light cycle chart"
 msgid "Light cycle"
 msgstr "Chu kỳ ánh sáng"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:61
+#: package/contents/ui/skins/winxp/LightCycle.qml:62
 msgctxt "Light cycle selector: every display"
 msgid "All"
 msgstr "Tất cả"
 
-#: package/contents/ui/skins/winxp/LightCycle.qml:74
+#: package/contents/ui/skins/winxp/LightCycle.qml:75
 #, kde-format
 msgctxt "Light cycle caption: the brightness the curve targets now"
 msgid "Target now %1%"
@@ -3485,81 +3554,93 @@ msgctxt "Window title of the sun times"
 msgid "Sun"
 msgstr "Mặt trời"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:37
+#: package/contents/ui/skins/winxp/Telemetry.qml:41
 msgctxt "Daemon state in the taskbar start pill"
 msgid "OFFLINE"
 msgstr "NGOẠI TUYẾN"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:39
+#: package/contents/ui/skins/winxp/Telemetry.qml:43
 msgctxt "Daemon state in the taskbar start pill"
 msgid "PAUSED"
 msgstr "ĐÃ TẠM DỪNG"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:41
+#: package/contents/ui/skins/winxp/Telemetry.qml:45
 msgctxt "Daemon state in the taskbar start pill"
 msgid "MANUAL"
 msgstr "THỦ CÔNG"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:43
+#: package/contents/ui/skins/winxp/Telemetry.qml:47
 msgctxt "Daemon state in the taskbar start pill"
 msgid "IDLE"
 msgstr "NGHỈ"
 
-#: package/contents/ui/skins/winxp/Telemetry.qml:45
+#: package/contents/ui/skins/winxp/Telemetry.qml:49
 msgctxt "Daemon state in the taskbar start pill"
 msgid "LIVE"
 msgstr "ĐANG CHẠY"
-
-#: package/contents/ui/skins/winxp/Telemetry.qml:53
-msgctxt "Taskbar: short display name, then its applied brightness"
-msgid "%1 %2%"
-msgstr "%1 %2%"
-
-#: package/contents/ui/skins/winxp/Telemetry.qml:55
-msgctxt "Taskbar: short display name whose brightness is unknown"
-msgid "%1 —"
-msgstr "%1 —"
 
 #: package/contents/ui/skins/winxp/Weather.qml:37
 msgctxt "Window title of the weather reading"
 msgid "Weather"
 msgstr "Thời tiết"
 
-#: package/contents/ui/skins/winxp/Weather.qml:140
+#: package/contents/ui/skins/winxp/Weather.qml:136
 msgctxt "Weather effect: the displays are dimmed"
 msgid "Dimming"
 msgstr "Làm mờ"
 
-#: package/contents/ui/skins/winxp/Weather.qml:141
+#: package/contents/ui/skins/winxp/Weather.qml:137
 msgctxt "Weather effect: the displays are brightened"
 msgid "Boosting"
 msgstr "Tăng sáng"
 
-#: package/contents/ui/skins/winxp/Weather.qml:142
+#: package/contents/ui/skins/winxp/Weather.qml:138
 msgctxt "Weather effect: none"
 msgid "No effect"
 msgstr "Không đổi"
 
-#: package/contents/ui/skins/winxp/Weather.qml:186
+#: package/contents/ui/skins/winxp/Weather.qml:182
 msgctxt "Weather reading is out of date"
 msgid "Out of date"
 msgstr "Đã cũ"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:143
+#: package/contents/ui/skins/xbox360/Tabs.qml:146
 msgid "Switch Xbox 360 skin to Light Blades"
 msgstr "Chuyển chủ đề Xbox 360 sang Light Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:144
+#: package/contents/ui/skins/xbox360/Tabs.qml:147
 msgid "Switch Xbox 360 skin to Carbon Dark Blades"
 msgstr "Chuyển chủ đề Xbox 360 sang Carbon Dark Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:151
+#: package/contents/ui/skins/xbox360/Tabs.qml:154
 msgid "Switch to Light Blades"
 msgstr "Chuyển sang Light Blades"
 
-#: package/contents/ui/skins/xbox360/Tabs.qml:152
+#: package/contents/ui/skins/xbox360/Tabs.qml:155
 msgid "Switch to Carbon Dark Blades"
 msgstr "Chuyển sang Carbon Dark Blades"
+
+#~ msgctxt "Label before the sun's elevation angle"
+#~ msgid "sun now"
+#~ msgstr "mặt trời lúc này"
+
+#~ msgid "above the horizon"
+#~ msgstr "trên chân trời"
+
+#~ msgid "below the horizon"
+#~ msgstr "dưới chân trời"
+
+#~ msgctxt "Short display name, then its applied brightness"
+#~ msgid "%1 %2%"
+#~ msgstr "%1 %2%"
+
+#~ msgctxt "Taskbar: short display name, then its applied brightness"
+#~ msgid "%1 %2%"
+#~ msgstr "%1 %2%"
+
+#~ msgctxt "Taskbar: short display name whose brightness is unknown"
+#~ msgid "%1 —"
+#~ msgstr "%1 —"
 
 #~ msgid "No API key is configured"
 #~ msgstr "Chưa đặt khoá API"

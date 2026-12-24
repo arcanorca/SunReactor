@@ -1,3 +1,4 @@
+use crate::config::MonitorConfig;
 use crate::platform::{DisplayEventSources, DisplayRecoveryReason};
 use crate::runtime::fade;
 use crate::runtime::logging::AcceptLog;
@@ -77,6 +78,10 @@ pub struct DaemonRuntime {
     /// Not persisted; kept separate from user config.
     pub last_capabilities: Option<CapabilitySnapshot>,
     pub(super) capability_refresh: CapabilityRefreshState,
+    /// The configured monitors with the remembered connector filled in, while
+    /// a look-alike makes one necessary. Read through `live_monitors!`; the
+    /// configuration itself is never changed.
+    pub(super) adopted_monitors: Option<Vec<MonitorConfig>>,
     pub(super) probe_schedule: ProbeSchedule,
     pub(super) display_events: Option<DisplayEventSources>,
     /// Last `day_curve` answer. The curve only changes with the local date,
@@ -178,6 +183,7 @@ impl DaemonRuntime {
         );
         self.fade_engine.cancel_all();
         self.last_capabilities = Some(CapabilitySnapshot::from_discovery(&report));
+        self.settle_connectors();
     }
 
     /// Force-apply variant: bypasses throttles so brightness changes
@@ -238,28 +244,91 @@ impl DaemonRuntime {
         self.capability_refresh.begin_with_runner(runner);
     }
 
+    /// Remembers where each display without a configured connector is, and
+    /// keeps following it there while a look-alike is around. With nothing
+    /// remembered the entry stays ambiguous and nothing is written.
+    ///
+    /// Two displays are seen by the kernel's EDIDs as well as by ddcutil, so
+    /// one that is merely off or silent still counts, and once a pair was seen
+    /// the remembered connector is not moved by whichever of them is alone.
+    pub(super) fn settle_connectors(&mut self) {
+        self.adopted_monitors = None;
+        let Some(observed) = self.last_capabilities.as_mut() else {
+            return;
+        };
+        observed.look_alikes.clear();
+        for (index, monitor) in self.config.monitors.iter().enumerate() {
+            if monitor.backend != crate::backends::BackendKind::Ddc
+                || monitor.selector.connector.is_some()
+            {
+                continue;
+            }
+            let answering: BTreeSet<String> =
+                crate::backends::ddc::addressed_displays(&monitor.selector, &observed.ddc_present)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|display| display.backend_viable)
+                    .filter_map(|display| display.connector.clone())
+                    .collect();
+            let mut connected = crate::backends::ddc::edid_connectors(&monitor.selector);
+            connected.extend(answering.iter().cloned());
+            if connected.is_empty() {
+                continue;
+            }
+            let id = &monitor.logical_id;
+            let state = self.state.monitor_mut(id);
+            if connected.len() == 1 {
+                if !state.look_alike_seen && answering.len() == 1 {
+                    state.connector = answering.into_iter().next();
+                }
+                continue;
+            }
+            state.look_alike_seen = true;
+            match &state.connector {
+                Some(remembered) if connected.contains(remembered) => {
+                    self.adopted_monitors
+                        .get_or_insert_with(|| self.config.monitors.clone())[index]
+                        .selector
+                        .connector = Some(remembered.clone());
+                }
+                _ => {
+                    observed.look_alikes.insert(id.clone());
+                }
+            }
+        }
+    }
+
+    /// Enabled monitors a wake probe must not touch.
+    pub(super) fn unprobed_monitors(&self) -> Vec<String> {
+        let Some(observed) = self.last_capabilities.as_ref() else {
+            return Vec::new();
+        };
+        crate::runtime::topology::reconcile(live_monitors!(self), observed)
+            .into_iter()
+            .zip(&self.config.monitors)
+            .filter(|(action, _)| !action.allows_probe())
+            .map(|(_, monitor)| monitor.logical_id.clone())
+            .collect()
+    }
+
     /// Installs a completed observation. Only monitors whose topology evidence
     /// really changed lose their fade; an unchanged snapshot (the common case)
     /// cancels nothing.
     pub(super) fn apply_published_snapshot(&mut self, snapshot: CapabilitySnapshot) {
-        let changed_monitors = self
-            .last_capabilities
+        let previous = self.last_capabilities.replace(snapshot);
+        self.settle_connectors();
+        let Some(snapshot) = self.last_capabilities.as_ref() else {
+            return;
+        };
+        let changed_monitors = previous.as_ref().map_or_else(Vec::new, |previous| {
+            crate::runtime::topology::changed_monitors(live_monitors!(self), previous, snapshot)
+        });
+        let topology_changed = previous
             .as_ref()
-            .map_or_else(Vec::new, |previous| {
-                crate::runtime::topology::changed_monitors(
-                    &self.config.monitors,
-                    previous,
-                    &snapshot,
-                )
-            });
-        let topology_changed = self
-            .last_capabilities
-            .as_ref()
-            .is_some_and(|previous| previous != &snapshot);
+            .is_some_and(|previous| previous != snapshot);
         for logical_id in &changed_monitors {
             self.fade_engine.active_fades.remove(logical_id);
         }
-        self.last_capabilities = Some(snapshot);
         if topology_changed {
             self.open_recovery_window(state::current_epoch_s());
         }
@@ -357,9 +426,10 @@ impl DaemonRuntime {
             return ProbeOutcome::default();
         }
         let settings = self.force_apply_settings();
+        let excluded = self.unprobed_monitors();
         let summary = apply::probe_and_correct_with_external_state(
             &apply::ProbeInputs {
-                monitors: &self.config.monitors,
+                monitors: live_monitors!(self),
                 policy: &computed.policy,
                 now_epoch_s: computed.inputs.now_epoch_s,
                 dry_run: settings.dry_run,
@@ -367,6 +437,7 @@ impl DaemonRuntime {
                 recovery_until_epoch_s: self.recovery_until_epoch_s,
                 presence: self.presence(),
                 smooth_transition: self.fades_corrections(),
+                excluded: &excluded,
             },
             apply::ProbeSinks {
                 state: &mut self.state,

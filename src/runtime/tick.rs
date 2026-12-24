@@ -109,7 +109,7 @@ impl DaemonRuntime {
             skipped_apply_summary(computed.policy.targets.len(), "suspend_until is active")
         } else {
             let settings_override = force_immediate.then(|| self.force_apply_settings());
-            let monitors = self.config.monitors.as_slice();
+            let monitors = live_monitors!(self);
             let settings = self.config.apply;
             let presence = self.presence();
             if let Some(capabilities) = self.last_capabilities.as_ref() {

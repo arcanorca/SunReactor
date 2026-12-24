@@ -121,6 +121,8 @@ ColumnLayout {
 
                 parent: durationsButton
                 control: root.control
+                // A menu is its own window: it inherits no font.
+                font: durationsButton.font
                 y: durationsButton.height
             }
         }
@@ -155,6 +157,7 @@ ColumnLayout {
         }
 
         PlasmaComponents3.Label {
+            textFormat: Text.PlainText
             color: root.style.secondaryText
             Layout.fillWidth: true
             visible: text.length > 0

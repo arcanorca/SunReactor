@@ -43,14 +43,12 @@ impl DaemonRuntime {
             ReconcileAction::TemporarilyUnavailable => Some(match monitor.backend {
                 BackendKind::Backlight => ProblemCode::DisplayNotFound,
                 BackendKind::Ddc => observed.ddc_problem.unwrap_or_else(|| {
-                    let matched = observed.ddc_present.iter().find(|display| {
-                        display.stable_id == monitor.logical_id
-                            || crate::backends::ddc::selector_matches_discovery(
-                                &monitor.selector,
-                                display,
-                            )
-                            .unwrap_or(false)
-                    });
+                    let targets = topology::ddc_targets(monitor, live_monitors!(self), observed);
+                    let matched = observed
+                        .ddc_present
+                        .iter()
+                        .find(|display| display.stable_id == monitor.logical_id)
+                        .or_else(|| targets.first().copied());
                     if let Some(problem) = matched.and_then(|display| display.problem) {
                         problem
                     } else if matched.is_some() || observed.ddc_unanswered {
@@ -60,10 +58,21 @@ impl DaemonRuntime {
                     }
                 }),
             }),
+            // The reason is not persisted; a backoff that outlived a restart
+            // still says that writes fail.
             ReconcileAction::Present => state
                 .filter(|state| state.backoff.is_some())
-                .and_then(|state| state.last_problem),
-            _ => None,
+                .map(|state| state.last_problem.unwrap_or(ProblemCode::WriteFailed))
+                .or_else(|| {
+                    self.state
+                        .health
+                        .is_reading_old(&monitor.logical_id)
+                        .then_some(ProblemCode::ReadbackStale)
+                }),
+            ReconcileAction::AmbiguousOrUnsafe => Some(ProblemCode::DisplayAmbiguous),
+            ReconcileAction::TopologyRetargetingDisabled => Some(ProblemCode::BusSelectorOnly),
+            ReconcileAction::SuppressedProvenAlias => Some(ProblemCode::DuplicateDisplay),
+            ReconcileAction::UnconfiguredObserved => None,
         }
     }
 
@@ -80,10 +89,14 @@ impl DaemonRuntime {
         }
         let problem = self.monitor_problem(monitor, action);
         match self.display_wait(&monitor.logical_id) {
-            (Some(wait), last_known) if !problem.is_some_and(ProblemCode::is_access) => (
-                Some(crate::diagnosis::waiting(wait, last_known)),
-                last_known,
-            ),
+            (Some(wait), last_known)
+                if !problem.is_some_and(|code| code.is_access() || code.is_left_alone()) =>
+            {
+                (
+                    Some(crate::diagnosis::waiting(wait, last_known)),
+                    last_known,
+                )
+            }
             _ => (problem.map(crate::diagnosis::problem), None),
         }
     }
@@ -176,7 +189,9 @@ impl DaemonRuntime {
             control_path: control_path_of(monitor),
             control_path_note: control_path_note(monitor),
             manual_deferred_until_epoch_s: self.state.health.deferred_manual_until(id, now_epoch_s),
-            problem: self.config_problem(Some(id)).or(problem),
+            problem: self.config_problem(Some(id)).or(problem).or_else(|| {
+                contested_until.map(|_| crate::diagnosis::problem(ProblemCode::Contested))
+            }),
             state: None,
             drivable: None,
             target_percent,
@@ -222,7 +237,7 @@ impl DaemonRuntime {
         let topology = self
             .last_capabilities
             .as_ref()
-            .map(|capabilities| topology::reconcile(&self.config.monitors, capabilities));
+            .map(|capabilities| topology::reconcile(live_monitors!(self), capabilities));
         let now_utc = chrono::DateTime::from_timestamp(now_epoch_s as i64, 0).unwrap_or_default();
         let targets = self.targets_now(
             now_utc,
@@ -288,14 +303,7 @@ impl DaemonRuntime {
 
     /// `list_themes`: summaries of the daemon's theme registry.
     pub(super) fn theme_list_response() -> ipc::ResponseEnvelope {
-        let registry = crate::theme::registry();
-        ipc::ResponseEnvelope::themes(
-            registry
-                .grouped()
-                .into_iter()
-                .map(|theme| ipc::ThemeSummary::from_theme(theme))
-                .collect(),
-        )
+        ipc::ResponseEnvelope::theme_list(&crate::theme::registry())
     }
 
     /// `get_theme`: one resolved theme by id or alias.
@@ -557,6 +565,56 @@ mod tests {
     }
 
     #[test]
+    fn a_display_left_alone_says_why_and_takes_no_value() {
+        use crate::ipc::DisplayState;
+
+        let (_temp, mut runtime) = runtime();
+        let monitor = runtime.config.monitors[0].clone();
+        // A dark display still says what only the user can fix.
+        runtime.session.screens_off = true;
+        for (action, code, state) in [
+            (
+                ReconcileAction::AmbiguousOrUnsafe,
+                ProblemCode::DisplayAmbiguous,
+                DisplayState::Ambiguous,
+            ),
+            (
+                ReconcileAction::TopologyRetargetingDisabled,
+                ProblemCode::BusSelectorOnly,
+                DisplayState::Retargeted,
+            ),
+            (
+                ReconcileAction::SuppressedProvenAlias,
+                ProblemCode::DuplicateDisplay,
+                DisplayState::Duplicate,
+            ),
+        ] {
+            let status = runtime.monitor_status(&monitor, Some(action), None, None, NOON);
+            assert_eq!(status.problem.map(|problem| problem.code), Some(code));
+            assert_eq!(status.state, Some(state));
+            assert_eq!(status.drivable, Some(false));
+        }
+    }
+
+    #[test]
+    fn a_backoff_that_outlived_its_reason_still_says_that_writes_fail() {
+        let (_temp, mut runtime) = runtime();
+        let monitor = runtime.config.monitors[0].clone();
+        runtime.state.monitor_mut("desk").backoff = Some(crate::state::FailureBackoffState {
+            backend: BackendKind::Ddc,
+            failure_kind: crate::backends::FailureKind::Transient,
+            consecutive_failures: 1,
+            suppress_until_epoch_s: Some(NOON + 60),
+        });
+        let status =
+            runtime.monitor_status(&monitor, Some(ReconcileAction::Present), None, None, NOON);
+        assert_eq!(
+            status.problem.map(|problem| problem.code),
+            Some(ProblemCode::WriteFailed)
+        );
+    }
+
+    #[test]
     fn a_discovery_problem_is_shown_where_it_can_matter() {
         let (_temp, mut runtime) = runtime();
         let ddc = runtime.config.monitors[0].clone();
@@ -752,6 +810,7 @@ mod status_problem_tests {
             backlights_present: Vec::new(),
             ddc_problem: None,
             ddc_unanswered: false,
+            look_alikes: std::collections::BTreeSet::new(),
         });
         let status = runtime.status_response(1_800_000_000);
         assert_eq!(

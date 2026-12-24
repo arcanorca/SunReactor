@@ -19,6 +19,7 @@ import "../../engine"
 import "../../modules"
 import "../terminal"
 import "../../Format.js" as Format
+import "../terminal/Term.js" as Term
 
 Item {
     id: root
@@ -71,7 +72,9 @@ Item {
             theme: root.theme
             width: root.width
             columns: [{ title: i18ndc(root.domain, "Column title: the sun event", "EVENT"), cells: 0 },
-                      { title: i18ndc(root.domain, "Column title: the time of the sun event", "TIME"), cells: 8, right: true }]
+                      // As wide as the locale's longest of them ("π.μ." is not "PM").
+                      { title: i18ndc(root.domain, "Column title: the time of the sun event", "TIME"),
+                        cells: Math.max(8, ...root.entries.map(e => Term.len(Format.timeText(e.epoch)))), right: true }]
             rows: root.entries.map(e => ({
                 values: [e.icon + " " + e.label, e.epoch > 0 ? Format.timeText(e.epoch) : "—"],
                 current: e.epoch === root.nextEpoch,
@@ -85,10 +88,13 @@ Item {
             tm: term
             y: term.cy(5)
             cells: term.cols(root.width)
-            runs: [{ t: i18ndc(root.domain, "Label before the sun's elevation angle", "sun now") + " ", c: root.theme.textMuted },
-                   { t: root.client.solarElevation.toFixed(1) + "°", c: root.theme.fg, b: true },
-                   { t: " " + (root.client.solarElevation >= 0 ? i18nd(root.domain, "above the horizon")
-                                                                 : i18nd(root.domain, "below the horizon")), c: root.theme.textMuted }]
+            // One catalogued sentence; the angle inside it is the bright part.
+            readonly property var around: (root.client.solarElevation >= 0
+                ? i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° above the horizon", "\u0001")
+                : i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° below the horizon", "\u0001")).split("\u0001")
+            runs: [{ t: around[0], c: root.theme.textMuted },
+                   { t: Format.number(Math.abs(root.client.solarElevation), 1), c: root.theme.fg, b: true },
+                   { t: around.length > 1 ? around[1] : "", c: root.theme.textMuted }]
         }
     }
 }

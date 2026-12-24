@@ -34,6 +34,7 @@ pub mod paths;
 pub mod platform;
 pub mod policy;
 mod process;
+pub use process::cancel_commands_on;
 pub mod runtime;
 #[cfg(target_os = "linux")]
 pub mod setup;
@@ -98,6 +99,27 @@ Control:
     )
 }
 
+/// `doctor | head` is no crash: `println!` panics on a closed pipe, and this
+/// ends the program quietly instead. Not for the running daemon, and SIGPIPE
+/// stays ignored for its sockets.
+pub fn exit_quietly_on_closed_pipe() {
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        let closed = panic
+            .payload()
+            .downcast_ref::<String>()
+            .is_some_and(|said| {
+                said.starts_with("failed printing to std")
+                    // The second is Windows' ERROR_NO_DATA.
+                    && (said.contains("Broken pipe") || said.contains("os error 232"))
+            });
+        if closed {
+            std::process::exit(0);
+        }
+        report(panic);
+    }));
+}
+
 #[must_use]
 pub fn cli_help() -> String {
     format!(
@@ -112,7 +134,7 @@ Commands:
   suspend [--minutes <N>]   Suspend device writes until resume or for N minutes
   resume                    Return to automatic mode and clear overrides
   set <id> <pct>            Set a per-monitor manual override
-  set --global <pct>        Set a global manual override
+  set --global <pct>        Set all displays, replacing each one's own value
   clear-override            Clear all manual overrides
   clear-override --monitor-id <id>
                             Clear one per-monitor manual override

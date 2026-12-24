@@ -383,6 +383,9 @@ pub struct Model {
     /// It is rebuilt after the active keyboard adjustment settles, not for every key repeat.
     pub(crate) monitor_milestones_dirty: bool,
     pub config_dirty: bool,
+    /// Keeps a test model's configuration directory for as long as the model.
+    #[cfg(test)]
+    pub(crate) _scratch: std::sync::Arc<tempfile::TempDir>,
     /// Command id and the value to restore if the daemon refuses it.
     pub(crate) pending_cloud_dimming: Option<(u64, u8)>,
     /// The file the configuration is read from, and what it looked like then.

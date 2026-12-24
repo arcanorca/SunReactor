@@ -69,7 +69,11 @@ ColumnLayout {
             textFormat: Text.PlainText
             font: root.style.headFont
             color: root.style.ink
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
+
+            ElideTip {
+                theme: root.style.theme
+            }
         }
         Text {
             visible: root.stateText.length > 0
@@ -83,7 +87,7 @@ ColumnLayout {
             }
 
             QQC2.ToolTip.visible: stateHover.hovered && root.entry.notice.length > 0
-            QQC2.ToolTip.text: root.entry.notice
+            QQC2.ToolTip.text: Format.literal(root.entry.notice)
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             KeyTarget {
@@ -117,7 +121,7 @@ ColumnLayout {
             maxMark: root.entry.hasLimits ? root.entry.maxPct : -1
             interactive: root.entry.controllable
             litColor: root.hasOverride ? root.style.red : root.style.yellow
-            accessibleName: root.entry.name
+            accessibleName: root.entry.spokenName
             onCommitted: v => root.entry.request(v)
         }
 
@@ -210,7 +214,7 @@ ColumnLayout {
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
                     ? i18ndc(root.domain, "Night minimum boundary", "Night minimum") : "Night minimum"
-                onCommitted: v => root.entry.setLimits(Math.min(v, root.entry.maxPct), root.entry.maxPct)
+                onCommitted: v => root.entry.setMin(v)
             }
             Bracket {
                 style: root.style
@@ -245,7 +249,7 @@ ColumnLayout {
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
                     ? i18ndc(root.domain, "Day maximum boundary", "Day maximum") : "Day maximum"
-                onCommitted: v => root.entry.setLimits(root.entry.minPct, Math.max(v, root.entry.minPct))
+                onCommitted: v => root.entry.setMax(v)
             }
             Bracket {
                 style: root.style

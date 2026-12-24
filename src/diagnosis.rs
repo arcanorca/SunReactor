@@ -21,6 +21,12 @@ pub enum Distro {
     Alpine,
     Gentoo,
     NixOs,
+    // Image-based systems: the package managers above do not work there.
+    FedoraAtomic,
+    Bazzite,
+    Aeon,
+    MicroOs,
+    SteamOs,
     Other,
 }
 
@@ -34,6 +40,21 @@ impl Distro {
                 (key.trim() == wanted).then(|| value.trim().trim_matches(['"', '\'']))
             })
         };
+        // Derivatives name their parent in `ID_LIKE`, whose commands cannot
+        // work on an image.
+        let variant = field("VARIANT_ID").unwrap_or_default();
+        match field("ID") {
+            Some("bazzite") => return Self::Bazzite,
+            Some("steamos") => return Self::SteamOs,
+            Some("opensuse-aeon") => return Self::Aeon,
+            Some("opensuse-microos" | "opensuse-kalpa") => return Self::MicroOs,
+            _ => {}
+        }
+        let atomic = field("OSTREE_VERSION").is_some()
+            || matches!(
+                variant,
+                "silverblue" | "kinoite" | "sway-atomic" | "cosmic-atomic"
+            );
         field("ID")
             .into_iter()
             .chain(field("ID_LIKE").unwrap_or_default().split_whitespace())
@@ -50,7 +71,25 @@ impl Distro {
                 "nixos" => Some(Self::NixOs),
                 _ => None,
             })
-            .unwrap_or(Self::Other)
+            .map_or(Self::Other, |family| match family {
+                Self::Fedora if atomic => Self::FedoraAtomic,
+                family => family,
+            })
+    }
+
+    /// Whether packages are layered with rpm-ostree.
+    fn is_ostree(self) -> bool {
+        matches!(self, Self::FedoraAtomic | Self::Bazzite)
+    }
+
+    /// The page of an image-based system for which no install command is known.
+    fn image_page(self) -> Option<&'static str> {
+        match self {
+            Self::Aeon => Some("https://aeondesktop.github.io/"),
+            Self::MicroOs => Some("https://microos.opensuse.org/"),
+            Self::SteamOs => Some("https://store.steampowered.com/steamos"),
+            _ => None,
+        }
     }
 
     /// The family whose package manager `path` holds.
@@ -105,7 +144,14 @@ impl Distro {
             Self::Void => Some("xbps-install -S ddcutil"),
             Self::Alpine => Some("apk add ddcutil"),
             Self::Gentoo => Some("emerge app-misc/ddcutil"),
-            Self::NixOs | Self::Other => None,
+            // Not chained with other commands: see `System::install_ddcutil`.
+            Self::NixOs
+            | Self::FedoraAtomic
+            | Self::Bazzite
+            | Self::Aeon
+            | Self::MicroOs
+            | Self::SteamOs
+            | Self::Other => None,
         }
     }
 }
@@ -164,6 +210,9 @@ impl System {
         let mut distro = fs::read_to_string(top.join("etc/os-release"))
             .or_else(|_| fs::read_to_string(top.join("usr/lib/os-release")))
             .map_or(Distro::Other, |content| Distro::from_os_release(&content));
+        if distro == Distro::Fedora && exists(&["run/ostree-booted"]) {
+            distro = Distro::FedoraAtomic;
+        }
         // A derivative nobody listed still says what its package manager is.
         if distro == Distro::Other {
             distro = Distro::from_programs(path);
@@ -198,6 +247,12 @@ impl System {
         let sudo = self.sudo();
         if let Some(install) = self.distro.install_ddcutil() {
             format!("{sudo}{install}")
+        } else if self.distro.is_ostree() {
+            // Fedora Atomic Desktops docs (content of 2026-01-14) and
+            // docs.bazzite.gg "rpm-ostree" (2026-12-08).
+            format!("{sudo}rpm-ostree install ddcutil  # then reboot")
+        } else if let Some(page) = self.distro.image_page() {
+            format!("ddcutil has to come with the system image here; see {page}")
         } else if self.distro == Distro::NixOs {
             format!(
                 "Add ddcutil to environment.systemPackages and set hardware.i2c.enable = true; \
@@ -251,6 +306,20 @@ impl System {
         }
     }
 
+    /// On rpm-ostree a system group may live only in `/usr/lib/group`, where
+    /// `usermod` cannot add to it (Fedora Atomic Desktops troubleshooting,
+    /// content of 2025-10-02).
+    fn copy_group(self, group: &str) -> String {
+        if self.distro.is_ostree() {
+            format!(
+                "{{ grep -q '^{group}:' /etc/group || grep '^{group}:' /usr/lib/group | {}tee -a /etc/group; }} && ",
+                self.sudo()
+            )
+        } else {
+            String::new()
+        }
+    }
+
     fn grant_i2c(self) -> String {
         let sudo = self.sudo();
         if self.container {
@@ -275,7 +344,10 @@ impl System {
             Distro::Alpine => {
                 format!("{{ {sudo}addgroup -S i2c 2>/dev/null; {sudo}addgroup \"$USER\" i2c; }}")
             }
-            _ => format!("{sudo}groupadd -f --system i2c && {sudo}usermod -aG i2c \"$USER\""),
+            _ => format!(
+                "{sudo}groupadd -f --system i2c && {}{sudo}usermod -aG i2c \"$USER\"",
+                self.copy_group("i2c")
+            ),
         };
         format!(
             "{}{members} && {sudo}mkdir -p /etc/udev/rules.d && {I2C_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-i2c.rules && \
@@ -301,7 +373,10 @@ impl System {
                 )
             }
             Distro::Alpine => format!("{sudo}addgroup \"$USER\" video"),
-            _ => format!("{sudo}usermod -aG video \"$USER\""),
+            _ => format!(
+                "{}{sudo}usermod -aG video \"$USER\"",
+                self.copy_group("video")
+            ),
         };
         format!(
             "{}{member} && {sudo}mkdir -p /etc/udev/rules.d && {BACKLIGHT_RULE} | {sudo}tee /etc/udev/rules.d/45-sunreactor-backlight.rules \
@@ -351,7 +426,9 @@ impl System {
             ),
             ProblemCode::I2cDevMissing => Some(self.load_i2c_dev()),
             ProblemCode::BacklightNotWritable => Some(self.grant_backlight()),
-            ProblemCode::DisplayNotFound => Some(String::from("sunreactorctl discover")),
+            ProblemCode::DisplayNotFound | ProblemCode::DisplayAmbiguous => {
+                Some(String::from("sunreactorctl discover"))
+            }
             ProblemCode::ConfigInvalid => Some(String::from("sunreactorctl reload-config")),
             ProblemCode::WriteFailed => Some(String::from("sunreactorctl doctor")),
             ProblemCode::DdcNotResponding
@@ -359,10 +436,63 @@ impl System {
             | ProblemCode::DisplayOff
             | ProblemCode::DisplayNotAnswering
             | ProblemCode::DisplayWaking
+            | ProblemCode::BusSelectorOnly
+            | ProblemCode::DuplicateDisplay
+            | ProblemCode::Contested
+            | ProblemCode::ReadbackStale
             | ProblemCode::Unknown => None,
             ProblemCode::PhysicalMonitorAmbiguous => Some(String::from(
                 "Switch Windows Display Settings from Duplicate to Extend these displays",
             )),
+        }
+    }
+}
+
+/// Doctor findings that only follow from another one: the cause, then what
+/// follows from it. Where several causes are present, the first one counts.
+const FOLLOWS_FROM: &[(&str, &[&str])] = &[
+    (
+        "SR-I2C-SESSION-STALE",
+        &["SR-DDCUTIL-DENIED", "SR-DDCUTIL-WARN", "SR-NO-DISPLAY"],
+    ),
+    (
+        "SR-I2C-PERMISSION-DENIED",
+        &["SR-DDCUTIL-DENIED", "SR-DDCUTIL-WARN", "SR-NO-DISPLAY"],
+    ),
+    ("SR-BACKLIGHT-SESSION-STALE", &["SR-NO-DISPLAY"]),
+    ("SR-BACKLIGHT-PERMISSION-DENIED", &["SR-NO-DISPLAY"]),
+    ("SR-I2C-DEV-MISSING", &["SR-DDCUTIL-WARN", "SR-NO-DISPLAY"]),
+    ("SR-DDCUTIL-UNAVAILABLE", &["SR-NO-DISPLAY"]),
+    (
+        "SR-DDC-NOT-ANSWERING",
+        &["SR-DDC-CI-UNAVAILABLE", "SR-NO-DISPLAY"],
+    ),
+    ("SR-DAEMON-EXEC-MISSING", &["SR-IPC-ERR"]),
+    ("SR-DAEMON-EXEC-ERR", &["SR-IPC-ERR"]),
+];
+
+/// One cause, one fix: a finding that follows from another one, or repeats its
+/// fix, points at it instead.
+pub(crate) fn one_fix_per_cause(checks: &mut [crate::doctor::CheckResult]) {
+    let present: Vec<String> = checks.iter().map(|check| check.code.clone()).collect();
+    let mut offered: Vec<(String, String)> = Vec::new();
+    for check in checks {
+        let Some(fix) = &check.fix else { continue };
+        let cause = FOLLOWS_FROM
+            .iter()
+            .find(|(cause, follows)| {
+                follows.contains(&check.code.as_str()) && present.iter().any(|code| code == cause)
+            })
+            .map(|(cause, _)| String::from(*cause))
+            .or_else(|| {
+                offered
+                    .iter()
+                    .find(|(_, earlier)| earlier == fix)
+                    .map(|(code, _)| code.clone())
+            });
+        match cause {
+            Some(cause) => check.fix = Some(format!("See {cause}")),
+            None => offered.push((check.code.clone(), fix.clone())),
         }
     }
 }
@@ -389,6 +519,21 @@ pub fn problem(code: ProblemCode) -> DisplayProblem {
             ProblemCode::DisplayWaking => "The display is waking.",
             ProblemCode::PhysicalMonitorAmbiguous => {
                 "Mirrored displays share one desktop output; brightness control stays off to avoid writing the wrong screen."
+            }
+            ProblemCode::DisplayAmbiguous => {
+                "Two displays match this entry. Name its connector in config.toml, then reload."
+            }
+            ProblemCode::BusSelectorOnly => {
+                "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload."
+            }
+            ProblemCode::DuplicateDisplay => {
+                "Same panel as another entry, which drives it. Disable this entry in config.toml."
+            }
+            ProblemCode::Contested => {
+                "Another program keeps changing this display. Stop it, or set a value here."
+            }
+            ProblemCode::ReadbackStale => {
+                "This display reports an old brightness, so it is written unchecked. Switch it off and on again."
             }
             ProblemCode::Unknown => "This display cannot be driven.",
         }),

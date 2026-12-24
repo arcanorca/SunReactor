@@ -77,13 +77,6 @@ Item {
     readonly property string spark: Art.sparkline(points.map(p => p.temperatureC), frame.innerCols,
                                                  slots.map(s => s.centre))
 
-    function nightAt(epochS) {
-        if (!(client.sunriseEpochS > 0 && client.sunsetEpochS > 0)) {
-            return false;
-        }
-        return epochS < client.sunriseEpochS || epochS > client.sunsetEpochS;
-    }
-
     implicitHeight: frame.implicitHeight
 
     TermFrame {
@@ -124,7 +117,8 @@ Item {
                 required property var modelData
                 required property int index
 
-                readonly property var geometry: root.slots[index]
+                // The columns are recounted before the delegates follow.
+                readonly property var geometry: root.slots[index] || ({ start: 0, width: 0, centre: 0 })
 
                 x: term.cx(geometry.start)
                 width: term.cx(geometry.width)
@@ -147,14 +141,14 @@ Item {
                     y: term.cy(1)
                     theme: root.theme
                     condition: slot.modelData.condition
-                    night: root.nightAt(slot.modelData.epochS)
+                    night: slot.modelData.isNight
                     size: Math.min(term.cy(3), slot.width)
 
                     TerminalIcon {
                         anchors.fill: parent
                         theme: root.theme
                         condition: slot.modelData.condition
-                        night: root.nightAt(slot.modelData.epochS)
+                        night: slot.modelData.isNight
                         size: parent.width
                     }
                 }

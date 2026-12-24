@@ -62,7 +62,7 @@ Item {
             out.push([i18ndc(domain, "Share of the sky covered by cloud", "Cloud"), Format.percent(client.cloudCoverPercent)]);
         }
         if (d.windSpeedMps !== undefined) {
-            out.push([i18ndc(domain, "Wind speed", "Wind"), d.windSpeedMps.toFixed(1) + " m/s"]);
+            out.push([i18ndc(domain, "Wind speed", "Wind"), i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
         }
         if (d.airQualityIndex !== undefined) {
             out.push([i18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);
@@ -70,9 +70,7 @@ Item {
         return out;
     }
 
-    readonly property bool night: client.sunriseEpochS > 0 && client.sunsetEpochS > 0
-        && (client.nowEpochS < client.sunriseEpochS || client.nowEpochS > client.sunsetEpochS)
-    readonly property var artRows: Hg.art(client.weatherCondition, night)
+    readonly property var artRows: Hg.art(client.weatherCondition, client.weatherIsNight)
     readonly property color artColor: {
         const c = client.weatherCondition;
         if (c === "clear") {
@@ -88,7 +86,7 @@ Item {
     readonly property int textX: 1 + artCells + 1
     readonly property int textCells: Math.max(0, term.cols(root.width) - textX - 1)
     /*! A reading's label, its gap and its value (seven cells at most). */
-    readonly property int labelCells: 9
+    readonly property int labelCells: Math.max(9, ...readings.map(r => Term.len(r[0]) + 1))
     /*! Two readings side by side when each fits: the left one, then the right one. */
     readonly property bool twoColumns: textCells >= 2 * (labelCells + 7)
     readonly property int half: Math.floor(textCells / 2)
@@ -124,7 +122,7 @@ Item {
             y: term.cy(0)
             theme: root.theme
             condition: root.client.weatherCondition
-            night: root.night
+            night: root.client.weatherIsNight
             size: Math.min(term.cy(4) - term.cy(0), term.cx(root.artCells))
 
             Repeater {

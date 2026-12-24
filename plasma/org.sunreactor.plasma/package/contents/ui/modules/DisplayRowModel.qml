@@ -9,6 +9,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../components"
+import "../Format.js" as Format
 import "DayCurve.js" as DayCurve
 import "Monitors.js" as Monitors
 
@@ -28,6 +29,17 @@ QtObject {
     /*! What the user asked for, until the daemon reports something new. */
     readonly property int percent: askedPercent >= 0 ? askedPercent : reportedPercent
     readonly property int applied: _number("appliedPercent")
+
+    // How every skin draws and says a brightness, known or not. A skin never
+    // tests for -1 itself to print a value.
+    readonly property bool known: percent >= 0
+    /*! "39%", or "—". */
+    readonly property string valueText: known ? Format.percent(percent) : "—"
+    /*! "39", or "--", for drawings that set the figure apart from its sign. */
+    readonly property string figure: known ? String(percent) : "--"
+    /*! The display's name to a screen reader, saying so while its brightness is unknown. */
+    readonly property string spokenName: known ? name : i18ndc(displays.settings.domain,
+        "Display name, while its brightness is not known", "%1, unknown brightness", name)
     /*! Where the automatic curve wants the display now, or -1. */
     readonly property real target: !monitor ? -1
         : monitor.targetPercent >= 0 ? monitor.targetPercent
@@ -141,6 +153,12 @@ QtObject {
     }
     function setMax(percent) {
         setLimits(minPct, Math.max(percent, minPct));
+    }
+    function nudgeMin(percent) {
+        nudgeLimits(Math.min(percent, maxPct), maxPct);
+    }
+    function nudgeMax(percent) {
+        nudgeLimits(minPct, Math.max(percent, minPct));
     }
 
     /*! The state in a word, "" while it simply follows the curve; the short form

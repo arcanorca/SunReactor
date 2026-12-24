@@ -29,6 +29,9 @@ NativeStyle {
     handleSize: Math.round(20 * theme.scaleFactor)
     cardPadding: Math.round(8 * theme.scaleFactor)
     rowSeparators: true
+    // WinUI SelectorBar (SelectorBar_themeresources.xaml): items as wide as
+    // their text, from the start of the bar.
+    tabsFill: false
     symbolicWeather: true
 
     secondaryText: theme.textMuted

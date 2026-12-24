@@ -9,6 +9,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
+import "../Format.js" as Format
 
 RowLayout {
     id: root
@@ -73,7 +74,7 @@ RowLayout {
         text: i18nd(root.domain, "Copy command")
         Accessible.name: text
         PlasmaComponents3.ToolTip.visible: hovered || pressed
-        PlasmaComponents3.ToolTip.text: root.copied ? i18nd(root.domain, "Copied") : text
+        PlasmaComponents3.ToolTip.text: Format.literal(root.copied ? i18nd(root.domain, "Copied") : text)
         onClicked: root.copy()
     }
 

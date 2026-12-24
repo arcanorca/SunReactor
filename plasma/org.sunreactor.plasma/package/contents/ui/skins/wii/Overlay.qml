@@ -1,6 +1,6 @@
 /*
- * Nintendo Wii System Menu background overlay: iconic horizontal pinstripes
- * across the popup plus the curved silver-chrome bottom dock bar behind the footer.
+ * Nintendo Wii System Menu background overlay: the horizontal pinstripes across
+ * the popup.
  */
 
 pragma ComponentBehavior: Bound
@@ -22,17 +22,5 @@ Item {
         source: Qt.resolvedUrl("assets/wii_pinstripes.png")
         fillMode: Image.Tile
         opacity: 0.85
-    }
-
-    BorderImage {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: Math.round(root.theme.gridUnit * 2.45)
-        source: Qt.resolvedUrl("assets/wii_dock.png")
-        border { left: 42; right: 42; top: 18; bottom: 0 }
-        horizontalTileMode: BorderImage.Stretch
-        verticalTileMode: BorderImage.Stretch
-        smooth: true
     }
 }

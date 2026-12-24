@@ -96,7 +96,11 @@ ColumnLayout {
             textFormat: Text.PlainText
             font: root.style.bodyStrongFont
             color: root.style.ink
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
+
+            ElideTip {
+                theme: root.theme
+            }
         }
         Pill {
             visible: head.stateText.length > 0
@@ -111,7 +115,7 @@ ColumnLayout {
             }
 
             QQC2.ToolTip.visible: stateHover.hovered && head.notice.length > 0
-            QQC2.ToolTip.text: head.notice
+            QQC2.ToolTip.text: Format.literal(head.notice)
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
         Pill {
@@ -160,7 +164,7 @@ ColumnLayout {
             known: all.percent >= 0
             enabled: known && root.client.isConnected
             value: all.percent >= 0 ? all.percent : 0
-            Accessible.name: all.name
+            Accessible.name: all.spokenName
         }
     }
 
@@ -236,7 +240,7 @@ ColumnLayout {
                     known: card.hasValue
                     enabled: card.controllable && card.hasValue
                     value: card.hasValue ? card.entry.percent : 0
-                    Accessible.name: card.entry.logicalId
+                    Accessible.name: card.entry.spokenName
                     Accessible.description: card.hasValue
                         ? i18ndc(root.domain, "Brightness percentage", "%1%", card.entry.percent)
                         : i18ndc(root.domain, "No value is known yet", "—")

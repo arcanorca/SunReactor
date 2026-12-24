@@ -9,11 +9,11 @@ use std::time::Duration;
 use serde::Serialize;
 
 #[cfg(not(target_os = "windows"))]
-use crate::backends::BackendKind;
-#[cfg(not(target_os = "windows"))]
 use crate::config::{MonitorConfig, MonitorSelector};
 #[cfg(not(target_os = "windows"))]
 use crate::diagnosis::System;
+#[cfg(not(target_os = "windows"))]
+use crate::discovery::DdcDetect;
 use crate::discovery::{self, BackendStatusKind, DiscoveryReport};
 use crate::ipc::{ControlSocket, Request, RequestEnvelope, Response};
 #[cfg(not(target_os = "windows"))]
@@ -21,6 +21,12 @@ use crate::ipc::{ProblemCode, ResponseEnvelope};
 use crate::process::{CommandError, ProcessRunner, RealProcessRunner};
 
 pub use access::{BacklightAccessState, I2cAccessState};
+
+/// The connectors the kernel says something is plugged into, panel included.
+#[cfg(unix)]
+pub(crate) fn connected_connectors(drm: &std::path::Path) -> Vec<String> {
+    access::connected(drm)
+}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct DoctorReport {
@@ -63,7 +69,7 @@ pub fn run_diagnostics() -> DoctorReport {
         #[cfg(target_os = "linux")]
         crate::backends::desktop::connect();
         let runner = RealProcessRunner;
-        let discovery = discovery::discover();
+        let (discovery, detect) = discovery::discover_with_evidence();
         let system = System::detect();
         let etc_group = fs::read_to_string("/etc/group").unwrap_or_default();
         let user = std::env::var("USER").unwrap_or_default();
@@ -74,7 +80,7 @@ pub fn run_diagnostics() -> DoctorReport {
             etc_group: &etc_group,
             user: &user,
         };
-        let mut hardware = hardware_checks(&runner, &discovery, &roots, system);
+        let mut hardware = hardware_checks(&runner, &discovery, &detect, &roots, system);
         hardware.checks.extend(session_checks(&runner, system));
         summarize(hardware)
     }
@@ -339,6 +345,7 @@ struct Hardware {
 fn hardware_checks<R: ProcessRunner>(
     runner: &R,
     discovery: &DiscoveryReport,
+    detect: &DdcDetect,
     roots: &Roots<'_>,
     system: System,
 ) -> Hardware {
@@ -380,7 +387,6 @@ fn hardware_checks<R: ProcessRunner>(
         .find(|device| !device.device_name.starts_with("ddcci"));
     let logind = panel.zip(runner.desktop()).map(|(device, link)| {
         let monitor = MonitorConfig {
-            backend: BackendKind::Backlight,
             selector: MonitorSelector {
                 sysfs_path: Some(device.sysfs_path.clone()),
                 ..MonitorSelector::default()
@@ -393,16 +399,105 @@ fn hardware_checks<R: ProcessRunner>(
     let backlight =
         access::classify_backlight(panel, connectors.internal_panel, groups.as_deref(), logind);
     let backlight_access = backlight.0;
-    checks.push(access::backlight_check(backlight, system));
+    let backlight = access::or_stale_video_session(
+        access::backlight_check(backlight, system),
+        groups.as_deref(),
+        roots.etc_group,
+        roots.user,
+    );
+    let panel_works = panel.is_some() && backlight.status == CheckStatus::Pass;
+    checks.push(backlight);
 
-    checks.push(ddcutil_check(discovery, external, system));
+    // With a display that does not answer, "no monitor was reported" is no pass.
+    checks.extend(
+        Some(ddcutil_check(discovery, external, system)).filter(|check| {
+            detect.invalid.is_empty()
+                || check.status != CheckStatus::Pass
+                || !discovery.ddc_monitors.is_empty()
+        }),
+    );
+    checks.extend(detect.invalid.iter().map(not_answering));
     checks.extend(sysfs_check(discovery));
+    if discovery.summary.viable_targets == 0 && !panel_works {
+        checks.push(as_seen_by(
+            system,
+            no_display_check(
+                discovery,
+                detect.invalid.len(),
+                external,
+                panel.is_some(),
+                system,
+            ),
+        ));
+    }
 
     Hardware {
         checks,
         i2c_access,
         backlight_access,
     }
+}
+
+/// A display ddcutil sees and cannot talk to.
+#[cfg(not(target_os = "windows"))]
+fn not_answering(connector: &Option<String>) -> CheckResult {
+    let name = connector.as_deref().unwrap_or("A monitor");
+    CheckResult::warn(
+        "SR-DDC-NOT-ANSWERING",
+        format!("{name}: found, but does not answer over DDC/CI."),
+        "running `ddcutil detect`",
+        "Switch DDC/CI on in the monitor's on-screen menu. If it is on, try without the dock \
+         or adapter, then another cable, and run `sunreactorctl discover`",
+    )
+}
+
+/// Nothing can be set: says why, and the next step.
+#[cfg(not(target_os = "windows"))]
+fn no_display_check(
+    discovery: &DiscoveryReport,
+    not_answering: usize,
+    external: Option<bool>,
+    panel: bool,
+    system: System,
+) -> CheckResult {
+    let ddcutil = &discovery.backends.ddcutil;
+    let monitors = discovery.ddc_monitors.len();
+    let panel_only = panel && external == Some(false);
+    let (why, fix) = if monitors > 0 {
+        (
+            format!("{monitors} monitor(s) found, but none answers brightness control."),
+            None,
+        )
+    } else if not_answering > 0 {
+        (
+            format!("{not_answering} monitor(s) found, but none answers over DDC/CI."),
+            None,
+        )
+    } else if !panel_only && ddcutil.status != BackendStatusKind::Ok {
+        let fix = discovery
+            .ddc_problem
+            .and_then(|code| system.fix_command(code))
+            .or_else(|| ddcutil.guidance.clone());
+        (ddcutil.message.clone(), fix)
+    } else if panel {
+        (
+            String::from("The laptop panel cannot be written."),
+            system.fix_command(ProblemCode::BacklightNotWritable),
+        )
+    } else {
+        (String::from("No monitor or laptop panel was found."), None)
+    };
+    CheckResult::error(
+        "SR-NO-DISPLAY",
+        format!("No display can be driven. {why}"),
+        "probing every monitor and backlight without writing",
+        fix.unwrap_or_else(|| {
+            String::from(
+                "Enable DDC/CI in the monitor's menu, check the cable, then run \
+                 `sunreactorctl discover`",
+            )
+        }),
+    )
 }
 
 /// Errors about the user's own files and daemon are only warnings to root, who
@@ -454,7 +549,8 @@ fn session_checks<R: ProcessRunner>(runner: &R, system: System) -> Vec<CheckResu
     checks
 }
 
-fn summarize(hardware: Hardware) -> DoctorReport {
+fn summarize(mut hardware: Hardware) -> DoctorReport {
+    crate::diagnosis::one_fix_per_cause(&mut hardware.checks);
     let blocking_errors = hardware
         .checks
         .iter()

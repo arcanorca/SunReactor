@@ -198,7 +198,6 @@ Item {
                 text: i18ndc(root.view.domain, "Percent sign after a brightness value in the panel", "%")
                 textFormat: Text.PlainText
                 color: root.view.panelText
-                opacity: 0.7
                 font.family: root.theme.digitsFont
                 font.pixelSize: Math.round(vector.fontSize * 0.62)
             }

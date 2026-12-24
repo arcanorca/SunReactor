@@ -3,7 +3,8 @@
  *
  * tools/shot.sh --audit makes the harness containment load this file (it copies
  * it next to the containment's main.qml). Once the daemon has data and the
- * theme is in, and 800 ms have passed, it walks the popup's content tree and
+ * theme is in (offline scenario: once the widget has given the daemon up), and
+ * 800 ms have passed, it walks the popup's content tree and
  * prints one marker line per finding, then SUNREACTOR_AUDIT_END. The shell
  * parses those lines from the viewer's log; nothing is written by QML itself.
  *
@@ -19,20 +20,23 @@
  *              overflow there is scrolling). Otherwise it leaves the popup's
  *              content viewport horizontally. Containers are checked innermost
  *              first; one finding per item.
- *   ELIDED     text cut with an ellipsis: QtQuick Text with truncated, a
+ *   ELIDED     text cut with an ellipsis: a terminal cell string that already
+ *              ends in one (the skin cut it itself), QtQuick Text with truncated, a
  *              PixelLabel/PixelGlyphs with elided, or a PixelText whose natural
  *              width (measured by a probe with the same font and no limit)
  *              exceeds maximumArtWidth.
  *   CLIPPED    QtQuick Text with elide: none whose contentWidth exceeds width
  *              by more than 1 px.
- *   COLLISION  two text items in the same row or layout (Row, Grid, Column,
- *              Flow, RowLayout, ...) whose boxes overlap by more than 2 px in
- *              both directions. Only the outermost text of each subtree counts.
+ *   COLLISION  two text items under one row or layout (Row, Grid, Column,
+ *              Flow, RowLayout, ...), however deep, whose boxes overlap by more
+ *              than 2 px in both directions: also two neighbouring cells of a row
+ *              that are rows themselves. Only the outermost text of each subtree counts.
  *              Not counted: the same text a pixel or two away (shadow, glow)
  *              and rules of box-drawing or dash characters (a label on a rule).
  *
  * Skipped: items with `auditIgnore: true` (with their subtree), items not
- * visible or with zero opacity (with their subtree). Decorative art that
+ * visible or with zero opacity (with their subtree), and MultiEffect items
+ * (a glow or shadow is larger than what it is drawn from). Decorative art that
  * deliberately paints outside its card (glows, bezels) should carry
  * `property bool auditIgnore: true`; skins are not edited for it here.
  */
@@ -55,9 +59,14 @@ Item {
     readonly property int maxAttempts: 40
 
     readonly property var client: representation ? representation.client : null
+    /*! shot.sh --scenario offline: the daemon answers twice, then no more. */
+    readonly property bool wantsOffline: representation !== null && representation.harness
+        ? representation.harness.auditOffline === 1 : false
+    // A status without monitors is one to measure too (no access, nothing set up).
     readonly property bool ready: representation !== null && client !== null
-        && client.isConnected && client.monitors.length > 0
-        && representation.theme.available === true
+        && (audit.wantsOffline
+            ? !client.isConnected && !client.statusStale && client.lastError.length > 0
+            : client.isConnected && client.nowEpochS > 0 && representation.theme.available === true)
 
     /*! Debugging aid: every visited item as SUNREACTOR_AUDIT_NODE (shot.sh --config "auditDump=1"). */
     readonly property bool dump: representation !== null && representation.harness
@@ -141,7 +150,7 @@ Item {
         const vp = audit.representation;
         const vpBox = { l: 0, t: 0, r: vp.width, b: vp.height };
         const st = { findings: [], candidates: [], scroll: [], pending: 0, nodes: 0, vp: vp };
-        const top = { opacity: 1, path: [], file: "", containers: [], row: null, inText: false, reportedText: false };
+        const top = { opacity: 1, path: [], file: "", containers: [], rows: [], inText: false, reportedText: false };
         audit.walk([vp.contentItem, vp.footer], top, st, vpBox);
         audit.collide(st);
         const rep = vp;
@@ -244,6 +253,10 @@ Item {
             }
             return null;
         }
+        // A table that fitted its cells itself hands over a text that is already cut.
+        if (/^(Term|Hg)/.test(audit.classOf(item)) && /[^ .]…( |$)/.test(item.text)) {
+            return { kind: "ELIDED", detail: { cut: true } };
+        }
         if (typeof item.truncated === "boolean" && typeof item.contentWidth === "number") {
             const detail = {
                 elide: item.elide, width: round2(item.width), contentWidth: round2(item.contentWidth),
@@ -272,7 +285,7 @@ Item {
     function walk(items: var, ctx: var, st: var, vpBox: var): void {
         for (let i = 0; i < items.length; ++i) {
             const c = items[i];
-            if (!c || c.visible !== true || c.auditIgnore === true) {
+            if (!c || c.visible !== true || c.auditIgnore === true || audit.classOf(c) === "MultiEffect") {
                 continue;
             }
             const opacity = ctx.opacity * c.opacity;
@@ -287,7 +300,7 @@ Item {
                 path: ctx.path.concat([label]),
                 file: ctx.file,
                 containers: ctx.containers,
-                row: ctx.row,
+                rows: ctx.rows,
                 inText: ctx.inText,
                 reportedText: ctx.reportedText,
             };
@@ -324,7 +337,7 @@ Item {
                     next.containers = ctx.containers.concat([{ kind: "clip", box: box, label: label }]);
                 }
                 if (audit.rowRe.test(base)) {
-                    next.row = c;
+                    next.rows = ctx.rows.concat([c]);
                 }
             }
 
@@ -336,9 +349,10 @@ Item {
                 next.reportedText = true;
             }
 
-            if (typeof c.text === "string" && c.text.length > 0) {
-                if (!ctx.inText && box && ctx.row !== null) {
-                    st.candidates.push({ row: ctx.row, box: box, label: label, path: next.path, file: next.file,
+            // A Loader's `text` (a tooltip's) is not drawn by it.
+            if (typeof c.text === "string" && c.text.length > 0 && c.sourceComponent === undefined) {
+                if (!ctx.inText && box && ctx.rows.length > 0) {
+                    st.candidates.push({ rows: ctx.rows, box: box, label: label, path: next.path, file: next.file,
                         text: c.text.slice(0, 80) });
                 }
                 next.inText = true;
@@ -363,7 +377,7 @@ Item {
             for (let j = i + 1; j < cands.length; ++j) {
                 const a = cands[i];
                 const b = cands[j];
-                if (a.row !== b.row) {
+                if (!a.rows.some(row => b.rows.indexOf(row) >= 0)) {
                     continue;
                 }
                 // The same text a pixel or two away is a shadow or glow, not a collision.

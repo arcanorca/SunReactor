@@ -71,7 +71,11 @@ Item {
                 textFormat: Text.PlainText
                 font: root.style.cap(root.style.sizeCap * 1.15)
                 color: root.style.ink
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: root.theme
+                }
             }
 
             // A flag that says why: set by hand (click to give it back), off, or silent.
@@ -98,7 +102,7 @@ Item {
                     id: stateFlagHover
                 }
                 QQC2.ToolTip.visible: stateFlagHover.hovered && channel.entry.notice.length > 0
-                QQC2.ToolTip.text: channel.entry.notice
+                QQC2.ToolTip.text: Format.literal(channel.entry.notice)
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
 
@@ -132,8 +136,9 @@ Item {
             CasioDigits {
                 style: root.style
                 size: root.style.digitMedium
-                text: Casio.numberText(channel.entry.percent, 3)
-                Accessible.name: channel.entry.name + ": " + (channel.entry.percent >= 0 ? Format.percent(channel.entry.percent) : "")
+                text: Casio.numberText(channel.entry.known ? channel.entry.percent : null, 3)
+                Accessible.name: channel.entry.known ? channel.entry.name + ": " + channel.entry.valueText
+                                                     : channel.entry.spokenName
             }
             Text {
                 Layout.alignment: Qt.AlignBottom
@@ -152,7 +157,7 @@ Item {
             maxPct: channel.entry.maxPct
             targetPct: Math.round(channel.entry.target)
             interactive: channel.entry.controllable
-            accessibleName: channel.entry.name
+            accessibleName: channel.entry.spokenName
             onCommitted: value => channel.entry.request(value)
         }
 
@@ -182,7 +187,7 @@ Item {
                     value: channel.entry.minPct
                     interactive: root.client.isConnected && channel.entry.hasLimits
                     accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                    onCommitted: v => channel.entry.setLimits(Math.min(v, channel.entry.maxPct), channel.entry.maxPct)
+                    onCommitted: v => channel.entry.setMin(v)
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)
@@ -215,7 +220,7 @@ Item {
                     value: channel.entry.maxPct
                     interactive: root.client.isConnected && channel.entry.hasLimits
                     accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
-                    onCommitted: v => channel.entry.setLimits(channel.entry.minPct, Math.max(v, channel.entry.minPct))
+                    onCommitted: v => channel.entry.setMax(v)
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.2)

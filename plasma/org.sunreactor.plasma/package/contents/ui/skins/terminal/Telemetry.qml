@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../modules/DayCurve.js" as DayCurve
 import QtQuick
 import org.sunreactor.plasma
 
@@ -53,10 +54,8 @@ Item {
     readonly property var segments: {
         const out = [];
         if (client.isConnected || client.statusStale) {
-            const names = client.monitors.map(m => Term.shortName(m.logicalId));
-            const unique = names.every((n, i) => names.indexOf(n) === i);
-            client.monitors.forEach((m, i) => {
-                const label = unique ? names[i] : Term.fit(m.logicalId, 12);
+            client.monitors.forEach(m => {
+                const label = DayCurve.shortName(m.logicalId, client.monitors);
                 out.push([{ t: label + " ", c: theme.textMuted },
                           { t: m.appliedPercent >= 0 ? i18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
                             c: theme.fg, b: true }]);

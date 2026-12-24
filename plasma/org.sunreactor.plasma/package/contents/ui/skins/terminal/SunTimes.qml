@@ -122,7 +122,7 @@ Item {
     readonly property var dayLeftForms: [[i18nd(domain, "Daylight"), dayLength], ["", dayLength]]
     readonly property var dayRightForms: {
         if (showElevation) {
-            return [[i18nd(domain, "Sun now"), client.solarElevation.toFixed(1) + "°"], ["", client.solarElevation.toFixed(1) + "°"]];
+            return [[i18nd(domain, "Sun now"), Format.number(client.solarElevation, 1) + "°"], ["", Format.number(client.solarElevation, 1) + "°"]];
         }
         const noon = client.solarNoonEpochS > 0 ? Format.timeText(client.solarNoonEpochS) : "—";
         return [[i18nd(domain, "Solar noon"), noon], [i18nd(domain, "Noon"), noon], ["", noon]];

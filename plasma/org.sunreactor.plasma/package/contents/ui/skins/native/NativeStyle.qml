@@ -39,6 +39,10 @@ Item {
     property int controlWeight: Font.Normal
     /*! Gap between the automation mode segments; 0 joins them into one control. */
     property real modeSpacing: theme.spacing
+    /*! Tabs share the bar's width; false packs them at its start. */
+    property bool tabsFill: true
+    /*! An icon beside each tab's name. */
+    property bool tabIcons: false
     /*! A line between the rows of a card (a boxed list). */
     property bool rowSeparators: false
 

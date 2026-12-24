@@ -106,9 +106,9 @@ Item {
             }
         } else if (row.hasLimits) {
             if (cursor.field === "min") {
-                row.nudgeLimits(Math.min(row.minPct + delta, row.maxPct), row.maxPct);
+                row.nudgeMin(row.minPct + delta);
             } else {
-                row.nudgeLimits(row.minPct, Math.max(row.maxPct + delta, row.minPct));
+                row.nudgeMax(row.maxPct + delta);
             }
         }
     }

@@ -17,13 +17,11 @@ pub(super) struct Layout {
 
 impl Layout {
     pub fn new(ctx: &Ctx) -> anyhow::Result<Self> {
-        let Some(home) = ctx.var("HOME") else {
-            anyhow::bail!("HOME must be set for a user-local installation.");
+        let Some(home) = crate::paths::xdg_path(ctx.var("HOME")) else {
+            anyhow::bail!("HOME must be set to an absolute path for a user-local installation.");
         };
-        let home = PathBuf::from(home);
         let xdg = |name: &str, fallback: &str| {
-            ctx.var(name)
-                .map_or_else(|| home.join(fallback), PathBuf::from)
+            crate::paths::xdg_path(ctx.var(name)).unwrap_or_else(|| home.join(fallback))
         };
         Ok(Self {
             bin: home.join(".local/bin"),
@@ -35,18 +33,22 @@ impl Layout {
         })
     }
 
-    /// Paths that end up in unit files and shell scripts.
+    /// Paths that end up in unit files and shell scripts; all are absolute.
     pub fn validate(&self) -> anyhow::Result<()> {
+        // A unit file is text, one setting per line.
+        anyhow::ensure!(
+            self.bin
+                .to_str()
+                .is_some_and(|bin| !bin.contains(char::is_control)),
+            "systemd cannot run programs from {}: HOME must be UTF-8 without control characters",
+            self.bin.to_string_lossy().escape_debug()
+        );
         for (name, path) in [
             ("CONFIG_HOME", &self.config_home),
             ("STATE_HOME", &self.state_home),
             ("CACHE_HOME", &self.cache_home),
         ] {
             let text = path.to_string_lossy();
-            anyhow::ensure!(
-                path.is_absolute(),
-                "{name} must be an absolute path: {text}"
-            );
             anyhow::ensure!(
                 !text.contains(['\n', '\r']),
                 "{name} must not contain newlines"

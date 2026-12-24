@@ -18,13 +18,21 @@ ignores request fields it does not know.
 
 ## What `status` decides
 
+The newest manual command wins: `set_override` for all displays ends every
+display's own value, and one set for a display afterwards applies to that
+display, with its own end. `set_override` also ends the holds on outside changes
+of the displays it names.
+
+A `themes` answer that would not fit one frame leaves out user themes and says
+how many in `omitted`.
+
 The daemon judges each display once; clients pick the words and draw. No field
 here is a sentence.
 
 | Field | Meaning |
 | --- | --- |
 | `monitors[].state` | The one thing to say about the display, see below |
-| `monitors[].drivable` | A control for it may write |
+| `monitors[].drivable` | A control for it may write; false for `unavailable`, `duplicate`, `ambiguous` and `retargeted` |
 | `monitors[].target_percent` | Where the automatic curve wants it now |
 | `monitors[].override_until_epoch_s` | When this display's own override ends; absent if it has no end (or from an older daemon). `per_monitor_override_until_epoch_s` is the latest of these, `null` if one has none |
 | `monitors[].external_hold` | `since_epoch_s`, `until_epoch_s` (and `remaining_s`) of a hold on an outside change |
@@ -43,4 +51,9 @@ sends no `state`.
 
 | Code | Meaning |
 | --- | --- |
+| `display_ambiguous` | Two connected displays match the entry and none is remembered. `state` stays `ambiguous`. |
+| `bus_selector_only` | The entry names only an I2C bus and `allow_topology_retargeting` is off. `state`: `retargeted`. |
+| `duplicate_display` | The same panel as another entry. `state`: `duplicate`. |
+| `contested` | Another program keeps changing the display; automatic writes pause. `state`: `contested`. |
+| `readback_stale` | The display keeps reading an old value and is written unchecked. `state`: `failing`. |
 | `physical_monitor_ambiguous` | Windows: more than one physical monitor handle shares one `HMONITOR` (mirrored/duplicated screens), so SunReactor stays fail-closed until the display is extended or separated. |

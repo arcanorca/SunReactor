@@ -38,10 +38,15 @@ QtObject {
 
     readonly property color bg: theme.bg
     readonly property color ink: theme.fg
+    /*! Text on the lit green pill, which is pale in both schemes. */
+    readonly property color litInk: "#0c1c04"
     readonly property color inkSoft: theme.mix(theme.fg, theme.textMuted, 0.45)
     readonly property color muted: theme.textMuted
     readonly property color green: theme.accent
     readonly property color greenBright: theme.secondaryAccent
+    /*! Green letters and grey letters on the pale pills and cards. */
+    readonly property color greenInk: theme.readable(greenBright, bg, 5.5)
+    readonly property color mutedInk: theme.readable(theme.textMuted, bg, 5.5)
     readonly property color steel: theme.borderInactive
     readonly property color ok: theme.success
     readonly property color warning: theme.warning
@@ -51,7 +56,7 @@ QtObject {
     readonly property color grooveEdge: isDark ? "#3c4752" : "#778592"
     readonly property color grooveGlowTop: isDark ? "#b6e84a" : "#a9d43c"
     readonly property color grooveGlowBottom: isDark ? "#4e8b10" : "#5a9612"
-    readonly property color allBadgeFill: isDark ? "#4f9a16" : "#448a12"
+    readonly property color allBadgeFill: "#3b7a0f"
     readonly property color allBadgeEdge: isDark ? "#83c52b" : "#2f6409"
     readonly property color indexBg: isDark ? "#1c2d17" : "#e8f5dd"
     readonly property color indexBgOff: isDark ? "#20272f" : "#dce2e8"

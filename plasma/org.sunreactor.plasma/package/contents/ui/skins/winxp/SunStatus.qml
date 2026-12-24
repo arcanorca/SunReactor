@@ -97,6 +97,6 @@ RowLayout {
     StatusCell {
         visible: root.showElevation
         label: i18ndc(root.domain, "Sun times: solar elevation", "Elev")
-        value: i18ndc(root.domain, "Angle in degrees", "%1\u00B0", root.client.solarElevation.toFixed(1))
+        value: i18ndc(root.domain, "Angle in degrees", "%1\u00B0", Format.number(root.client.solarElevation, 1))
     }
 }

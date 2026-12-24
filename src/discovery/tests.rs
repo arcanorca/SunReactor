@@ -328,7 +328,7 @@ fn duplicate_effective_ddc_selectors_are_withheld_from_generated_config() {
         .with_success(
             "ddcutil",
             &["--noconfig", "--terse", "detect"],
-            "Display 1\n I2C bus: /dev/i2c-7\n DRM connector: card1-DP-1\n Monitor: DEL:U2720Q:ABC123\n\nDisplay 2\n I2C bus: /dev/i2c-8\n DRM connector: card1-DP-2\n Monitor: DEL:U2720Q:ABC123\n",
+            "Display 1\n I2C bus: /dev/i2c-7\n Monitor: DEL:U2720Q:ABC123\n\nDisplay 2\n I2C bus: /dev/i2c-8\n Monitor: DEL:U2720Q:ABC123\n",
         )
         .with_success(
             "ddcutil",
@@ -352,6 +352,33 @@ fn duplicate_effective_ddc_selectors_are_withheld_from_generated_config() {
         .notes
         .iter()
         .any(|note| note.contains("Withheld enabled DDC config")));
+}
+
+#[test]
+fn look_alikes_are_offered_with_their_connectors() {
+    let runner = FakeRunner::new()
+        .with_success(
+            "ddcutil",
+            &["--noconfig", "--terse", "detect"],
+            "Display 1\n I2C bus: /dev/i2c-7\n DRM connector: card1-DP-1\n Monitor: DEL:U2720Q:ABC123\n\nDisplay 2\n I2C bus: /dev/i2c-8\n DRM connector: card1-DP-2\n Monitor: DEL:U2720Q:ABC123\n",
+        )
+        .with_success(
+            "ddcutil",
+            &["--noconfig", "--bus", "7", "capabilities"],
+            "Feature: 10 (Brightness)\n",
+        )
+        .with_success(
+            "ddcutil",
+            &["--noconfig", "--bus", "8", "capabilities"],
+            "Feature: 10 (Brightness)\n",
+        )
+        .with_success("brightnessctl", &["--list", "--machine-readable"], "")
+        .with_modern_ddcutil_profile();
+    let report = discover_with_runner(&runner, Path::new("/nonexistent"));
+    assert_eq!(report.ddc_monitors.len(), 2);
+    assert_eq!(report.config_snippet.matches("enabled = true").count(), 2);
+    assert!(report.config_snippet.contains("connector = \"card1-DP-1\""));
+    assert!(report.config_snippet.contains("connector = \"card1-DP-2\""));
 }
 
 #[test]

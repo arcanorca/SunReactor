@@ -80,6 +80,8 @@ QtObject {
         case "no_terminal":
             return i18ndc(domain, "Command error",
                           "No terminal found. Run this yourself: %1", "sunreactorctl tui");
+        case "queue_full":
+            return i18ndc(domain, "Command error", "Too many changes were waiting; the oldest one was dropped");
         default:
             return clientText;
         }
@@ -101,6 +103,11 @@ QtObject {
         case "display_off": return i18ndc(domain, "Short label for a display problem", "Display off");
         case "display_not_answering": return i18ndc(domain, "Short label for a display problem", "Waiting");
         case "display_waking": return i18ndc(domain, "Short label for a display problem", "Waking");
+        case "display_ambiguous": return i18ndc(domain, "Short label for a display problem", "Which one?");
+        case "bus_selector_only": return i18ndc(domain, "Short label for a display problem", "Bus only");
+        case "duplicate_display": return i18ndc(domain, "Short label for a display problem", "Duplicate");
+        case "contested": return pausedTag;
+        case "readback_stale": return i18ndc(domain, "Short label for a display problem", "Unchecked");
         default: return i18ndc(domain, "Short label for a display problem", "Error");
         }
     }
@@ -123,6 +130,19 @@ QtObject {
         case "display_off": sentence = i18nd(domain, "The display is off."); break;
         case "display_not_answering": sentence = i18nd(domain, "Waiting for the display."); break;
         case "display_waking": sentence = i18nd(domain, "The display is waking."); break;
+        case "display_ambiguous":
+            sentence = i18nd(domain, "Two displays match this entry. Name its connector in config.toml, then reload.");
+            break;
+        case "bus_selector_only":
+            sentence = i18nd(domain, "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload.");
+            break;
+        case "duplicate_display":
+            sentence = i18nd(domain, "Same panel as another entry, which drives it. Disable this entry in config.toml.");
+            break;
+        case "contested": return contestedNotice;
+        case "readback_stale":
+            sentence = i18nd(domain, "This display reports an old brightness, so it is written unchecked. Switch it off and on again.");
+            break;
         default: return daemonText;
         }
         const last = /Last known brightness: (\d+)%/.exec(daemonText);

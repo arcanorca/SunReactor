@@ -31,6 +31,20 @@ fn tree(ctx: &Ctx, path: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Deletes a folder of SunReactor's own name, and nothing else. `dir` is
+/// below HOME or an absolute XDG directory (`Layout::new`).
+fn purge(ctx: &Ctx, dir: &Path) -> anyhow::Result<()> {
+    let own = dir
+        .file_name()
+        .is_some_and(|name| name == "sunreactor" || name == "sunreactor-backups");
+    anyhow::ensure!(
+        own && dir.is_absolute(),
+        "Refusing to delete {}",
+        dir.display()
+    );
+    tree(ctx, dir)
+}
+
 /// Removes a file only while it still holds exactly what setup wrote.
 fn own_file(ctx: &Ctx, path: &Path, content: &str) -> anyhow::Result<()> {
     if fs::read_to_string(path).is_ok_and(|found| found == content) {
@@ -99,23 +113,30 @@ fn widget(ctx: &Ctx, layout: &Layout) -> anyhow::Result<()> {
 }
 
 pub(super) fn remove(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Result<()> {
-    let manager = ctx.user_manager();
-    if manager {
-        if ctx.ok(&systemctl(&["is-active", "--quiet", UNIT])) {
-            ctx.ok(&systemctl(&["stop", UNIT]));
-        }
-        if ctx.ok(&systemctl(&["is-enabled", "--quiet", UNIT])) {
-            ctx.ok(&systemctl(&["disable", UNIT]));
-        }
-    }
     let unit = layout.systemd_dir().join(UNIT);
-    if unit.is_file() {
-        file(ctx, &unit)?;
+    // A package's setup never writes a unit, so one that does not run the
+    // per-user daemon is the user's own.
+    let theirs = setup.packaged && unit.is_file() && !service::runs_user_daemon(&unit, layout);
+    if theirs {
+        ctx.info(&format!("Left your own unit in place: {}", unit.display()));
+    } else {
+        let manager = ctx.user_manager();
         if manager {
-            ctx.ok(&systemctl(&["daemon-reload"]));
+            if ctx.ok(&systemctl(&["is-active", "--quiet", UNIT])) {
+                ctx.ok(&systemctl(&["stop", UNIT]));
+            }
+            if ctx.ok(&systemctl(&["is-enabled", "--quiet", UNIT])) {
+                ctx.ok(&systemctl(&["disable", UNIT]));
+            }
         }
+        if unit.is_file() {
+            file(ctx, &unit)?;
+            if manager {
+                ctx.ok(&systemctl(&["daemon-reload"]));
+            }
+        }
+        service::stop_running_daemon(ctx, &setup.bin);
     }
-    service::stop_running_daemon(ctx, &setup.bin);
     // The per-user programs, also beside a package; a package's own files are
     // its package manager's to remove.
     if setup.packaged {
@@ -136,7 +157,7 @@ pub(super) fn remove(ctx: &Ctx, layout: &Layout, setup: &Setup) -> anyhow::Resul
             layout.cache_dir(),
             layout.backup_root(),
         ] {
-            tree(ctx, &dir)?;
+            purge(ctx, &dir)?;
         }
         ctx.success("SunReactor has been successfully uninstalled (purged).");
         ctx.info("All configuration and state data have been wiped clean.");

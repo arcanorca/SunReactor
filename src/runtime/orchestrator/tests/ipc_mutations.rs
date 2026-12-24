@@ -284,6 +284,54 @@ fn ipc_clear_external_hold_clears_all_monitors_and_queues_smooth_apply() {
 }
 
 #[test]
+fn ipc_a_value_for_all_displays_ends_every_hold() {
+    let temp = TempDir::new();
+    let mut report = test_config_report();
+    let mut second = report.config.monitors[0].clone();
+    second.logical_id = String::from("external");
+    second.selector.sysfs_path = Some(String::from("/sys/class/backlight/acpi_video0"));
+    report.config.monitors.push(second);
+    let mut runtime = DaemonRuntime::bootstrap_with_paths(
+        report,
+        temp.path().join("state/runtime-state.json"),
+        temp.path().join("run/control.sock"),
+    )
+    .expect("runtime should bootstrap");
+    runtime.external_holds.insert(
+        String::from("internal"),
+        apply::ExternalHold {
+            since_epoch_s: 1_800_000_000,
+            until_epoch_s: 1_800_001_800,
+            observed_percent: 20,
+        },
+    );
+    runtime.external_holds.insert(
+        String::from("external"),
+        apply::ExternalHold {
+            since_epoch_s: 1_800_000_000,
+            until_epoch_s: 1_800_001_800,
+            observed_percent: 70,
+        },
+    );
+
+    let (response, outcome) = runtime.handle_ipc_request_with_runner(
+        Request::SetOverride {
+            monitor_id: None,
+            percent: 80,
+            minutes: None,
+        },
+        &FakeRunner::new(),
+        Utc.timestamp_opt(1_800_000_000, 0)
+            .single()
+            .expect("valid time"),
+    );
+
+    assert!(outcome.tick_attempted);
+    assert!(matches!(response.response, Response::Ack { .. }));
+    assert!(runtime.external_holds.is_empty());
+}
+
+#[test]
 fn ipc_clear_external_hold_clears_only_the_requested_monitor() {
     let temp = TempDir::new();
     let mut report = test_config_report();

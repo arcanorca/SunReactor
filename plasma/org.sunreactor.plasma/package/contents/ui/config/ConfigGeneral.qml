@@ -251,6 +251,13 @@ KCM.SimpleKCM {
 
     property string folderNote: ""
 
+    /*! `text` as it is, for a control that cannot be told to show plain text
+        (Kirigami.InlineMessage): a theme file's words are never markup. */
+    function literal(text: string): string {
+        return "<qt>" + text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/\n/g, "<br>") + "</qt>";
+    }
+
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
@@ -304,6 +311,7 @@ KCM.SimpleKCM {
                         visible: temperatureCheckBox.checked || elevationCheckBox.checked
 
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             Layout.alignment: Qt.AlignHCenter
                             visible: temperatureCheckBox.checked
                             text: preview.hasTemperature
@@ -317,11 +325,12 @@ KCM.SimpleKCM {
                         }
 
                         QQC2.Label {
+                            textFormat: Text.PlainText
                             Layout.alignment: Qt.AlignHCenter
                             visible: elevationCheckBox.checked
                             text: preview.hasSolarElevation
                                 ? i18ndc(root.domain, "Sun height above the horizon, panel-sized",
-                                         "%1°", preview.solarElevation.toFixed(1))
+                                         "%1°", Number(preview.solarElevation).toLocaleString(Qt.locale(), "f", 1))
                                 : i18ndc(root.domain, "No value is known yet", "—")
                             font.features: ({ "tnum": 1 })
                             font.pixelSize: previewTheme.fontSizeSmall
@@ -332,6 +341,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: preview.isConnected
                     ? i18nd(root.domain, "How the widget looks in the panel right now")
@@ -399,6 +409,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "When the time is up, brightness follows the sun again.")
                 wrapMode: Text.WordWrap
@@ -417,6 +428,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset.")
                 wrapMode: Text.WordWrap
@@ -446,6 +458,7 @@ KCM.SimpleKCM {
 
                 QQC2.Slider {
                     id: cloudDimmingSlider
+                    Accessible.name: i18nd(root.domain, "Maximum cloud dimming:")
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                     from: 0
                     to: 50
@@ -464,6 +477,7 @@ KCM.SimpleKCM {
                 }
 
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: preview.cloudDimmingPercent >= 0
                         ? Format.percent(cloudDimmingSlider.value)
                         : i18nd(root.domain, "Daemon offline")
@@ -472,6 +486,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: preview.cloudDimmingPercent >= 0
                     ? i18nd(root.domain, "Applied to the daemon immediately")
@@ -493,6 +508,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "Set them on the Location and Weather tabs.")
                 wrapMode: Text.WordWrap
@@ -501,6 +517,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 id: terminalError
 
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
@@ -534,7 +551,7 @@ KCM.SimpleKCM {
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 24
                 visible: preview.themeWarning.length > 0
                 type: Kirigami.MessageType.Warning
-                text: preview.themeWarning
+                text: root.literal(preview.themeWarning)
             }
 
             QQC2.ButtonGroup { id: themeModeGroup }
@@ -625,6 +642,7 @@ KCM.SimpleKCM {
                             QQC2.Label {
                                 Layout.fillWidth: true
                                 text: themeRow.modelData.name
+                                textFormat: Text.PlainText
                                 elide: Text.ElideRight
                             }
                         }
@@ -633,6 +651,16 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                visible: root.cfg_themeMode === "pinned" && root.themesAvailable && preview.themeListOmitted > 0
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 18
+                text: i18nd(root.domain, "Themes not shown because the list is full: %1", preview.themeListOmitted)
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                font: Kirigami.Theme.smallFont
+            }
+
+            QQC2.Label {
+                textFormat: Text.PlainText
                 visible: root.cfg_themeMode === "pinned" && !root.themesAvailable
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: preview.isConnected
@@ -711,6 +739,7 @@ KCM.SimpleKCM {
 
                 QQC2.Slider {
                     id: customScaleSlider
+                    Accessible.name: i18nd(root.domain, "Fine scale adjustment:")
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                     from: 50
                     to: 250
@@ -720,6 +749,7 @@ KCM.SimpleKCM {
                 }
 
                 QQC2.Label {
+                    textFormat: Text.PlainText
                     text: root.cfg_uiScale === 0
                         ? i18ndc(root.domain, "Scale status", "Auto (%1%)", Math.round(previewTheme.scaleFactor * 100))
                         : i18ndc(root.domain, "Percentage scale", "%1%", Math.round(customScaleSlider.value))
@@ -739,6 +769,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density.")
                 wrapMode: Text.WordWrap
@@ -760,6 +791,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font.")
                 wrapMode: Text.WordWrap
@@ -781,6 +813,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 visible: !previewTheme.hasLightPalette
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "This theme has a single palette.")
@@ -801,6 +834,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale.")
                 wrapMode: Text.WordWrap
@@ -898,6 +932,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: i18nd(root.domain, "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings.")
                 wrapMode: Text.WordWrap
@@ -911,6 +946,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.Label {
+                textFormat: Text.PlainText
                 visible: root.folderNote.length > 0
                 text: root.folderNote
                 color: Kirigami.Theme.negativeTextColor

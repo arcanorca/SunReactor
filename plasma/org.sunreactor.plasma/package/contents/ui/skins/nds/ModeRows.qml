@@ -176,6 +176,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: cell.choiceId === "paused" ? -Math.round(root.gu * 0.3) : 0
             text: root.captions[cell.choiceId] || cell.modelData.label

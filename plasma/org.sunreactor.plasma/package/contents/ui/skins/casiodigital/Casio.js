@@ -9,7 +9,6 @@
  *                              the ghost of every segment (the unlit LCD)
  *   bars(levels, cells, ...)   segmented columns of the day curve, one per slot
  *   numberText(v, cells)       a number in fixed cells, dashes when unknown
- *   clockParts(text)           "14:32" or " 2:32 PM" from a locale time string
  */
 
 // Segments lit per digit. a top, b upper right, c lower right, d bottom,
@@ -138,14 +137,4 @@ function numberText(v, cells) {
         return "-".repeat(cells);
     }
     return String(Math.round(v)).padStart(cells, " ");
-}
-
-/*! Hours and minutes of a locale time string as digits, plus the rest ("PM"). */
-function clockParts(text) {
-    var s = String(text || "");
-    var m = /(\d{1,2})\D(\d{2})/.exec(s);
-    if (!m) {
-        return { digits: "--:--", suffix: "" };
-    }
-    return { digits: m[1].padStart(2, " ") + ":" + m[2], suffix: s.replace(m[0], "").trim() };
 }

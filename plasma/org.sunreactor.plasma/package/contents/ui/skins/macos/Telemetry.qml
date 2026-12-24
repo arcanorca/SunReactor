@@ -18,7 +18,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
 
 RowLayout {
     id: root
@@ -32,6 +31,11 @@ RowLayout {
         theme: root.theme
     }
     readonly property bool available: client.isConnected || client.statusStale
+
+    TelemetryLine {
+        id: status
+        client: root.client
+    }
 
     /*! The daemon's state as one word in sentence case. */
     readonly property string stateText: {
@@ -50,14 +54,7 @@ RowLayout {
     }
 
     /*! "MI 39%  ·  LEN 48%": one readout per display, "—" where unknown. */
-    readonly property string readouts: {
-        const parts = [];
-        for (const monitor of client.monitors) {
-            parts.push(DayCurve.shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
-        }
-        return parts.join("  ·  ");
-    }
+    readonly property string readouts: status.readouts.join("  ·  ")
 
     spacing: root.style.gap
 

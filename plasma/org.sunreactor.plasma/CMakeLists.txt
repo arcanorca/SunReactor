@@ -46,12 +46,10 @@ endif()
 # QML C++ Backend Plugin
 add_library(sunreactorplugin SHARED)
 
-# Plasma reads a package's own contents/locale. The catalogs are built into the
-# source package, which every installer copies: cmake --install, install.sh, the
-# prebuilt widget and the distribution packages. Not committed. In the source
-# tree because install.sh copies package/ from there; a build with a read-only
-# source (the release container) names another folder.
-set(SUNREACTOR_LOCALE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale
+# Plasma reads a package's own contents/locale. The catalogs are compiled into
+# the build folder, so a read-only source builds; whoever copies package/ adds
+# them: cmake --install, setup and the release scripts.
+set(SUNREACTOR_LOCALE_DIR ${CMAKE_CURRENT_BINARY_DIR}/locale
     CACHE PATH "Where the compiled translations are written")
 if (Plasma_FOUND AND NOT SUNREACTOR_LOCALE_DIR STREQUAL ${CMAKE_CURRENT_SOURCE_DIR}/package/contents/locale)
     install(DIRECTORY ${SUNREACTOR_LOCALE_DIR}/
@@ -99,6 +97,18 @@ target_sources(sunreactorplugin PRIVATE
     plugin/glyphtables.h
     plugin/dotmatrix.cpp
     plugin/dotmatrix.h
+    plugin/iconfallback.cpp
+)
+
+# Drawn here, for icon themes that lack a name an icon-only control asks for.
+set(fallback_icons arrow-down arrow-up configure view-refresh edit-undo window-close
+    draw-watercolor dialog-warning object-locked)
+list(TRANSFORM fallback_icons PREPEND plugin/icons/)
+list(TRANSFORM fallback_icons APPEND .svg)
+qt_add_resources(sunreactorplugin fallback_icons
+    PREFIX /org/sunreactor/plasma/icons
+    BASE plugin/icons
+    FILES ${fallback_icons}
 )
 
 target_include_directories(sunreactorplugin PUBLIC
@@ -178,6 +188,8 @@ if (BUILD_TESTING)
     if (Python3_FOUND)
         add_test(NAME test_translations
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
+        add_test(NAME test_settings_plain_text
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_plain_text.py)
     endif()
 
     add_executable(test_sunreactorclient
@@ -253,6 +265,10 @@ if (BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/plugin
     )
 
+    target_compile_definitions(test_pixelart PRIVATE
+        FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/fonts"
+    )
+
     target_link_libraries(test_pixelart PRIVATE
         Qt6::Core
         Qt6::Gui
@@ -301,6 +317,13 @@ if (BUILD_TESTING)
             COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_picker.qml
                     -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
         set_tests_properties(test_picker PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+
+        # The popup's resize corner: the drag's arithmetic and what it stores.
+        add_test(NAME test_scale_grip
+            COMMAND ${QMLTESTRUNNER_EXECUTABLE} -input ${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_scale_grip.qml
+                    -import ${CMAKE_CURRENT_BINARY_DIR}/qml)
+        set_tests_properties(test_scale_grip PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
 
         # Shared slider commit policy (CommitThrottle).
@@ -375,9 +398,15 @@ if (BUILD_TESTING)
         Qt6::Test
     )
 
-    add_test(NAME test_skins COMMAND test_skins)
-    set_tests_properties(test_skins PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
+    # One test per skin, so each stays short and they run side by side.
+    set(SUNREACTOR_SKINS native pixel instrument terminal casiodigital cyberpunk hackergreen macos
+        nds nothing ps3 synthwave84 wii winxp xbox360)
+    string(REPLACE ";" "," SUNREACTOR_SKIN_LIST "${SUNREACTOR_SKINS}")
+    foreach(skin IN ITEMS common ${SUNREACTOR_SKINS})
+        add_test(NAME test_skins_${skin} COMMAND test_skins)
+        set_tests_properties(test_skins_${skin} PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test;SUNREACTOR_SKIN=${skin};SUNREACTOR_SKIN_LIST=${SUNREACTOR_SKIN_LIST}")
+    endforeach()
 
     find_file(SUNREACTOR_CONTAINMENT_LAYOUT_MANAGER_QMLDIR
         NAMES qmldir

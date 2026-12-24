@@ -29,7 +29,7 @@ Item {
     property real majorLength: style.snap(style.sizeLegend * 0.7)
     property color tickColor: style.ruleStrong
     property color minorColor: style.rule
-    property color labelColor: style.inkFaint
+    property color labelColor: style.inkMuted
     /*! Keep the end numerals inside the ruler instead of centring them. */
     property bool clampLabels: true
 

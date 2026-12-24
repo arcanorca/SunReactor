@@ -15,7 +15,7 @@
 
 ## // PREVIEW (TUI WORKSPACES & THEMES)
 
-SunReactor features an immediate-style, terminal UI built with `ratatui` with 40+ built-in themes (and your own TOML themes), a daylight globe and live device status:
+SunReactor features an immediate-style, terminal UI built with `ratatui` with built-in themes (and your own TOML themes), a daylight globe and live device status:
 
 <div align="center">
   <img src="docs/images/SunReactor_1.png" alt="Monitors Workspace (Amber Theme)" width="48%" style="margin: 0.5%; border-radius: 8px;" />
@@ -95,7 +95,7 @@ Details are in [CHANGELOG.md](CHANGELOG.md). The main points:
 
 ## // ARCHITECTURE
 
-The runtime is built around failure isolation and non-blocking hardware access, with few dependencies.
+The runtime is built around failure isolation, with few dependencies.
 
 ```text
  ┌────────────────────────────────────────────────────────────────────────┐
@@ -133,7 +133,7 @@ The runtime is built around failure isolation and non-blocking hardware access, 
 - Wake notifications can be lost, so a probe runs every `probe_seconds` (default 15 s). After a monitor comes back, a 60 s window of faster probes re-applies the target if the compositor reset it.
 
 ### 2. Failures and backoff
-- Errors are tracked per monitor, so one slow display does not delay the others.
+- Errors are tracked per monitor and DDC traffic is serialized per bus. A hung monitor still holds the control loop until its command times out ([docs/RELIABILITY.md](docs/RELIABILITY.md)).
 - A failing monitor backs off exponentially (5 s, 10 s, 20 s, up to 300 s) and recovers on its first successful write.
 
 ### 3. IPC limits
@@ -195,7 +195,7 @@ The brightness curve is one continuous line through the whole year; it never jum
 - Full keyboard-driven navigation with browser-style shortcuts (`1`-`5` tabs, `Tab`/`Shift+Tab`).
 - Real-time ASCII light cycle and 24-hour solar trajectory visualizer.
 - Interactive orthographic globe with real-time solar terminator rendering.
-- 40+ built-in themes including Breeze (the default), Amber, Terminal, Commodore 64, Cyberpunk, Synthwave '84, Xbox 360, Gruvbox, Nord, Tokyo Night, and Catppuccin Mocha; themes are shared with the Plasma widget and can be extended with user TOML files (see [Themes](#themes)).
+- Built-in themes including Breeze (the default), Amber, Terminal, Commodore 64, Cyberpunk, Synthwave '84, Xbox 360, Gruvbox, Nord, Tokyo Night, and Catppuccin Mocha; themes are shared with the Plasma widget and can be extended with user TOML files (see [Themes](#themes)).
 
 ### 2. Native KDE Plasma 6 Desktop Integration
 A KDE Plasma 6 panel widget lives in [`plasma/`](plasma/). It shows the current brightness, the day curve and the weather, and lets you pause automation or set a manual brightness per display.
@@ -208,7 +208,7 @@ Without Plasma, a [Waybar module and keyboard shortcuts](contrib/waybar/README.m
 sunreactorctl status               # Inspect live daemon state, solar angles, and device topology
 sunreactorctl discover             # Probe and identify all connected DDC and sysfs monitors
 sunreactorctl set desk 75          # Apply a manual brightness override to a single monitor
-sunreactorctl set --global 60      # Temporarily lock all displays to 60%
+sunreactorctl set --global 60      # All displays to 60%, replacing each one's own value
 sunreactorctl suspend --minutes 90 # Pause brightness updates for 90 minutes
 sunreactorctl resume               # Clear overrides and return to the active solar curve
 sunreactorctl reload-config        # Atomically validate and reload config.toml
@@ -262,14 +262,9 @@ cd SunReactor
 # Build with maximum CPU vectorization and locked dependencies
 RUSTFLAGS="-C target-cpu=native" cargo build --release --locked
 
-# Install binaries to ~/.local/bin
-install -m 755 target/release/sunreactord target/release/sunreactorctl ~/.local/bin/
-
-# Enable user daemon
-mkdir -p ~/.config/systemd/user
-cp contrib/systemd/sunreactord.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now sunreactord.service
+# Install: binaries in ~/.local/bin, the systemd user service (or XDG autostart),
+# and the Plasma widget built from this checkout
+target/release/sunreactorctl setup --plasma-source plasma/org.sunreactor.plasma
 ```
 
 ---
@@ -333,6 +328,10 @@ theme = "breeze"       # any id or alias from `sunreactorctl theme list`
 effects = "instrument"
 show_logo = true
 ```
+
+### Two identical monitors
+
+Monitors of one model without a serial number differ only by the socket they are plugged into, so `discover --apply` writes each with its `connector`. Settings belong to the socket: swapping the two cables swaps them. An entry without `connector` keeps the socket its monitor was on when a second identical one appears; if that is not known (both were there from the start), neither is written and `status` says so. Add `connector` to the entry then.
 
 ### Themes
 

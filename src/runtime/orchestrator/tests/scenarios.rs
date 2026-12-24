@@ -18,6 +18,7 @@ use std::time::Instant;
 
 mod random;
 mod seat;
+mod second_opinion;
 
 const STEP_MS: u64 = 1_000;
 /// Coarser step for the hours a display spends asleep or a sunset takes.
@@ -2004,4 +2005,30 @@ fn scenario_table() {
     }
     println!("{table}");
     assert_eq!(failed, 0, "scenarios failed:\n{table}");
+}
+
+#[test]
+fn a_monitor_that_reads_old_is_written_like_a_write_only_one() {
+    let run = |deaf: fn(&mut Display)| {
+        let mut sim = Sim::new(&[DESK]);
+        sim.on(DESK, deaf);
+        // Three tries, each a hold apart, are how it is found out.
+        sim.run(2 * 3600);
+        let before = sim.write_count();
+        sim.run(4 * 3600);
+        let written = sim.write_count() - before;
+        let status = sim.runtime.status_response(sim.epoch0 + sim.t_ms / 1000);
+        let problem = status.monitors[0].problem.as_ref().map(|p| p.code);
+        for (_, key, _) in &sim.displays {
+            bench::detach(key);
+        }
+        (written, problem)
+    };
+    let (stale, problem) = run(|display| {
+        display.value = 30;
+        display.glitches = vec![(u64::MAX, 30)];
+    });
+    let (mute, _) = run(|display| display.mute = true);
+    assert_eq!(problem, Some(crate::ipc::ProblemCode::ReadbackStale));
+    assert!(stale <= mute + 2, "stale {stale}, write-only {mute}");
 }

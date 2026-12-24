@@ -5,6 +5,8 @@
  * (and the Defaults button moves the box too).
  */
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -30,6 +32,24 @@ QQC2.ComboBox {
     // A saved value this list does not offer (a display that is switched off,
     // a theme that was removed) is shown as it is rather than as another entry.
     displayText: currentIndex >= 0 ? currentText : String(configValue === undefined ? "" : configValue)
+
+    // The style's own entries read text as rich text and mnemonics; some of
+    // these are display ids the daemon sent.
+    delegate: QQC2.ItemDelegate {
+        id: entry
+
+        required property int index
+
+        width: ListView.view ? ListView.view.width : implicitWidth
+        highlighted: root.highlightedIndex === index
+        Accessible.name: root.textAt(index)
+        contentItem: QQC2.Label {
+            text: root.textAt(entry.index)
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: entry.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+        }
+    }
 
     onActivated: root.valueSelected(currentValue)
     onConfigValueChanged: sync()

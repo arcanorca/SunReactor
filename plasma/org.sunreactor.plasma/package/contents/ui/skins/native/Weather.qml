@@ -53,7 +53,7 @@ NativeCard {
         textFormat: Text.PlainText
         font.pixelSize: root.theme.fontSizeSmall
         color: root.style.secondaryText
-        elide: Text.ElideRight
+        wrapMode: Text.WordWrap
     }
 
     component Reading: ColumnLayout {
@@ -117,13 +117,13 @@ NativeCard {
             size: Math.round(Kirigami.Units.iconSizes.huge * root.theme.scaleFactor)
             theme: root.theme
             condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-            night: root.client.hasWeatherReading && root.client.weatherIsNight
+            night: root.client.weatherIsNight
         }
 
         Reading {
             value: root.details.windSpeedMps !== undefined
                 ? i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s",
-                         root.details.windSpeedMps.toFixed(1)) : ""
+                         Format.number(root.details.windSpeedMps, 1)) : ""
             name: i18ndc(root.domain, "Weather details: wind speed", "Wind")
         }
     }

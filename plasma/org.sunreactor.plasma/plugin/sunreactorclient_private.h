@@ -38,8 +38,10 @@ inline qint64 optionalEpoch(const QJsonObject &object, const char *key)
     if (value.isNull() || value.isUndefined()) {
         return 0;
     }
-    const qint64 epoch = static_cast<qint64>(value.toDouble(0));
-    return epoch > 0 ? epoch : 0;
+    // Out of range, a float to integer cast is undefined: a double holds every
+    // epoch up to 2^53 exactly, and nothing above it is a time.
+    const double epoch = value.toDouble(0);
+    return epoch > 0 && epoch <= 9007199254740992.0 ? static_cast<qint64>(epoch) : 0;
 }
 
 inline int optionalPercent(const QJsonObject &object, const char *key)
@@ -48,7 +50,8 @@ inline int optionalPercent(const QJsonObject &object, const char *key)
     if (!value.isDouble()) {
         return UNKNOWN_PERCENT;
     }
-    return qBound(0, value.toInt(), 100);
+    // QJsonValue::toInt() reads a fraction as 0, which is a real brightness.
+    return qRound(qBound(0.0, value.toDouble(), 100.0));
 }
 
 inline QString requestMonitorKey(const QJsonObject &request)

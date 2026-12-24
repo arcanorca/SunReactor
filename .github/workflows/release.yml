@@ -19,6 +19,8 @@ concurrency:
 
 env:
   RUST_VERSION: '1.97.1'
+  # Passed to the scripts as a variable, never pasted into their text.
+  DISPATCH_VERSION: ${{ inputs.version }}
 
 jobs:
   build:
@@ -42,7 +44,7 @@ jobs:
         shell: bash
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
-          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then tag_version="${{ inputs.version }}"; fi
+          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then tag_version="$DISPATCH_VERSION"; fi
           cargo_version=$(sed -n '/^version = /{s/^version = "\([^"]*\)"/\1/p;q;}' Cargo.toml)
           [[ "$tag_version" == "$cargo_version" ]] || { printf 'tag=%s Cargo.toml=%s\n' "$tag_version" "$cargo_version" >&2; exit 1; }
       - name: Validate workflow toolchain pin
@@ -71,7 +73,7 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then version="${{ inputs.version }}"; fi
+          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then version="$DISPATCH_VERSION"; fi
           CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" scripts/release.sh "$version" "${{ matrix.target }}" "$RUNNER_TEMP/release" "$GITHUB_WORKSPACE"
       - name: Inspect binary ABI
         shell: bash
@@ -90,7 +92,7 @@ jobs:
           set -euo pipefail
           archive=$(find "$RUNNER_TEMP/release" -name '*.tar.gz' -print -quit)
           version="${GITHUB_REF_NAME#v}"
-          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then version="${{ inputs.version }}"; fi
+          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then version="$DISPATCH_VERSION"; fi
           smoke="$RUNNER_TEMP/smoke"
           mkdir -p "$smoke"
           tar xzf "$archive" -C "$smoke"
@@ -138,7 +140,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then version="${{ inputs.version }}"; fi
+          if [[ "${GITHUB_EVENT_NAME}" == workflow_dispatch ]]; then version="$DISPATCH_VERSION"; fi
           mkdir -p "$RUNNER_TEMP/widget"
           docker run --rm -e WIDGET_INSTALL_DEPS=1 \
             -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/widget:/out" debian:13 \

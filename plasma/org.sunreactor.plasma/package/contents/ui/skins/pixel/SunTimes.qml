@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Format.js" as Format
 import QtQuick
 import org.sunreactor.plasma
 
@@ -149,9 +150,9 @@ Item {
                     maximumLines: 2
                     text: root.client.solarElevation >= 0
                         ? i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° above the horizon",
-                                 root.client.solarElevation.toFixed(1))
+                                 Format.number(root.client.solarElevation, 1))
                         : i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° below the horizon",
-                                 (-root.client.solarElevation).toFixed(1))
+                                 Format.number(-root.client.solarElevation, 1))
                 }
             }
         }

@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Two identical monitors (same model, no serial number) are two displays when their entries name their connectors: both follow ticks, fades and manual values, and `discover --apply` writes such pairs instead of leaving them out. An entry without a connector stays on its monitor when a twin is plugged in. A failed write to one of them reports its real error.
+- A display that is left alone (two that cannot be told apart, a bus-only entry, a duplicate entry, another program fighting over it) now says why and what to do, in `status`, the widget and the TUI; its slider is disabled instead of looking normal.
+- `edid` in a monitor entry never selected anything; it is now refused with the keys to use instead. A `model` beside `ddc_bus` is checked, so a bus that moved to another monitor is not written.
+- A monitor that takes writes but keeps reading back an old value is, after three tries, written without reading, at most as often as a write-only one, and `status` says so.
+- A monitor that did not answer when its brightness range was first asked for is asked again, so a 0..255 monitor asleep at start is not stuck on the 0..100 scale.
+- A slow monitor no longer makes the commands for the others wait: DDC traffic is serialized per bus, and only `detect` runs alone.
+- Stopping the daemon no longer waits for a hung `ddcutil`: it is killed, no other command is started, and the daemon exits within two seconds.
+- Setting all displays by hand now moves every display: a value set earlier for one display no longer stays in force. A display set afterwards still keeps its own value.
+- The widget no longer sends an older slider value after a newer one when the daemon was busy.
+- A theme list too large for the daemon's answer no longer makes the widget look offline; the settings say how many themes are not shown.
+- A broken theme file is named in the error, not the theme that extends it, and a theme with unreadable text colours is warned about.
+- Theme names and warnings are shown as plain text in the widget settings.
+- Widget: a display whose brightness is not known says so in every theme instead of showing -1.
+- Widget: the terminal themes no longer show 13,6°C as 136°C in languages with a decimal comma, and draw the F of °F.
+- Widget: times follow the locale's digits and day periods (they are no longer read back out of formatted text), and long day periods such as the Greek ones no longer overlap.
+- Widget: the panel form reads on light, dark and mid-grey panels with every theme, and faint popup text in several themes is darker.
+- Widget: a command retried because the daemon was busy no longer overtakes a newer one, and clearing the value for all displays keeps the values set per display.
+- Widget: long display names are cut in the middle, with the whole name on hover, and two displays of one maker are no longer named alike.
+- Widget: icon-only buttons have an icon when the icon theme lacks it, the Oxygen slider shows its filled part, and the terminal theme no longer logs errors while the daemon is away.
+
 ### Security
 - A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.
 
@@ -19,8 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The manual change hold can be edited in the TUI's Settings.
 - `sunreactorctl status --json`, and a Waybar module with keyboard-shortcut recipes for desktops without Plasma ([contrib/waybar](contrib/waybar/README.md)).
 - Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
+- Drag the corner of the widget popup to change its size (Interface scale); double-click the corner for automatic, Escape cancels.
 
 ### Changed
+- Widget: the terminal themes draw the weather with the Weather Icons glyphs a terminal shows with a Nerd Font, sharp at every size, instead of pixel art; a readings row that does not fit drops its last reading instead of squeezing the separators.
 - Installing and removing is done by `sunreactorctl setup`; `install.sh` downloads, verifies and unpacks the release and hands over to it, and `uninstall.sh` calls `setup --remove --widget`. `install.sh` is POSIX shell and no longer needs Bash. After a package install, `sunreactorctl setup` does the per-user part and names an older per-user installation that would take precedence.
 - Updates keep only the two newest widget backups, and `--purge` removes them.
 - **Mornings:** brightness now starts to rise at dawn (`twilight_elevation_start`, -6° by default) instead of jumping part of the way up at sunrise. Milestone times and the day curve show the same.
@@ -30,6 +53,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `use_adaptive_zenith = false` now uses `day_elevation_full`.
 
 ### Fixed
+- The bug report (`doctor --report`) no longer holds anything your location can be calculated from: no coordinates, city, timezone, sun times or brightness readings. A config that does not load shows unknown settings by name and type only.
+- A monitor with DDC/CI switched off is named by its connector with what to do, instead of "no monitor was found"; the report says what `ddcutil` saw.
+- `doctor` offers one fix per cause: after joining the `i2c` or `video` group, it only asks you to log in again.
+- Piping a command into `head` no longer crashes it. A backslash in the home folder's name no longer breaks the service. A damaged release manifest now says that the programs are installed and the widget is not.
+- The TUI shows why the daemon is offline now, not why it was offline first, and says plainly when the daemon's answer cannot be read.
+- The widget builds from a read-only source tree.
+- Closing the terminal window ends the TUI (it used to keep running at full CPU) and saves the last adjustment. A lost daemon is no longer shown as connected after Ctrl+Z, changing cloud dimming no longer forgets another unsaved edit, and the brightness value shows on the smallest screen.
+- `doctor` says so when no display can be driven, with the next step. On Fedora Atomic, Bazzite, SteamOS, Aeon and MicroOS it no longer suggests package commands that cannot work there.
+- The bug report hides the location however `config.toml` spells it, and shows monitor serials as `<serial-1>`, `<serial-2>`.
+- `ddcutil` output that is not its own report is named as an error instead of "no monitors".
+- Empty or relative XDG directories are ignored, so `--purge` cannot delete a folder below the current directory; `--purge` alone is refused. Installing keeps the widget it just installed and works with a quote in the home folder's name; removing a packaged installation keeps a service unit you wrote.
+- "Building from Source" in the README now installs a service that starts.
 - From this release, a client reads replies with error codes or weather, display and unit values it does not know, and a request from a newer protocol version is answered with `unsupported_version`.
 - The day curve no longer fails with more than nine displays: it is sampled more coarsely past six, and any reply over the socket's 64 KiB limit answers with an error instead of closing the connection.
 - A weather server that answers very slowly can no longer hold the weather worker for good: each request has one deadline from connect to the last byte, and a reply over 256 KiB is refused.

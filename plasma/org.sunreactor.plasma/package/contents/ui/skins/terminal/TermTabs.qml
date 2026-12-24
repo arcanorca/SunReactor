@@ -21,6 +21,8 @@ FocusScope {
     required property Theme theme
 
     property var labels: []
+    /*! What the strip chooses between, for a screen reader. */
+    property string accessibleName: ""
     property int current: 0
     property int cells: tm.cols(width)
 
@@ -37,11 +39,13 @@ FocusScope {
         return out;
     }
     function entry(i) {
-        return (i + 1) + " " + labels[i];
+        return (i + 1) + " " + (labels[i] || "");
     }
 
     implicitHeight: tm.cy(2)
     activeFocusOnTab: labels.length > 1
+    Accessible.role: Accessible.PageTabList
+    Accessible.name: accessibleName
 
     Keys.onLeftPressed: root.activated((current + labels.length - 1) % labels.length)
     Keys.onRightPressed: root.activated((current + 1) % labels.length)
@@ -85,7 +89,7 @@ FocusScope {
 
                 anchors.fill: parent
                 hoverEnabled: true
-                name: root.labels[tab.index]
+                name: root.labels[tab.index] || ""
                 // The strip is the Tab stop; arrows and digits move in it.
                 activeFocusOnTab: false
                 ring: root.theme.accent

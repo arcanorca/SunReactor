@@ -118,7 +118,7 @@ ColumnLayout {
                         hpad: root.style.snap(root.style.pad * 0.45)
                         font: root.style.techFont
                         text: isAll ? i18ndc(root.domain, "Channel chip: every display", "ALL")
-                            : DayCurve.shortName(chip.monitorId)
+                            : DayCurve.shortName(chip.monitorId, day.curves)
                         active: root.selected === value
                         Accessible.name: isAll ? text : chip.monitorId
 

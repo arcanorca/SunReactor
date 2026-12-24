@@ -18,7 +18,7 @@ import org.sunreactor.plasma
 import "../../components"
 import "../../engine"
 import "../../modules"
-import "../../Format.js" as Format
+import "../../Clock.js" as Clock
 import "../../modules/DayCurve.js" as DayCurve
 import "Casio.js" as Casio
 
@@ -39,7 +39,7 @@ Item {
         client: root.client
     }
     property alias selected: day.selected
-    readonly property var clock: Casio.clockParts(Format.timeText(day.now))
+    readonly property var clock: Clock.parts(day.now)
 
     readonly property int slots: 30
     /*! Target brightness at the middle of each slot, -1 where the day has no sample. */
@@ -86,7 +86,7 @@ Item {
 
                     style: root.style
                     onCase: true
-                    text: DayCurve.shortName(chip.modelData.monitorId)
+                    text: DayCurve.shortName(chip.modelData.monitorId, day.curves)
                     lit: root.selected === chip.index
                 }
                 KeyTarget {
@@ -142,16 +142,17 @@ Item {
                 RowLayout {
                     Layout.alignment: Qt.AlignRight
                     spacing: root.style.gap
+                    layoutDirection: root.clock.periodFirst ? Qt.RightToLeft : Qt.LeftToRight
 
                     CasioDigits {
                         style: root.style
                         size: root.style.digitSmall
-                        text: root.clock.digits
+                        text: root.clock.digits.padStart(5, " ")
                     }
                     Text {
                         Layout.alignment: Qt.AlignBottom
-                        visible: root.clock.suffix.length > 0
-                        text: root.clock.suffix.toLocaleUpperCase()
+                        visible: root.clock.period.length > 0
+                        text: root.clock.period.toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.cap(root.style.sizeCap)
                         color: root.style.inkMuted
@@ -223,6 +224,7 @@ Item {
             implicitHeight: axisSize.implicitHeight
 
             Text {
+                textFormat: Text.PlainText
                 id: axisSize
 
                 visible: false

@@ -16,6 +16,8 @@ Item {
     id: root
 
     property string domain: "plasma_applet_org.sunreactor.plasma"
+    /*! The small system font at the popup's scale. */
+    property real smallPointSize: Kirigami.Theme.smallFont.pointSize
     property bool pluginMissing: false
     property string iconName: "org.sunreactor.plasma"
     property string title: ""
@@ -91,7 +93,8 @@ Item {
                             ? root.explanation
                             : root.tr("This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:")
                         textFormat: Text.PlainText
-                        font: Kirigami.Theme.smallFont
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: root.smallPointSize
                         color: Kirigami.Theme.textColor
                         wrapMode: Text.WordWrap
                     }
@@ -107,7 +110,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("Start background service:")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     opacity: 0.85
                 }
 
@@ -130,7 +134,8 @@ Item {
                         ? root.tr("1. Install daemon and native plugin:")
                         : root.tr("Not installed yet? Single-shot setup:")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     opacity: 0.85
                 }
 
@@ -151,7 +156,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("2. Reload Plasma:")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     opacity: 0.85
                 }
 
@@ -172,7 +178,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("Still stuck? This report helps with a bug report:")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     opacity: 0.85
                     wrapMode: Text.WordWrap
                 }
@@ -193,7 +200,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("Uninstall anytime with uninstall.sh (pass --purge to remove config).")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     color: Kirigami.Theme.textColor
                     wrapMode: Text.WordWrap
                 }
@@ -202,7 +210,8 @@ Item {
                     icon.name: "internet-web-browser"
                     text: "GitHub"
                     display: QQC2.AbstractButton.TextBesideIcon
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     onClicked: Qt.openUrlExternally("https://github.com/arcanorca/SunReactor")
                 }
             }

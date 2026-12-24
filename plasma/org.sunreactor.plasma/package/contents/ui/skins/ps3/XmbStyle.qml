@@ -45,9 +45,9 @@ QtObject {
     /*! Smooth micro-transitions on interactive XMB selection when desktop animation is enabled. */
     readonly property bool animateUi: Kirigami.Units.longDuration > 1
     /*! Sub-text: 60 % white. */
-    readonly property color inkSoft: theme.alpha(theme.fg, 0.72)
+    readonly property color inkSoft: theme.alpha(theme.fg, 0.9)
     /*! Items the pointer and focus are not on: the XMB dims them. */
-    readonly property color inkDim: theme.alpha(theme.fg, 0.58)
+    readonly property color inkDim: theme.alpha(theme.fg, 0.8)
     /*! Faint separators between list items. */
     readonly property color rule: theme.alpha(theme.fg, 0.12)
     /*! Slider groove and the unlit track. */

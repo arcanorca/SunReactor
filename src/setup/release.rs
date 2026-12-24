@@ -108,7 +108,7 @@ impl Release {
     pub fn verify(&self, ctx: &Ctx, work: &Path, file: &Path, asset: &str) -> anyhow::Result<()> {
         let sums = self
             .manifest(ctx, work, "SHA256SUMS")
-            .context("Checksum manifest download failed; nothing was installed.")?;
+            .context("SHA256SUMS cannot be read: the download failed or the file is damaged.")?;
         let expected = sums
             .lines()
             .find_map(|line| {

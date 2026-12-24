@@ -18,7 +18,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../modules/Monitors.js" as Monitors
 import "../../Format.js" as Format
 
 Item {
@@ -138,6 +137,8 @@ Item {
                                 y: head.wrapped ? 0 : Math.floor((head.height - height) / 2)
                                 // A display id takes no language's casing rules.
                                 text: capitals && !row.entry.master ? row.entry.name.toUpperCase() : row.entry.name
+                                // A row without a slider has to say it here.
+                                Accessible.name: row.hidden ? row.entry.spokenName : text
                                 maximumArtWidth: head.wrapped || actions.width === 0 ? row.width : row.width - actions.width - 8
                                 maximumLines: 2
                             }
@@ -161,7 +162,7 @@ Item {
                                         id: hintHover
                                     }
                                     QQC2.ToolTip.visible: hintHover.hovered && row.entry.notice.length > 0
-                                    QQC2.ToolTip.text: row.entry.notice
+                                    QQC2.ToolTip.text: Format.literal(row.entry.notice)
                                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                                 }
                                 PixelButton {
@@ -243,7 +244,7 @@ Item {
                                 enabled: row.entry.controllable
                                 minMark: row.entry.minPct
                                 maxMark: row.entry.maxPct
-                                accessibleName: row.entry.name
+                                accessibleName: row.entry.spokenName
                                 onCommitted: v => row.entry.request(v)
                             }
                             PixelLabel {

@@ -25,11 +25,19 @@ say() {
     [ "$QUIET" -eq 1 ] || printf '%s\n' "$1"
 }
 
+# The XDG base directory rule: an empty or relative value is ignored.
+xdg_dir() {
+    case "$1" in
+        /*) printf '%s\n' "$1" ;;
+        *) printf '%s\n' "$HOME/$2" ;;
+    esac
+}
+
 # Removes what an installation is known to leave, when no program can.
 remove_known_files() {
-    config="${XDG_CONFIG_HOME:-$HOME/.config}"
-    data="${XDG_DATA_HOME:-$HOME/.local/share}"
-    cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+    config=$(xdg_dir "${XDG_CONFIG_HOME:-}" .config)
+    data=$(xdg_dir "${XDG_DATA_HOME:-}" .local/share)
+    cache=$(xdg_dir "${XDG_CACHE_HOME:-}" .cache)
     say "No installed sunreactorctl can do it: removing the known files."
     manager=0
     if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
@@ -62,7 +70,7 @@ remove_known_files() {
         "$config/sunreactor/plasma-qml-dir" "$cache"/icon-cache.kcache*
 
     if [ "$PURGE" -eq 1 ]; then
-        rm -rf "$config/sunreactor" "${XDG_STATE_HOME:-$HOME/.local/state}/sunreactor" \
+        rm -rf "$config/sunreactor" "$(xdg_dir "${XDG_STATE_HOME:-}" .local/state)/sunreactor" \
             "$cache/sunreactor" "$data/sunreactor-backups"
         say "SunReactor has been successfully uninstalled (purged)."
     else
@@ -84,10 +92,13 @@ main() {
                 ;;
         esac
     done
-    [ -n "${HOME:-}" ] || {
-        printf 'ERROR: HOME must be set for a user-local installation.\n' >&2
-        exit 1
-    }
+    case "${HOME:-}" in
+        /*) ;;
+        *)
+            printf 'ERROR: HOME must be set to an absolute path for a user-local installation.\n' >&2
+            exit 1
+            ;;
+    esac
     for ctl in "$HOME/.local/bin/sunreactorctl" "$(command -v sunreactorctl || true)"; do
         # Releases before 0.15 have no `setup`; their `--help` exits 0 all the same.
         if [ -n "$ctl" ] && [ -x "$ctl" ] && "$ctl" setup --help 2>/dev/null | grep -q -- --no-plasma; then

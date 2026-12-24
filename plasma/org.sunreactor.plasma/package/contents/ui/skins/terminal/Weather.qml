@@ -3,14 +3,12 @@
  * (src/tui/ui/weather.rs) as a picture and a reading.
  *
  *     ╭ Current conditions ───────────── ● Up to date ╮
- *     │  ▗▄▄▄▖         Partly cloudy                  │   sky picture, 13 x 7 cells,
- *     │ ▗█████▙▖       ██  ███  ███ ▄▄  ███           │   the temperature in a 5-row
- *     │▐█████████▌     ██  ███   ██ ▀▀  ███           │   block numeral font
- *     │ ▝▀▀▀▀▀▀▀▀▘     ███  ███  ██      ███           │
- *     │                ███  ███  ██        ███        │
- *     │                ███ ▄▄ ███ ▄▄  ███  ███        │   (rows 1-5)
+ *     │                Partly cloudy                  │   sky picture (TerminalIcon),
+ *     │    weather     ██  ███  ███ ▄▄  ███           │   13 x 7 cells; the temperature
+ *     │     glyph      ██  ███   ██ ▀▀  ███           │   in a 5-row block numeral font
+ *     │                ...                            │   (rows 1-5)
  *     │                Dimming displays by 12%        │
- *     │ Feels 14° │ RH 62% │ Wind 3.4 m/s │ AQI 42     │
+ *     │ Feels 14° │ RH 62% │ Wind 3.4 m/s             │
  *     ╰───────────────────────────────────────────────╯
  *
  * The daemon's bounded multiplier is said in words. Only readings the daemon
@@ -54,16 +52,6 @@ Item {
         column is used (the labels are fixed, so they are shortened, never cut). */
     readonly property var effectForms: weatherText.effectForms(client, false)
 
-    /*! The sun is down: the solar elevation when the daemon sent it, else the sun times. */
-    readonly property bool night: {
-        if (client.hasSolarElevation) {
-            return client.solarElevation < 0;
-        }
-        const now = client.nowEpochS;
-        return client.sunriseEpochS > 0 && client.sunsetEpochS > 0
-            && (now < client.sunriseEpochS || now > client.sunsetEpochS);
-    }
-
     /*! [label, value] pairs the daemon actually reported, short labels. */
     readonly property var readings: {
         const d = client.weatherDetails;
@@ -75,7 +63,7 @@ Item {
             out.push([i18ndc(domain, "Short label: relative humidity", "RH"), Format.percent(Math.round(d.humidityPercent))]);
         }
         if (d.windSpeedMps !== undefined) {
-            out.push([i18ndc(domain, "Wind speed", "Wind"), d.windSpeedMps.toFixed(1) + "m/s"]);
+            out.push([i18ndc(domain, "Wind speed", "Wind"), i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
         }
         if (d.airQualityIndex !== undefined) {
             out.push([i18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);
@@ -83,24 +71,20 @@ Item {
         return out;
     }
 
-    /*! Cells of a row of readings: label, space, value each, and a separator of
-        `pad` spaces either side of the │ between them. */
-    function detailCellsOf(items, pad) {
+    /*! Cells of a row of readings: label, space, value each, and " │ " between them. */
+    function detailCellsOf(items) {
         const cells = items.reduce((n, pair) => n + Term.len(pair[0]) + 1 + Term.len(pair[1]), 0);
-        return cells + Math.max(0, items.length - 1) * (1 + 2 * pad);
+        return cells + Math.max(0, items.length - 1) * 3;
     }
     /*! The readings shown: all of them when they fit the row, else the first ones
         that do (the last reported reading goes first, never a cut value). */
     readonly property var shownReadings: {
         const list = root.readings.slice();
-        while (list.length > 1 && root.detailCellsOf(list, 0) > frame.innerCols) {
+        while (list.length > 1 && root.detailCellsOf(list) > frame.innerCols) {
             list.pop();
         }
         return list;
     }
-    /*! Spaces either side of the │ separators: one when the row fits, else none. */
-    readonly property int detailPad: shownReadings.length > 1
-        && detailCellsOf(shownReadings, 1) <= frame.innerCols ? 1 : 0
 
     /*! The status phrase in the longest form that fits the text column. */
     readonly property string effect: Term.firstFit(effectForms, textCols)
@@ -109,13 +93,13 @@ Item {
     readonly property string temperatureText: client.hasTemperature ? Format.tempText(client.temperatureC, client.isFahrenheit, 1) : ""
     readonly property var numerals: Art.bigText(temperatureText)
     readonly property var numeralsSmall: Art.smallText(temperatureText)
-    readonly property var sky: Art.weatherArt(client.hasWeatherReading ? client.weatherCondition : "", night)
-    readonly property int artCols: Math.max(...sky.rows.map(row => Array.from(row).length))
+    /*! Columns of the sky picture. */
+    readonly property int artCols: 13
     /*! Columns right of the picture: the numerals and the effect. */
     readonly property int textCols: Math.max(0, frame.innerCols - artCols - 2)
     /*! The temperature drawn in the largest numerals that fit the text column:
         "big" (5 rows), "small" (3 rows), or "" for the words. */
-    readonly property string numeralSet: !(client.hasWeatherReading && client.hasTemperature) ? ""
+    readonly property string numeralSet: !(client.hasWeatherReading && client.hasTemperature) || numerals.rows[0] === "" ? ""
         : numerals.rows[0].length <= textCols ? "big"
         : numeralsSmall.rows[0].length <= textCols ? "small" : ""
     readonly property bool bigNumerals: numeralSet !== ""
@@ -152,14 +136,14 @@ Item {
             y: term.cy(0)
             theme: root.theme
             condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-            night: root.night
+            night: root.client.weatherIsNight
             size: Math.min(term.cy(7) - term.cy(0), term.cx(root.artCols))
 
             TerminalIcon {
                 anchors.fill: parent
                 theme: root.theme
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.night
+                night: root.client.weatherIsNight
                 size: parent.width
             }
         }
@@ -228,11 +212,10 @@ Item {
             defaultColor: root.theme.textMuted
             runs: {
                 const t = root.theme;
-                const pad = " ".repeat(root.detailPad);
                 const out = [];
                 root.shownReadings.forEach((pair, i) => {
                     if (i > 0) {
-                        out.push({ t: pad + "│" + pad, c: t.borderInactive });
+                        out.push({ t: " │ ", c: t.borderInactive });
                     }
                     out.push({ t: pair[0] + " ", c: t.textMuted });
                     out.push({ t: pair[1], c: t.fg, b: true });

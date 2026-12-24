@@ -57,6 +57,24 @@ impl Rgb {
         format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
     }
 
+    /// WCAG contrast ratio, 1 (same colour) to 21 (black on white).
+    #[must_use]
+    pub fn contrast(self, other: Self) -> f64 {
+        let relative = |colour: Self| {
+            let channel = |value: u8| {
+                let value = f64::from(value) / 255.0;
+                if value <= 0.040_45 {
+                    value / 12.92
+                } else {
+                    ((value + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * channel(colour.r) + 0.7152 * channel(colour.g) + 0.0722 * channel(colour.b)
+        };
+        let (a, b) = (relative(self), relative(other));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
     /// Perceived luminance (0..=255), Rec. 601 weights.
     #[must_use]
     pub fn luminance(self) -> f64 {
@@ -397,6 +415,26 @@ pub struct Theme {
 }
 
 impl Theme {
+    /// Why the text of this theme is hard or impossible to read, if it is.
+    #[must_use]
+    pub fn contrast_warning(&self) -> Option<String> {
+        const READABLE: f64 = 3.0;
+        let palettes = [
+            ("palette", Some(&self.palette)),
+            ("palette_light", self.palette_light.as_ref()),
+        ];
+        palettes.into_iter().find_map(|(table, palette)| {
+            let palette = palette?;
+            let ratio = palette.fg.contrast(palette.bg);
+            (ratio < READABLE).then(|| {
+                format!(
+                    "theme `{}`: {table}.fg on {table}.bg has contrast {ratio:.1}:1, below {READABLE}:1",
+                    self.id
+                )
+            })
+        })
+    }
+
     /// Renders this theme as a complete, standalone theme file (no
     /// `extends`, every key explicit). The output re-parses to an equal theme.
     #[must_use]

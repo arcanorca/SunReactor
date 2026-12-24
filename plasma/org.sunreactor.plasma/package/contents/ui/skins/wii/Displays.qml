@@ -66,7 +66,8 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: root.style.snap(root.style.unit * 1.55)
+                    // As wide as the word needs: "WSZYSTKIE".
+                    implicitWidth: Math.max(root.style.snap(root.style.unit * 1.55), badge.implicitWidth + 2 * root.style.gap)
                     implicitHeight: root.style.snap(root.style.unit * 1.25)
                     radius: height / 2
                     antialiasing: true
@@ -75,6 +76,8 @@ ColumnLayout {
                     border.color: root.style.outline
 
                     Text {
+                        id: badge
+
                         anchors.centerIn: parent
                         text: i18ndc(root.domain, "Channel badge for master brightness row", "ALL")
                         textFormat: Text.PlainText
@@ -129,7 +132,7 @@ ColumnLayout {
                 from: 0
                 to: 100
                 value: all.percent >= 0 ? all.percent : 0
-                Accessible.name: all.name
+                Accessible.name: all.spokenName
                 Accessible.description: all.percent >= 0
                     ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(all.percent))
                     : i18ndc(root.domain, "No value is known yet", "—")
@@ -205,6 +208,10 @@ ColumnLayout {
                         font: root.style.bodyBoldFont
                         color: strip.controllable ? root.style.ink : root.style.inkSoft
                         elide: Text.ElideMiddle
+
+                        ElideTip {
+                            theme: root.theme
+                        }
                     }
                     Text {
                         Layout.alignment: Qt.AlignVCenter
@@ -267,7 +274,7 @@ ColumnLayout {
                     to: 100
                     value: strip.hasValue ? strip.entry.percent : 0
                     target: strip.target
-                    Accessible.name: strip.logicalId
+                    Accessible.name: strip.entry.spokenName
                     Accessible.description: strip.hasValue
                         ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(strip.entry.percent))
                         : i18ndc(root.domain, "No value is known yet", "—")

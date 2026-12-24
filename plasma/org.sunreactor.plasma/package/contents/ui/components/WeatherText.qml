@@ -200,7 +200,7 @@ QtObject {
             const k = isCaps ? i18ndc(root.domain, "Short legend: wind speed", "WIND")
                 : (isCompact ? i18ndc(root.domain, "Short legend: wind speed", "Wind")
                              : i18ndc(root.domain, "Weather details: wind speed", "Wind"));
-            out.push({ k: k, v: i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", d.windSpeedMps.toFixed(1)) });
+            out.push({ k: k, v: i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) });
         }
         if (d.airQualityIndex !== undefined) {
             const k = isCaps ? i18ndc(root.domain, "Short legend: US EPA air quality index", "AQI")

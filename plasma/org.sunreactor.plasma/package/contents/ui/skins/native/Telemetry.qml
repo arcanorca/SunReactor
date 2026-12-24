@@ -14,9 +14,6 @@ import org.sunreactor.plasma
 
 import "../../engine"
 import "../../modules"
-import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
-import "../../components"
 
 Item {
     id: root
@@ -28,29 +25,14 @@ Item {
     readonly property string domain: settings.domain
     readonly property bool available: client.isConnected || client.statusStale
 
-    readonly property string stateText: stateWords.label(client.mode)
+    readonly property string stateText: status.stateText
 
-    StateText {
-        id: stateWords
+    TelemetryLine {
+        id: status
+        client: root.client
     }
 
-    readonly property string lineText: {
-        const parts = [stateText];
-        for (const monitor of client.monitors) {
-            parts.push(monitor.appliedPercent >= 0
-                ? i18ndc(domain, "Short display name, then its applied brightness", "%1 %2%",
-                         DayCurve.shortName(monitor.logicalId), monitor.appliedPercent)
-                : i18ndc(domain, "Short display name whose brightness is unknown", "%1 —",
-                         DayCurve.shortName(monitor.logicalId)));
-        }
-        if (client.hasTemperature) {
-            parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
-        }
-        if (client.nowEpochS > 0) {
-            parts.push(Format.timeText(client.nowEpochS));
-        }
-        return parts.join(" · ");
-    }
+    readonly property string lineText: status.text
 
     implicitWidth: theme.isPixel ? pixelLine.implicitWidth : vectorLine.implicitWidth
     implicitHeight: theme.isPixel ? pixelLine.implicitHeight : vectorLine.implicitHeight

@@ -19,10 +19,12 @@ pub(super) fn handle_ipc(event: IpcEvent, model: &mut Model) {
             model.daemon_connection = DaemonConnection::Connected;
         }
         IpcEvent::Disconnected(reason) => {
-            model.daemon_error = Some(reason);
-            // Detection reads system files, so it runs once per disconnect.
-            model.daemon_fix = cfg!(target_os = "linux")
+            // A daemon that answers needs no command that starts it. Detection
+            // reads system files, so it runs once per reason.
+            model.daemon_fix = (cfg!(target_os = "linux")
+                && reason != crate::tui::worker::UNREADABLE_DAEMON)
                 .then(|| crate::diagnosis::System::detect().start_daemon_command());
+            model.daemon_error = Some(reason);
             model.daemon_connection = DaemonConnection::Disconnected;
             model.status = None;
             model.rollback_cloud_dimming();

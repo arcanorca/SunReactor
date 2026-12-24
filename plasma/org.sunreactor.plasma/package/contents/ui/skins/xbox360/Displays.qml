@@ -60,7 +60,8 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: root.style.snap(root.style.unit * 1.6)
+                    // As wide as the word needs: "WSZYSTKIE".
+                    implicitWidth: Math.max(root.style.snap(root.style.unit * 1.6), badge.implicitWidth + 2 * root.style.gap)
                     implicitHeight: root.style.snap(root.style.unit * 1.15)
                     radius: height / 2
                     color: root.style.allBadgeFill
@@ -68,6 +69,8 @@ ColumnLayout {
                     border.color: root.style.allBadgeEdge
 
                     Text {
+                        id: badge
+
                         anchors.centerIn: parent
                         text: i18ndc(root.domain, "Channel badge for master brightness row", "ALL")
                         textFormat: Text.PlainText
@@ -99,7 +102,7 @@ ColumnLayout {
                     text: all.percent >= 0 ? String(Math.round(all.percent)) : "--"
                     textFormat: Text.PlainText
                     font: root.style.valueFont
-                    color: masterFader.dragging ? root.style.greenBright : root.style.ink
+                    color: masterFader.dragging ? root.style.greenInk : root.style.ink
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline
@@ -120,7 +123,7 @@ ColumnLayout {
                 from: 0
                 to: 100
                 value: all.percent >= 0 ? all.percent : 0
-                Accessible.name: all.name
+                Accessible.name: all.spokenName
                 onRequested: value => all.request(value)
             }
         }
@@ -178,7 +181,7 @@ ColumnLayout {
                             text: String(strip.index + 1).padStart(2, "0")
                             textFormat: Text.PlainText
                             font: root.style.captionBoldFont
-                            color: strip.controllable ? root.style.greenBright : root.style.muted
+                            color: strip.controllable ? root.style.greenInk : root.style.muted
                         }
                     }
                     Text {
@@ -189,6 +192,10 @@ ColumnLayout {
                         font: root.style.bodyBoldFont
                         color: strip.controllable ? root.style.ink : root.style.muted
                         elide: Text.ElideMiddle
+
+                        ElideTip {
+                            theme: root.theme
+                        }
                     }
                     Text {
                         Layout.alignment: Qt.AlignVCenter
@@ -196,7 +203,7 @@ ColumnLayout {
                         text: strip.stateText
                         textFormat: Text.PlainText
                         font: root.style.captionBoldFont
-                        color: strip.entry.unavailable ? root.style.danger : root.style.greenBright
+                        color: strip.entry.unavailable ? root.style.danger : root.style.greenInk
                     }
                     XboxPill {
                         Layout.alignment: Qt.AlignVCenter
@@ -226,7 +233,7 @@ ColumnLayout {
                         text: strip.hasValue ? String(Math.round(strip.entry.percent)) : "--"
                         textFormat: Text.PlainText
                         font: root.style.valueFont
-                        color: fader.dragging ? root.style.greenBright : root.style.ink
+                        color: fader.dragging ? root.style.greenInk : root.style.ink
                     }
                     Text {
                         Layout.alignment: Qt.AlignBaseline
@@ -248,7 +255,7 @@ ColumnLayout {
                     to: 100
                     value: strip.hasValue ? strip.entry.percent : 0
                     target: strip.target
-                    Accessible.name: strip.logicalId
+                    Accessible.name: strip.entry.spokenName
                     onRequested: value => strip.entry.request(value)
                 }
 
@@ -275,7 +282,7 @@ ColumnLayout {
                     }
                     textFormat: Text.PlainText
                     font: root.style.captionFont
-                    color: strip.entry.notice.length > 0 ? root.style.greenBright : root.style.muted
+                    color: strip.entry.notice.length > 0 ? root.style.greenInk : root.style.muted
                     elide: Text.ElideRight
                 }
 

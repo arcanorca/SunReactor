@@ -146,15 +146,20 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             x: Math.round(root.gu * 0.8)
             y: Math.round(root.gu * 0.42)
             width: (rangePill.visible ? rangePill.x : valueText.x) - x - Math.round(root.gu * 0.4)
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
             text: panel.name
             font.family: root.style.family
             font.weight: Font.Bold
             font.pixelSize: Math.round(root.gu * 0.9)
             color: panel.controllable ? root.style.ink : root.style.muted
+
+            ElideTip {
+                theme: root.theme
+            }
         }
         Rectangle {
             id: rangePill
@@ -170,6 +175,7 @@ Item {
             border.color: root.style.frameBlack
 
             Text {
+                textFormat: Text.PlainText
                 id: rangeLabel
 
                 anchors.centerIn: parent
@@ -188,6 +194,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             id: valueText
 
             x: panel.width - Math.round(root.gu * 0.8) - implicitWidth
@@ -205,7 +212,7 @@ Item {
                 id: valueHover
             }
             QQC2.ToolTip.visible: valueHover.hovered && panel.notice.length > 0
-            QQC2.ToolTip.text: panel.notice
+            QQC2.ToolTip.text: Format.literal(panel.notice)
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
@@ -220,7 +227,7 @@ Item {
             minMark: panel.master ? -1 : panel.minPct
             maxMark: panel.master ? -1 : panel.maxPct
             editable: panel.controllable
-            accessibleName: panel.name
+            accessibleName: panel.entry.spokenName
             onCommitted: v => panel.entry.request(v)
         }
 
@@ -249,6 +256,7 @@ Item {
                     height: Math.round(root.gu * 1.65)
 
                     Text {
+                        textFormat: Text.PlainText
                         id: limitTag
 
                         anchors.verticalCenter: parent.verticalCenter
@@ -273,10 +281,11 @@ Item {
                             ? i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                             : i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                         onCommitted: v => limitRow.modelData.which === 0
-                            ? panel.entry.setLimits(Math.min(v, panel.maxPct), panel.maxPct)
-                            : panel.entry.setLimits(panel.minPct, Math.max(v, panel.minPct))
+                            ? panel.entry.setMin(v)
+                            : panel.entry.setMax(v)
                     }
                     Text {
+                        textFormat: Text.PlainText
                         id: limitVal
 
                         anchors.right: parent.right

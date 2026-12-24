@@ -64,7 +64,7 @@ pub(super) fn dependency_hints(ctx: &Ctx, ctl: &Path) {
     }
     ctx.warn(&format!(
         "Display access is incomplete: {}. Run:",
-        missing.join(",")
+        missing.join(", ")
     ));
     for command in commands {
         ctx.detail(&command);

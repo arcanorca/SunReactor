@@ -77,6 +77,9 @@ The configure dialog of the widget holds these settings:
 | Weather | Maximum cloud dimming | 0..=50% daylight reduction under full cloud cover; applied to the daemon immediately and disabled while it is offline |
 | Appearance | `themeMode`, `pinnedTheme` | follow the terminal UI's theme, or pin one (see [THEMES.md](THEMES.md#5-how-the-plasma-widget-uses-themes)) |
 | Appearance | `accentOverride`, `densityOverride`, `pixelScale`, `rendererOverride` | override the theme's accent, density, art-pixel size and renderer |
+| Appearance | `colorMode` | follow the system colours, always light, always dark, or by the sun |
+| Appearance | `uiScale` | interface scale in percent (0 = automatic); also set by dragging the popup corner away from the panel (applied on release, double-click for automatic) |
+| Appearance | `xboxDarkMode`, `nothingLightMode`, `macosLightMode`, `braunLightMode` | old per-skin switches: read once into `colorMode`, then cleared |
 | Appearance | `weatherIconStyle` | `auto`, `modern`, `line`, `solid` or `pixel` weather icons |
 | Appearance | `moduleOrder`, `hiddenModules` | popup modules in order, and the ones to hide (`telemetry` starts hidden) |
 | Panel | `panelMode`, `panelDisplay` | `sky`, `readout`, `sparkline` or `ring`, and the display it describes (empty = average of all) |

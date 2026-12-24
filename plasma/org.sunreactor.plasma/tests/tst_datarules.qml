@@ -15,9 +15,11 @@ import org.sunreactor.plasma
 
 import "../package/contents/ui/modules"
 import "../package/contents/ui/modules/DayCurve.js" as DayCurve
+import "../package/contents/ui/modules/ForecastRules.js" as ForecastRules
 import "../package/contents/ui/modules/Monitors.js" as Monitors
 import "../package/contents/ui/Format.js" as Format
 import "../package/contents/ui/skins/terminal"
+import "../package/contents/ui/skins/terminal/TermArt.js" as TermArt
 import "../package/contents/ui/skins/nds/NdsStatusRules.js" as NdsStatus
 import "../package/contents/ui/skins/hackergreen/Hg.js" as Hg
 import "../package/contents/ui/components/weathericons"
@@ -74,6 +76,8 @@ Item {
         property string logicalId
         function nudge(v) { percent = Math.max(0, Math.min(100, v)); }
         function nudgeLimits(lo, hi) { minPct = lo; maxPct = hi; }
+        function nudgeMin(v) { minPct = Math.min(v, maxPct); }
+        function nudgeMax(v) { maxPct = Math.max(v, minPct); }
         function toggleLimits() {
             limitsOpen = !limitsOpen;
             fakeDisplays.expandedLimits = Monitors.toggleExpanded(fakeDisplays.expandedLimits, logicalId);
@@ -101,6 +105,21 @@ Item {
 
     TestCase {
         name: "DayCurve"
+
+        // Two displays of one maker never read the same.
+        function test_sharedShortNamesUseTheWholeId() {
+            const two = [{ monitorId: "mi-monitor" }, { monitorId: "mi-p24h" }];
+            compare(DayCurve.shortName("mi-monitor", two), "mi-monitor");
+            compare(DayCurve.shortName("mi-p24h", two), "mi-p24h");
+            compare(DayCurve.shortName("mi-monitor", [{ logicalId: "mi-monitor" }, { logicalId: "len-p24h" }]), "MI");
+        }
+
+        // A slot at this very moment is the current weather, not a forecast.
+        function test_forecastStartsAfterNow() {
+            const points = [{ epochS: 100 }, { epochS: 200 }, { epochS: 300 }];
+            compare(ForecastRules.upcoming(points, 100, 5).map(p => p.epochS), [200, 300]);
+            compare(ForecastRules.upcoming(points, 99, 2).map(p => p.epochS), [100, 200]);
+        }
 
         function test_valueAt() {
             compare(DayCurve.valueAt(stage.samples, 100, "pct"), 10, "first sample");
@@ -143,7 +162,7 @@ Item {
             compare(Format.tempUnit(true), "°F");
             compare(Format.tempText(15.2, false), "15°C");
             compare(Format.tempText(15.2, true), "59°F");
-            compare(Format.tempText(15.2, true, 1), "59.4°F");
+            compare(Format.tempText(15.2, true, 1), "59" + Qt.locale().decimalPoint + "4°F");
         }
     }
 
@@ -268,6 +287,19 @@ Item {
             "snow", "mist", "fog", "atmospheric", "unknown"
         ]
 
+        /*! A character without a glyph used to be left out: 13,6 read as 136. */
+        function test_a_drawn_number_is_whole_or_not_there() {
+            const width = text => TermArt.bigText(text).rows[0].length;
+            const small = text => TermArt.smallText(text).rows[0].length;
+            for (const drawn of [width, small]) {
+                verify(drawn("13,6°C") > drawn("136°C"));
+                verify(drawn("59.4°F") > drawn("59.4°"));
+                compare(drawn("\u22123,5°C"), drawn("-3,5°C"));
+                compare(drawn("\u2066-3,5°C\u2069"), drawn("-3,5°C"));
+                compare(drawn("١٣٫٦°C"), 0);
+            }
+        }
+
         function test_hgArtUniformDimensions() {
             for (const key of allTokens) {
                 verify(Hg.ART.hasOwnProperty(key), "Hg.ART has " + key);
@@ -301,29 +333,19 @@ Item {
             compare(Hg.art("bogus", true), Hg.ART.unknown);
         }
 
-        function test_terminalIconGridAndTokens() {
-            compare(termIconTest.gridCells, 16);
-            compare(termIconTest.artPx, 2);
+        /*! Every condition has its own glyph; only an unknown token falls back. */
+        function test_terminalIconTokens() {
             for (const key of allTokens) {
-                verify(termIconTest.artTable16.hasOwnProperty(key), "artTable16 has " + key);
-                const g16 = termIconTest.artTable16[key];
-                compare(g16.length, 16, key + " 16x16 rows");
-                for (let y = 0; y < g16.length; ++y) {
-                    compare(g16[y].length, 16, key + " 16x16 row " + y);
-                }
-                verify(termIconTest.artTable11.hasOwnProperty(key), "artTable11 has " + key);
-                const g11 = termIconTest.artTable11[key];
-                compare(g11.length, 11, key + " 11x11 rows");
-                for (let y = 0; y < g11.length; ++y) {
-                    compare(g11[y].length, 11, key + " 11x11 row " + y);
-                }
-                verify(termIconTest.artTable6.hasOwnProperty(key), "artTable6 has " + key);
-                const g6 = termIconTest.artTable6[key];
-                compare(g6.length, 6, key + " 6x6 rows");
-                for (let y = 0; y < g6.length; ++y) {
-                    compare(g6[y].length, 6, key + " 6x6 row " + y);
-                }
+                termIconTest.condition = key;
+                compare(termIconTest.glyphKey, key);
             }
+            termIconTest.condition = "bogus";
+            compare(termIconTest.glyphKey, "unknown");
+            termIconTest.condition = "partly_cloudy";
+            termIconTest.night = true;
+            compare(termIconTest.glyphKey, "night_partly_cloudy");
+            termIconTest.condition = "clear";
+            termIconTest.night = false;
         }
 
         function test_monitorExpandedMapAndExternalHoldHelpers() {

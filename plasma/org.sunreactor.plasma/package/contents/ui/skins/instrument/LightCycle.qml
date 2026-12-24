@@ -90,8 +90,8 @@ ColumnLayout {
                 filled: root.selected === value
                 tone: root.style.ink
                 text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
-                            : DayCurve.shortName(day.curves[index].monitorId)
-                Accessible.name: isAll ? text : day.curves[index].monitorId
+                            : DayCurve.shortName(day.curves[index]?.monitorId ?? "", day.curves)
+                Accessible.name: isAll ? text : day.curves[index]?.monitorId ?? ""
                 onClicked: root.selected = value
             }
         }
@@ -202,7 +202,7 @@ ColumnLayout {
                         : "0"
                     textFormat: Text.PlainText
                     font: root.style.dataFont
-                    color: Math.round(day.readCost) >= 1 ? root.style.warning : root.style.inkMuted
+                    color: Math.round(day.readCost) >= 1 ? root.style.warningInk : root.style.inkMuted
                 }
 
                 Text {
@@ -360,7 +360,7 @@ ColumnLayout {
                     text: String(modelData)
                     textFormat: Text.PlainText
                     font: root.style.dataSmallFont
-                    color: root.style.inkFaint
+                    color: root.style.inkMuted
                 }
             }
         }
@@ -499,7 +499,7 @@ ColumnLayout {
                         text: (limit.modelData.label + " " + limit.modelData.pct).toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.legendFont
-                        color: root.style.theme.alpha(root.style.accent2, 0.85)
+                        color: root.style.accent2Ink
                     }
                 }
             }
@@ -597,7 +597,7 @@ ColumnLayout {
                         case 0:
                             return day.showAll ? i18ndc(root.domain, "Scope readout: every channel", "ALL CH")
                                 : i18ndc(root.domain, "Scope readout: channel number and display", "CH%1 %2",
-                                         root.selected + 1, DayCurve.shortName(day.current ? day.current.monitorId : ""));
+                                         root.selected + 1, DayCurve.shortName(day.current ? day.current.monitorId : "", day.curves));
                         case 1:
                             return i18ndc(root.domain, "Scope readout: vertical scale", "12.5%/DIV");
                         case 2:

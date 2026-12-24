@@ -18,6 +18,8 @@ import "../modules"
 Item {
     id: root
 
+    /*! The small system font at the popup's scale. */
+    readonly property real smallPointSize: theme.smallPointSize
     required property Theme theme
     property string domain: "plasma_applet_org.sunreactor.plasma"
     /*! The SunReactorClient; var so the guide also renders without the plugin. */
@@ -126,7 +128,8 @@ Item {
                         text: root.blocked ? words.problemText(root.problem.code, root.problem.message || "")
                             : root.tr("SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:")
                         textFormat: Text.PlainText
-                        font: Kirigami.Theme.smallFont
+                        font.family: Kirigami.Theme.smallFont.family
+                        font.pointSize: root.smallPointSize
                         color: root.mutedColor
                         wrapMode: Text.WordWrap
                     }
@@ -142,7 +145,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("Run this; SunReactor retries by itself:")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     color: root.inkColor
                     wrapMode: Text.WordWrap
                 }
@@ -167,7 +171,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("Interactive setup (displays, city & schedule):")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     color: root.inkColor
                     opacity: 0.88
                     wrapMode: Text.WordWrap
@@ -193,7 +198,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("Or auto-detect displays directly:")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     color: root.mutedColor
                     wrapMode: Text.WordWrap
                 }
@@ -220,7 +226,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.tr("Reporting a problem? Copy a diagnosis to paste into it.")
                     textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
+                    font.family: Kirigami.Theme.smallFont.family
+                    font.pointSize: root.smallPointSize
                     color: root.mutedColor
                     wrapMode: Text.WordWrap
                 }

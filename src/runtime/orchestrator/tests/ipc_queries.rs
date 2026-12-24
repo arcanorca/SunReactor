@@ -165,6 +165,7 @@ fn ipc_status_reports_topology_unavailability_and_ambiguity_in_configured_order(
     runtime.last_capabilities = Some(CapabilitySnapshot {
         ddc_problem: None,
         ddc_unanswered: false,
+        look_alikes: std::collections::BTreeSet::new(),
         ddc_present: vec![
             crate::discovery::DdcMonitorDiscovery {
                 occurrence_id: String::from("first"),
@@ -292,7 +293,7 @@ fn ipc_theme_requests_serve_the_registry_and_status_carries_full_theme() {
     let (response, outcome) =
         runtime.handle_ipc_request_with_runner(Request::ListThemes, &runner, now);
     assert!(!outcome.tick_attempted);
-    let Response::Themes { themes } = response.response else {
+    let Response::Themes { themes, .. } = response.response else {
         panic!("themes response expected");
     };
     assert_eq!(themes.len(), 52);
@@ -542,6 +543,7 @@ fn status_names_why_a_display_cannot_be_driven() {
     assert_eq!(
         code(CapabilitySnapshot {
             ddc_unanswered: true,
+            look_alikes: std::collections::BTreeSet::new(),
             ..CapabilitySnapshot::default()
         }),
         Some(ProblemCode::DdcNotResponding)

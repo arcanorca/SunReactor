@@ -417,6 +417,20 @@ QQC2.Popup {
             font.pixelSize: root.textPx
         }
 
+        // The daemon sends only as many themes as fit its reply.
+        PlasmaComponents3.Label {
+            Layout.fillWidth: true
+            Layout.leftMargin: root.theme.spacing
+            Layout.rightMargin: root.theme.spacing
+            visible: root.client.themeListOmitted > 0
+            text: i18nd(root.domain, "Themes not shown because the list is full: %1", root.client.themeListOmitted)
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            color: root.theme.textMuted
+            font.family: root.textFamily
+            font.pixelSize: root.captionPx
+        }
+
         ListView {
             id: list
 

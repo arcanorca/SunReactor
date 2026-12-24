@@ -135,13 +135,14 @@ ColumnLayout {
                     theme: root.theme
                     size: root.style.snap(root.style.unit * 1.0)
                     condition: column.modelData.condition
-                    night: false
+                    night: column.modelData.isNight
                     x: Math.round((column.width - width) / 2)
                     y: strip.glyphTop
                     WeatherGlyph {
                         anchors.centerIn: parent
                         size: root.style.snap(root.style.unit * 1.0)
                         condition: column.modelData.condition
+                        night: column.modelData.isNight
                         glyphStyle: "line"
                         inks: root.style.glyphPalette
                     }

@@ -317,6 +317,27 @@ mod tests {
         assert_eq!(result.covered, [("mi".into(), "desk".into())].into());
     }
 
+    /// A panel is the same panel by its `sysfs_path`, whatever it is called.
+    #[test]
+    fn a_panel_named_by_hand_is_recognised_by_its_sysfs_path() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let path = temp.path().join("config.toml");
+        let panel = |id: &str| {
+            format!(
+                "[[monitors]]\nlogical_id = \"{id}\"\nbackend = \"backlight\"\n\
+                 sysfs_path = \"/sys/class/backlight/intel_backlight\"\n"
+            )
+        };
+        fs::write(&path, panel("laptop")).expect("seed config");
+
+        let result =
+            apply_discovered_transaction(&path, &report_with_snippet(&panel("intel")), || Ok(()))
+                .expect("apply");
+
+        assert!(result.unchanged);
+        assert_eq!(result.covered, [("intel".into(), "laptop".into())].into());
+    }
+
     #[test]
     fn three_backups_are_kept_newest_first() {
         let temp = tempfile::tempdir().expect("tempdir");

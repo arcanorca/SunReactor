@@ -99,14 +99,14 @@ ColumnLayout {
                     text: Format.pctText(day.readTarget, "—")
                     textFormat: Text.PlainText
                     font: root.style.heroFont
-                    color: root.style.greenBright
+                    color: root.style.greenInk
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline
                     text: "%"
                     textFormat: Text.PlainText
                     font: root.style.titleFont
-                    color: root.style.green
+                    color: root.style.greenInk
                 }
 
                 ColumnLayout {
@@ -156,7 +156,7 @@ ColumnLayout {
 
                         Layout.alignment: Qt.AlignVCenter
                         style: root.style
-                        label: DayCurve.shortName(modelData.monitorId)
+                        label: DayCurve.shortName(modelData.monitorId, day.curves)
                         current: index === root.selected
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.monitorId

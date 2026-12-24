@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../modules/DayCurve.js" as DayCurve
 import QtQuick
 import org.sunreactor.plasma
 
@@ -59,7 +60,7 @@ Item {
         const out = [];
         if (client.isConnected || client.statusStale) {
             client.monitors.forEach(m => {
-                out.push([{ t: Term.shortName(m.logicalId).toLocaleLowerCase() + " ", c: root.theme.textMuted },
+                out.push([{ t: DayCurve.shortName(m.logicalId, root.client.monitors).toLocaleLowerCase() + " ", c: root.theme.textMuted },
                           { t: m.appliedPercent >= 0 ? i18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
                             c: root.theme.fg, b: true }]);
             });

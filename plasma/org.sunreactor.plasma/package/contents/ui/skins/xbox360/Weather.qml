@@ -55,7 +55,7 @@ ColumnLayout {
         }
         if (d.windSpeedMps !== undefined) {
             out.push({ k: i18ndc(domain, "Short legend: wind speed", "Wind"),
-                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", d.windSpeedMps.toFixed(1)) });
+                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) });
         }
         if (d.airQualityIndex !== undefined) {
             out.push({ k: i18ndc(domain, "Short legend: US EPA air quality index", "Air"),
@@ -109,7 +109,7 @@ ColumnLayout {
                     text: String(Format.tempRounded(root.client.temperatureC, root.client.isFahrenheit))
                     textFormat: Text.PlainText
                     font: root.style.heroFont
-                    color: root.style.greenBright
+                    color: root.style.greenInk
                 }
                 Text {
                     Layout.alignment: Qt.AlignBaseline
@@ -118,7 +118,7 @@ ColumnLayout {
                     text: Format.tempUnit(root.client.isFahrenheit)
                     textFormat: Text.PlainText
                     font: root.style.titleFont
-                    color: root.style.green
+                    color: root.style.inkSoft
                 }
             }
 

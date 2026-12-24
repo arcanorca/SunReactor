@@ -73,13 +73,13 @@ WinWindow {
                 theme: root.theme
                 size: 48
                 condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                night: root.client.hasWeatherReading && root.client.weatherIsNight
+                night: root.client.weatherIsNight
                 Layout.alignment: Qt.AlignTop
                 WinXpWeatherIcon {
                     anchors.centerIn: parent
                     theme: root.theme
                     condition: root.client.hasWeatherReading ? root.client.weatherCondition : ""
-                    night: root.client.hasWeatherReading && root.client.weatherIsNight
+                    night: root.client.weatherIsNight
                     size: 48
                 }
             }
@@ -124,11 +124,7 @@ WinWindow {
                             textFormat: Text.PlainText
                             font: root.ui.boldFont
                             color: root.client.hasWeatherReading ? root.ui.ink : root.ui.inkMuted
-                            elide: Text.ElideRight
-
-                            ElideTip {
-                                theme: root.theme
-                            }
+                            wrapMode: Text.Wrap
                         }
 
                         Row {
@@ -206,7 +202,19 @@ WinWindow {
                         x: root.ui.line
                         y: root.ui.line
                         width: parent.width - 2 * root.ui.line
-                        columns: 2
+                        // One reading a row when a label and its value do not fit half.
+                        readonly property int across: root.extras.every(e => labelMetrics.advanceWidth(e.k)
+                            + figureMetrics.advanceWidth(e.v) + 2 * root.ui.pad + root.ui.gap <= width / 2) ? 2 : 1
+                        columns: across
+
+                        FontMetrics {
+                            id: labelMetrics
+                            font: root.ui.bodyFont
+                        }
+                        FontMetrics {
+                            id: figureMetrics
+                            font: root.ui.figureFont
+                        }
 
                         Repeater {
                             model: root.extras
@@ -217,7 +225,7 @@ WinWindow {
                                 required property var modelData
                                 required property int index
 
-                                width: details.width / 2
+                                width: details.width / details.across
                                 height: Math.max(root.ui.rowH, Math.ceil(val.implicitHeight) + root.ui.snap(4))
 
                                 Text {
@@ -228,7 +236,7 @@ WinWindow {
                                     textFormat: Text.PlainText
                                     font: root.ui.bodyFont
                                     color: root.ui.ink
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.Wrap
                                 }
                                 Text {
                                     id: val
@@ -245,7 +253,7 @@ WinWindow {
                                 }
                                 Rectangle {
                                     // The rule between the two columns.
-                                    visible: entry.index % 2 === 0
+                                    visible: details.across === 2 && entry.index % 2 === 0
                                     x: entry.width - root.ui.hairline
                                     width: root.ui.hairline
                                     height: entry.height

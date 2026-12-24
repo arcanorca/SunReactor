@@ -366,3 +366,28 @@ fn a_hold_still_proving_itself_is_not_told_to_kde() {
     assert!(scene.kde.take_writes().is_empty());
     assert_eq!(scene.kde.stored("display1"), 4000);
 }
+
+/// What the loop calls, with the daemon's own link. No monitor is configured,
+/// so nothing is run or written.
+#[test]
+fn following_the_desktop_drops_a_hold_it_no_longer_has() {
+    use crate::backends::desktop::use_link_for_test;
+    let machine = Machine::new();
+    let nowhere = "unix:path=/nonexistent/sunreactor-test";
+    use_link_for_test(Some(Box::leak(Box::new(machine.link(nowhere, nowhere)))));
+    let mut config = test_config_report();
+    config.config.monitors = Vec::new();
+    let state = tempfile::tempdir().unwrap();
+    let mut runtime = DaemonRuntime::bootstrap_with_paths(
+        config,
+        state.path().join("state.json"),
+        state.path().join("control.sock"),
+    )
+    .unwrap();
+    runtime.desktop_holds.insert(String::from("gone"), 30);
+
+    runtime.follow_desktop();
+
+    use_link_for_test(None);
+    assert!(runtime.desktop_holds.is_empty());
+}

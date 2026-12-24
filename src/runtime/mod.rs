@@ -1,3 +1,14 @@
+/// The monitors as hardware code addresses them: the configured ones, with any
+/// remembered connector. A macro, so that it borrows only these two fields.
+macro_rules! live_monitors {
+    ($runtime:expr) => {
+        $runtime
+            .adopted_monitors
+            .as_deref()
+            .unwrap_or(&$runtime.config.monitors)
+    };
+}
+
 mod bootstrap;
 pub(super) mod capabilities;
 pub(super) mod clock;

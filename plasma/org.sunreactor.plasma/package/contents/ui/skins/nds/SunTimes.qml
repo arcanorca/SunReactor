@@ -10,6 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
+import "../../components"
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
@@ -27,9 +28,12 @@ Item {
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property var entries: [
-        { label: i18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS },
-        { label: i18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS },
-        { label: i18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS }
+        { label: i18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS,
+          spoken: i18ndc(domain, "Sun times: sunrise, then the time", "Rise %1", Format.timeText(client.sunriseEpochS)) },
+        { label: i18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS,
+          spoken: i18ndc(domain, "Sun times: solar noon, then the time", "Noon %1", Format.timeText(client.solarNoonEpochS)) },
+        { label: i18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS,
+          spoken: i18ndc(domain, "Sun times: sunset, then the time", "Set %1", Format.timeText(client.sunsetEpochS)) }
     ]
     readonly property real nextEpoch: {
         for (const entry of entries) {
@@ -40,12 +44,16 @@ Item {
         return 0;
     }
 
+    // One time that does not fit puts all of them in 24 hours.
+    property var cramped: ({})
+    readonly property bool terse: Object.values(cramped).indexOf(true) >= 0
+
     readonly property real pillH: Math.round(style.gu * 1.9)
 
     implicitHeight: pill.height
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: entries.map(e => e.label + " " + Format.timeText(e.epoch)).join(", ")
+    Accessible.name: entries.map(e => e.spoken).join(", ")
 
     NdsPanel {
         id: pill
@@ -65,6 +73,7 @@ Item {
                     id: column
 
                     required property var modelData
+                    required property int index
 
                     readonly property bool isNext: modelData.epoch === root.nextEpoch
 
@@ -72,7 +81,7 @@ Item {
                     height: pill.height
 
                     Accessible.role: Accessible.ListItem
-                    Accessible.name: modelData.label + " " + Format.timeText(modelData.epoch)
+                    Accessible.name: modelData.spoken
 
                     Row {
                         anchors.centerIn: parent
@@ -86,6 +95,7 @@ Item {
                             color: root.style.orange
                         }
                         Text {
+                            id: legend
                             anchors.verticalCenter: parent.verticalCenter
                             text: column.modelData.label
                             textFormat: Text.PlainText
@@ -93,10 +103,14 @@ Item {
                             font.pixelSize: Math.round(root.style.gu * 0.58)
                             color: root.style.muted
                         }
-                        Text {
+                        ClockText {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: Format.timeText(column.modelData.epoch)
-                            textFormat: Text.PlainText
+                            epochS: column.modelData.epoch
+                            // The pill is one line high.
+                            stackable: false
+                            terse: root.terse
+                            onFormChanged: root.cramped = Object.assign({}, root.cramped, { [column.index]: form !== "full" })
+                            room: column.width - legend.implicitWidth - root.style.gu * 1.1
                             font.family: root.style.family
                             font.weight: Font.Bold
                             font.pixelSize: Math.round(root.style.gu * 0.76)

@@ -45,11 +45,6 @@ Item {
 
     implicitHeight: section.implicitHeight
 
-    function isNight(epochS) {
-        return client.sunriseEpochS > 0 && client.sunsetEpochS > 0
-            && (epochS < client.sunriseEpochS || epochS > client.sunsetEpochS);
-    }
-
     HgSection {
         id: section
 
@@ -75,7 +70,7 @@ Item {
                 required property int index
 
                 readonly property int w: Math.floor(term.cols(root.width) / root.slots)
-                readonly property var rows: Hg.artCompact(modelData.condition, root.isNight(modelData.epochS))
+                readonly property var rows: Hg.artCompact(modelData.condition, modelData.isNight)
                 x: term.cx(index * w)
                 width: term.cx(w)
                 height: term.cy(5)
@@ -98,7 +93,7 @@ Item {
                     y: term.cy(1)
                     theme: root.theme
                     condition: slot.modelData.condition
-                    night: root.isNight(slot.modelData.epochS)
+                    night: slot.modelData.isNight
                     size: Math.min(term.cy(4) - term.cy(1), term.cx(7))
 
                     Repeater {

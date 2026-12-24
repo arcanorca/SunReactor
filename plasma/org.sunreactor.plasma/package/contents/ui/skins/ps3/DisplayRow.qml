@@ -160,7 +160,11 @@ Item {
                 color: row.emphasised ? row.style.ink : row.style.inkSoft
                 style: Text.Raised
                 styleColor: row.style.textShadow
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: row.style.theme
+                }
             }
 
             // The automatic range: the limits open below.
@@ -188,6 +192,7 @@ Item {
             id: slider
 
             Layout.fillWidth: true
+            accessibleName: row.entry.spokenName
             style: row.style
             enabled: row.entry.controllable && row.hasValue
             known: row.hasValue
@@ -233,6 +238,7 @@ Item {
                 id: minSlider
 
                 Layout.fillWidth: true
+                accessibleName: i18ndc("plasma_applet_org.sunreactor.plasma", "Night minimum boundary", "Night minimum")
                 style: row.style
                 enabled: row.entry.controllable && row.entry.hasLimits
                 from: 0
@@ -244,6 +250,7 @@ Item {
                 id: maxSlider
 
                 Layout.fillWidth: true
+                accessibleName: i18ndc("plasma_applet_org.sunreactor.plasma", "Day maximum boundary", "Day maximum")
                 style: row.style
                 enabled: row.entry.controllable && row.entry.hasLimits
                 from: Math.max(0, Math.round(minSlider.value))

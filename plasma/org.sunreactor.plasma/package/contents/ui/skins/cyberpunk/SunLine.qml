@@ -95,7 +95,7 @@ ColumnLayout {
             Bracket {
                 anchors.verticalCenter: parent.verticalCenter
                 style: root.style
-                value: root.client.hasSolarElevation ? root.client.solarElevation.toFixed(1) + "°" : "--"
+                value: root.client.hasSolarElevation ? Format.number(root.client.solarElevation, 1) + "°" : "--"
                 font: root.style.techFont
                 color: root.style.cyan
                 bracketColor: root.style.muted

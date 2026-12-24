@@ -74,16 +74,16 @@ impl ParseFault {
                 .map(hide_secrets);
         }
         let mut message = message.trim().lines().collect::<Vec<_>>().join("; ");
-        // serde quotes a value of the wrong type; only what was expected matters.
-        for wrong in ["invalid type: string \"", "invalid value: string \""] {
-            if let (true, Some(expected)) =
-                (message.starts_with(wrong), message.rfind(", expected "))
+        // serde quotes a wrong value; only its kind and what was expected matter.
+        if let (Some(quote), Some(expected)) =
+            (message.find(['"', '`']), message.rfind(", expected "))
+        {
+            let kind = message[..quote].trim_end();
+            if ["invalid type:", "invalid value:", "unknown variant"]
+                .iter()
+                .any(|wrong| kind.starts_with(wrong))
             {
-                message = format!(
-                    "{} string{}",
-                    &wrong[..wrong.len() - 9],
-                    &message[expected..]
-                );
+                message = format!("{kind}{}", &message[expected..]);
             }
         }
         Self {

@@ -14,6 +14,7 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../components/weathericons"
 import "../../modules"
+import "../../Clock.js" as Clock
 import "../../Format.js" as Format
 import "Casio.js" as Casio
 import "../../modules/ForecastRules.js" as ForecastRules
@@ -32,7 +33,7 @@ Item {
     property int slots: 5
 
     readonly property real iconSize: style.snap(style.unit * 1.5)
-    readonly property bool has12hSuffix: Casio.clockParts(Format.timeText(client.nowEpochS)).suffix.length > 0
+    readonly property bool has12hSuffix: Clock.twelveHour()
     readonly property real minSlotWidth: Math.max(
         style.snap(iconSize + style.gapWide * 2),
         style.snap(Math.max(hourMetrics.advanceWidth, sampleTempWidth) + style.gapWide)
@@ -88,9 +89,9 @@ Item {
                     required property int index
 
                     // The hour only ("3 PM", or "15" in a 24-hour locale): five of them must fit.
-                    readonly property var clock: Casio.clockParts(Format.timeText(modelData.epochS))
-                    readonly property string hourText: clock.digits.split(":")[0].trim()
-                        + (clock.suffix.length > 0 ? " " + clock.suffix : "")
+                    readonly property var clock: Clock.parts(modelData.epochS)
+                    readonly property string hourText: clock.period.length === 0 ? clock.hour
+                        : clock.periodFirst ? clock.period + " " + clock.hour : clock.hour + " " + clock.period
 
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
@@ -126,7 +127,7 @@ Item {
                             theme: root.theme
                             size: root.iconSize
                             condition: slot.modelData.condition
-                            night: slot.modelData.isNight === true
+                            night: slot.modelData.isNight
                             surface: root.style.glass
                             ink: root.style.ink
                             Layout.alignment: Qt.AlignHCenter
@@ -134,7 +135,7 @@ Item {
                                 anchors.centerIn: parent
                                 size: root.iconSize
                                 condition: slot.modelData.condition
-                                night: slot.modelData.isNight === true
+                                night: slot.modelData.isNight
                                 glyphStyle: "line"
                                 inks: root.style.glyphPalette
                             }

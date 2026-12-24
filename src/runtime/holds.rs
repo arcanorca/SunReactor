@@ -32,7 +32,7 @@ impl DaemonRuntime {
         link: &crate::backends::desktop::Link,
         runner: &R,
     ) {
-        let changes = link.take_user_changes(runner, &self.config.monitors);
+        let changes = link.take_user_changes(runner, live_monitors!(self));
         self.adopt_desktop_changes(changes);
         // A fade is told once, when it is over.
         if self.fade_engine.is_fading() {
@@ -46,7 +46,7 @@ impl DaemonRuntime {
                 .get(logical_id)
                 .is_some_and(|hold| hold.observed_percent == *percent)
         });
-        link.sync(runner, &self.config.monitors, |logical_id| {
+        link.sync(runner, live_monitors!(self), |logical_id| {
             // Telling the desktop writes the monitor: not one that is off,
             // silent or still waking.
             if self.display_wait(logical_id).0.is_some() {

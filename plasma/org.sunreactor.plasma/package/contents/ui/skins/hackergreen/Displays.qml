@@ -71,6 +71,8 @@ FocusScope {
     }
 
     activeFocusOnTab: true
+    Accessible.role: Accessible.Table
+    Accessible.name: i18nd(domain, "Displays")
     implicitHeight: section.implicitHeight
 
     Keys.onUpPressed: event => ctl.up()
@@ -81,7 +83,9 @@ FocusScope {
 
     readonly property int innerCols: term.cols(root.width)
     /*! Gauge width: the value and the label take the rest of the row. */
-    readonly property int gaugeCells: Math.max(6, Math.min(40, innerCols - 21))
+    /*! The labels' column: as wide as "All displays" in this language. */
+    readonly property int labelCells: Math.max(12, Term.len(settings.allDisplaysLabel))
+    readonly property int gaugeCells: Math.max(6, Math.min(40, innerCols - labelCells - 9))
 
     HgSection {
         id: section
@@ -112,6 +116,7 @@ FocusScope {
                 readonly property int shown: all.percent
 
                 HgRow {
+                    cells: root.labelCells
                     tm: term
                     theme: root.theme
                     label: root.settings.allDisplaysLabel
@@ -120,10 +125,10 @@ FocusScope {
                     onClicked: ctl.select(-1, "value")
                 }
                 HgGauge {
-                    accessibleName: root.settings.allDisplaysLabel
+                    accessibleName: all.spokenName
                     tm: term
                     theme: root.theme
-                    x: term.cx(15)
+                    x: term.cx(root.labelCells + 3)
                     cells: root.gaugeCells
                     value: master.shown
                     interactive: root.client.isConnected && root.client.globalPercent >= 0
@@ -139,7 +144,7 @@ FocusScope {
                 }
                 HgValue {
                     tm: term
-                    x: term.cx(15 + root.gaugeCells + 1)
+                    x: term.cx(root.labelCells + 3 + root.gaugeCells + 1)
                     shownText: master.shown >= 0 ? Format.percent(master.shown) : "—"
                     strong: ctl.isCursor(-1, "value")
                 }
@@ -179,6 +184,7 @@ FocusScope {
                         height: term.ch
 
                         HgRow {
+                            cells: root.labelCells
                             tm: term
                             theme: root.theme
                             label: block.m.logicalId
@@ -188,10 +194,10 @@ FocusScope {
                             onClicked: ctl.select(block.index, "value")
                         }
                         HgGauge {
-                            accessibleName: block.m.logicalId
+                            accessibleName: block.entry.spokenName
                             tm: term
                             theme: root.theme
-                            x: term.cx(15)
+                            x: term.cx(root.labelCells + 3)
                             cells: root.gaugeCells
                             value: block.shown
                             marker: block.manual && block.target >= 0 ? block.target : -1
@@ -209,7 +215,7 @@ FocusScope {
                         }
                         HgValue {
                             tm: term
-                            x: term.cx(15 + root.gaugeCells + 1)
+                            x: term.cx(root.labelCells + 3 + root.gaugeCells + 1)
                             shownText: block.shown >= 0 ? Format.percent(block.shown) : "—"
                             strong: block.current
                             color: block.manual ? root.theme.warning : root.theme.fg
@@ -360,6 +366,7 @@ FocusScope {
                             height: term.ch
 
                             HgRow {
+                                cells: root.labelCells
                                 tm: term
                                 theme: root.theme
                                 x: term.cx(2)
@@ -384,6 +391,7 @@ FocusScope {
         required property TermMetrics tm
         required property Theme theme
         property string label: ""
+        property int cells: 12
         property bool current: false
         property bool active: false
         property bool dim: false
@@ -394,7 +402,10 @@ FocusScope {
         height: tm.ch
 
         MouseArea {
+            id: rowMouse
+
             anchors.fill: parent
+            hoverEnabled: true
             onClicked: row.clicked()
             Accessible.role: Accessible.ListItem
             Accessible.name: row.label
@@ -412,12 +423,18 @@ FocusScope {
         TermText {
             tm: row.tm
             x: row.tm.cx(2)
-            value: Term.padEnd(row.label, 12)
+            value: Term.padEnd(Term.fitMiddle(row.label, row.cells), row.cells)
             strong: row.current
             color: row.current && row.active ? row.theme.bg
                 : (row.dim ? row.theme.textMuted : row.theme.fg)
             inverse: row.current && row.active
             inverseColor: row.theme.accent
+        }
+
+        Tip {
+            theme: row.theme
+            show: rowMouse.containsMouse && Term.len(row.label) > row.cells
+            text: row.label
         }
     }
 

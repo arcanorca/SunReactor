@@ -48,6 +48,13 @@ pixel-zh-cn.ttf             SunReactor Pixel SC  OFL 1.1        same (Simplified
 pixel-zh-tw.ttf             SunReactor Pixel TC  OFL 1.1        same (Traditional Chinese shapes)
 pixel-ko-vi.ttf             SunReactor Pixel KV  OFL 1.1        subset of Galmuri7 (Lee Minseo)
 
+Icon outlines (no font file)
+----------------------------
+
+Weather Icons by Erik Flowers and Lukas Bischoff  OFL 1.1  outlines of 14 glyphs as
+paths in ui/components/weathericons/WeatherIconsPaths.js (the terminal themes' weather
+icons), from https://github.com/erikflowers/weather-icons; OFL-WeatherIcons.txt
+
 Scripts the pixel skins cannot draw
 -----------------------------------
 

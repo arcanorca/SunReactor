@@ -10,6 +10,7 @@ use super::{
 use crate::backends::testutil::FakeRunner;
 use crate::config::{ControlPath, MonitorConfig};
 use crate::diagnosis::{Distro, System};
+use crate::discovery::DdcDetect;
 use crate::discovery::{BackendStatusKind, BacklightDeviceDiscovery, DiscoveryReport};
 use crate::ipc::{Response, ResponseEnvelope};
 use crate::process::{CommandError, CommandOutput, ProcessRunner};
@@ -474,6 +475,7 @@ fn hardware_checks_read_the_session_groups_and_the_connectors() {
                 exit,
             },
             &report,
+            &DdcDetect::default(),
             &roots,
             system,
         ))
@@ -487,8 +489,8 @@ fn hardware_checks_read_the_session_groups_and_the_connectors() {
         I2cAccessState::DeviceExistsButPermissionDenied
     );
     assert!(!found.overall_healthy);
-    // The bus, and ddcutil missing with a monitor plugged in.
-    assert_eq!(found.blocking_errors, 2);
+    // The bus, ddcutil missing with a monitor plugged in, and so no display.
+    assert_eq!(found.blocking_errors, 3);
     assert_eq!(
         found.backlight_access,
         BacklightAccessState::NoInternalPanel
@@ -625,6 +627,7 @@ fn logind_and_kde_are_asked_through_the_desktop_link() {
     let hardware = hardware_checks(
         &runner,
         &report,
+        &DdcDetect::default(),
         &Roots {
             dev: &dev,
             i2c_sysfs: &sysfs,
@@ -695,3 +698,6 @@ fn windows_doctor_reports_mirrored_screens_and_wmi_panel() {
     assert!(mirrored.message.contains("2 physical monitor handles"));
     assert!(checks.iter().any(|c| c.code == "SR-WMI-OK"));
 }
+
+#[path = "drivable_tests.rs"]
+mod drivable;

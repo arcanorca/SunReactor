@@ -89,6 +89,14 @@ impl Default for RuntimeState {
 pub struct MonitorRuntimeState {
     pub last_applied_percent: Option<u8>,
     pub last_applied_at_epoch_s: Option<u64>,
+    /// The connector this display was last the only match on. It tells the
+    /// monitor apart when an identical one is plugged in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connector: Option<String>,
+    /// A second display matching the entry has been seen, so a lone one on
+    /// another connector is no proof that the monitor moved.
+    #[serde(default)]
+    pub look_alike_seen: bool,
     #[serde(default)]
     pub last_integrity_check_at_epoch_s: Option<u64>,
     pub backoff: Option<FailureBackoffState>,

@@ -15,6 +15,15 @@ function charCells(c) {
     return wide.test(c) ? 2 : (combining.test(c) ? 0 : 1);
 }
 
+/*!
+ * `text` as a left-to-right cell of the line. Without the marks the trailing
+ * space of a right-to-left run jumps to its other end and a label touches its
+ * value. They take no cells.
+ */
+function ltr(text) {
+    return /[\u0590-\u08ff]/.test(text) ? "\u200e" + text + "\u200e" : String(text);
+}
+
 /*! Width of `text` in cells. */
 function len(text) {
     let cells = 0;
@@ -85,6 +94,21 @@ function padEnd(text, cells) {
     return cut + " ".repeat(Math.max(0, cells - len(cut)));
 }
 
+/*! `text` cut to `cells` in its middle: two names of one maker differ at the end. */
+function fitMiddle(text, cells) {
+    if (len(text) <= cells || cells < 3) {
+        return fit(text, cells);
+    }
+    const head = fit(text, Math.ceil(cells / 2)).replace(/…$/, "");
+    const chars = Array.from(String(text));
+    let at = chars.length;
+    let used = len(head) + 1;
+    while (at > 0 && used + charCells(chars[at - 1]) <= cells) {
+        used += charCells(chars[--at]);
+    }
+    return head + "…" + chars.slice(at).join("");
+}
+
 /*! Right-aligned in exactly `cells` (cut or space-padded). */
 function padStart(text, cells) {
     const cut = fit(text, cells);
@@ -94,13 +118,6 @@ function padStart(text, cells) {
 /*! `count` copies of one glyph. */
 function repeat(glyph, count) {
     return count > 0 ? String(glyph).repeat(count) : "";
-}
-
-/*! Short label for a display, from its logical id: the TUI's status line
-    uses the first word of the display name ("mi-monitor" -> "Mi"). */
-function shortName(logicalId) {
-    const head = String(logicalId).split(/[-_ .]/)[0] || String(logicalId);
-    return head.charAt(0).toUpperCase() + head.slice(1, 8);
 }
 
 function smoothstep(t) {

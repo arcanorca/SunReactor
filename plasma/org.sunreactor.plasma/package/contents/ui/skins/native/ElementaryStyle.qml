@@ -99,15 +99,18 @@ NativeStyle {
         readonly property int segment: host !== null ? host.segment : 0
         readonly property bool first: segment === 0
         readonly property bool last: host !== null && segment === host.segments - 1
+        // Which end of the drawn row this is: mirrored, the first is on the right.
+        readonly property bool atLeft: elementary.theme.rightToLeft ? last : first
+        readonly property bool atRight: elementary.theme.rightToLeft ? first : last
 
         implicitHeight: elementary.buttonHeight
 
         Face {
             anchors.fill: parent
             anchors.leftMargin: linked.first ? 0 : -1
-            topLeftRadius: linked.first ? elementary.radius : 0
+            topLeftRadius: linked.atLeft ? elementary.radius : 0
             bottomLeftRadius: topLeftRadius
-            topRightRadius: linked.last ? elementary.radius : 0
+            topRightRadius: linked.atRight ? elementary.radius : 0
             bottomRightRadius: topRightRadius
             sunken: linked.host !== null && (linked.host.down || linked.host.checked)
             hovered: linked.host !== null && linked.host.hovered

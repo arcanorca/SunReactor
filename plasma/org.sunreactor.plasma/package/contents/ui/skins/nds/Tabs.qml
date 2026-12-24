@@ -30,6 +30,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
+    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))
@@ -67,6 +68,7 @@ FocusScope {
                     spacing: Math.round(root.style.gu * 0.35)
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: tab.modelData.text
                         font.family: root.style.family
@@ -75,6 +77,7 @@ FocusScope {
                         color: tab.checked ? root.style.barInk : root.style.accentInk
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: (tab.modelData.hint || "").length > 0
                         anchors.verticalCenter: parent.verticalCenter
                         text: tab.modelData.hint || ""

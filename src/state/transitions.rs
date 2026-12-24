@@ -15,6 +15,21 @@ pub(crate) const CLOCK_SKEW_TOLERANCE_S: u64 = 5;
 const MAX_PERSISTED_BUDGET_EVENTS: usize = 64;
 
 impl RuntimeState {
+    /// [`Health::is_stale_readback`] with this monitor's write count.
+    pub(crate) fn stale_readback(
+        &mut self,
+        logical_id: &str,
+        observed: u8,
+        wanted: u8,
+        now_epoch_s: u64,
+    ) -> bool {
+        let writes = self
+            .monitor(logical_id)
+            .map_or(0, |state| state.ledger.writes_total);
+        self.health
+            .is_stale_readback(logical_id, observed, wanted, writes, now_epoch_s)
+    }
+
     #[must_use]
     pub fn monitor(&self, logical_id: &str) -> Option<&MonitorRuntimeState> {
         self.monitors.get(logical_id)
@@ -137,12 +152,14 @@ impl RuntimeState {
         );
     }
 
+    /// The newest command wins: a value for all displays ends every display's
+    /// own one. One set later still wins for its display.
     pub fn set_global_override(&mut self, percent: u8, expires_at_epoch_s: Option<u64>) {
-        let manual_override = self
-            .manual_override
-            .get_or_insert_with(ManualOverrideState::default);
-        manual_override.global_percent = Some(percent.min(100));
-        manual_override.global_expires_at_epoch_s = expires_at_epoch_s;
+        self.manual_override = Some(ManualOverrideState {
+            global_percent: Some(percent.min(100)),
+            global_expires_at_epoch_s: expires_at_epoch_s,
+            monitors: BTreeMap::new(),
+        });
     }
 
     pub fn clear_override(&mut self) -> bool {
@@ -863,6 +880,21 @@ mod tests {
         assert!(control.suspended);
         assert!(control.suspend_indefinite);
         assert_eq!(control.suspend_until_epoch_s, None);
+    }
+
+    #[test]
+    fn a_value_for_all_displays_ends_each_ones_own_until_one_is_set_again() {
+        let mut state = RuntimeState::default();
+        state.set_monitor_override("a", 30, Some(9_000));
+        state.set_global_override(80, None);
+        let shown = |state: &RuntimeState, now| {
+            let control = state.effective_control(now);
+            ["a", "b"].map(|id| control.effective_percent_for(id, 55, 15))
+        };
+        assert_eq!(shown(&state, 1), [80, 80]);
+        state.set_monitor_override("a", 40, Some(1_600));
+        assert_eq!(shown(&state, 1), [40, 80]);
+        assert_eq!(shown(&state, 1_600), [80, 80]);
     }
 
     #[test]

@@ -3,8 +3,8 @@
 #
 #   tools/shot.sh --out DIR [--tag NAME] [--themes "handheld braun dracula"]
 #                 [--scales "1.0 1.35 2.0"] [--views "popup panel-h panel-v"]
-#                 [--scenario default|manual|paused|single|triple|longnames|offline|unknown|noweather]
-#                 [--old] [--scheme dark|light] [--theme-warning TEXT]
+#                 [--scenario default|manual|paused|single|triple|longnames|twins|offline|unknown|noweather]
+#                 [--old] [--scheme dark|light|mid] [--theme-warning TEXT]
 #                 [--config "panelMode=ring showTemperature=false"]
 #                 [--font-dpi N] [--units N] [--audit]
 #                 [--font "Inter:12"] [--fixed-font "Hack:12"] [--small-font "Inter Display:9"]
@@ -23,8 +23,8 @@
 # 2400x2400: the popup's maximum height is 75% of the screen, so a smaller one
 # makes a page scroll), SHOT_SETTLE (s), SHOT_SERVERNUM (Xvfb display
 # number; default: pick a free one), SHOT_KEEP=1 keeps the work dir.
-# --lang LL runs the viewer in that language, with the translations the build
-# wrote into the package (contents/locale). Default: English.
+# --lang LL runs the viewer in that language; configure the build with
+# -DSUNREACTOR_LOCALE_DIR=<package>/contents/locale for it. Default: English.
 # SHOT_STABLE=N waits for the picture to stop changing: after the settle time the
 # window is captured every 0.5 s until N consecutive captures are identical (at
 # most 60 tries), and that capture is kept. A slow machine then no longer
@@ -118,6 +118,7 @@ for kv in motion_t=0.5 xmb_month=10 xmb_hour=14; do
 done
 [[ -n "$UNITS" ]] && HARNESS_CONFIG="$HARNESS_CONFIG popupGridUnits=$UNITS"
 [[ -n "$AUDIT" ]] && HARNESS_CONFIG="$HARNESS_CONFIG audit=1"
+[[ -n "$AUDIT" && "$SCENARIO" == offline ]] && HARNESS_CONFIG="$HARNESS_CONFIG auditOffline=1"
 # QT_FONT_DPI is passed as given. In this Qt it also multiplies the window's
 # device pixel ratio: scale x FONT_DPI/96 (1.35 at 144 is 2.025). The crops below
 # use that effective ratio; the popup line and the audit's META record it.
@@ -158,6 +159,13 @@ SOCK="$WORK/run/sunreactor/control.sock"
 # A fixed colour scheme makes runs comparable between machines and sessions.
 SCHEME_FILE="/usr/share/color-schemes/Breeze${SCHEME^}.colors"
 [[ "$SCHEME" == "light" ]] && SCHEME_FILE="/usr/share/color-schemes/BreezeLight.colors"
+# mid: Breeze Light with mid-grey grounds and black text, the panel that neither
+# a light nor a dark drawing was made for.
+if [[ "$SCHEME" == "mid" ]]; then
+    sed -E 's/^(Background(Normal|Alternate))=.*/\1=128,128,128/; s/^(Foreground(Normal|Active|Inactive))=.*/\1=0,0,0/' \
+        /usr/share/color-schemes/BreezeLight.colors > "$WORK/config/mid.colors"
+    SCHEME_FILE="$WORK/config/mid.colors"
+fi
 # Fonts in Qt's QFont string form ("Family,pt,-1,5,400,0,0,0,0,0,0,0,0,0,0,1",
 # the shape of a real kdeglobals entry); the same form for all three slots.
 qt_font() {

@@ -77,7 +77,7 @@ ColumnLayout {
             text: root.channel
             textFormat: Text.PlainText
             font: root.style.dataSmallFont
-            color: root.style.inkFaint
+            color: root.style.inkMuted
         }
 
         Text {
@@ -90,6 +90,10 @@ ColumnLayout {
             font: root.style.bodyFont
             color: root.entry.controllable ? root.style.ink : root.style.inkMuted
             elide: Text.ElideMiddle
+
+            ElideTip {
+                theme: root.style.theme
+            }
         }
 
         Tag {
@@ -158,7 +162,7 @@ ColumnLayout {
         limitMax: root.entry.hasLimits ? root.entry.maxPct : -1
         value: root.hasValue ? root.entry.percent : 0
 
-        Accessible.name: root.entry.name
+        Accessible.name: root.entry.spokenName
         Accessible.description: root.hasValue ? i18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
                                               : i18ndc(root.domain, "No value is known yet", "—")
     }
@@ -197,7 +201,7 @@ ColumnLayout {
                 text: String(Math.round(root.entry.target))
                 textFormat: Text.PlainText
                 font: root.style.dataSmallFont
-                color: root.style.accent2
+                color: root.style.accent2Ink
             }
         }
 

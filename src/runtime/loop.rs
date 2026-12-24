@@ -246,7 +246,7 @@ impl DaemonRuntime {
             return;
         };
         let reconcile_actions =
-            crate::runtime::topology::reconcile(&self.config.monitors, capabilities);
+            crate::runtime::topology::reconcile(live_monitors!(self), capabilities);
         let step_start = Instant::now();
         self.apply_due_fade_steps(now_utc, runner, &reconcile_actions);
         if let Some(remaining) = Duration::from_millis(16).checked_sub(step_start.elapsed()) {
@@ -290,7 +290,7 @@ impl DaemonRuntime {
         reconcile_actions: &[crate::runtime::topology::ReconcileAction],
     ) {
         let inputs = crate::apply::FadeInputs {
-            monitors: &self.config.monitors,
+            monitors: live_monitors!(self),
             reconcile_actions,
             settings: self.config.apply,
             presence: self.presence(),

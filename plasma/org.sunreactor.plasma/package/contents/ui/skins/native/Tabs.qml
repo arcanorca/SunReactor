@@ -27,6 +27,7 @@ PlasmaComponents3.TabBar {
     signal picked(string id)
 
     activeFocusOnTab: tabs.length > 1
+    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
     // The layout gives the width. Plasma's own implicit width follows the
     // buttons, whose widths follow the bar: a loop.
     implicitWidth: theme.gridUnit * 10
@@ -60,6 +61,19 @@ PlasmaComponents3.TabBar {
 
             Accessible.name: modelData.text
             Accessible.description: modelData.hint || ""
+
+            Binding {
+                target: tab
+                property: "width"
+                value: tab.implicitWidth
+                when: root.style.drawn && !root.style.tabsFill
+            }
+            Binding {
+                target: tab
+                property: "icon.name"
+                value: tab.modelData.id === "weather" ? "weather-few-clouds-symbolic" : "brightness-high-symbolic"
+                when: root.style.drawn && root.style.tabIcons
+            }
 
             Binding {
                 target: tab

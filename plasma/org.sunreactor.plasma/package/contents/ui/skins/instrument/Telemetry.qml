@@ -18,8 +18,6 @@ import org.sunreactor.plasma
 import "../../engine"
 import "../../modules"
 import "../../Format.js" as Format
-import "../../modules/DayCurve.js" as DayCurve
-import "../../components"
 
 Item {
     id: root
@@ -34,32 +32,18 @@ Item {
         theme: root.theme
     }
 
-    readonly property string stateText: stateWords.label(client.mode)
+    readonly property string stateText: status.stateText
 
-    StateText {
-        id: stateWords
-    }
-
-    function shortName(logicalId) {
-        return DayCurve.shortName(logicalId);
+    TelemetryLine {
+        id: status
+        client: root.client
     }
 
     implicitHeight: window.implicitHeight
     implicitWidth: window.implicitWidth
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: {
-        const parts = [stateText];
-        for (const monitor of client.monitors) {
-            parts.push(shortName(monitor.logicalId) + " "
-                       + (monitor.appliedPercent >= 0 ? Format.percent(monitor.appliedPercent) : "—"));
-        }
-        if (client.hasTemperature) {
-            parts.push(Format.tempText(client.temperatureC, client.isFahrenheit));
-        }
-        parts.push(Format.timeText(client.nowEpochS));
-        return parts.join(", ");
-    }
+    Accessible.name: status.text
 
     DisplayWindow {
         id: window
@@ -142,7 +126,7 @@ Item {
 
                                 Text {
                                     anchors.baseline: value.baseline
-                                    text: (root.shortName(channel.modelData.logicalId)).toLocaleUpperCase()
+                                    text: status.name(channel.modelData.logicalId).toLocaleUpperCase()
                                     textFormat: Text.PlainText
                                     font: root.style.legendFont
                                     color: root.style.inkMuted

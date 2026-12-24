@@ -187,11 +187,36 @@ impl ResponseEnvelope {
         }
     }
 
+    /// The `list_themes` answer. Pickers sort the entries themselves, so
+    /// built-in themes go first: an oversized list loses user files only.
     #[must_use]
-    pub fn themes(themes: Vec<ThemeSummary>) -> Self {
+    pub fn theme_list(registry: &crate::theme::Registry) -> Self {
+        let mut themes = registry.grouped();
+        themes.sort_by_key(|theme| matches!(theme.source, crate::theme::ThemeSource::User(_)));
+        Self::themes(
+            themes
+                .into_iter()
+                .map(|theme| ThemeSummary::from_theme(theme))
+                .collect(),
+        )
+    }
+
+    /// As many of `themes` as one frame holds, and the number left out.
+    #[must_use]
+    pub fn themes(mut themes: Vec<ThemeSummary>) -> Self {
+        let mut bytes = 128; // the envelope around the entries
+        let fitting = themes
+            .iter()
+            .take_while(|theme| {
+                bytes += serde_json::to_vec(theme).map_or(0, |entry| entry.len() + 1);
+                bytes <= super::transport::MAX_IPC_MESSAGE_BYTES
+            })
+            .count();
+        let omitted = themes.len() - fitting;
+        themes.truncate(fitting);
         Self {
             version: PROTOCOL_VERSION,
-            response: Response::Themes { themes },
+            response: Response::Themes { themes, omitted },
         }
     }
 
@@ -270,6 +295,9 @@ pub enum Response {
     },
     Themes {
         themes: Vec<ThemeSummary>,
+        /// Themes that did not fit in the frame.
+        #[serde(default, skip_serializing_if = "is_zero")]
+        omitted: usize,
     },
     Theme {
         theme: ThemeStatus,
@@ -483,6 +511,11 @@ pub struct ThemeWidgetStatus {
     pub dither: String,
     pub glow: f64,
     pub modules: Vec<String>,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
+fn is_zero(count: &usize) -> bool {
+    *count == 0
 }
 
 /// One entry of the `themes` response.
@@ -704,6 +737,16 @@ pub enum ProblemCode {
     /// Windows: more than one physical monitor handle shares one HMONITOR
     /// (mirrored/duplicated screens), so SunReactor stays fail-closed.
     PhysicalMonitorAmbiguous,
+    /// Two connected displays match one entry and nothing tells which is meant.
+    DisplayAmbiguous,
+    /// The entry names only an I2C bus, and retargeting is not allowed.
+    BusSelectorOnly,
+    /// The same panel as another entry, which is the one driven.
+    DuplicateDisplay,
+    /// Another program keeps changing the display; automatic writes pause.
+    Contested,
+    /// The display keeps reading an old value and is written unchecked.
+    ReadbackStale,
     /// A code sent by a newer daemon.
     #[serde(other)]
     Unknown,
@@ -716,6 +759,19 @@ impl ProblemCode {
         matches!(
             self,
             Self::DisplayOff | Self::DisplayNotAnswering | Self::DisplayWaking
+        )
+    }
+
+    /// Why a display is left alone by the daemon's own choice. The `state`
+    /// says which; the code only adds the reason and the next step.
+    #[must_use]
+    pub fn is_left_alone(self) -> bool {
+        matches!(
+            self,
+            Self::DisplayAmbiguous
+                | Self::BusSelectorOnly
+                | Self::DuplicateDisplay
+                | Self::Contested
         )
     }
 

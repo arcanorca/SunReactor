@@ -22,6 +22,7 @@ use render::{
 };
 
 fn main() -> anyhow::Result<()> {
+    sunreactor::exit_quietly_on_closed_pipe();
     if let Err(error) = try_main() {
         eprintln!("sunreactorctl error:");
         for cause in error.chain() {
@@ -354,10 +355,12 @@ fn validate_themes(file: Option<&std::path::Path>) -> anyhow::Result<String> {
     let dir = paths::themes_dir()?;
     if let Some(file) = file {
         let theme = theme::validate_file(file, Some(&dir))?;
-        return Ok(format!(
+        let mut lines = vec![format!(
             "theme valid: {} ({}, family {})",
             theme.id, theme.name, theme.family
-        ));
+        )];
+        lines.extend(theme.contrast_warning());
+        return Ok(lines.join("\n"));
     }
 
     let registry = theme::reload_registry();
@@ -369,6 +372,7 @@ fn validate_themes(file: Option<&std::path::Path>) -> anyhow::Result<String> {
     let mut lines = vec![format!("user theme dir: {}", dir.display())];
     for theme in &user {
         lines.push(format!("ok: {} ({})", theme.id, theme.name));
+        lines.extend(theme.contrast_warning());
     }
     if registry.diagnostics().is_empty() {
         lines.push(format!(

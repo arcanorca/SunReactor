@@ -117,7 +117,8 @@ NativeStyle {
         }
     }
 
-    // No fill: an Oxygen slider shows its value by the knob alone.
+    // Oxygen itself shows the value by the knob alone, which reads poorly in a
+    // list of displays: the part up to the knob is filled.
     sliderGroove: Item {
         id: groove
 
@@ -141,6 +142,15 @@ NativeStyle {
                 GradientStop { position: 0.5; color: oxygen.trackColor }
                 GradientStop { position: 1; color: oxygen.trackColor }
             }
+        }
+        Rectangle {
+            readonly property var slider: groove.host
+            x: slider !== null && slider.mirrored ? parent.width - width : 0
+            width: slider === null ? 0 : Math.round((slider.mirrored ? 1 - slider.visualPosition
+                                                                     : slider.visualPosition) * parent.width)
+            height: parent.height
+            radius: height / 2
+            color: oxygen.theme.accent
         }
     }
 

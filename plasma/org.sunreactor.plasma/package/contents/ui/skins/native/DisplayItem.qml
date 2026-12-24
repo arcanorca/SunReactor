@@ -13,6 +13,7 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
 
+import "../../Format.js" as Format
 import "../../modules"
 import "../../engine"
 import "../../components"
@@ -24,6 +25,8 @@ PlasmaComponents3.ItemDelegate {
     readonly property NativeStyle style: theme.nativeStyle
     /*! Percentage to display, or -1 when the daemon has no value for it. */
     required property int percent
+    /*! The name a screen reader hears; see DisplayRowModel.spokenName. */
+    property string spokenName: text
     property string iconName: "video-display-brightness"
     /*! Short state note shown before the value, e.g. "Manual". */
     property string hint: ""
@@ -166,14 +169,15 @@ PlasmaComponents3.ItemDelegate {
             Layout.alignment: Qt.AlignTop
             spacing: root.theme.spacing
 
-            // The controls sit beside the name, or below it when they would
-            // leave a long name less than half of the row. Placed by hand: a
-            // layout around wrapping text does not settle.
+            // The controls sit beside the name, or below it when the name fits
+            // the row alone or they would leave it less than half. Placed by
+            // hand: a layout around wrapping text does not settle.
             Item {
                 id: header
 
-                readonly property bool stacked: header.width - controls.width
-                    < Math.min(nameWidth.advanceWidth, header.width / 2)
+                readonly property real beside: width - controls.width - root.theme.spacing
+                readonly property bool stacked: beside < nameWidth.advanceWidth
+                    && (nameWidth.advanceWidth <= width || beside < width / 2)
 
                 Layout.fillWidth: true
                 implicitHeight: stacked ? nameLabel.height + root.theme.spacing + controls.height
@@ -189,6 +193,7 @@ PlasmaComponents3.ItemDelegate {
                 PlasmaComponents3.Label {
                     id: nameLabel
 
+                    x: root.theme.rightToLeft ? header.width - width : 0
                     y: header.stacked ? 0 : Math.round((header.height - height) / 2)
                     width: header.stacked ? header.width
                         : Math.max(0, header.width - controls.width - root.theme.spacing)
@@ -207,7 +212,7 @@ PlasmaComponents3.ItemDelegate {
                 RowLayout {
                     id: controls
 
-                    x: header.width - width
+                    x: root.theme.rightToLeft ? 0 : header.width - width
                     y: header.stacked ? nameLabel.height + root.theme.spacing
                         : Math.round((header.height - height) / 2)
                     width: implicitWidth
@@ -259,8 +264,8 @@ PlasmaComponents3.ItemDelegate {
 
                         HoverHandler { id: holdHover }
                         QQC2.ToolTip.visible: holdHover.hovered && root.showExternalHold
-                        QQC2.ToolTip.text: root.showExternalHold
-                            ? root.externalHoldTooltipText(root.externalHold.remainingS) : ""
+                        QQC2.ToolTip.text: Format.literal(root.showExternalHold
+                            ? root.externalHoldTooltipText(root.externalHold.remainingS) : "")
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     }
 
@@ -290,7 +295,7 @@ PlasmaComponents3.ItemDelegate {
                         }
 
                         QQC2.ToolTip.visible: hintHover.hovered && root.notice.length > 0
-                        QQC2.ToolTip.text: root.notice
+                        QQC2.ToolTip.text: Format.literal(root.notice)
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     }
 
@@ -329,7 +334,7 @@ PlasmaComponents3.ItemDelegate {
                 value: root.hasValue ? root.percent : 0
                 activeFocusOnTab: false
 
-                Accessible.name: root.text
+                Accessible.name: root.spokenName
                 Accessible.description: root.valueText
             }
 
@@ -348,6 +353,7 @@ PlasmaComponents3.ItemDelegate {
                 }
 
                 PlasmaComponents3.Label {
+                    textFormat: Text.PlainText
                     text: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     font.pixelSize: root.theme.fontSizeSmall
                     color: root.style.secondaryText
@@ -367,6 +373,7 @@ PlasmaComponents3.ItemDelegate {
                 }
 
                 PlasmaComponents3.Label {
+                    textFormat: Text.PlainText
                     Layout.preferredWidth: root.theme.gridUnit * 2
                     horizontalAlignment: Text.AlignRight
                     text: i18ndc(root.domain, "Percentage", "%1%", Math.round(minSlider.value))
@@ -383,6 +390,7 @@ PlasmaComponents3.ItemDelegate {
                 }
 
                 PlasmaComponents3.Label {
+                    textFormat: Text.PlainText
                     text: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     font.pixelSize: root.theme.fontSizeSmall
                     color: root.style.secondaryText
@@ -402,6 +410,7 @@ PlasmaComponents3.ItemDelegate {
                 }
 
                 PlasmaComponents3.Label {
+                    textFormat: Text.PlainText
                     Layout.preferredWidth: root.theme.gridUnit * 2
                     horizontalAlignment: Text.AlignRight
                     text: i18ndc(root.domain, "Percentage", "%1%", Math.round(maxSlider.value))

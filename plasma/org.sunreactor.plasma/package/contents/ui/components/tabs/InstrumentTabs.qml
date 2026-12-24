@@ -15,6 +15,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
+import "../../Format.js" as Format
 import "../../engine"
 import "../../modules/Modules.js" as Modules
 import "../../skins/instrument"
@@ -46,6 +47,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
+    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))
@@ -169,9 +171,9 @@ FocusScope {
         Accessible.onPressAction: toggleMode()
 
         QQC2.ToolTip.visible: hovered
-        QQC2.ToolTip.text: root.braunLight
+        QQC2.ToolTip.text: Format.literal(root.braunLight
             ? root.tr("Switch to Matte Black Panel")
-            : root.tr("Switch to Warm Cream Panel")
+            : root.tr("Switch to Warm Cream Panel"))
         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
         function toggleMode(): void {

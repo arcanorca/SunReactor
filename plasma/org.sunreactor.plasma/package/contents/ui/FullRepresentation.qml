@@ -29,6 +29,7 @@ import org.sunreactor.plasma
 
 import "components"
 import "engine"
+import "engine/ScaleHelper.js" as ScaleHelper
 import "Format.js" as Format
 import "modules"
 import "modules/Modules.js" as Modules
@@ -42,6 +43,13 @@ PlasmaExtras.Representation {
 
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
     readonly property Theme theme: engine.theme
+
+    // The native family's one scale rule for text that names no size: tabs,
+    // buttons, chips and plain labels inherit this font.
+    font.pointSize: root.theme.controlPointSize
+
+    LayoutMirroring.enabled: theme.rightToLeft
+    LayoutMirroring.childrenInherit: true
 
     readonly property var plasmoidCfg: Plasmoid.configuration // qmllint disable missing-property
 
@@ -92,8 +100,13 @@ PlasmaExtras.Representation {
 
     /*! The preferred width of the popup: 19 scaled grid units, or for a normal
         desktop widget the 22 of Plasma's own, unscaled applets. */
-    readonly property real popupWidth: root.theme.gridUnit * (root.theme.isNative ? 22 : 19)
-    Layout.minimumWidth: root.theme.gridUnit * 16
+    readonly property real popupWidth: Math.max(root.popupFloor,
+                                                 root.theme.gridUnit * (root.theme.isNative ? 22 : 19))
+    /*! main.qml's switchWidth/switchHeight: Plasma shows the panel icon instead of
+        a popup smaller than this, closing it. At a small scale a page that is
+        still loading would be. */
+    readonly property real popupFloor: root.desktopEmbedded ? 0 : Kirigami.Units.gridUnit * 12 + 1
+    Layout.minimumWidth: Math.max(root.popupFloor, root.theme.gridUnit * 16)
     Layout.preferredWidth: root.popupWidth
     Layout.maximumWidth: root.theme.gridUnit * 40
     // The height is the page on screen plus the chrome around it: see popupHeight.
@@ -108,13 +121,15 @@ PlasmaExtras.Representation {
     // popup height cannot feed back into the measure. A page taller than
     // popupMaxHeight scrolls.
 
-    /*! The smallest popup: 14 grid units. */
-    readonly property real popupMinHeight: root.theme.gridUnit * 14
+    /*! The smallest popup: 14 grid units, never under popupFloor. */
+    readonly property real popupMinHeight: Math.max(root.popupFloor, root.theme.gridUnit * 14)
     /*! The largest popup: 75% of the screen's available height, at most 34 grid
-        units (34 alone until the screen is known). */
-    readonly property real popupMaxHeight: Math.max(root.popupMinHeight, Math.min(
-        root.theme.gridUnit * 34,
-        Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight * 0.75 : root.theme.gridUnit * 34))
+        units (34 alone until the screen is known). Plasma's own grid units at
+        least: text has a smallest size, so a page shrinks less than the scale
+        does and would scroll. */
+    readonly property real popupCap: Math.max(root.theme.gridUnit, Kirigami.Units.gridUnit) * 34
+    readonly property real popupMaxHeight: Math.max(root.popupMinHeight, Math.min(root.popupCap,
+        Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight * 0.75 : root.popupCap))
     /*! Room kept right of the shown page for its scrollbar (PagePanel.gutter). */
     readonly property real gutter: pages.shownPanel ? pages.shownPanel.gutter : 0 // qmllint disable missing-property
     /*! Counts theme changes: every page then decides its gutter afresh. */
@@ -218,6 +233,56 @@ PlasmaExtras.Representation {
                 Qt.callLater(root.fitWindow);
             }
         }
+    }
+
+    // --- resize corner ---------------------------------------------------------
+
+    /*! The popup is this widget's own window: not the desktop's, not the tray's. */
+    readonly property bool resizable: !root.desktopEmbedded
+        && !(Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading)
+
+    // The corner away from the panel: the leading one of a horizontal panel.
+    ScaleGrip {
+        parent: root
+        anchors.fill: parent
+        // Over the background (-1), under the content: a button keeps its clicks.
+        z: -0.5
+        above: scaleGripLayer
+        visible: root.resizable
+        atRight: Plasmoid.location === PlasmaCore.Types.LeftEdge
+            || (Plasmoid.location !== PlasmaCore.Types.RightEdge && root.theme.rightToLeft)
+        atBottom: Plasmoid.location === PlasmaCore.Types.TopEdge
+        current: Math.round(root.theme.scaleFactor * 100)
+        // Under 60 a native tab title wraps. A smaller scale set by the slider
+        // is not raised by a drag.
+        minimum: Math.min(60, current)
+        maximum: ScaleHelper.fittingScale(current, root.width, root.popupHeight,
+                                          Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
+        // Screenshot harness only (--config "grip=show"): a pointer in the corner.
+        pointer: root.harness.grip ? Qt.point(atRight ? width : 0, atBottom ? height : 0)
+                                   : popupHover.point.position
+        pointerInside: popupHover.hovered || !!root.harness.grip
+        ink: root.theme.textMuted
+        accent: root.theme.accent
+        paper: root.theme.bg
+        paperInk: root.theme.fg
+        textSize: root.theme.fontSizeBody
+        accessibleName: i18nd(root.domain, "Interface scale:")
+        // The popup must not close under a drag that leaves it.
+        onDraggingChanged: root.activePopupMenus += dragging ? 1 : -1
+        onCommitted: scale => {
+            if (root.plasmoidCfg) {
+                root.plasmoidCfg.uiScale = scale;
+            }
+        }
+    }
+
+    Item {
+        id: scaleGripLayer
+
+        parent: root
+        anchors.fill: parent
+        z: 1001
     }
 
     collapseMarginsHint: true
@@ -484,6 +549,7 @@ PlasmaExtras.Representation {
                 Layout.bottomMargin: Kirigami.Units.largeSpacing
                 visible: !root.hasLiveOrStale
                 pluginMissing: false
+                smallPointSize: root.theme.smallPointSize
                 iconName: root.offlineIcon
                 title: root.offlineTitle
                 explanation: root.offlineExplanation
@@ -504,7 +570,8 @@ PlasmaExtras.Representation {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
-                font: Kirigami.Theme.smallFont
+                font.family: Kirigami.Theme.smallFont.family
+                font.pointSize: root.theme.smallPointSize
                 color: root.theme.warning
 
                 Timer {

@@ -75,11 +75,15 @@ WinWindow {
                 textFormat: Text.PlainText
                 font: row.style.boldFont
                 color: row.entry.limitsOpen ? row.style.frame : row.style.ink
-                elide: Text.ElideRight
+                elide: Text.ElideMiddle
+
+                ElideTip {
+                    theme: root.theme
+                }
 
                 KeyTarget {
                     anchors.fill: parent
-                    enabled: row.entry.hasLimits
+                    visible: row.entry.hasLimits
                     name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", row.entry.name,
                                  row.entry.minPct, row.entry.maxPct)
                     ring: row.style.focus
@@ -90,6 +94,7 @@ WinWindow {
                 Layout.fillWidth: true
                 style: row.style
                 value: Math.max(0, row.entry.percent)
+                accessibleName: row.entry.spokenName
                 controllable: row.entry.controllable && row.entry.percent >= 0
                 onRequested: v => row.entry.request(v)
             }
@@ -128,7 +133,7 @@ WinWindow {
                     id: hintHover
                 }
                 QQC2.ToolTip.visible: hintHover.hovered && row.entry.notice.length > 0
-                QQC2.ToolTip.text: row.entry.notice
+                QQC2.ToolTip.text: Format.literal(row.entry.notice)
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
         }
@@ -155,9 +160,10 @@ WinWindow {
                     style: row.style
                     from: 0
                     to: Math.max(0, row.entry.maxPct)
+                    accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     value: row.entry.minPct
                     controllable: row.entry.controllable && row.entry.hasLimits
-                    onRequested: v => row.entry.setLimits(Math.min(v, row.entry.maxPct), row.entry.maxPct)
+                    onRequested: v => row.entry.setMin(v)
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)
@@ -185,9 +191,10 @@ WinWindow {
                     style: row.style
                     from: Math.min(100, row.entry.minPct)
                     to: 100
+                    accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     value: row.entry.maxPct
                     controllable: row.entry.controllable && row.entry.hasLimits
-                    onRequested: v => row.entry.setLimits(row.entry.minPct, Math.max(v, row.entry.minPct))
+                    onRequested: v => row.entry.setMax(v)
                 }
                 Text {
                     Layout.preferredWidth: row.style.snap(row.style.unit * 2.1)

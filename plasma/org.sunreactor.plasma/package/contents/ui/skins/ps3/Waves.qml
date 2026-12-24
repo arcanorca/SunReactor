@@ -168,6 +168,9 @@ Item {
         id: wave
 
         anchors.fill: parent
+        // Half strength over the navy backdrop: small labels lie on the ribbons
+        // and must keep 4.5:1.
+        opacity: 0.55
         // Drawn only once compiled: until then, or where it cannot compile, the backdrop shows.
         visible: status === ShaderEffect.Compiled
         fragmentShader: Qt.resolvedUrl("shaders/xmb.frag.qsb")
