@@ -24,6 +24,11 @@ struct Sandbox {
 
 impl Sandbox {
     fn start(detect_output: &str, config: &str) -> Self {
+        Self::start_with(detect_output, config, "*) exit 1 ;;")
+    }
+
+    /// `other` is the fake's answer to every command not named here.
+    fn start_with(detect_output: &str, config: &str, other: &str) -> Self {
         let dir = tempfile::tempdir().expect("tempdir");
         for sub in ["bin", "config/sunreactor", "state", "runtime", "cache"] {
             fs::create_dir_all(dir.path().join(sub)).expect("sandbox dir");
@@ -41,7 +46,7 @@ impl Sandbox {
             format!(
                 "#!/bin/sh\ncase \"$*\" in\n  *detect*) /bin/cat '{}' ;;\n  \
                  *capabilities*) echo '   Feature: 10 (Brightness)' ;;\n  \
-                 *) exit 1 ;;\nesac\n",
+                 {other}\nesac\n",
                 dir.path().join("detect.txt").display()
             ),
         )
@@ -179,4 +184,45 @@ fn first_run_adopts_the_detected_display_with_safe_limits() {
     assert_eq!(monitor["max_pct"], 50);
     let config = fs::read_to_string(sandbox.path("config/sunreactor/config.toml")).expect("config");
     assert!(config.contains("SN123"), "{config}");
+}
+
+/// `systemctl stop` while `ddcutil` hangs: the daemon kills it, starts no
+/// other one and is gone within two seconds.
+#[test]
+fn a_hung_ddcutil_does_not_hold_up_the_stop() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let calls = dir.path().join("calls");
+    // Every command but `detect` notes its own pid and hangs.
+    let hang = format!("*) echo $$ >> '{}'; exec /bin/sleep 30 ;;", calls.display());
+    let mut sandbox = Sandbox::start_with(
+        "Display 1\n   I2C bus:  /dev/i2c-4\n   DRM connector:  card9-DP-9\n   \
+         Monitor:  DEL:DELL U2720Q:SN123\n",
+        "[daemon]\ndesktop_idle_sync = false\n\n\
+         [[monitors]]\nlogical_id = \"desk\"\nbackend = \"ddc\"\nserial = \"SN123\"\n",
+        &hang,
+    );
+    let pids = || fs::read_to_string(&calls).unwrap_or_default();
+    let started = Instant::now();
+    while pids().is_empty() {
+        assert!(started.elapsed() < Duration::from_secs(20), "nothing hung");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let before = pids();
+
+    let mut daemon = sandbox.daemon.take().expect("daemon");
+    let asked = Instant::now();
+    let pid = daemon.id().to_string();
+    let sent = Command::new("kill").args(["-TERM", &pid]).status();
+    assert!(sent.is_ok_and(|status| status.success()));
+    while daemon.try_wait().expect("wait").is_none() {
+        if asked.elapsed() > Duration::from_secs(2) {
+            let _ = daemon.kill();
+            panic!("still running two seconds after SIGTERM");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(pids(), before, "a new command was started");
+    for child in before.lines() {
+        assert!(!Path::new("/proc").join(child).exists(), "{child} lives");
+    }
 }

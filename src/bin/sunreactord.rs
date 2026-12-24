@@ -36,6 +36,7 @@ fn try_main() -> anyhow::Result<()> {
             let log_level = initialize_tracing()?;
             let shutdown_flag = Arc::new(AtomicBool::new(false));
             install_shutdown_handlers(Arc::clone(&shutdown_flag))?;
+            sunreactor::cancel_commands_on(Arc::clone(&shutdown_flag));
             #[cfg(target_os = "linux")]
             sunreactor::backends::desktop::start();
             let mut runtime = if once {

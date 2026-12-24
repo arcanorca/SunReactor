@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A monitor that takes writes but keeps reading back an old value is, after three tries, written without reading, at most as often as a write-only one, and `status` says so.
 - A monitor that did not answer when its brightness range was first asked for is asked again, so a 0..255 monitor asleep at start is not stuck on the 0..100 scale.
 - A slow monitor no longer makes the commands for the others wait: DDC traffic is serialized per bus, and only `detect` runs alone.
+- Stopping the daemon no longer waits for a hung `ddcutil`: it is killed, no other command is started, and the daemon exits within two seconds.
 - Setting all displays by hand now moves every display: a value set earlier for one display no longer stays in force. A display set afterwards still keeps its own value.
 - The widget no longer sends an older slider value after a newer one when the daemon was busy.
 - A theme list too large for the daemon's answer no longer makes the widget look offline; the settings say how many themes are not shown.

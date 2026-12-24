@@ -503,7 +503,7 @@ fn flock_by(
             Ok(()) => return Ok(Some(file)),
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 let remaining = deadline.saturating_duration_since(Instant::now());
-                if remaining.is_zero() {
+                if remaining.is_zero() || crate::process::stopping() {
                     return Err(BackendError::CommandTimeout {
                         backend: BackendKind::Ddc,
                         program: String::from(DDC_LOCK_FILE_NAME),

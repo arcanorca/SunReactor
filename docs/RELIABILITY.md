@@ -50,6 +50,12 @@ A readback that stays at one value, far from the target, through three writes at
 seconds apart is no longer believed: ticks treat the monitor as write-only, probes leave it,
 and `status` reports `readback_stale`. Any other value, or a power cycle, ends this.
 
+### Stopping With a Hung Command
+
+On `SIGTERM` or `SIGINT` the daemon kills the command it is running, starts no other one and
+exits within two seconds. While it runs, a hung `ddcutil` still holds the control loop until
+the command's timeout.
+
 ### Identical Monitors
 
 A configured `connector` is part of a monitor's identity once the EDID behind it matches the
