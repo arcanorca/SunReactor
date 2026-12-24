@@ -61,10 +61,15 @@ pub fn tr<'a>(language: &str, msgid: &'a str) -> &'a str {
     msgid
 }
 
-/// Composes the pause-for-1-hour menu label from existing widget messages.
+/// Returns the translated pause-for-1-hour menu label from the tray catalog,
+/// falling back to composing the widget's `"Pause"` and `"For 1 Hour"` strings.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 #[must_use]
 pub fn pause_one_hour_label(language: &str) -> String {
+    let direct = tr(language, "Pause for 1 hour");
+    if direct != "Pause for 1 hour" || language == "en" {
+        return direct.to_owned();
+    }
     format!("{} · {}", tr(language, "Pause"), tr(language, "For 1 Hour"))
 }
 
@@ -95,5 +100,22 @@ mod tests {
         assert_ne!(tr("tr", "Automatic"), "Automatic");
         assert_ne!(tr("zh_CN", "Paused"), "Paused");
         assert_eq!(tr("en", "Start at login"), "Start at login");
+    }
+
+    #[test]
+    fn every_widget_language_has_tray_menu_strings() {
+        assert!(TRAY_CATALOGS.len() >= 33);
+        for (lang, entries) in TRAY_CATALOGS {
+            for key in ["Start at login", "Quit", "Pause for 1 hour", "Copy report"] {
+                let value = entries
+                    .iter()
+                    .find(|(k, _)| *k == key)
+                    .map(|(_, v)| *v)
+                    .unwrap_or("");
+                assert!(!value.trim().is_empty(), "missing `{key}` in `{lang}`");
+            }
+        }
+        assert_eq!(pause_one_hour_label("en"), "Pause for 1 hour");
+        assert_ne!(pause_one_hour_label("tr"), "Pause for 1 hour");
     }
 }

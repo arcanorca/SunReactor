@@ -1,0 +1,35 @@
+# Tray-only menu strings (not present in plasma/org.sunreactor.plasma/po/).
+# Columns: lang<TAB>Start at login<TAB>Quit<TAB>Pause for 1 hour
+ar	التشغيل عند تسجيل الدخول	إنهاء	إيقاف مؤقت لمدة ساعة
+bg	Стартиране при вход	Изход	Пауза за 1 час
+ca	Inicia en iniciar sessió	Surt	Pausa durant 1 hora
+cs	Spustit při přihlášení	Ukončit	Pozastavit na 1 hodinu
+da	Start ved login	Afslut	Sæt på pause i 1 time
+de	Bei Anmeldung starten	Beenden	Für 1 Stunde pausieren
+el	Εκκίνηση κατά τη σύνδεση	Έξοδος	Παύση για 1 ώρα
+es	Iniciar al iniciar sesión	Salir	Pausar durante 1 hora
+fa	اجرا هنگام ورود	خروج	توقف موقت به مدت ۱ ساعت
+fi	Käynnistä kirjautuessa	Lopeta	Keskeytä 1 tunniksi
+fr	Lancer à la connexion	Quitter	Mettre en pause pendant 1 heure
+he	הפעל בכניסה	יציאה	השהה לשעה
+hi	लॉगिन पर शुरू करें	बाहर निकलें	1 घंटे के लिए रोकें
+hr	Pokreni pri prijavi	Izlaz	Pauziraj na 1 sat
+hu	Indítás bejelentkezéskor	Kilépés	Szüneteltetés 1 órára
+id	Jalankan saat masuk	Keluar	Jeda selama 1 jam
+it	Avvia all'accesso	Esci	Metti in pausa per 1 ora
+ja	ログイン時に起動	終了	1時間一時停止
+ko	로그인 시 시작	종료	1시간 동안 일시 중지
+nb	Start ved innlogging	Avslutt	Sett på pause i 1 time
+nl	Starten bij aanmelden	Afsluiten	1 uur pauzeren
+pl	Uruchom przy logowaniu	Zakończ	Wstrzymaj na 1 godzinę
+pt	Iniciar ao iniciar sessão	Sair	Pausar por 1 hora
+pt_BR	Iniciar ao entrar	Sair	Pausar por 1 hora
+ro	Pornește la autentificare	Ieșire	Pune în pauză pentru 1 oră
+ru	Запускать при входе	Выход	Приостановить на 1 час
+sk	Spustiť pri prihlásení	Ukončiť	Pozastaviť na 1 hodinu
+sv	Starta vid inloggning	Avsluta	Pausa i 1 timme
+tr	Oturum açıldığında başlat	Çık	1 saat duraklat
+uk	Запускати під час входу	Вийти	Призупинити на 1 годину
+vi	Khởi chạy khi đăng nhập	Thoát	Tạm dừng 1 giờ
+zh_CN	登录时启动	退出	暂停 1 小时
+zh_TW	登入時啟動	結束	暫停 1 小時

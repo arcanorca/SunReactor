@@ -341,28 +341,72 @@ pub(super) fn maybe_start_daemon() {
     let _ = spawn_sibling("sunreactord.exe", &[], true);
 }
 
-pub(super) fn collect_doctor_report() -> Result<String, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let ctl = sibling_exe_in_own_dir(&exe, "sunreactorctl.exe")
-        .ok_or_else(|| String::from("could not resolve tray folder"))?;
-    if !ctl.is_file() {
-        return Err(String::from("sunreactorctl.exe not found in tray folder"));
+fn fallback_report(reason: &str) -> String {
+    let mut out = String::from("# SunReactor bug report (tray fallback)\n\n");
+    out.push_str(&format!("- SunReactor: {}\n", sunreactor::version()));
+    out.push_str(&format!("- Report collector error: {reason}\n"));
+    let daemon_status = match sunreactor::platform::windows::pipe::ControlSocket::from_runtime() {
+        Ok(sock) => {
+            match sock.send_request(&sunreactor::ipc::RequestEnvelope::new(Request::Ping)) {
+                Ok(_) => String::from("Reachable"),
+                Err(err) => format!("Not reachable: {err}"),
+            }
+        }
+        Err(err) => format!("Pipe unavailable: {err}"),
+    };
+    out.push_str(&format!("- Daemon: {daemon_status}\n"));
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(d) = sibling_exe_in_own_dir(&exe, "sunreactord.exe") {
+            out.push_str(&format!(
+                "- sunreactord.exe beside tray: {}\n",
+                if d.is_file() { "present" } else { "MISSING" }
+            ));
+        }
     }
-    let out = std::process::Command::new(ctl)
+    if let Ok(dir) = sunreactor::paths::config_dir() {
+        let log_path = dir.join(sunreactor::runtime::logging::DAEMON_LOG_FILE_NAME);
+        if let Some(tail) = sunreactor::runtime::logging::read_log_tail(&log_path, 25) {
+            let ctx = sunreactor::doctor_report::RedactionContext::from_environment();
+            out.push_str("\n## Daemon log (tail)\n\n```text\n");
+            out.push_str(&sunreactor::doctor_report::redact_log_tail(&tail, &ctx));
+            out.push_str("\n```\n");
+        }
+    }
+    out
+}
+
+pub(super) fn collect_doctor_report() -> Result<String, String> {
+    let exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(e) => return Ok(fallback_report(&e.to_string())),
+    };
+    let Some(ctl) = sibling_exe_in_own_dir(&exe, "sunreactorctl.exe") else {
+        return Ok(fallback_report("could not resolve tray folder"));
+    };
+    if !ctl.is_file() {
+        return Ok(fallback_report(
+            "sunreactorctl.exe not found in tray folder",
+        ));
+    }
+    let out = match std::process::Command::new(ctl)
         .args(["doctor", "--report"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .map_err(|e| e.to_string())?;
+    {
+        Ok(out) => out,
+        Err(e) => return Ok(fallback_report(&e.to_string())),
+    };
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     } else {
         let stderr = String::from_utf8_lossy(&out.stderr);
         let detail = stderr.trim();
-        if detail.is_empty() {
-            Err(format!("exit status {}", out.status))
+        let reason = if detail.is_empty() {
+            format!("exit status {}", out.status)
         } else {
-            Err(detail.chars().take(160).collect())
-        }
+            detail.chars().take(160).collect()
+        };
+        Ok(fallback_report(&reason))
     }
 }
 

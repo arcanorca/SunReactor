@@ -37,8 +37,9 @@ const TRAY_ICON_ID: u32 = 1;
 const MENU_AUTO: u32 = 1001;
 const MENU_PAUSE_1H: u32 = 1002;
 const MENU_TERMINAL: u32 = 1003;
-const MENU_AUTOSTART: u32 = 1004;
-const MENU_QUIT: u32 = 1005;
+const MENU_COPY_REPORT: u32 = 1004;
+const MENU_AUTOSTART: u32 = 1005;
+const MENU_QUIT: u32 = 1006;
 
 fn create_hicon_from_bgra(bgra: &[u8], size: u32) -> HICON {
     let mut color_bits: *mut core::ffi::c_void = null_mut();
@@ -349,6 +350,7 @@ impl TrayApp {
                     );
                 }
             }
+            MENU_COPY_REPORT => self.start_doctor_report(),
             MENU_AUTOSTART => {
                 let res = if snapshot.autostart {
                     disable_autostart(AUTOSTART_VALUE_NAME).map_err(|e| e.to_string())
@@ -400,10 +402,14 @@ pub(super) fn track_context_menu(snapshot: &MenuSnapshot, v4_wparam: Option<usiz
         append(MENU_AUTO, tr(lang, "Automatic"), snapshot.auto_checked);
         append(MENU_PAUSE_1H, &pause_label, snapshot.paused);
         append(MENU_TERMINAL, tr(lang, "Open in Terminal…"), false);
-        // No exact msgid in widget po/ catalogs for these two yet; kept English.
-        append(MENU_AUTOSTART, "Start at login", snapshot.autostart);
+        append(MENU_COPY_REPORT, tr(lang, "Copy report"), false);
+        append(
+            MENU_AUTOSTART,
+            tr(lang, "Start at login"),
+            snapshot.autostart,
+        );
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
-        append(MENU_QUIT, "Quit", false);
+        append(MENU_QUIT, tr(lang, "Quit"), false);
 
         let pt = match v4_wparam.filter(|&w| w != 0) {
             Some(w) => POINT {
