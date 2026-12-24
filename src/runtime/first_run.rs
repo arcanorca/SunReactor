@@ -79,6 +79,11 @@ impl DaemonRuntime {
                 .then_some(UNCONFIGURED_RETRY_INTERVAL)
                 .filter(|_| self.adoption_open())
         };
+        self.note_worked(&self.present_monitors());
+        self.track_silence();
+        if let Err(error) = self.persist_state_if_changed() {
+            tracing::warn!(error = %error, "display_state_not_saved");
+        }
         let missing = self.missing_monitors();
         let again = self.capability_refresh.note_missing(&missing);
         // A blocked machine has its own retry, and no display to wait for.

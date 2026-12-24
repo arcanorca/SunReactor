@@ -22,6 +22,7 @@ fn monitor() -> MonitorStatus {
         max_pct: Some(50),
         external_hold: None,
         writes: None,
+        connected: None,
         contested: false,
         contested_until_epoch_s: None,
         manual_deferred_until_epoch_s: None,

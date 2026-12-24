@@ -683,6 +683,10 @@ pub struct MonitorStatus {
     /// Hardware write accounting; omitted by older daemons.
     #[serde(default)]
     pub writes: Option<WriteBudgetStatus>,
+    /// `false` when the kernel sees nothing plugged in for this entry; absent
+    /// when it cannot tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connected: Option<bool>,
     /// Another controller keeps fighting this monitor; automatic writes are
     /// backed off. Omitted by older daemons.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1003,6 +1007,7 @@ mod tests {
                     window_seconds: 600,
                     deferred: false,
                 }),
+                connected: None,
                 contested: false,
                 contested_until_epoch_s: None,
                 control_path: None,
@@ -1180,13 +1185,14 @@ mod tests {
             r#"{"version":1,"request":"run_once","force":true}"#,
             r#"{"version":1,"request":"clear_external_hold","monitor":null}"#,
             r#"{"version":1,"request":"external_brightness_change"}"#,
+            r#"{"version":1,"request":"rescan"}"#,
             r#"{"version":1,"request":"list_themes"}"#,
             r#"{"version":1,"request":"get_theme","id":"nord"}"#,
             r#"{"version":1,"request":"day_curve","monitor_id":"desk"}"#,
         ];
         let requests = every_request_variant();
         assert_eq!(requests.len(), expected.len());
-        let mut covered = [false; 18];
+        let mut covered = [false; 19];
         for (request, wire) in requests.into_iter().zip(expected) {
             covered[request_variant_index(&request)] = true;
             let envelope = RequestEnvelope::new(request);

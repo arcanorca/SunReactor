@@ -97,6 +97,9 @@ pub struct MonitorRuntimeState {
     /// another connector is no proof that the monitor moved.
     #[serde(default)]
     pub look_alike_seen: bool,
+    /// It has been observed or read at least once, so silence means off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub worked: bool,
     #[serde(default)]
     pub last_integrity_check_at_epoch_s: Option<u64>,
     pub backoff: Option<FailureBackoffState>,

@@ -167,6 +167,7 @@ impl DaemonRuntime {
             log_level_handle: None,
             last_capabilities: None,
             adopted_monitors: None,
+            silent_since: BTreeMap::new(),
             capability_refresh: CapabilityRefreshState::default(),
             probe_schedule,
             display_events: None,

@@ -78,6 +78,9 @@ pub struct DaemonRuntime {
     /// Not persisted; kept separate from user config.
     pub last_capabilities: Option<CapabilitySnapshot>,
     pub(super) capability_refresh: CapabilityRefreshState,
+    /// Since when each missed, connected display has been silent in front of
+    /// the user.
+    pub(super) silent_since: BTreeMap<String, Instant>,
     /// The configured monitors with the remembered connector filled in, while
     /// a look-alike makes one necessary. Read through `live_monitors!`; the
     /// configuration itself is never changed.
@@ -316,6 +319,46 @@ impl DaemonRuntime {
             .collect()
     }
 
+    /// The configured monitors the last observation found and may drive.
+    pub(super) fn present_monitors(&self) -> Vec<String> {
+        let Some(observed) = self.last_capabilities.as_ref() else {
+            return Vec::new();
+        };
+        crate::runtime::topology::reconcile(live_monitors!(self), observed)
+            .into_iter()
+            .zip(&self.config.monitors)
+            .filter(|(action, _)| action.allowed_to_apply())
+            .map(|(_, monitor)| monitor.logical_id.clone())
+            .collect()
+    }
+
+    pub(super) fn worked_before(&self, logical_id: &str) -> bool {
+        self.state
+            .monitor(logical_id)
+            .is_some_and(|state| state.worked || state.last_applied_percent.is_some())
+            || self.state.health.has_answered(logical_id)
+    }
+
+    /// Times how long each missed display has been silent. Only time with the
+    /// user there counts: a sleeping screen is no fault.
+    pub(super) fn track_silence(&mut self) {
+        let missing = self.missing_monitors();
+        self.silent_since.retain(|id, _| missing.contains(id));
+        if self.absence.is_none() {
+            let now = crate::runtime::clock::instant_now();
+            for id in missing {
+                self.silent_since.entry(id).or_insert(now);
+            }
+        }
+    }
+
+    /// Remembers that these have worked, so that later silence reads as off.
+    pub(super) fn note_worked<'a>(&mut self, ids: impl IntoIterator<Item = &'a String>) {
+        for id in ids {
+            self.state.monitor_mut(id).worked = true;
+        }
+    }
+
     /// A display that answers although the last observation missed it (it was
     /// read too early) is observed again at once, so that ticks drive it.
     fn look_again_for(&mut self, answered: &[String]) {
@@ -492,6 +535,8 @@ impl DaemonRuntime {
         );
         self.note_silent_while_away(&summary.silent);
         self.look_again_for(&summary.heard);
+        self.note_worked(&summary.heard);
+        self.track_silence();
         // A probe can open or release a hold without correcting anything.
         let _ = self.persist_state_if_changed();
         ProbeOutcome {

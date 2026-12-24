@@ -263,6 +263,11 @@ impl Health {
             .is_some_and(MonitorHealth::stopped_answering)
     }
 
+    /// Has answered a probe read since the daemon started.
+    pub(crate) fn has_answered(&self, logical_id: &str) -> bool {
+        self.get(logical_id).is_some_and(|health| health.answered)
+    }
+
     /// Used to answer and failed more than once in a row: it may have been
     /// power cycled.
     pub(crate) fn interrupted(&self, logical_id: &str) -> bool {

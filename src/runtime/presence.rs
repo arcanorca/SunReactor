@@ -117,6 +117,10 @@ impl DaemonRuntime {
             let _ = self.run_wake_probe(now_utc, runner);
         }
 
+        if away || session.displays_taken() {
+            // The clock starts again when the user is back.
+            self.silent_since.clear();
+        }
         let previous = std::mem::replace(&mut self.session, session);
         if previous != session {
             self.seat_changed(previous, now_epoch_s);
