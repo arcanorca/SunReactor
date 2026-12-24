@@ -14,7 +14,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_CAPTURECHANGED, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
 };
 
-use super::system::{copy_doctor_report, copy_text_to_clipboard, spawn_sibling};
+use super::system::{copy_text_to_clipboard, spawn_sibling};
 use super::TrayApp;
 use crate::actions::{normalize_theme, save_theme_pref};
 
@@ -66,7 +66,7 @@ impl TrayApp {
                     }
                 }
                 Action::CopyText(text) => copy_text_to_clipboard(self.popup_hwnd, &text),
-                Action::CopyDoctorReport => copy_doctor_report(self.popup_hwnd),
+                Action::CopyDoctorReport => self.start_doctor_report(),
                 Action::OpenTerminalInterface => {
                     if !spawn_sibling("sunreactorctl.exe", &[], false) {
                         self.show_tray_notice(

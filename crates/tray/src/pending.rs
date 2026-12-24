@@ -17,6 +17,7 @@ pub enum PendingEvent {
     DisplayOff(bool),
     SystemSettingsChanged,
     DpiChanged,
+    DoctorReportDone,
     Destroy,
 }
 

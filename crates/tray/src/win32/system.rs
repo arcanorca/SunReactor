@@ -337,24 +337,27 @@ pub(super) fn maybe_start_daemon() {
     let _ = spawn_sibling("sunreactord.exe", &[], true);
 }
 
-pub(super) fn copy_doctor_report(hwnd: HWND) {
-    let Ok(exe) = std::env::current_exe() else {
-        return;
-    };
-    let Some(ctl) = sibling_exe_in_own_dir(&exe, "sunreactorctl.exe") else {
-        return;
-    };
+pub(super) fn collect_doctor_report() -> Result<String, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let ctl = sibling_exe_in_own_dir(&exe, "sunreactorctl.exe")
+        .ok_or_else(|| String::from("could not resolve tray folder"))?;
     if !ctl.is_file() {
-        return;
+        return Err(String::from("sunreactorctl.exe not found in tray folder"));
     }
-    if let Ok(out) = std::process::Command::new(ctl)
+    let out = std::process::Command::new(ctl)
         .args(["doctor", "--report"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-    {
-        if out.status.success() {
-            let text = String::from_utf8_lossy(&out.stdout);
-            copy_text_to_clipboard(hwnd, &text);
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let detail = stderr.trim();
+        if detail.is_empty() {
+            Err(format!("exit status {}", out.status))
+        } else {
+            Err(detail.chars().take(160).collect())
         }
     }
 }

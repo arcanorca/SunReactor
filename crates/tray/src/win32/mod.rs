@@ -56,6 +56,7 @@ const MUTEX_NAME: &str = r"Local\SunReactorTraySingleton";
 
 const WM_TRAY_ICON: u32 = WM_APP + 1;
 const WM_PIPE_EVENT: u32 = WM_APP + 2;
+const WM_DOCTOR_REPORT_DONE: u32 = WM_APP + 3;
 const TIMER_PANEL_FRAME: usize = 1;
 const TIMER_TEST_HOOK: usize = 2;
 
@@ -137,6 +138,9 @@ pub(super) struct TrayApp {
     pub(super) tracking_mouse_leave: bool,
     pub(super) pipe: PipeClient,
     pipe_rx: Receiver<PipeEvent>,
+    doctor_tx: mpsc::Sender<Result<String, String>>,
+    doctor_rx: Receiver<Result<String, String>>,
+    doctor_in_flight: bool,
     power_display_handle: isize,
     power_monitor_handle: isize,
     pub(super) theme_path: PathBuf,
@@ -165,10 +169,60 @@ impl TrayApp {
                     self.present_panel(false);
                 }
             }
+            PendingEvent::DoctorReportDone => self.drain_doctor_report(),
             PendingEvent::Destroy => {
                 self.remove_tray_icon();
                 unsafe {
                     PostQuitMessage(0);
+                }
+            }
+        }
+    }
+
+    pub(super) fn start_doctor_report(&mut self) {
+        if self.doctor_in_flight {
+            return;
+        }
+        self.doctor_in_flight = true;
+        let tx = self.doctor_tx.clone();
+        let notify_hwnd = self.host_hwnd as usize;
+        let spawned = std::thread::Builder::new()
+            .name(String::from("tray-doctor-report"))
+            .spawn(move || {
+                let res = system::collect_doctor_report();
+                let _ = tx.send(res);
+                unsafe {
+                    PostMessageW(notify_hwnd as HWND, WM_DOCTOR_REPORT_DONE, 0, 0);
+                }
+            });
+        if let Err(err) = spawned {
+            self.doctor_in_flight = false;
+            self.show_tray_notice(
+                "SunReactor",
+                &format!("Could not start diagnostic report: {err}"),
+                true,
+            );
+        }
+    }
+
+    fn drain_doctor_report(&mut self) {
+        while let Ok(result) = self.doctor_rx.try_recv() {
+            self.doctor_in_flight = false;
+            match result {
+                Ok(text) => {
+                    system::copy_text_to_clipboard(self.popup_hwnd, &text);
+                    self.show_tray_notice(
+                        "SunReactor",
+                        "Diagnostic report copied to clipboard.",
+                        false,
+                    );
+                }
+                Err(err) => {
+                    self.show_tray_notice(
+                        "SunReactor",
+                        &format!("Diagnostic report failed: {err}"),
+                        true,
+                    );
                 }
             }
         }
@@ -341,6 +395,10 @@ unsafe extern "system" fn host_wndproc(
                 app.drain_pipe_events();
                 handled = true;
             }
+            WM_DOCTOR_REPORT_DONE => {
+                app.drain_doctor_report();
+                handled = true;
+            }
             WM_WTSSESSION_CHANGE => {
                 if wparam as u32 == WTS_SESSION_LOCK {
                     app.pipe.set_session_locked(true);
@@ -401,6 +459,10 @@ unsafe extern "system" fn host_wndproc(
         match msg {
             WM_PIPE_EVENT => {
                 enqueue_pending(PendingEvent::PipeEvent);
+                return 0;
+            }
+            WM_DOCTOR_REPORT_DONE => {
+                enqueue_pending(PendingEvent::DoctorReportDone);
                 return 0;
             }
             WM_WTSSESSION_CHANGE => {
@@ -527,8 +589,6 @@ pub fn run() -> i32 {
             return 0;
         }
 
-        maybe_start_daemon();
-
         let hinstance = GetModuleHandleW(null());
         let wc_host = WNDCLASSW {
             lpfnWndProc: Some(host_wndproc),
@@ -593,6 +653,7 @@ pub fn run() -> i32 {
             RegisterPowerSettingNotification(host_hwnd.cast(), &GUID_MONITOR_POWER_ON, 0);
 
         let (tx, rx) = mpsc::channel();
+        let (doctor_tx, doctor_rx) = mpsc::channel();
         let notify_hwnd = host_hwnd as usize;
         let pipe = PipeClient::spawn(WindowsPipeBackend, move |ev| {
             let _ = tx.send(ev);
@@ -626,6 +687,9 @@ pub fn run() -> i32 {
             tracking_mouse_leave: false,
             pipe,
             pipe_rx: rx,
+            doctor_tx,
+            doctor_rx,
+            doctor_in_flight: false,
             power_display_handle,
             power_monitor_handle,
             theme_path: theme_pref_path(),
@@ -638,6 +702,10 @@ pub fn run() -> i32 {
         app.refresh_system_settings();
         app.add_tray_icon();
         app.maybe_migrate_autostart();
+        // Ping / start the daemon off the UI thread so the first icon appears immediately.
+        let _ = std::thread::Builder::new()
+            .name(String::from("tray-start-daemon"))
+            .spawn(maybe_start_daemon);
         if auto_open && app.click.on_external_open() == ToggleAction::Open {
             app.open_panel(false);
         }
