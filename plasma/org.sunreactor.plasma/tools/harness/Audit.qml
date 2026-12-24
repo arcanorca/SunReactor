@@ -349,7 +349,8 @@ Item {
                 next.reportedText = true;
             }
 
-            if (typeof c.text === "string" && c.text.length > 0) {
+            // A Loader's `text` (a tooltip's) is not drawn by it.
+            if (typeof c.text === "string" && c.text.length > 0 && c.sourceComponent === undefined) {
                 if (!ctx.inText && box && ctx.rows.length > 0) {
                     st.candidates.push({ rows: ctx.rows, box: box, label: label, path: next.path, file: next.file,
                         text: c.text.slice(0, 80) });

@@ -178,7 +178,7 @@ Item {
 
         anchors.fill: parent
         anchors.topMargin: -root.style.gap * 0.5
-        anchors.bottomMargin: -root.style.gap * 0.5
+        anchors.bottomMargin: -root.style.gap * 0.25
         enabled: root.live
         cursorShape: root.live ? Qt.PointingHandCursor : Qt.ArrowCursor
         preventStealing: true
