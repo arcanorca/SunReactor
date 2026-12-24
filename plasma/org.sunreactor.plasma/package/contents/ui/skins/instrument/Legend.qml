@@ -55,7 +55,7 @@ Item {
             text: root.trailing.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
-            color: root.style.inkFaint
+            color: root.style.inkMuted
         }
     }
 }

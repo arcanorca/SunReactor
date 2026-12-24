@@ -360,7 +360,7 @@ ColumnLayout {
                     text: String(modelData)
                     textFormat: Text.PlainText
                     font: root.style.dataSmallFont
-                    color: root.style.inkFaint
+                    color: root.style.inkMuted
                 }
             }
         }

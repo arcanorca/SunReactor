@@ -106,7 +106,7 @@ FocusScope {
                         text: tab.modelData.text
                         textFormat: Text.PlainText
                         font: tab.selected ? root.style.boldFont : root.style.bodyFont
-                        color: tab.selected || tab.hovered ? root.style.ink : root.style.inkMuted
+                        color: root.style.ink
                         Accessible.ignored: true
                     }
                     Text {
@@ -114,7 +114,8 @@ FocusScope {
                         text: tab.modelData.hint || ""
                         textFormat: Text.PlainText
                         font: root.style.bodyFont
-                        color: root.style.inkMuted
+                        // Grey reads on the raised tab, not on the shaded ones.
+                        color: tab.selected ? root.style.inkMuted : root.style.ink
                         Accessible.ignored: true
                     }
                 }

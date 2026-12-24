@@ -74,7 +74,7 @@ Item {
             text: root.label
             textFormat: Text.PlainText
             font: root.style.bodyBoldFont
-            color: root.current ? "#ffffff" : root.style.ink
+            color: root.current ? root.style.litInk : root.style.ink
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -82,7 +82,7 @@ Item {
             text: root.hint
             textFormat: Text.PlainText
             font: root.style.captionBoldFont
-            color: root.current ? "#eef8e8" : root.style.muted
+            color: root.current ? root.style.litInk : root.style.muted
         }
         Kirigami.Icon {
             id: chevron
@@ -93,7 +93,7 @@ Item {
             height: width
             source: "arrow-down"
             isMask: true
-            color: root.current ? "#ffffff" : root.style.ink
+            color: root.current ? root.style.litInk : root.style.ink
         }
     }
 

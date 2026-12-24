@@ -26,7 +26,7 @@ Item {
 
     readonly property bool filled: variant === "fill" && current
     readonly property real radius: height / 2
-    readonly property color textColor: filled ? style.paper
+    readonly property color textColor: filled ? style.theme.onColor(style.accent)
         : (variant === "fill" ? style.ink : (current ? style.ink : style.inkSoft))
 
     implicitWidth: row.implicitWidth + 2 * style.gap2 * 1.5
@@ -95,7 +95,7 @@ Item {
             text: root.hint
             textFormat: Text.PlainText
             font: root.style.captionFont
-            color: root.filled ? root.style.paper : root.style.inkSoft
+            color: root.filled ? root.textColor : root.style.inkSoft
         }
         Kirigami.Icon {
             id: chevron

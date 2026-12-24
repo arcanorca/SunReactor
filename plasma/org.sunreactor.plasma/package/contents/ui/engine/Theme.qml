@@ -139,8 +139,11 @@ Item {
     readonly property color borderActive: pick("borderActive", Kirigami.Theme.highlightColor)
     readonly property color borderInactive: pick("borderInactive", mix(bg, fg, 0.2))
     // Plasma draws secondary text as the text colour at 75 %.
-    readonly property color textMuted: pick("textMuted", usesSystemColours ? mix(bg, fg, 0.75)
+    readonly property color mutedPick: pick("textMuted", usesSystemColours ? mix(bg, fg, 0.75)
                                                                             : Kirigami.Theme.disabledTextColor)
+    /*! Secondary text. A palette whose muted colour does not read on its own
+        background (Solarized and other editor palettes) lends the text colour. */
+    readonly property color textMuted: contrast(mutedPick, bg) >= 4.5 ? mutedPick : fg
     readonly property color success: pick("success", Kirigami.Theme.positiveTextColor)
     readonly property color warning: pick("warning", Kirigami.Theme.neutralTextColor)
     readonly property color error: pick("error", Kirigami.Theme.negativeTextColor)
@@ -153,7 +156,7 @@ Item {
         if (available && !lightMode && given && given.length >= 2) {
             return given.map(c => Qt.color(c));
         }
-        const pool = [bg, borderInactive, textMuted, fg];
+        const pool = [bg, borderInactive, mutedPick, fg];
         const unique = [];
         for (const c of pool) {
             if (!unique.some(u => Qt.colorEqual(u, c))) {
@@ -165,7 +168,7 @@ Item {
     }
     /*! Every colour a pixel surface may contain (palette + shades). */
     readonly property var pixelColors: {
-        const all = [bg, fg, accent, secondaryAccent, borderActive, borderInactive, textMuted, success,
+        const all = [bg, fg, accent, secondaryAccent, borderActive, borderInactive, mutedPick, success,
                      warning, error].concat(shades);
         const unique = [];
         for (const c of all) {
@@ -427,6 +430,13 @@ Item {
         return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
     }
 
+    /*! WCAG contrast ratio of two opaque colours, 1 to 21. */
+    function contrast(a, b) {
+        const la = luminance(a);
+        const lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
     function mix(a, b, t) {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
     }
@@ -457,9 +467,7 @@ Item {
 
     /*! The palette colour (fg or bg) that reads best on `background`. */
     function onColor(background) {
-        const lb = luminance(background);
-        const contrast = c => (Math.max(lb, luminance(c)) + 0.05) / (Math.min(lb, luminance(c)) + 0.05);
-        return contrast(fg) >= contrast(bg) ? fg : bg;
+        return contrast(fg, background) >= contrast(bg, background) ? fg : bg;
     }
 
     /*! Telemetry/state colour for a SunReactorClient.Mode value. */

@@ -181,7 +181,7 @@ T.Slider {
                 y: control.style.snap(control.centreY + control.zone / 2 - control.style.line2)
                 width: control.xAt(control.limitMax) - x + control.style.hairline
                 height: control.style.hairline
-                color: control.style.inkFaint
+                color: control.style.inkMuted
             }
             Repeater {
                 model: control.hasRange ? [control.limitMin, control.limitMax] : []
@@ -191,7 +191,7 @@ T.Slider {
                     y: control.style.snap(control.centreY + control.zone / 2 - control.style.line2 - height)
                     width: control.style.hairline
                     height: control.style.snap(3)
-                    color: control.style.inkFaint
+                    color: control.style.inkMuted
                 }
             }
             Rectangle {
@@ -336,7 +336,7 @@ T.Slider {
                     y: tube.tubeY + tube.tubeH + control.style.hairline * 2
                     width: control.style.hairline
                     height: control.style.snap(3)
-                    color: control.style.inkFaint
+                    color: control.style.inkMuted
                 }
             }
             Rectangle {
@@ -392,7 +392,7 @@ T.Slider {
                 y: control.trackY
                 width: control.style.hairline
                 height: control.zone
-                color: control.style.inkFaint
+                color: control.style.inkMuted
             }
 
             Glow {

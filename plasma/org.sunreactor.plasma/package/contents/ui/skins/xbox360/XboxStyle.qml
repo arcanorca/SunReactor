@@ -38,6 +38,8 @@ QtObject {
 
     readonly property color bg: theme.bg
     readonly property color ink: theme.fg
+    /*! Text on the lit green pill, which is pale in both schemes. */
+    readonly property color litInk: "#0c1c04"
     readonly property color inkSoft: theme.mix(theme.fg, theme.textMuted, 0.45)
     readonly property color muted: theme.textMuted
     readonly property color green: theme.accent
