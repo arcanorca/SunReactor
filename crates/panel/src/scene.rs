@@ -24,6 +24,9 @@ pub enum Id {
     Max(String),
     Limits(String),
     Auto(Option<String>),
+    /// Ends the hold of a change made outside SunReactor.
+    ClearHold(String),
+    ThemeFollow,
     Mode(crate::model::Choice),
     PauseArrow,
     PauseFor(u64),
@@ -86,7 +89,7 @@ pub struct State {
 
 pub struct View<'a> {
     pub settings: &'a Settings,
-    pub words: Words,
+    pub words: &'a Words,
     pub session: &'a Session,
     pub state: &'a State,
     pub theme: &'a Theme,
@@ -142,6 +145,8 @@ pub struct Scene<'f> {
     pub fonts: &'f mut Fonts,
     pub ops: Vec<Op>,
     pub hits: Vec<Hit>,
+    /// Places that say something when pointed at.
+    pub tips: Vec<([i32; 4], String)>,
     pub clip: [i32; 4],
 }
 
@@ -279,6 +284,20 @@ impl Scene<'_> {
             .iter()
             .map(|line| fonts.elided(family, size, line, room))
             .collect()
+    }
+
+    /// A tooltip for a place, as far as the place is in sight.
+    pub fn tip(&mut self, [x, y, width, height]: [f32; 4], text: String) {
+        let [x0, y0, x1, y1] = self.clip;
+        let rect = [
+            (x.round() as i32).max(x0),
+            (y.round() as i32).max(y0),
+            ((x + width).round() as i32).min(x1),
+            ((y + height).round() as i32).min(y1),
+        ];
+        if rect[0] < rect[2] && rect[1] < rect[3] && !text.is_empty() {
+            self.tips.push((rect, text));
+        }
     }
 
     pub fn hit(&mut self, id: Id, x: f32, y: f32, width: f32, height: f32) {

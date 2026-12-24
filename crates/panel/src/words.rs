@@ -7,29 +7,125 @@ use sunreactor::ipc::{MonitorStatus, ProblemCode};
 
 include!(concat!(env!("OUT_DIR"), "/catalogs.rs"));
 
-#[derive(Debug, Clone, Copy)]
+/// How the system writes a time of day. On Windows these are the user's short
+/// time format and its AM and PM texts (`LOCALE_SSHORTTIME`, `LOCALE_SAM`,
+/// `LOCALE_SPM`), passed on as they are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Clock {
+    /// `H` or `HH` for 24 hours, `h` or `hh` for 12, `mm`, and `tt` where the
+    /// AM or PM text goes. Text in single quotes stands for itself.
+    pub pattern: String,
+    pub am: String,
+    pub pm: String,
+}
+
+/// A piece of a clock pattern.
+enum Part {
+    Hour { twelve: bool, padded: bool },
+    Minute,
+    Period,
+    Text(char),
+}
+
+impl Clock {
+    /// What a system set to the language's usual place does (the table is
+    /// Qt's, which the widget follows).
+    #[must_use]
+    pub fn for_language(language: &str) -> Self {
+        let (pattern, am, pm) = match language {
+            "ar" => ("h:mm tt", "ص", "م"),
+            "el" => ("h:mm tt", "π.μ.", "μ.μ."),
+            "hi" => ("h:mm tt", "am", "pm"),
+            "ko" => ("tt h:mm", "오전", "오후"),
+            "zh_TW" => ("tth:mm", "上午", "下午"),
+            "bg" | "ca" | "cs" | "es" | "fa" | "he" | "hu" | "ja" | "sk" => ("H:mm", "", ""),
+            "da" | "id" => ("HH.mm", "", ""),
+            "fi" => ("H.mm", "", ""),
+            "de" | "fr" | "hr" | "it" | "nb" | "nl" | "pl" | "pt" | "pt_BR" | "ro" | "ru"
+            | "sv" | "tr" | "uk" | "vi" | "zh_CN" => ("HH:mm", "", ""),
+            _ => ("h:mm tt", "AM", "PM"),
+        };
+        Self {
+            pattern: pattern.to_owned(),
+            am: am.to_owned(),
+            pm: pm.to_owned(),
+        }
+    }
+
+    fn parts(&self) -> Vec<Part> {
+        let mut parts = Vec::new();
+        let mut chars = self.pattern.chars().peekable();
+        while let Some(c) = chars.next() {
+            let mut run = 1;
+            if matches!(c, 'h' | 'H' | 'm' | 't') {
+                while chars.next_if_eq(&c).is_some() {
+                    run += 1;
+                }
+            }
+            parts.push(match c {
+                'h' | 'H' => Part::Hour {
+                    twelve: c == 'h',
+                    padded: run > 1,
+                },
+                'm' => Part::Minute,
+                't' => Part::Period,
+                '\'' => {
+                    parts.extend(chars.by_ref().take_while(|&c| c != '\'').map(Part::Text));
+                    continue;
+                }
+                c => Part::Text(c),
+            });
+        }
+        parts
+    }
+
+    pub(crate) fn twelve_hours(&self) -> bool {
+        self.parts()
+            .iter()
+            .any(|p| matches!(p, Part::Hour { twelve: true, .. }))
+    }
+
+    fn write(&self, hour: u32, minute: u32) -> String {
+        let mut text = String::new();
+        for part in self.parts() {
+            match part {
+                Part::Hour { twelve, padded } => {
+                    let hour = if twelve { (hour + 11) % 12 + 1 } else { hour };
+                    let width = if padded { 2 } else { 1 };
+                    text += &format!("{hour:0width$}");
+                }
+                Part::Minute => text += &format!("{minute:02}"),
+                Part::Period => text += if hour < 12 { &self.am } else { &self.pm },
+                Part::Text(c) => text.push(c),
+            }
+        }
+        text
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct Words {
     table: &'static [(&'static str, &'static str)],
     language: &'static str,
-    hour12: bool,
+    clock: Clock,
 }
 
 impl Words {
-    pub fn new(language: &str, hour12: bool) -> Self {
+    pub fn new(language: &str, clock: Option<Clock>) -> Self {
         let found = CATALOGS.iter().find(|(name, _)| *name == language);
         Self {
             table: found.map_or(&[], |(_, table)| table),
             language: found.map_or("en", |(name, _)| name),
-            hour12,
+            clock: clock.unwrap_or_else(|| Clock::for_language(language)),
         }
     }
 
-    pub fn right_to_left(self) -> bool {
+    pub fn right_to_left(&self) -> bool {
         matches!(self.language, "ar" | "fa" | "he")
     }
 
     /// Digits the language writes its numbers with.
-    fn digits(self, text: String) -> String {
+    fn digits(&self, text: String) -> String {
         let zero = match self.language {
             "ar" => '\u{660}',
             "fa" => '\u{6f0}',
@@ -43,12 +139,12 @@ impl Words {
             .collect()
     }
 
-    pub fn number(self, value: impl ToString) -> String {
+    pub fn number(&self, value: impl ToString) -> String {
         self.digits(value.to_string())
     }
 
     /// `msgid` under `context` (`""` for none) with `%1`, `%2` filled in.
-    pub fn with(self, context: &str, msgid: &str, args: &[&str]) -> String {
+    pub fn with(&self, context: &str, msgid: &str, args: &[&str]) -> String {
         let key = format!("{context}\u{4}{msgid}");
         let mut text = self
             .table
@@ -61,19 +157,19 @@ impl Words {
         text
     }
 
-    pub fn ctx(self, context: &str, msgid: &str) -> String {
+    pub fn ctx(&self, context: &str, msgid: &str) -> String {
         self.with(context, msgid, &[])
     }
 
-    pub fn tr(self, msgid: &str) -> String {
+    pub fn tr(&self, msgid: &str) -> String {
         self.with("", msgid, &[])
     }
 
-    pub fn percent(self, value: i32) -> String {
+    pub fn percent(&self, value: i32) -> String {
         self.with("Percentage", "%1%", &[&self.number(value)])
     }
 
-    pub fn no_percent(self) -> String {
+    pub fn no_percent(&self) -> String {
         self.with("Percentage", "%1%", &["--"])
     }
 
@@ -83,51 +179,63 @@ impl Words {
             .flatten()
     }
 
-    /// `4:20 PM` or `16:20`; `space` is what stands before the AM/PM.
-    fn clock(self, epoch: u64, space: &str) -> String {
+    /// Capitals as the language writes them.
+    pub fn upper(&self, text: &str) -> String {
+        if self.language == "tr" {
+            text.replace('i', "İ").to_uppercase()
+        } else {
+            text.to_uppercase()
+        }
+    }
+
+    pub fn twelve_hours(&self) -> bool {
+        self.clock.twelve_hours()
+    }
+
+    /// The time as the system writes it, in the language's digits.
+    pub fn time(&self, epoch: u64) -> String {
         let Some(at) = Self::local(epoch) else {
             return String::new();
         };
-        let text = if self.hour12 {
-            let (pm, hour) = at.hour12();
-            let half = if pm { "PM" } else { "AM" };
-            format!("{hour}:{:02}{space}{half}", at.minute())
-        } else {
-            format!("{:02}:{:02}", at.hour(), at.minute())
+        self.digits(self.clock.write(at.hour(), at.minute()))
+    }
+
+    /// The pixel themes' time, `4:20PM` or `16:20`, in their own digits.
+    pub fn time_tight(&self, epoch: u64) -> String {
+        let Some(at) = Self::local(epoch) else {
+            return String::new();
         };
-        self.digits(text)
+        let (hour, minute) = (at.hour(), at.minute());
+        if self.twelve_hours() {
+            let period = if hour < 12 {
+                &self.clock.am
+            } else {
+                &self.clock.pm
+            };
+            format!("{}:{minute:02}{period}", (hour + 11) % 12 + 1)
+        } else {
+            format!("{hour:02}:{minute:02}")
+        }
     }
 
-    pub fn time(self, epoch: u64) -> String {
-        self.clock(epoch, " ")
-    }
-
-    /// The pixel themes' time, without the space before AM/PM.
-    pub fn time_tight(self, epoch: u64) -> String {
-        self.clock(epoch, "")
-    }
-
-    /// An hour mark under a curve: `6A`, `12P` or `06`.
-    pub fn hour_mark(self, hour: u32) -> String {
-        let text = if self.hour12 {
-            match hour % 24 {
-                0 => String::from("12A"),
-                12 => String::from("12P"),
-                h => format!("{}{}", h % 12, if h < 12 { "A" } else { "P" }),
-            }
+    /// An hour mark under a pixel curve: `6A`, `12P` or `06`.
+    pub fn hour_mark(&self, hour: u32) -> String {
+        if self.twelve_hours() {
+            let half = if hour % 24 < 12 { "A" } else { "P" };
+            format!("{}{half}", (hour + 11) % 12 + 1)
         } else {
             format!("{hour:02}")
-        };
-        self.digits(text)
+        }
     }
 
-    pub fn temperature(self, celsius: f32, fahrenheit: bool) -> (String, String) {
+    pub fn temperature(&self, celsius: f32, fahrenheit: bool) -> (String, String) {
         let value = if fahrenheit {
             f64::from(celsius) * 9.0 / 5.0 + 32.0
         } else {
             f64::from(celsius)
         };
-        let number = self.number(value.round() as i64);
+        // The widget writes the temperature itself in plain digits.
+        let number = format!("{}", value.round() as i64);
         let unit = if fahrenheit { "°F" } else { "°C" };
         let mut full = format!("{number}{unit}");
         if self.right_to_left() {
@@ -136,7 +244,7 @@ impl Words {
         (number, full)
     }
 
-    pub fn milestone(self, id: &str, label: &str) -> String {
+    pub fn milestone(&self, id: &str, label: &str) -> String {
         const CONTEXT: &str = "Name of a step of the day's brightness curve";
         let step = |msgid: &str, at: u8| self.with(CONTEXT, msgid, &[&self.number(at)]);
         match id {
@@ -153,7 +261,7 @@ impl Words {
         }
     }
 
-    pub fn hold_age(self, seconds: u64) -> String {
+    pub fn hold_age(&self, seconds: u64) -> String {
         if seconds < 60 {
             self.ctx("Compact duration: under a minute", "<1m")
         } else {
@@ -162,7 +270,7 @@ impl Words {
         }
     }
 
-    pub fn problem_tag(self, code: ProblemCode) -> String {
+    pub fn problem_tag(&self, code: ProblemCode) -> String {
         let msgid = match code_name(code).as_str() {
             "ddcutil_missing" => "No ddcutil",
             "i2c_dev_missing" => "No i2c-dev",
@@ -181,7 +289,7 @@ impl Words {
         self.ctx("Short label for a display problem", msgid)
     }
 
-    pub fn problem_text(self, code: ProblemCode, daemon: &str) -> String {
+    pub fn problem_text(&self, code: ProblemCode, daemon: &str) -> String {
         let msgid = match code_name(code).as_str() {
             "ddcutil_missing" => "ddcutil is not installed.",
             "i2c_dev_missing" => "i2c-dev module not loaded.",
@@ -211,7 +319,7 @@ impl Words {
     }
 
     /// What the daemon says about a display, in the user's words.
-    pub fn notice(self, monitor: &MonitorStatus, state: DisplayState) -> String {
+    pub fn notice(&self, monitor: &MonitorStatus, state: DisplayState) -> String {
         if let Some(problem) = &monitor.problem {
             return self.problem_text(problem.code, &problem.message);
         }
@@ -253,11 +361,32 @@ mod tests {
 
     #[test]
     fn catalogs_answer_for_what_the_panel_asks() {
-        let words = Words::new("tr", false);
+        let words = Words::new("tr", None);
         assert_ne!(words.tr("Not connected"), "Not connected");
-        assert_eq!(Words::new("xx", false).tr("Not connected"), "Not connected");
-        assert_eq!(Words::new("en", false).percent(39), "39%");
+        assert_eq!(Words::new("xx", None).tr("Not connected"), "Not connected");
+        assert_eq!(Words::new("en", None).percent(39), "39%");
         assert_eq!(words.percent(39), "%39");
-        assert_eq!(Words::new("fa", false).number(12), "۱۲");
+        assert_eq!(words.upper("Kip"), "KİP");
+        assert_eq!(Words::new("fa", None).number(12), "۱۲");
+    }
+
+    #[test]
+    fn a_clock_writes_as_the_system_does() {
+        let write = |language: &str| Clock::for_language(language).write(16, 5);
+        assert_eq!(write("en"), "4:05 PM");
+        assert_eq!(write("tr"), "16:05");
+        assert_eq!(write("ko"), "오후 4:05");
+        assert_eq!(write("da"), "16.05");
+        let quoted = Clock {
+            pattern: String::from("HH 'h' mm"),
+            am: String::new(),
+            pm: String::new(),
+        };
+        assert_eq!(quoted.write(9, 0), "09 h 00");
+        assert!(!quoted.twelve_hours());
+        assert!(Clock::for_language("en").twelve_hours());
+        let words = Words::new("en", None);
+        assert_eq!(words.hour_mark(12), "12P");
+        assert_eq!(Words::new("tr", None).hour_mark(6), "06");
     }
 }

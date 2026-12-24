@@ -88,9 +88,13 @@ impl Grid {
     }
 
     pub fn label(self, s: &mut Scene<'_>, text: &str, pitch: f32) -> Label {
-        let text = text.replace(['\u{2009}', '\u{202f}', '\u{2066}', '\u{2069}'], " ");
+        let text = text.replace(['\u{2009}', '\u{202f}'], " ");
+        // The glyphs are drawn left to right one by one, so marks that steer
+        // the direction have nothing to do there; a font's text keeps them.
+        let plain = text.replace(['\u{200e}', '\u{200f}', '\u{2066}', '\u{2069}'], "");
+        let builtin = covered(plain.trim());
+        let text = if builtin { plain } else { text };
         let text = text.trim().to_owned();
-        let builtin = covered(&text);
         let width = if builtin {
             text.chars().map(advance).sum::<f32>() * pitch
         } else {

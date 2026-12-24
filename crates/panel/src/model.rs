@@ -25,7 +25,7 @@ impl Page {
         }
     }
 
-    pub fn title(self, words: Words) -> String {
+    pub fn title(self, words: &Words) -> String {
         match self {
             Self::Brightness => words.ctx("Tab title: the brightness page", "Brightness"),
             Self::Weather => words.ctx("Tab title: the weather page", "Weather"),
@@ -43,7 +43,7 @@ pub enum Choice {
 impl Choice {
     pub const ALL: [Self; 3] = [Self::Automatic, Self::Manual, Self::Paused];
 
-    pub fn label(self, words: Words) -> String {
+    pub fn label(self, words: &Words) -> String {
         match self {
             Self::Automatic => words.ctx("@action:button Mode: follow the sun again", "Automatic"),
             Self::Manual => words.ctx("@action:button Mode: set brightness by hand", "Manual"),
@@ -63,7 +63,7 @@ pub fn choice(status: &StatusResponse) -> Choice {
 }
 
 /// The durations of the menu next to Paused; 0 is until resumed.
-pub fn pause_options(words: Words) -> [(u64, String); 4] {
+pub fn pause_options(words: &Words) -> [(u64, String); 4] {
     let item = |msgid| words.ctx("@action:inmenu Pause for a duration", msgid);
     [
         (30, item("For 30 Minutes")),
@@ -73,7 +73,7 @@ pub fn pause_options(words: Words) -> [(u64, String); 4] {
     ]
 }
 
-fn remaining(words: Words, now: u64, until: u64) -> Option<String> {
+fn remaining(words: &Words, now: u64, until: u64) -> Option<String> {
     if now == 0 || until <= now {
         return None;
     }
@@ -108,7 +108,7 @@ impl ModeText {
     }
 }
 
-pub fn mode_text(session: &Session, words: Words, hinting: bool, on_slider: bool) -> ModeText {
+pub fn mode_text(session: &Session, words: &Words, hinting: bool, on_slider: bool) -> ModeText {
     let Some(status) = &session.status else {
         return ModeText::default();
     };
@@ -216,6 +216,10 @@ pub struct Row {
     pub reason: String,
     pub fix: String,
     pub limits: Option<(u8, u8)>,
+    /// What the hint says when pointed at.
+    pub notice: String,
+    /// Seconds a change made outside SunReactor still holds this display.
+    pub hold: Option<u64>,
     /// Silent with its reason shown: nothing to drag.
     pub hidden: bool,
     pub expanded: bool,
@@ -229,7 +233,7 @@ fn percent_of(session: &Session, m: &MonitorStatus) -> Option<u8> {
         .or(m.last_applied_percent)
 }
 
-pub fn rows(session: &Session, words: Words, expanded: &[String]) -> Vec<Row> {
+pub fn rows(session: &Session, words: &Words, expanded: &[String]) -> Vec<Row> {
     let Some(status) = &session.status else {
         return Vec::new();
     };
@@ -340,7 +344,7 @@ pub fn rows(session: &Session, words: Words, expanded: &[String]) -> Vec<Row> {
         let reason = if off {
             String::new()
         } else if m.problem.is_some() {
-            notice
+            notice.clone()
         } else if unavailable {
             words.ctx(
                 "Display notice without a reason from the daemon",
@@ -374,6 +378,8 @@ pub fn rows(session: &Session, words: Words, expanded: &[String]) -> Vec<Row> {
             manual,
             hint,
             state_text,
+            notice,
+            hold: hold.filter(|_| held).map(|h| h.remaining_s),
             hidden: unavailable && m.problem.is_some(),
             expanded: limits.is_some() && expanded.contains(&m.logical_id),
             reason,
@@ -441,7 +447,7 @@ pub fn condition_name(condition: WeatherCondition) -> &'static str {
     }
 }
 
-pub fn condition_label(words: Words, condition: WeatherCondition) -> String {
+pub fn condition_label(words: &Words, condition: WeatherCondition) -> String {
     let msgid = match condition_name(condition) {
         "clear" => "Clear",
         "partly_cloudy" => "Partly cloudy",
@@ -460,7 +466,7 @@ pub fn condition_label(words: Words, condition: WeatherCondition) -> String {
 }
 
 /// What the weather does to the displays, in one sentence.
-pub fn effect(words: Words, status: &StatusResponse) -> String {
+pub fn effect(words: &Words, status: &StatusResponse) -> String {
     let Some(w) = &status.weather else {
         return String::new();
     };

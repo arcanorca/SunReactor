@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use sunreactor::theme::{Registry, Rgb, Theme};
 
-use crate::canvas::{self, Color, Op};
+use crate::canvas::{self, Color, Op, Shape};
 use crate::model::{self, Choice, Page};
 use crate::scene::{color, Hit, Id, Scene, State, View};
 use crate::session::{Control, Session};
@@ -14,7 +14,7 @@ use crate::text::Fonts;
 use crate::words::Words;
 use crate::{
     cards, fluent, handheld, Action, Frame, Input, Key, Rect, Request, RequestId, Response,
-    Settings,
+    Settings, Tooltip,
 };
 
 const COPIED_FOR: Duration = Duration::from_millis(1500);
@@ -23,6 +23,15 @@ const HINT_FOR: Duration = Duration::from_secs(6);
 const OVERRIDE_MINUTES: u64 = 60;
 const SUSPEND_MINUTES: u64 = 60;
 const WHEEL_STEP: f32 = 5.0;
+
+/// One laying out of the popup.
+struct Layout {
+    ops: Vec<Op>,
+    hits: Vec<Hit>,
+    tips: Vec<([i32; 4], String)>,
+    width: f32,
+    height: f32,
+}
 
 type Header = fn(&mut Scene<'_>, &View<'_>, f32) -> f32;
 type Modules = fn(&mut Scene<'_>, &View<'_>, f32, f32, f32) -> f32;
@@ -45,6 +54,7 @@ pub struct Panel {
     height: u32,
     ops: Vec<Op>,
     hits: Vec<Hit>,
+    tips: Vec<([i32; 4], String)>,
     ground: Color,
     /// How far the page can be scrolled, and the part of the window it has.
     reach: f32,
@@ -56,9 +66,16 @@ pub struct Panel {
     reveal: bool,
 }
 
-fn theme_of(settings: &Settings) -> Arc<Theme> {
+/// The theme to paint: the chosen one, or with `follow` the daemon's when the
+/// panel has it.
+fn theme_of(settings: &Settings, daemon: Option<&str>) -> Arc<Theme> {
     let registry = Registry::builtin();
-    let id = if settings.theme == "handheld" {
+    let wanted = if settings.theme == "follow" {
+        daemon.unwrap_or_default()
+    } else {
+        &settings.theme
+    };
+    let id = if wanted == "handheld" {
         "handheld"
     } else {
         "fluent"
@@ -88,8 +105,8 @@ impl Panel {
     #[must_use]
     pub fn new(settings: Settings) -> Self {
         Self {
-            theme: theme_of(&settings),
-            words: Words::new(&settings.language, settings.hour12),
+            theme: theme_of(&settings, None),
+            words: Words::new(&settings.language, settings.clock.clone()),
             fonts: Fonts::new(&settings.language),
             session: Session::default(),
             state: State::default(),
@@ -100,6 +117,7 @@ impl Panel {
             height: 0,
             ops: Vec::new(),
             hits: Vec::new(),
+            tips: Vec::new(),
             ground: Color::CLEAR,
             reach: 0.0,
             page_top: 0.0,
@@ -118,9 +136,9 @@ impl Panel {
         if settings.language != self.settings.language {
             self.fonts = Fonts::new(&settings.language);
         }
-        self.words = Words::new(&settings.language, settings.hour12);
-        self.theme = theme_of(&settings);
+        self.words = Words::new(&settings.language, settings.clock.clone());
         self.settings = settings;
+        self.theme = theme_of(&self.settings, self.daemon_theme());
         self.ops.clear();
         self.width = 0;
         self.dirty = true;
@@ -131,6 +149,13 @@ impl Panel {
     pub fn receive(&mut self, reply_to: Option<RequestId>, response: Response, now: Instant) {
         self.session.receive(reply_to, response, now);
         self.collect();
+        let theme = theme_of(&self.settings, self.daemon_theme());
+        if theme.id != self.theme.id {
+            self.theme = theme;
+            self.state.scroll = 0.0;
+            self.ops.clear();
+            self.width = 0;
+        }
         self.dirty = true;
     }
 
@@ -141,9 +166,35 @@ impl Panel {
         self.dirty = true;
     }
 
+    /// The boxes of what was last painted and of what can be pointed at, and
+    /// whether each is a line of text: what `tools/positions.py` holds against the widget's items.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn geometry(&self) -> Vec<([f32; 4], bool)> {
+        let boxed = |op: &Op| match &op.shape {
+            // As Qt sizes a label: from the ascender down.
+            Shape::Text { .. } => {
+                let top = op.y - (op.height * 1.069).floor();
+                let bottom = top + (op.height * 1.362).round();
+                ([op.x, top, op.x + op.width, bottom], true)
+            }
+            _ => ([op.x, op.y, op.x + op.width, op.y + op.height], false),
+        };
+        let hits = self.hits.iter().map(|hit| {
+            let [x0, y0, x1, y1] = hit.rect.map(|v| v as f32);
+            ([x0, y0, x1, y1], false)
+        });
+        self.ops.iter().map(boxed).chain(hits).collect()
+    }
+
     /// The actions that have come up since the last call.
     pub fn take_actions(&mut self) -> Vec<Action> {
         std::mem::take(&mut self.actions)
+    }
+
+    fn daemon_theme(&self) -> Option<&str> {
+        let theme = self.session.status.as_ref()?.theme.as_ref()?;
+        theme.id.as_deref()
     }
 
     fn collect(&mut self) {
@@ -152,10 +203,10 @@ impl Panel {
     }
 
     /// Lays the whole popup out: its operations, hit areas and height.
-    fn layout(&mut self) -> (Vec<Op>, Vec<Hit>, f32, f32) {
+    fn layout(&mut self) -> Layout {
         let view = View {
             settings: &self.settings,
-            words: self.words,
+            words: &self.words,
             session: &self.session,
             state: &self.state,
             theme: &self.theme,
@@ -187,6 +238,7 @@ impl Panel {
             fonts: &mut self.fonts,
             ops: Vec::new(),
             hits: Vec::new(),
+            tips: Vec::new(),
             clip: [0, 0, width as i32, max as i32],
         };
         let inset = metrics.inset;
@@ -209,11 +261,12 @@ impl Panel {
                 page_top = failure_line(&mut s, &view, failure, inset, page_top, width);
             }
             // Twice when the page does not fit: the scrollbar takes room.
-            let below = (s.ops.len(), s.hits.len());
+            let below = (s.ops.len(), s.hits.len(), s.tips.len());
             let mut gutter = 0.0;
             loop {
                 s.ops.truncate(below.0);
                 s.hits.truncate(below.1);
+                s.tips.truncate(below.2);
                 s.clip = [0, page_top as i32, width as i32, max as i32];
                 let across = width - 2.0 * inset - gutter;
                 let mut y = page_top - self.state.scroll;
@@ -251,6 +304,10 @@ impl Panel {
         s.frame(0.0, 0.0, width, height, 0.0, 1.0, edge);
         let edges = s.ops.split_off(above);
         s.ops.splice(0..0, edges);
+        // Nothing under an open list says anything.
+        if view.state.picker || view.state.pause_menu {
+            s.tips.clear();
+        }
         if view.state.picker {
             cards::picker(&mut s, &view, width - inset, page_top);
         }
@@ -267,7 +324,13 @@ impl Panel {
         self.ground = color(view.palette().bg);
         self.page_top = page_top;
         self.reach = reach;
-        (s.ops, s.hits, width, height)
+        Layout {
+            ops: s.ops,
+            hits: s.hits,
+            tips: s.tips,
+            width,
+            height,
+        }
     }
 
     pub fn render(&mut self, now: Instant) -> Frame<'_> {
@@ -286,31 +349,40 @@ impl Panel {
             height: self.height,
             changed,
             next_frame,
+            tooltip: self.tooltip(),
         }
     }
 
     fn redraw(&mut self) -> Option<Rect> {
-        let (mut ops, mut hits, mut width, mut height) = self.layout();
+        let mut laid = self.layout();
         // A shorter page or a moved focus may move the scroll.
         let mut scroll = self.state.scroll.min(self.reach);
         if std::mem::take(&mut self.reveal) {
-            let focused = hits
+            let focused = laid
+                .hits
                 .iter()
                 .find(|h| Some(&h.id) == self.state.focus.as_ref());
             if let Some(hit) = focused.filter(|h| h.rect[3] as f32 > self.page_top) {
                 let (top, bottom) = (hit.rect[1] as f32, hit.rect[3] as f32);
                 if top < self.page_top {
                     scroll -= self.page_top - top + 4.0;
-                } else if bottom > height {
-                    scroll += bottom - height + 4.0;
+                } else if bottom > laid.height {
+                    scroll += bottom - laid.height + 4.0;
                 }
                 scroll = scroll.clamp(0.0, self.reach);
             }
         }
         if scroll != self.state.scroll {
             self.state.scroll = scroll.round();
-            (ops, hits, width, height) = self.layout();
+            laid = self.layout();
         }
+        let Layout {
+            ops,
+            hits,
+            tips,
+            width,
+            height,
+        } = laid;
         let (width, height) = (width as u32, height as u32);
         let resized = (width, height) != (self.width, self.height);
         let area = if resized {
@@ -345,7 +417,30 @@ impl Panel {
         }
         self.ops = ops;
         self.hits = hits;
+        self.tips = tips;
         area
+    }
+
+    fn tooltip(&self) -> Option<Tooltip> {
+        let (x, y) = self.pointer?;
+        if self.state.pressed.is_some() {
+            return None;
+        }
+        let (x, y) = (x.floor() as i32, y.floor() as i32);
+        let (rect, text) = self
+            .tips
+            .iter()
+            .rev()
+            .find(|(r, _)| x >= r[0] && x < r[2] && y >= r[1] && y < r[3])?;
+        Some(Tooltip {
+            text: text.clone(),
+            anchor: Rect {
+                x: rect[0].max(0) as u32,
+                y: rect[1].max(0) as u32,
+                width: (rect[2] - rect[0].max(0)) as u32,
+                height: (rect[3] - rect[1].max(0)) as u32,
+            },
+        })
     }
 
     fn next_due(&self) -> Option<Instant> {
@@ -456,7 +551,10 @@ impl Panel {
 
     fn down(&mut self, x: f32, y: f32, now: Instant) {
         let hit = self.hit_at(x, y).map(|h| h.id.clone());
-        let in_overlay = matches!(hit, Some(Id::Overlay | Id::ThemeRow(_) | Id::PauseFor(_)));
+        let in_overlay = matches!(
+            hit,
+            Some(Id::Overlay | Id::ThemeFollow | Id::ThemeRow(_) | Id::PauseFor(_))
+        );
         if (self.state.picker || self.state.pause_menu) && !in_overlay {
             // A press outside only closes; the button that opened it closes too.
             self.state.picker = false;
@@ -634,14 +732,19 @@ impl Panel {
         match id {
             Id::Tab(page) => self.show_page(page),
             Id::ThemeButton => self.state.picker = !self.state.picker,
+            Id::ThemeFollow => self.choose_theme("follow"),
             Id::ThemeRow(i) => {
-                self.state.picker = false;
                 if let Some((theme, _)) = cards::THEMES.get(i) {
-                    let mut settings = self.settings.clone();
-                    settings.theme = (*theme).to_owned();
-                    self.set_settings(settings);
-                    self.actions.push(Action::ThemeChosen((*theme).to_owned()));
+                    self.choose_theme(theme);
                 }
+            }
+            Id::ClearHold(monitor) => {
+                self.session.send(
+                    Request::ClearExternalHold {
+                        monitor: Some(monitor),
+                    },
+                    now,
+                );
             }
             Id::Chip(chip) => self.state.chip = Some(chip),
             Id::Limits(monitor) => {
@@ -683,6 +786,14 @@ impl Panel {
         self.dirty = true;
     }
 
+    fn choose_theme(&mut self, theme: &str) {
+        self.state.picker = false;
+        let mut settings = self.settings.clone();
+        settings.theme = theme.to_owned();
+        self.set_settings(settings);
+        self.actions.push(Action::ThemeChosen(theme.to_owned()));
+    }
+
     fn focus(&mut self, id: Id) {
         self.state.focus = Some(id);
         self.state.keyboard = true;
@@ -696,7 +807,7 @@ impl Panel {
             .iter()
             .filter(|h| h.focusable)
             .filter(|h| match h.id {
-                Id::ThemeRow(_) => self.state.picker,
+                Id::ThemeFollow | Id::ThemeRow(_) => self.state.picker,
                 Id::PauseFor(_) => self.state.pause_menu,
                 _ => !self.state.picker && !self.state.pause_menu,
             })

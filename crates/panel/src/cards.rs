@@ -81,13 +81,12 @@ impl Column<'_, '_, '_> {
         self.aligned(family, size, text, color, self.x, self.width);
     }
 
+    /// Lines from `x`, in every language: the widget is not mirrored.
     fn aligned(&mut self, family: Family, size: f32, text: &str, color: Color, x: f32, width: f32) {
         let size = self.px(size);
         let step = (size * 1.38).round();
-        let rtl = self.view.words.right_to_left();
         for line in self.s.wrap(family, size, text, width, 6) {
-            let at = if rtl { x + width - line.width } else { x };
-            self.s.line(line, at, self.y + size, color, true);
+            self.s.line(line, x, self.y + size, color, true);
             self.y += step;
         }
     }
@@ -100,13 +99,14 @@ impl Column<'_, '_, '_> {
         let field = self.width - button - self.px(4.0);
         let size = self.px(12.0);
         let skin = self.skin;
+        let (top, low) = (self.y + self.px(2.0), self.px(26.0));
         self.s
-            .round(self.x, self.y, field, height, self.px(4.0), skin.ground);
+            .round(self.x, top, field, low, self.px(4.0), skin.ground);
         self.s.frame(
             self.x,
-            self.y,
+            top,
             field,
-            height,
+            low,
             self.px(4.0),
             self.px(1.0).max(1.0),
             skin.border,
@@ -153,33 +153,99 @@ impl Column<'_, '_, '_> {
             let points = vec![at(9.0, 11.0), at(9.0, 23.0), at(18.0, 23.0)];
             self.s.path(points, Some(thin), skin.ink);
         }
+        let said = self
+            .view
+            .words
+            .tr(if done { "Copied" } else { "Copy command" });
+        self.s.tip([bx, self.y, button, height], said);
         self.s.hit(id, bx, self.y, button, height);
         self.y += height;
     }
 
-    fn button(&mut self, id: Id, text: &str) {
-        let size = self.px(13.0);
+    /// What the guide says beside its report button, and the button.
+    fn report(&mut self, said: &str, text: &str) {
+        let size = self.view.settings.scale * 13.0;
         let line = self.s.shape(Family::Ui, size, text);
-        let (w, h) = ((line.width + self.px(24.0)).min(self.width), self.px(30.0));
-        let x = self.x + self.width - w;
-        let skin = self.skin;
+        let (w, h) = (
+            (line.width.ceil() + self.px(32.0)).min(self.width),
+            self.px(30.0),
+        );
+        let (x, top) = (self.x + self.width - w, self.y);
+        let room = self.width - w - self.px(4.0);
+        let small = self.px(11.0);
+        let rows = self.s.wrap(Family::Ui, small, said, room, 6).len() as f32;
+        let tall = rows * (small * 1.38).round();
+        self.y = top + ((h - tall) / 2.0).max(0.0).round();
+        let muted = self.skin.muted;
+        self.aligned(Family::Ui, 11.0, said, muted, self.x, room);
+        let after = self.y.max(top + h);
+
+        let (id, skin) = (Id::Report, self.skin);
         let fill = if self.view.hovered(&id) || self.view.pressed(&id) {
             skin.card.mix(skin.ink, 0.1)
         } else {
             skin.card.mix(skin.ink, 0.04)
         };
-        self.s.round(x, self.y, w, h, self.px(4.0), fill);
+        self.s.round(x, top, w, h, self.px(4.0), fill);
         let edge = if self.view.focused(&id) {
             skin.accent
         } else {
             skin.border
         };
         self.s
-            .frame(x, self.y, w, h, self.px(4.0), self.px(1.0).max(1.0), edge);
-        let base = self.y + ((h + size * 0.72) / 2.0).round();
-        self.s.line(line, x + self.px(12.0), base, skin.ink, true);
-        self.s.hit(id, x, self.y, w, h);
-        self.y += h;
+            .frame(x, top, w, h, self.px(4.0), self.px(1.0).max(1.0), edge);
+        // The sheets of a copy, as on the buttons beside the commands.
+        let thin = self.px(1.0).max(1.0);
+        let scale = self.view.settings.scale;
+        let at = |dx: f32, dy: f32| (x + (dx * scale).round(), top + (dy * scale).round());
+        let (x0, y0) = at(11.0, 8.0);
+        let (sheet, long) = (self.px(8.0), self.px(11.0));
+        self.s
+            .frame(x0, y0, sheet, long, self.px(1.0), thin, skin.ink);
+        let points = vec![at(8.0, 11.0), at(8.0, 22.0), at(16.0, 22.0)];
+        self.s.path(points, Some(thin), skin.ink);
+        let base = top + ((h + size * 0.72) / 2.0).round();
+        self.s.line(line, x + self.px(26.0), base, skin.ink, true);
+        self.s.hit(id, x, top, w, h);
+        self.y = after;
+    }
+
+    /// The guide's badge, its title and what is wrong.
+    fn head(&mut self, title: &str, explanation: &str) {
+        let (skin, x, top) = (self.skin, self.x, self.y);
+        let side = self.px(40.0);
+        self.s
+            .round(x, top, side, side, side / 2.0, skin.accent.alpha(0.18));
+        let line = self.px(2.0).max(1.0);
+        self.s.frame(
+            x + self.px(10.0),
+            top + self.px(12.0),
+            self.px(20.0),
+            self.px(13.0),
+            self.px(1.0),
+            line,
+            skin.accent,
+        );
+        self.s.fill(
+            x + self.px(15.0),
+            top + self.px(28.0),
+            self.px(10.0),
+            line,
+            skin.accent,
+        );
+        let (left, room) = (x + self.px(46.0), self.width - self.px(46.0));
+        let (big, small) = (self.view.settings.scale * 13.33, self.px(11.0));
+        let tall = |s: &mut Scene<'_>, family, size: f32, text| {
+            s.wrap(family, size, text, room, 6).len() as f32 * (size * 1.38).round()
+        };
+        let words = tall(self.s, Family::UiStrong, big.round(), title)
+            + self.px(2.0)
+            + tall(self.s, Family::Ui, small, explanation);
+        self.y = top + ((side - words) / 2.0).max(0.0).floor();
+        self.aligned(Family::UiStrong, 13.33, title, skin.ink, left, room);
+        self.gap(2.0);
+        self.aligned(Family::Ui, 11.0, explanation, skin.muted, left, room);
+        self.y = self.y.max(top + side);
     }
 }
 
@@ -192,7 +258,7 @@ fn card(
     body: impl FnOnce(&mut Column<'_, '_, '_>),
 ) -> f32 {
     let [x, y, width] = at;
-    let pad = (12.0 * view.settings.scale).round();
+    let pad = (8.0 * view.settings.scale).round();
     let below = s.ops.len();
     let mut column = Column {
         s: &mut *s,
@@ -297,41 +363,42 @@ pub fn guide(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32, width: f32) -> 
     let fix = problem
         .and_then(|p| p.fix.clone())
         .filter(|f| !f.is_empty());
+    // The guide lies on the page: only its edge sets it apart.
     let skin = themed(view);
+    let skin = Skin {
+        card: skin.ground,
+        ..skin
+    };
     card(s, view, skin, [x, y, width], |c| {
-        c.text(Family::UiStrong, 14.0, &title, skin.ink);
-        c.text(Family::Ui, 12.0, &explanation, skin.muted);
+        c.head(&title, &explanation);
         if let Some(fix) = &fix {
-            c.gap(8.0);
+            c.gap(6.0);
             let label = words.tr("Run this; SunReactor retries by itself:");
-            c.text(Family::Ui, 12.0, &label, skin.ink);
+            c.text(Family::Ui, 11.0, &label, skin.ink);
             c.gap(2.0);
             c.command(fix);
         }
         if !configured {
-            c.gap(8.0);
+            c.gap(6.0);
             let label = words.tr("Interactive setup (displays, city & schedule):");
-            c.text(Family::Ui, 12.0, &label, skin.ink);
+            c.text(Family::Ui, 11.0, &label, skin.ink);
             c.gap(2.0);
             c.command("sunreactorctl tui");
         }
         if problem.is_none() {
-            c.gap(8.0);
+            c.gap(6.0);
             let label = words.tr("Or auto-detect displays directly:");
-            c.text(Family::Ui, 12.0, &label, skin.muted);
+            c.text(Family::Ui, 11.0, &label, skin.muted);
             c.gap(2.0);
             c.command("sunreactorctl discover --apply");
         }
-        c.gap(8.0);
+        c.gap(6.0);
         let label = words.tr(if view.state.report_asked {
             "Collecting the report…"
         } else {
             "Reporting a problem? Copy a diagnosis to paste into it."
         });
-        c.text(Family::Ui, 12.0, &label, skin.muted);
-        c.gap(4.0);
-        let report = words.tr("Copy report");
-        c.button(Id::Report, &report);
+        c.report(&label, &words.tr("Copy report"));
     })
 }
 
@@ -343,7 +410,8 @@ struct Menu<'a> {
     right: f32,
     top: f32,
     width: f32,
-    rows: Vec<(Id, String, bool)>,
+    /// The row, its text, whether it is the chosen one, and a second line.
+    rows: Vec<(Id, String, bool, String)>,
     skin: Skin,
     view: &'a View<'a>,
 }
@@ -354,7 +422,8 @@ impl Menu<'_> {
         let px = |v: f32| (v * scale).round();
         let row = px(30.0);
         let pad = px(4.0);
-        let height = row * self.rows.len() as f32 + 2.0 * pad;
+        let tall = |caption: &str| if caption.is_empty() { row } else { px(42.0) };
+        let height = self.rows.iter().map(|r| tall(&r.3)).sum::<f32>() + 2.0 * pad;
         let (x, y) = (self.right - self.width, self.top);
         let skin = self.skin;
         s.round(x, y, self.width, height, px(8.0), skin.card);
@@ -369,9 +438,10 @@ impl Menu<'_> {
         );
         s.area(Id::Overlay, [x, y, self.width, height], None, 0, false);
         let size = px(13.0);
-        let rtl = self.view.words.right_to_left();
-        for (i, (id, text, checked)) in self.rows.into_iter().enumerate() {
-            let ry = y + pad + row * i as f32;
+        let mut next = y + pad;
+        for (id, text, checked, caption) in self.rows {
+            let (ry, row) = (next, tall(&caption));
+            next += row;
             let (rx, rw) = (x + pad, self.width - 2.0 * pad);
             if checked {
                 s.round(rx, ry, rw, row, px(4.0), skin.accent.alpha(0.14));
@@ -383,24 +453,25 @@ impl Menu<'_> {
             }
             let room = rw - px(34.0);
             let line = s.fonts.elided(Family::Ui, size, &text, room);
-            let tx = if rtl {
-                rx + px(8.0) + room - line.width
+            let tx = rx + px(26.0);
+            let middle = if caption.is_empty() {
+                row / 2.0
             } else {
-                rx + px(26.0)
+                px(15.0)
             };
             s.line(
                 line,
                 tx,
-                ry + ((row + size * 0.72) / 2.0).round(),
+                ry + (middle + size * 0.36).round(),
                 skin.ink,
                 true,
             );
+            if !caption.is_empty() {
+                let line = s.fonts.elided(Family::Ui, px(10.0), &caption, room);
+                s.line(line, tx, ry + px(33.0), skin.muted, true);
+            }
             if checked {
-                let cx = if rtl {
-                    rx + rw - px(16.0)
-                } else {
-                    rx + px(8.0)
-                };
+                let cx = rx + px(8.0);
                 let points = vec![
                     (cx, ry + row / 2.0),
                     (cx + px(3.0), ry + row / 2.0 + px(3.0)),
@@ -414,26 +485,79 @@ impl Menu<'_> {
 }
 
 pub fn picker(s: &mut Scene<'_>, view: &View<'_>, right: f32, top: f32) {
-    let rows = THEMES
-        .iter()
-        .enumerate()
-        .map(|(i, (id, name))| (Id::ThemeRow(i), (*name).to_owned(), view.theme.id == *id))
-        .collect();
+    let words = view.words;
+    let follows = view.settings.theme == "follow";
+    let terminal = view
+        .session
+        .status
+        .as_ref()
+        .and_then(|status| status.theme.as_ref())
+        .map_or(String::new(), |theme| {
+            words.with(
+                "Placeholder is a theme name",
+                "Terminal theme: %1",
+                &[&theme.name],
+            )
+        });
+    let follow = (
+        Id::ThemeFollow,
+        words.tr("Follow SunReactor"),
+        follows,
+        terminal,
+    );
+    let themes = THEMES.iter().enumerate().map(|(i, (id, name))| {
+        let chosen = !follows && view.theme.id == *id;
+        (Id::ThemeRow(i), (*name).to_owned(), chosen, String::new())
+    });
     Menu {
         right,
         top,
-        width: (180.0 * view.settings.scale).round(),
-        rows,
+        width: (220.0 * view.settings.scale).round(),
+        rows: std::iter::once(follow).chain(themes).collect(),
         skin: themed(view),
         view,
     }
     .draw(s);
 }
 
+/// What the theme button says.
+pub fn theme_tip(view: &View<'_>) -> String {
+    let name = THEMES
+        .iter()
+        .find(|(id, _)| view.theme.id == *id)
+        .map_or("", |(_, name)| name);
+    let msgid = if view.settings.theme == "follow" {
+        "Theme: %1 · follows the terminal"
+    } else {
+        "Theme: %1 · pinned"
+    };
+    let mut text = view
+        .words
+        .with("Tooltip; placeholder is a theme name", msgid, &[name]);
+    let status = view.session.status.as_ref();
+    if let Some(warning) = status.and_then(|s| s.theme_warning.as_deref()) {
+        text = format!("{text}\n{warning}");
+    }
+    text
+}
+
+/// What the status lamp says.
+pub fn lamp_tip(view: &View<'_>) -> String {
+    let Some(status) = &view.session.status else {
+        return String::new();
+    };
+    view.words.tr(match model::choice(status) {
+        model::Choice::Paused => "Paused",
+        model::Choice::Manual => "Set by hand",
+        model::Choice::Automatic if status.desktop_idle_dimmed => "Dimmed while idle",
+        model::Choice::Automatic => "Following the sun",
+    })
+}
+
 pub fn pause_menu(s: &mut Scene<'_>, view: &View<'_>, right: f32, bottom: f32) {
     let rows: Vec<_> = model::pause_options(view.words)
         .into_iter()
-        .map(|(minutes, text)| (Id::PauseFor(minutes), text, false))
+        .map(|(minutes, text)| (Id::PauseFor(minutes), text, false, String::new()))
         .collect();
     let height = (30.0 * rows.len() as f32 + 8.0) * view.settings.scale;
     Menu {

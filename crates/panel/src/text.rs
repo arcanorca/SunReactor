@@ -1,7 +1,6 @@
 //! Fonts and lines of text: shaping, direction, fallback, eliding, wrapping.
 //! Fonts are read when a character first needs them and go with the panel.
 
-use std::borrow::Cow;
 use std::collections::HashMap;
 
 use harfrust::{Direction, ShapeOptions, ShaperData, UnicodeBuffer};
@@ -39,15 +38,31 @@ pub enum Family {
     Mono,
 }
 
+enum Data {
+    Embedded(&'static [u8]),
+    Mapped(memmap2::Mmap),
+}
+
+impl std::ops::Deref for Data {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Data::Embedded(data) => data,
+            Data::Mapped(map) => map,
+        }
+    }
+}
+
 struct Face {
-    data: Cow<'static, [u8]>,
+    data: Data,
     index: u32,
     upem: f32,
     shaper: ShaperData,
 }
 
 impl Face {
-    fn read(data: Cow<'static, [u8]>, index: u32) -> Option<Self> {
+    fn read(data: Data, index: u32) -> Option<Self> {
         let font = FontRef::from_index(&data, index).ok()?;
         let upem = f32::from(
             font.metrics(Size::unscaled(), LocationRef::default())
@@ -115,18 +130,24 @@ fn system_files(family: Family, language: &str) -> Vec<(&'static str, u32)> {
         ("noto/NotoSansHebrew-Regular.ttf", 0),
         ("noto/NotoSansDevanagari-Regular.ttf", 0),
         ("noto/NotoSansThai-Regular.ttf", 0),
+        // Arrows, which the interface font lacks; before the large CJK file.
+        ("noto/NotoSansMath-Regular.ttf", 0),
         ("noto-cjk/NotoSansCJK-Regular.ttc", cjk),
     ]
 }
 
-fn system_font(name: &str) -> Option<Vec<u8>> {
+/// Maps the file, so that only the glyphs in use take memory: the CJK fonts
+/// are tens of megabytes.
+fn system_font(name: &str) -> Option<memmap2::Mmap> {
     let dir = if cfg!(windows) {
         let root = std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into());
         std::path::PathBuf::from(root).join("Fonts")
     } else {
         "/usr/share/fonts".into()
     };
-    std::fs::read(dir.join(name)).ok()
+    let file = std::fs::File::open(dir.join(name)).ok()?;
+    // SAFETY: the system's fonts are replaced, not rewritten, while in use.
+    unsafe { memmap2::Mmap::map(&file) }.ok()
 }
 
 macro_rules! embedded {
@@ -139,8 +160,9 @@ macro_rules! embedded {
     };
 }
 
-/// The pixel fonts in the order the widget tries them.
-fn pixel_fonts(language: &str) -> [&'static [u8]; 5] {
+/// The pixel fonts for scripts the pixel themes' own glyphs lack, in the
+/// order the widget tries them for the language.
+fn pixel_fonts(language: &str) -> [&'static [u8]; PIXEL_FONTS] {
     let mut cjk = [
         embedded!("pixel-zh-cn.ttf"),
         embedded!("pixel-zh-tw.ttf"),
@@ -151,13 +173,36 @@ fn pixel_fonts(language: &str) -> [&'static [u8]; 5] {
         "zh_TW" => cjk.swap(0, 1),
         _ => {}
     }
-    [
-        embedded!("PressStart2P.ttf"),
-        cjk[0],
-        cjk[1],
-        cjk[2],
-        embedded!("pixel-ko-vi.ttf"),
-    ]
+    [cjk[0], cjk[1], cjk[2], embedded!("pixel-ko-vi.ttf")]
+}
+
+const PIXEL_FONTS: usize = 4;
+
+/// Where a face comes from.
+enum Source {
+    Embedded(&'static [u8]),
+    System(&'static str, u32),
+}
+
+/// The fonts of a family, best first. The pixel themes go on to the system's
+/// for scripts their own fonts lack. Every family ends in an embedded font, so
+/// that text is drawn even where no wanted font is installed.
+fn sources(family: Family, language: &str) -> Vec<Source> {
+    let system = if family == Family::Pixel {
+        Family::Ui
+    } else {
+        family
+    };
+    let system = system_files(system, language)
+        .into_iter()
+        .map(|(name, index)| Source::System(name, index));
+    let last = Source::Embedded(embedded!("PressStart2P.ttf"));
+    let pixel = pixel_fonts(language).map(Source::Embedded);
+    if family == Family::Pixel {
+        pixel.into_iter().chain(system).chain([last]).collect()
+    } else {
+        system.chain(pixel).chain([last]).collect()
+    }
 }
 
 #[derive(Default)]
@@ -207,19 +252,12 @@ impl Fonts {
     /// Reads the next source of the family, if one is left.
     fn extend(&mut self, family: Family) -> bool {
         let tried = self.chains.entry(family).or_default().1;
-        let face = if family == Family::Pixel {
-            pixel_fonts(&self.language)
-                .get(tried)
-                .map(|&data| Face::read(Cow::Borrowed(data), 0))
-        } else {
-            system_files(family, &self.language)
-                .get(tried)
-                .map(|&(name, index)| {
-                    system_font(name).and_then(|data| Face::read(Cow::Owned(data), index))
-                })
-        };
-        let Some(face) = face else {
-            return false;
+        let face = match sources(family, &self.language).get(tried) {
+            None => return false,
+            Some(&Source::Embedded(data)) => Face::read(Data::Embedded(data), 0),
+            Some(&Source::System(name, index)) => {
+                system_font(name).and_then(|data| Face::read(Data::Mapped(data), index))
+            }
         };
         let chain = self.chains.entry(family).or_default();
         chain.1 += 1;
@@ -230,9 +268,36 @@ impl Fonts {
         true
     }
 
+    /// The pixel font that has all of `text`: the widget does not mix them
+    /// within a label.
+    fn pixel_face(&mut self, text: &str) -> Option<u16> {
+        while self.chains.entry(Family::Pixel).or_default().1 < PIXEL_FONTS {
+            self.extend(Family::Pixel);
+        }
+        let wanted = |c: char| {
+            !c.is_whitespace()
+                && !c.is_control()
+                && !matches!(c, '\u{200e}' | '\u{200f}' | '\u{2066}'..='\u{2069}')
+        };
+        self.chains[&Family::Pixel]
+            .0
+            .iter()
+            .copied()
+            .take(PIXEL_FONTS)
+            .find(|&face| {
+                let face = &self.faces[usize::from(face)];
+                text.chars().filter(|&c| wanted(c)).all(|c| face.covers(c))
+            })
+    }
+
     /// The first face of the family that draws `c`, else its first one.
     fn face_for(&mut self, family: Family, c: char) -> Option<u16> {
-        let mut at = 0;
+        // Past the pixel fonts: a label they cannot set whole is the system's.
+        let mut at = if family == Family::Pixel {
+            PIXEL_FONTS
+        } else {
+            0
+        };
         loop {
             let next = self
                 .chains
@@ -253,6 +318,9 @@ impl Fonts {
             size,
             ..Line::default()
         };
+        let whole = (family == Family::Pixel)
+            .then(|| self.pixel_face(text))
+            .flatten();
         let bidi = BidiInfo::new(text, None);
         for paragraph in &bidi.paragraphs {
             let (levels, runs) = bidi.visual_runs(paragraph, paragraph.range.clone());
@@ -263,6 +331,7 @@ impl Fonts {
                     let at = run.start + at;
                     // Spaces and marks stay with the face before them.
                     let face = match parts.last() {
+                        _ if whole.is_some() => whole,
                         Some(last) if c.is_whitespace() || c.is_control() => Some(last.0),
                         _ => self.face_for(family, c),
                     };
@@ -302,14 +371,13 @@ impl Fonts {
         let shaped = shaper.shape(buffer, ShapeOptions::default());
         let unit = line.size / face.upem;
         for (info, position) in shaped.glyph_infos().iter().zip(shaped.glyph_positions()) {
-            // Whole pixels, as the widget's hinted native text advances.
             line.glyphs.push(Placed {
                 face: index,
                 id: info.glyph_id,
                 x: line.width + position.x_offset as f32 * unit,
                 y: -(position.y_offset as f32) * unit,
             });
-            line.width += (position.x_advance as f32 * unit).round();
+            line.width += position.x_advance as f32 * unit;
         }
     }
 

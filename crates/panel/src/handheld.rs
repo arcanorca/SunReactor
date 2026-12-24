@@ -5,6 +5,7 @@ use chrono::{Local, TimeZone, Timelike};
 use sunreactor::ipc::StatusResponse;
 
 use crate::canvas::Color;
+use crate::cards;
 use crate::model::{self, Choice, Page};
 use crate::pixel::{sprite_frame, Curve, CurveInks, Grid};
 use crate::scene::{color, Id, Scene, Track, View};
@@ -61,7 +62,7 @@ fn panel(
     body: impl FnOnce(&mut Scene<'_>, Grid, f32) -> f32,
 ) -> f32 {
     let inks = inks(view);
-    let title = title.to_uppercase();
+    let title = view.words.upper(title);
     let heading = grid.fit(s, &title, 1.0, (w - 48.0).max(8.0));
     // The frame goes under the content, but its height follows from it.
     let below = s.ops.len();
@@ -237,7 +238,7 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
         .iter()
         .map(|&page| {
             let hint = hint.clone().filter(|_| page == Page::Weather);
-            (page, page.title(view.words).to_uppercase(), hint)
+            (page, view.words.upper(&page.title(view.words)), hint)
         })
         .collect();
     let mut all = -4.0;
@@ -249,7 +250,7 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
     let captions: Vec<(Page, String)> = entries
         .into_iter()
         .map(|(page, text, hint)| match hint.filter(|_| hints) {
-            Some(hint) => (page, format!("{text} {}", hint.to_uppercase())),
+            Some(hint) => (page, format!("{text} {}", view.words.upper(&hint))),
             None => (page, text),
         })
         .collect();
@@ -298,6 +299,11 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, width: f32) -> f32 {
         lamp,
         lamp,
         lamp_color,
+    );
+    let at = device(4.0 + ((row_high - lamp / scale) / 2.0).round());
+    s.tip(
+        [m.inset + tabs_width, at, lamp, lamp],
+        cards::lamp_tip(view),
     );
     theme_button(
         s,
@@ -365,6 +371,7 @@ fn theme_button(s: &mut Scene<'_>, view: &View<'_>, x: f32, y: f32) {
     let dot = px(4.0);
     let off = ((badge - dot) / 2.0).round();
     s.fill(bx + off, y + off, dot, dot, fg);
+    s.tip([x, y, px(28.0), px(28.0)], cards::theme_tip(view));
     s.hit(id, x, y, px(28.0), px(28.0));
 }
 
@@ -379,16 +386,15 @@ fn temperature(view: &View<'_>, status: &StatusResponse) -> Option<(String, Stri
         .map(|t| view.words.temperature(t, fahrenheit))
 }
 
+type Module = fn(&mut Scene<'_>, &View<'_>, Grid, f32) -> Option<f32>;
+
 /// The modules of the shown page, `width` device pixels wide from (`x`, `top`).
 /// Returns their height.
 pub fn page(s: &mut Scene<'_>, view: &View<'_>, x: f32, top: f32, width: f32) -> f32 {
     let k = unit(view.settings.scale);
     let art = (width / k).floor();
     let gap = (8.0 * view.settings.scale).round();
-    let modules: &[(
-        &str,
-        fn(&mut Scene<'_>, &View<'_>, Grid, f32) -> Option<f32>,
-    )] = match view.page() {
+    let modules: &[(&str, Module)] = match view.page() {
         Page::Brightness => &[
             ("curve", curve),
             ("displays", displays),
@@ -655,6 +661,13 @@ fn displays(s: &mut Scene<'_>, view: &View<'_>, grid: Grid, w: f32) -> Option<f3
                     None => {
                         let at = y + head - tall + ((tall - 7.0) / 2.0).floor();
                         grid.text(s, &row.hint, x, at, inks.ink);
+                        let rect = [
+                            grid.x + x * grid.k,
+                            grid.y + at * grid.k,
+                            bw * grid.k,
+                            8.0 * grid.k,
+                        ];
+                        s.tip(rect, row.notice.clone());
                     }
                 }
                 x += bw + 6.0;
@@ -903,7 +916,11 @@ fn forecast(s: &mut Scene<'_>, view: &View<'_>, grid: Grid, w: f32) -> Option<f3
                 status.temperature_unit,
                 Some(sunreactor::config::TemperatureUnit::Fahrenheit)
             );
-            let number = words.temperature(point.temperature, fahrenheit).0;
+            let mut degrees = f64::from(point.temperature);
+            if fahrenheit {
+                degrees = degrees * 9.0 / 5.0 + 32.0;
+            }
+            let number = words.number(degrees.round() as i64);
             let text = words.with("Temperature in degrees, compact", "%1°", &[&number]);
             let label = grid.label(s, &text, 1.0);
             grid.draw(s, &label, centred(label.width), 32.0, inks.ink);
@@ -918,10 +935,10 @@ fn short_time(view: &View<'_>, epoch: u64) -> String {
         .ok()
         .and_then(|t| Local.timestamp_opt(t, 0).single());
     match at {
-        Some(at) if at.minute() == 0 && view.settings.hour12 => {
+        Some(at) if at.minute() == 0 && view.words.twelve_hours() => {
             let (pm, hour) = at.hour12();
             let half = if pm { "PM" } else { "AM" };
-            format!("{}{half}", view.words.number(hour))
+            format!("{hour}{half}")
         }
         Some(at) if at.minute() == 0 => view.words.hour_mark(at.hour()),
         _ => view.words.time_tight(epoch),

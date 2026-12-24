@@ -5,6 +5,7 @@
 use sunreactor::ipc::protocol::StatusResponse;
 
 use crate::canvas::Color;
+use crate::cards;
 use crate::handheld::Metrics;
 use crate::model::{self, Choice, Page};
 use crate::scene::{color, Id, Scene, Track, View};
@@ -112,7 +113,8 @@ impl Ui<'_, '_, '_> {
 
     /// The height of a line of text of `size`.
     fn high(size: f32) -> f32 {
-        (size * 1.362).round()
+        // As Qt, which sets a point size at a whole pixel size and rounds up.
+        (size.floor() * 1.362).ceil()
     }
 
     fn shape(&mut self, family: Family, size: f32, text: &str) -> Line {
@@ -145,7 +147,7 @@ impl Ui<'_, '_, '_> {
             Align::Centre => self.px(x) + ((most - line.width) / 2.0).round(),
             Align::Right => self.px(x) + most - line.width,
         };
-        let base = self.px(top + (size * 1.069).round());
+        let base = self.px(top + (size * 1.069).floor());
         self.s.line(line, at, base, color, true);
     }
 
@@ -170,7 +172,7 @@ impl Ui<'_, '_, '_> {
                 Align::Centre => self.px(x) + ((width - line.width) / 2.0).round(),
                 Align::Right => self.px(x) + width - line.width,
             };
-            let base = self.px(top + y + (size * 1.069).round());
+            let base = self.px(top + y + (size * 1.069).floor());
             self.s.line(line, at, base, color, true);
             y += Self::high(size);
         }
@@ -225,6 +227,11 @@ impl Ui<'_, '_, '_> {
         let points = points.iter().map(|p| (p.0 * scale, p.1 * scale)).collect();
         self.s
             .path(points, stroke.map(|w| (w * scale).max(1.0)), color);
+    }
+
+    fn tip(&mut self, [x, y, w, h]: [f32; 4], text: String) {
+        let rect = [self.px(x), self.px(y), self.px(w), self.px(h)];
+        self.s.tip(rect, text);
     }
 
     fn area(&mut self, id: Id, [x, y, w, h]: [f32; 4], track: Option<Track>, value: u8, tab: bool) {
@@ -303,6 +310,19 @@ impl Ui<'_, '_, '_> {
         self.area(id, rect, None, 0, true);
     }
 
+    /// The widget's outlined copy button under a remedy.
+    fn copy(&mut self, id: Id, text: &str, rect: [f32; 4]) {
+        let [x, y, w, h] = rect;
+        let ink = self.inks.fg;
+        if self.view.hovered(&id) {
+            self.round(x, y, w, h, 3.0, ink.alpha(0.14));
+        }
+        self.frame(x, y, w, h, 3.0, 1.0, ink.alpha(0.55));
+        self.text(Family::Ui, 12.0, text, x, y + 4.0, w, Align::Centre, ink);
+        self.ring(&id, rect);
+        self.area(id, rect, None, 0, true);
+    }
+
     /// A slider 20 high; `None` as the id is one nothing can be dragged on.
     fn slider(
         &mut self,
@@ -363,7 +383,7 @@ impl Ui<'_, '_, '_> {
 
     /// A command in a framed field; returns the field's height.
     fn command(&mut self, command: &str, [x, y, w]: [f32; 3]) -> f32 {
-        let (size, step) = (self.px(12.0), 14.0);
+        let (size, step) = (self.px(12.0), 17.0);
         let most = self.px(w - 2.0 * INSET);
         let mut lines = vec![String::new()];
         for c in command.chars() {
@@ -378,7 +398,7 @@ impl Ui<'_, '_, '_> {
         let inks = self.inks;
         self.frame(x, y, w, high, RADIUS, 1.0, inks.track);
         for (i, line) in lines.iter().enumerate() {
-            let top = y + INSET + i as f32 * step - 1.0;
+            let top = y + INSET + i as f32 * step;
             self.text(
                 Family::Mono,
                 12.0,
@@ -562,11 +582,20 @@ pub fn header(s: &mut Scene<'_>, view: &View<'_>, _width: f32) -> f32 {
     }
     if let Some(lamp) = lamp {
         ui.circle(INSET + across + 4.0, top + 19.0, 4.0, None, lamp);
+        ui.tip(
+            [INSET + across, top + 15.0, 8.0, 8.0],
+            cards::lamp_tip(view),
+        );
     }
     let id = Id::ThemeButton;
     let (x, y) = (INSET + across + beside, top + 5.0);
-    ui.face(&id, [x, y, 28.0, 28.0], false, !view.state.picker);
+    // The hover ground is smaller than what takes the click.
+    let ground = [x + 2.0, y + 2.0, 24.0, 24.0];
+    ui.face(&id, ground, false, !view.state.picker);
     brush_icon(&mut ui, x + 14.0, y + 14.0, inks.fg);
+    let tip = cards::theme_tip(view);
+    let rect = [ui.px(x), ui.px(y), ui.px(28.0), ui.px(28.0)];
+    ui.s.tip(rect, tip);
     ui.area(id, [x, y, 28.0, 28.0], None, 0, true);
     ui.px(top + high + SPACING)
 }
@@ -780,8 +809,8 @@ fn curve(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
     y += high + SPACING;
 
     for hour in [0_u32, 6, 12, 18, 24] {
+        // The desktop skin writes these in plain digits in every language.
         let text = format!("{hour:02}");
-        let text = words.number(text);
         let wide = ui.measure(Family::Ui, SMALL, &text);
         let x = (x_at(t0 + f64::from(hour) * 3600.0) - wide / 2.0).clamp(INSET, INSET + w - wide);
         ui.text(
@@ -863,8 +892,31 @@ fn display_row(
         .map_or(0.0, |t| ui.measure(Family::Ui, BODY, t).ceil() + 48.0);
     let hint = Some(&row.state_text).filter(|t| !t.is_empty() && (all || !row.manual));
     let hint_width = hint.map_or(0.0, |t| ui.measure(Family::Ui, SMALL, t).ceil());
-    let auto_width = if row.manual && !all { 40.0 } else { 0.0 };
-    let parts = [auto_width, hint_width, range_width, value_width];
+    let auto_width = if row.manual && !all { 38.0 } else { 0.0 };
+    // A change made outside SunReactor, and the button that ends it.
+    let hold = row.hold.map(|seconds| {
+        let minutes = seconds.div_ceil(60);
+        let short = if seconds < 60 {
+            String::from("<1m")
+        } else {
+            format!("{minutes}m")
+        };
+        let long = if seconds < 60 {
+            String::from("<1 min")
+        } else {
+            format!("{minutes} min")
+        };
+        (
+            words.with("External brightness hold badge", "Held · %1", &[&short]),
+            words.with(
+                "External brightness hold tooltip",
+                "Brightness was changed outside SunReactor; auto resumes in %1",
+                &[&long],
+            ),
+        )
+    });
+    let hold_width = if hold.is_some() { 94.0 } else { 0.0 };
+    let parts = [hold_width, auto_width, hint_width, range_width, value_width];
     let controls = parts.iter().filter(|p| **p > 0.0).sum::<f32>()
         + SPACING * (parts.iter().filter(|p| **p > 0.0).count() as f32 - 1.0);
     let tall = if (row.manual && !all) || range.is_some() {
@@ -955,6 +1007,10 @@ fn display_row(
             Align::Left,
             ink,
         );
+        ui.tip(
+            [at, text_top(SMALL), hint_width, Ui::high(SMALL)],
+            row.notice.clone(),
+        );
     }
     if row.manual && !all {
         at -= auto_width + SPACING;
@@ -982,6 +1038,33 @@ fn display_row(
             Some(1.5),
             ink,
         );
+        ui.tip(rect, words.tr("Return this display to automatic"));
+        ui.area(id, rect, None, 0, true);
+    }
+    if let (Some(monitor), Some((badge, said))) = (&row.id, hold) {
+        at -= hold_width + SPACING;
+        ui.text(
+            Family::Ui,
+            SMALL,
+            &badge,
+            at,
+            text_top(SMALL),
+            hold_width - 22.0,
+            Align::Left,
+            inks.warning,
+        );
+        let id = Id::ClearHold(monitor.clone());
+        let rect = [at + hold_width - 18.0, middle - 9.0, 18.0, 18.0];
+        ui.face(&id, rect, false, true);
+        let cx = rect[0] + 9.0;
+        for d in [-4.0, 4.0] {
+            ui.path(
+                &[(cx - 4.0, middle - d), (cx + 4.0, middle + d)],
+                Some(1.5),
+                inks.fg,
+            );
+        }
+        ui.tip([at, middle - 9.0, hold_width, 18.0], said);
         ui.area(id, rect, None, 0, true);
     }
     let mut end = y + header;
@@ -1057,7 +1140,7 @@ fn display_row(
         end += SPACING;
         end += ui.lines(
             Family::Ui,
-            BODY,
+            12.0,
             &row.reason,
             [x, end, w],
             4,
@@ -1068,16 +1151,16 @@ fn display_row(
     if !row.fix.is_empty() {
         // The command in its field, broken wherever it has to be.
         end += INSET;
-        end += ui.command(&row.fix, [x, end, w - 18.0]);
+        end += ui.command(&row.fix, [x, end, w]);
     }
     if !row.fix.is_empty() {
         end += INSET;
         let done = view.state.copied.as_deref() == Some(row.fix.as_str());
         let text = words.tr(if done { "Copied" } else { "Copy command" });
-        let wide = ui.measure(Family::Ui, BODY, &text).ceil() + 16.0;
-        let rect = [x, end, wide, 24.0];
-        ui.button(Id::Copy(row.fix.clone()), &text, rect, false, false);
-        end += 24.0;
+        let wide = ui.measure(Family::Ui, 12.0, &text).ceil() + 16.0;
+        let rect = [x, end, wide, 25.0];
+        ui.copy(Id::Copy(row.fix.clone()), &text, rect);
+        end += 25.0;
     }
     (end - y).max(32.0)
 }
@@ -1181,7 +1264,7 @@ fn weather(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
             words.with(
                 "Wind speed in metres per second",
                 "%1 m/s",
-                &[&words.number(format!("{speed:.1}"))],
+                &[&format!("{speed:.1}")],
             )
         });
         let readings = [
@@ -1239,7 +1322,7 @@ fn weather(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
         );
         let effect = model::effect(words, status);
         if !effect.is_empty() {
-            y += 5.0;
+            y += 6.0;
             y += ui.lines(
                 Family::Ui,
                 SMALL,
@@ -1261,11 +1344,11 @@ fn weather(ui: &mut Ui<'_, '_, '_>, top: f32, w: f32) -> Option<f32> {
         if let Some(air) = details.air_quality.map(|a| a.us_aqi) {
             extras.push((
                 words.ctx("Weather details: US EPA air quality index", "Air quality"),
-                words.number(air),
+                air.to_string(),
             ));
         }
         if !extras.is_empty() {
-            y += 5.0 + SPACING;
+            y += 4.0 + SPACING;
             let wide = ((w - SPACING * (extras.len() as f32 - 1.0)) / extras.len() as f32).floor();
             for (i, (name, value)) in extras.iter().enumerate() {
                 let text = words.with(
@@ -1427,14 +1510,23 @@ pub fn scrollbar(s: &mut Scene<'_>, view: &View<'_>, x: f32, top: f32, height: f
     let inks = inks(view);
     let scale = view.settings.scale;
     let px = |v: f32| (v * scale).round();
-    let thumb = (height * height / content).round().max(px(24.0));
+    let lane = height - 2.0 * px(6.0);
+    let thumb = (lane * height / content).round().max(px(24.0));
     let room = content - height;
-    let at = ((height - thumb) * view.state.scroll / room.max(1.0)).round();
+    let at = px(6.0) + ((lane - thumb) * view.state.scroll / room.max(1.0)).round();
     let ink = inks.bg.mix(inks.fg, 0.35);
+    // The line that sets the scrollbar apart from the page.
+    s.fill(
+        x + px(1.0),
+        top,
+        px(1.0).max(1.0),
+        height,
+        inks.bg.mix(inks.fg, 0.15),
+    );
     s.round(x + px(7.0), top + at, px(6.0), thumb, px(3.0), ink);
     let track = Track {
-        zero: top + thumb / 2.0,
-        travel: (height - thumb).max(1.0),
+        zero: top + px(6.0) + thumb / 2.0,
+        travel: (lane - thumb).max(1.0),
         from: 0,
         to: 100,
     };
