@@ -210,3 +210,13 @@ pub(super) fn refresh_caches(ctx: &Ctx, layout: &Layout) {
         ctx.ok(&Cmd::new("kbuildsycoca6").args(["--noincremental"]));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_listed_directory_is_not_listed_again() {
+        assert_eq!(super::prepend("/a", ""), "/a");
+        assert_eq!(super::prepend("/a", "/b:/a"), "/b:/a");
+        assert_eq!(super::prepend("/a", "/b"), "/a:/b");
+    }
+}

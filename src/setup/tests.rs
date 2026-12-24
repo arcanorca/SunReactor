@@ -227,6 +227,7 @@ struct World {
     fake: Fake,
     vars: BTreeMap<String, String>,
     system: System,
+    tty: bool,
 }
 
 struct Ran {
@@ -272,6 +273,7 @@ impl World {
             top,
             fake,
             vars,
+            tty: false,
             system: System {
                 distro: Distro::Arch,
                 systemd: true,
@@ -313,7 +315,7 @@ impl World {
                 source,
                 runner: &self.fake,
                 system: self.system,
-                tty: false,
+                tty: self.tty,
                 quiet: false,
                 interrupted: Arc::clone(&self.fake.interrupted),
                 out: RefCell::new(Box::new(out.clone())),
@@ -712,6 +714,10 @@ fn hints_name_only_what_is_missing() {
         !text.contains("--settle") && !text.contains("usermod"),
         "{text}"
     );
+
+    // Only openSUSE ships the udev rule as a package of its own.
+    world.system.distro = Distro::Arch;
+    assert!(!hints(&world).contains("udev-rules"));
 }
 
 /// A release archive and its manifests for this machine's architecture.
@@ -1556,4 +1562,110 @@ fn a_packaged_widget_makes_a_per_user_copy_a_shadow() {
     let ran = world.setup_from(source, &["--no-plasma"]);
     assert_eq!(ran.code, 1);
     assert!(ran.err.contains("setup --remove --widget"), "{}", ran.err);
+}
+
+#[test]
+fn the_dashboard_opens_only_on_a_terminal_that_wants_output() {
+    for (tty, args, opens) in [
+        (true, &["--no-plasma"][..], true),
+        (true, &["--no-plasma", "--quiet"][..], false),
+    ] {
+        let mut world = World::new();
+        world.tty = tty;
+        assert_eq!(world.setup(args).code, 0);
+        assert_eq!(world.fake.called("sunreactorctl tui"), opens, "{args:?}");
+    }
+}
+
+#[test]
+fn a_path_with_a_newline_or_a_quote_is_refused_before_anything_is_written() {
+    for bad in ["a\nb", "a\"b"] {
+        let mut world = World::new();
+        world.set("XDG_STATE_HOME", world.top.path().join(bad));
+        let ran = world.setup(&["--no-plasma"]);
+        assert_eq!(ran.code, 1, "{bad:?}");
+        assert!(ran.err.contains("STATE_HOME must not"), "{}", ran.err);
+        assert!(!world.at(".local").exists());
+    }
+}
+
+#[test]
+fn removing_the_widget_keeps_the_users_own_environment_file() {
+    let conf = ".config/environment.d/10-qml-import-path.conf";
+    for own in [false, true] {
+        let world = World::new();
+        let text = if own {
+            String::from("QML_IMPORT_PATH=\"/mine\"\n")
+        } else {
+            let dir = world.at(".local/lib64/qt6/qml");
+            super::plasma::environment_conf(&dir.display().to_string())
+        };
+        fs::create_dir_all(world.at(conf).parent().expect("parent")).expect("dirs");
+        fs::write(world.at(conf), &text).expect("conf");
+        assert_eq!(world.setup(&["--uninstall", "--widget"]).code, 0);
+        assert_eq!(world.at(conf).exists(), own, "{text}");
+    }
+}
+
+#[test]
+fn a_widget_left_behind_is_named_only_when_it_is_not_being_removed() {
+    for (args, named) in [
+        (&["--uninstall"][..], true),
+        (&["--uninstall", "--widget"][..], false),
+    ] {
+        let world = World::new();
+        fs::create_dir_all(world.at(".local/share/plasma/plasmoids/org.sunreactor.plasma"))
+            .expect("widget");
+        let ran = world.setup(args);
+        assert_eq!(ran.err.contains("was left in place"), named, "{}", ran.err);
+    }
+}
+
+#[test]
+fn readiness_is_asked_as_often_as_told() {
+    let mut world = World::new();
+    world.set("SUNREACTOR_IPC_READY_ATTEMPTS", "2");
+    world.fake.daemon_alive.set(false);
+    assert_eq!(world.setup(&["--no-plasma"]).code, 1);
+    let asked = world.fake.calls.borrow();
+    assert_eq!(
+        asked
+            .iter()
+            .filter(|c| c.ends_with("sunreactorctl status"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn a_stopped_plasmashell_is_not_called_running() {
+    let world = plasma_world();
+    prebuilt_release(&world, "6.8", true);
+    world.fake.tools.borrow_mut().insert("pgrep");
+    world.fake.fail.borrow_mut().push("-x plasmashell".into());
+    let ran = install_widget(&world);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert!(!ran.err.contains("is currently running"), "{}", ran.err);
+}
+
+#[test]
+fn the_real_runner_reports_exit_codes_and_finds_only_executables() {
+    for io in [Io::Capture, Io::Inherit] {
+        for (program, code) in [("true", 0), ("false", 1)] {
+            let ran = RealRunner.run(&Cmd::new(program).io(io)).expect("run");
+            assert_eq!(ran.code, Some(code), "{program} {io:?}");
+        }
+    }
+    let ran = RealRunner
+        .run(&Cmd::new("true").io(Io::Detach))
+        .expect("run");
+    assert!(ran.success());
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let file = dir.path().join("tool");
+    fs::write(&file, "").expect("file");
+    let name = file.to_str().expect("utf8");
+    assert_eq!(RealRunner.find(name), None);
+    executable(&file, "");
+    assert_eq!(RealRunner.find(name), Some(file.clone()));
 }
