@@ -3,7 +3,7 @@
 #
 #   tools/shot.sh --out DIR [--tag NAME] [--themes "handheld braun dracula"]
 #                 [--scales "1.0 1.35 2.0"] [--views "popup panel-h panel-v"]
-#                 [--scenario default|off|unplugged|all-unplugged|manual|paused|single|triple|longnames|twins|offline|unknown|noweather]
+#                 [--scenario default|off|unplugged|all-unplugged|manual|paused|single|triple|longnames|twins|offline|unknown|noweather|demo]
 #                 [--old] [--scheme dark|light|mid] [--theme-warning TEXT]
 #                 [--config "panelMode=ring showTemperature=false"]
 #                 [--font-dpi N] [--units N] [--audit]
@@ -281,7 +281,7 @@ plasmoidviewer -a "$APPLET" $(view_args "$view") -x 0 -y 0 > "$OUT/$name.log" 2>
 VP=\$!
 # Wait for the widget to have read status at least twice, then let it settle.
 for i in \$(seq 150); do
-    [ "\$(grep -c '"status"' "$log" 2>/dev/null || echo 0)" -ge 2 ] && break
+    [ "\$(grep -c '"status"' "$log" 2>/dev/null)" -ge 2 ] 2>/dev/null && break
     sleep 0.1
 done
 if [ -n "$AUDIT" ]; then
@@ -315,7 +315,7 @@ EOF
         XDG_CACHE_HOME="$WORK/cache" QML_IMPORT_PATH="$QMLDIR" QT_SCALE_FACTOR="$scale" \
         SUNREACTOR_HARNESS=1 SUNREACTOR_HARNESS_CONFIG="$HARNESS_CONFIG" QT_FORCE_STDERR_LOGGING=1 \
         ${extra_env[@]+"${extra_env[@]}"} \
-        dbus-run-session -- xvfb-run $XVFB_NUM -s "-screen 0 ${SHOT_SCREEN:-2400x2400}x24" sh "$WORK/inner.sh" \
+        dbus-run-session -- xvfb-run $XVFB_NUM -s "-screen 0 ${SHOT_SCREEN:-2400x2400}x24 -extension RANDR" sh "$WORK/inner.sh" \
         > "$WORK/xvfb.out" 2>&1 || true
     kill "$FAKE_PID" 2>/dev/null || true
     wait "$FAKE_PID" 2>/dev/null || true
