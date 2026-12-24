@@ -47,6 +47,16 @@ impl DaemonRuntime {
         state_path: PathBuf,
         socket_path: PathBuf,
     ) -> Result<Self, RuntimeError> {
+        #[cfg(target_os = "windows")]
+        if matches!(config::config_exists(config_path), Ok(false)) {
+            if let Err(error) = config::write_default_to(config_path) {
+                tracing::warn!(
+                    path = %config_path.display(),
+                    error = %error,
+                    "default_config_not_written"
+                );
+            }
+        }
         let (config, problem) = config::load_for_daemon(config_path);
         if let Some(problem) = &problem {
             tracing::error!(problem = ?problem, "config_invalid_at_start");

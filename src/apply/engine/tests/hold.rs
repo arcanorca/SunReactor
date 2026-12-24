@@ -233,6 +233,48 @@ fn hold_minutes_zero_keeps_legacy_correction() {
 }
 
 #[test]
+fn windows_adaptive_brightness_and_battery_saver_hold_without_fighting() {
+    let mut state = RuntimeState::default();
+    state.record_apply_success("panel", 70, 900);
+    let mut holds = BTreeMap::new();
+    let mut down = BTreeSet::new();
+
+    // Battery saver drops the panel from 70% to 49%.
+    let battery_saver = FakePanel::new(49);
+    let first = probe_at(
+        Some(&battery_saver),
+        &mut state,
+        &mut holds,
+        &mut down,
+        70,
+        1_000,
+        None,
+        HOLD,
+    );
+    assert_eq!(first.corrected, 0);
+    assert_eq!(battery_saver.writes.get(), 0);
+    assert_eq!(holds["panel"].observed_percent, 49);
+
+    // Adaptive brightness later adjusts the panel again to 42%; the hold follows
+    // without fighting Windows back to 70%.
+    let adaptive = FakePanel::new(42);
+    let second = probe_at(
+        Some(&adaptive),
+        &mut state,
+        &mut holds,
+        &mut down,
+        70,
+        1_120,
+        None,
+        HOLD,
+    );
+    assert_eq!(second.corrected, 0);
+    assert_eq!(adaptive.writes.get(), 0);
+    assert_eq!(holds["panel"].observed_percent, 42);
+    assert!(holds["panel"].until_epoch_s > 1_120);
+}
+
+#[test]
 fn zero_readback_under_active_hold_releases_hold_and_restores() {
     let monitor = MonitorConfig {
         logical_id: String::from("panel"),

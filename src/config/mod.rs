@@ -23,9 +23,11 @@ pub use model::{
 pub use template::DEFAULT_CONFIG_TEMPLATE;
 pub use validate::MAX_TRANSITION_GAMMA;
 
-pub(crate) use io::{load_for_daemon, load_from_path};
 #[cfg(test)]
-pub(crate) use io::{parse_str, write_default_to};
+pub(crate) use io::parse_str;
+#[cfg_attr(not(any(test, target_os = "windows")), allow(unused_imports))]
+pub(crate) use io::write_default_to;
+pub(crate) use io::{load_for_daemon, load_from_path};
 
 #[cfg(test)]
 mod tests;

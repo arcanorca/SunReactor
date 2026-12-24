@@ -98,6 +98,9 @@ impl LocationConfig {
         if cfg!(test) {
             return (self.clone(), false);
         }
+        #[cfg(target_os = "windows")]
+        let system = crate::timezone::windows_system_timezone_name();
+        #[cfg(not(target_os = "windows"))]
         let system = crate::timezone::system_timezone_name(
             std::path::Path::new("/etc/localtime"),
             std::path::Path::new("/etc/timezone"),
