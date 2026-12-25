@@ -253,18 +253,6 @@ def main() -> None:
                            radius=16, shadow_blur=10, shadow_dy=5, show_captions=False)
         save_png(out, docs / f"widget-breeze-{scheme}.png")
 
-    # Hero pair: Breeze widget (light / dark) + terminal UI at equal height.
-    tui = Image.open(docs / "tui-breeze.png").convert("RGBA")
-    for scheme, fname in [("light", "light_breeze_popup_2.0.png"), ("dark", "desk_breeze_popup_2.0.png")]:
-        widget = crop_popup(raw / fname)
-        out = compose_rows(
-            [[(widget, "Plasma widget"), (tui, "Terminal UI")]],
-            width=1660, pad_x=24, pad_top=18, pad_bottom=18,
-            gap_x=32, radius=14, shadow_blur=10, shadow_dy=5,
-            font_size=24, caption_gap=12,
-        )
-        save_png(out, docs / f"hero-{scheme}.png")
-
     # README theme wall: 8 distinct themes in 2 balanced rows of 4.
     wall = [[(crop_popup(raw / fname), label) for fname, label in row] for row in WALL_ROWS]
     save_png(
