@@ -7,6 +7,10 @@ frame, applies uniform antialiased rounded corners, a subtle dual-mode border,
 a soft drop shadow, and tight captions on a transparent ground that reads on
 both GitHub light (#ffffff) and dark (#0d1117).
 
+Take the pictures with Plasma's own font sizes, or the small text is too large:
+    tools/shot.sh --font "Noto Sans:10" --small-font "Noto Sans:8" --fixed-font "Noto Sans Mono:10"
+Give shots that run at the same time their own SHOT_SERVERNUM.
+
 Usage:
     python3 tools/readme_pictures.py --raw RAW_DIR --docs docs/images
 """
@@ -59,6 +63,9 @@ DESKTOP_ROWS = [
     ["mint", "oxygen", "sweet", "yaru"],
 ]
 
+# Drawn with Plasma's own controls; the others bring their own frame.
+NATIVE = {tid for row in DESKTOP_ROWS for tid in row} - {"macos"}
+
 # Grouped by height so every justified row stays balanced, flush left and right.
 OWN_LAYOUT_ROWS = [
     ["commodore64", "winxp", "ps3", "dreamcast", "cyberpunk"],
@@ -81,7 +88,26 @@ def load_font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default(size)
 
 
+def plasma_margin(im: Image.Image, margin: int = 16) -> Image.Image:
+    """Swap the harness hairline for the margin Plasma's popup has around a native theme."""
+    ground = im.getpixel((6, im.height // 2))
+    corner = 10
+    inner = im.crop((3, 3, im.width - 3, im.height - 3))
+    w, h = inner.size
+    for x, y in ((0, 0), (w - corner, 0), (0, h - corner), (w - corner, h - corner)):
+        inner.paste(ground, (x, y, x + corner, y + corner))
+    out = Image.new("RGBA", (w + 2 * margin, h + 2 * margin), ground)
+    out.paste(inner, (margin, margin))
+    return out
+
+
 def crop_popup(png_path: Path) -> Image.Image:
+    im = cut_popup(png_path)
+    theme = png_path.name.split("_")[1]
+    return plasma_margin(im) if theme in NATIVE else im
+
+
+def cut_popup(png_path: Path) -> Image.Image:
     im = Image.open(png_path).convert("RGBA")
     log_path = png_path.with_suffix(".log")
     if log_path.is_file():
