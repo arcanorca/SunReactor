@@ -478,8 +478,7 @@ fn test_location_globe_renders_filled_land_and_a_centered_marker() {
     let braille = (earth_y..buffer.area.height)
         .flat_map(|y| (earth_x..buffer.area.width).map(move |x| (x, y)))
         .filter(|&(x, y)| {
-            buffer
-                .get(x, y)
+            buffer[(x, y)]
                 .symbol()
                 .chars()
                 .next()
@@ -496,7 +495,7 @@ fn test_location_globe_renders_filled_land_and_a_centered_marker() {
     let marker = (earth_y + 1..buffer.area.height - 2)
         .flat_map(|y| (earth_x..buffer.area.width).map(move |x| (x, y)))
         .find(|&(x, y)| {
-            let cell = buffer.get(x, y);
+            let cell = &buffer[(x, y)];
             cell.symbol() == "●" && cell.fg == model.config.tui.theme.palette().accent
         })
         .expect("location marker");

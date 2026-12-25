@@ -16,13 +16,10 @@
 use std::time::Instant;
 
 use ratatui::{
-    layout::{Alignment, Rect},
+    layout::Rect,
     style::{Modifier, Style},
     text::{Line, Span},
-    widgets::{
-        block::{Position, Title},
-        Block, BorderType, Borders, Padding,
-    },
+    widgets::{Block, BorderType, Borders, Padding},
 };
 
 use crate::tui::theme::SemanticStyles;
@@ -67,11 +64,7 @@ pub(crate) fn with_meta<'a>(block: Block<'a>, meta: Vec<Span<'a>>) -> Block<'a> 
     let mut spans = vec![Span::raw(" ")];
     spans.extend(meta);
     spans.push(Span::raw(" "));
-    block.title(
-        Title::from(Line::from(spans))
-            .alignment(Alignment::Right)
-            .position(Position::Top),
-    )
+    block.title_top(Line::from(spans).right_aligned())
 }
 
 /// A section heading inside a panel: bold text followed by a faint rule.
@@ -223,7 +216,7 @@ pub(crate) fn place_field_cursor(
 ) {
     let x = row.x + 2 + label_width as u16 + 1 + EDIT_CURSOR_PREFIX + visual_cursor as u16;
     if x < row.x + row.width {
-        f.set_cursor(x, row.y);
+        f.set_cursor_position((x, row.y));
     }
 }
 

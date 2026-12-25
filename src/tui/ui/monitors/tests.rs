@@ -844,9 +844,9 @@
         let buffer = terminal.backend().buffer().clone();
 
         let (tx, ty, _) = find_in_buffer(&buffer, "Theme").unwrap();
-        assert_eq!(buffer.get(tx - 2, ty).symbol(), "❯");
+        assert_eq!(buffer[(tx - 2, ty)].symbol(), "❯");
         let (ex, ey, _) = find_in_buffer(&buffer, "Effects").unwrap();
-        assert_ne!(buffer.get(ex - 2, ey).symbol(), "❯");
+        assert_ne!(buffer[(ex - 2, ey)].symbol(), "❯");
         let (_, _, theme_value) = find_in_buffer(&buffer, &model.config.tui.theme.name()).unwrap();
         assert_eq!(theme_value.bg, palette.accent);
 
@@ -855,7 +855,7 @@
         terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
         let buffer2 = terminal.backend().buffer().clone();
         let (rx, ry, _) = find_in_buffer(&buffer2, "Animation rate").unwrap();
-        assert_eq!(buffer2.get(rx - 2, ry).symbol(), "❯");
+        assert_eq!(buffer2[(rx - 2, ry)].symbol(), "❯");
         let fps = format!("{} fps", model.animation_fps());
         let (_, _, fps_cell) = find_in_buffer(&buffer2, &fps).unwrap();
         assert_eq!(fps_cell.bg, palette.accent);
@@ -865,11 +865,11 @@
         terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
         let buffer3 = terminal.backend().buffer().clone();
         let (rx, ry, _) = find_in_buffer(&buffer3, "Animation rate").unwrap();
-        assert!((rx..85).any(|x| buffer3.get(x, ry).bg == palette.secondary_accent));
+        assert!((rx..85).any(|x| buffer3[(x, ry)].bg == palette.secondary_accent));
 
         // 4. Read-only rows never take the cursor and are muted.
         let (px, py, provider) = find_in_buffer(&buffer, "Provider").unwrap();
-        assert_ne!(buffer.get(px - 2, py).symbol(), "❯");
+        assert_ne!(buffer[(px - 2, py)].symbol(), "❯");
         assert_eq!(provider.fg, palette.text_muted);
     }
 
@@ -886,14 +886,14 @@
 
         // Find the focused Theme value.
         let (vx, vy, _) = find_in_buffer(&buf, &model.config.tui.theme.name()).unwrap();
-        let cell_focused = buf.get(vx, vy);
+        let cell_focused = &buf[(vx, vy)];
         // Focused cell must have background color set to accent
         let palette = model.config.tui.theme.palette();
         assert_eq!(cell_focused.style().bg, Some(palette.accent));
 
         // Now check unfocused setting (Effects at active_setting = 0 is unfocused)
         let (ex, ey, _) = find_in_buffer(&buf, model.config.tui.effects.label()).unwrap();
-        let cell_unfocused = buf.get(ex, ey);
+        let cell_unfocused = &buf[(ex, ey)];
         // Unfocused cell does NOT have accent background
         assert_ne!(cell_unfocused.style().bg, Some(palette.accent));
 
@@ -906,7 +906,7 @@
         // Find the row containing "Animation rate"
         let (rx, ry, _) = find_in_buffer(&buf_edit, "Animation rate").unwrap();
         let found_bg = (rx..85)
-            .map(|column| buf_edit.get(column, ry).style().bg)
+            .map(|column| buf_edit[(column, ry)].style().bg)
             .find(|background| *background == Some(palette.secondary_accent))
             .flatten();
         // Editing cell uses secondary accent (item_editing), NOT warning!
@@ -1108,8 +1108,8 @@
             min.1 < max.1,
             "stacked controls must match vertical navigation"
         );
-        assert_eq!(initial.get(min.0 - 2, min.1).symbol(), "❯");
-        assert_eq!(initial.get(max.0 - 2, max.1).symbol(), " ");
+        assert_eq!(initial[(min.0 - 2, min.1)].symbol(), "❯");
+        assert_eq!(initial[(max.0 - 2, max.1)].symbol(), " ");
 
         update::update(&mut model, Message::Key(KeyEvent::from(KeyCode::Right)));
         assert_eq!(model.config.monitors[0].min_pct, 6);
@@ -1168,15 +1168,15 @@
         let min = find_in_buffer(&min_focused, "Minimum").expect("min control");
         let max = find_in_buffer(&min_focused, "Maximum").expect("max control");
         let min_capsule = find_in_buffer(&min_focused, "‹  5%  ›").expect("min capsule");
-        assert_eq!(min_focused.get(min.0 - 2, min.1).symbol(), "❯");
-        assert_eq!(min_focused.get(max.0 - 2, max.1).symbol(), " ");
+        assert_eq!(min_focused[(min.0 - 2, min.1)].symbol(), "❯");
+        assert_eq!(min_focused[(max.0 - 2, max.1)].symbol(), " ");
         assert_eq!(
-            min_focused.get(min_capsule.0 + 3, min_capsule.1).bg,
+            min_focused[(min_capsule.0 + 3, min_capsule.1)].bg,
             palette.accent
         );
         assert!(
             (0..min_focused.area.width).any(|x| {
-                let cell = min_focused.get(x, min.1 - 1);
+                let cell = &min_focused[(x, min.1 - 1)];
                 cell.symbol() == "█" && cell.fg == palette.accent
             }),
             "the focused Minimum control must own the strong track handle"
@@ -1188,15 +1188,15 @@
         let min = find_in_buffer(&max_focused, "Minimum").expect("min control");
         let max = find_in_buffer(&max_focused, "Maximum").expect("max control");
         let max_capsule = find_in_buffer(&max_focused, "‹  60%  ›").expect("max capsule");
-        assert_eq!(max_focused.get(min.0 - 2, min.1).symbol(), " ");
-        assert_eq!(max_focused.get(max.0 - 2, max.1).symbol(), "❯");
+        assert_eq!(max_focused[(min.0 - 2, min.1)].symbol(), " ");
+        assert_eq!(max_focused[(max.0 - 2, max.1)].symbol(), "❯");
         assert_eq!(
-            max_focused.get(max_capsule.0 + 3, max_capsule.1).bg,
+            max_focused[(max_capsule.0 + 3, max_capsule.1)].bg,
             palette.accent
         );
         assert!(
             (0..max_focused.area.width).any(|x| {
-                let cell = max_focused.get(x, max.1 - 2);
+                let cell = &max_focused[(x, max.1 - 2)];
                 cell.symbol() == "█" && cell.fg == palette.accent
             }),
             "the focused Maximum control must own the strong track handle"
@@ -1208,7 +1208,7 @@
         let header = find_in_buffer(&list_focused, "Brightness range").expect("range header");
         assert!(
             !(0..list_focused.area.width)
-                .any(|x| list_focused.get(x, header.1 + 1).symbol() == "█"),
+                .any(|x| list_focused[(x, header.1 + 1)].symbol() == "█"),
             "unfocused range must not falsely show an active handle"
         );
 
@@ -1218,7 +1218,7 @@
         terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
         let editing = terminal.backend().buffer().clone();
         let edit_capsule = find_in_buffer(&editing, "│ 5 │").expect("editing capsule");
-        let edit_cell = editing.get(edit_capsule.0 + 2, edit_capsule.1);
+        let edit_cell = &editing[(edit_capsule.0 + 2, edit_capsule.1)];
         assert_eq!(edit_cell.bg, palette.secondary_accent);
         assert_ne!(edit_cell.bg, palette.warning);
     }

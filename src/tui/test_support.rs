@@ -134,11 +134,11 @@ pub(crate) fn two_monitor_model() -> Model {
 pub(crate) fn find_in_buffer<'a>(buffer: &'a Buffer, text: &str) -> Option<(u16, u16, &'a Cell)> {
     for y in 0..buffer.area.height {
         let row = (0..buffer.area.width)
-            .map(|x| buffer.get(x, y).symbol())
+            .map(|x| buffer[(x, y)].symbol())
             .collect::<String>();
         if let Some(index) = row.find(text) {
             let x = row[..index].chars().count() as u16;
-            return Some((x, y, buffer.get(x, y)));
+            return Some((x, y, &buffer[(x, y)]));
         }
     }
     None
@@ -148,7 +148,7 @@ pub(crate) fn buffer_text(buffer: &Buffer) -> String {
     (0..buffer.area.height)
         .map(|y| {
             (0..buffer.area.width)
-                .map(|x| buffer.get(x, y).symbol())
+                .map(|x| buffer[(x, y)].symbol())
                 .collect::<String>()
         })
         .collect::<Vec<_>>()
@@ -157,7 +157,7 @@ pub(crate) fn buffer_text(buffer: &Buffer) -> String {
 
 pub(crate) fn buffer_row(buffer: &Buffer, y: u16) -> String {
     (0..buffer.area.width)
-        .map(|x| buffer.get(x, y).symbol())
+        .map(|x| buffer[(x, y)].symbol())
         .collect()
 }
 

@@ -166,8 +166,7 @@ fn render_sun_strip_items(
 fn render_sun_strip_separator(f: &mut Frame, x: u16, y: u16, right: u16, styles: &SemanticStyles) {
     if x < right {
         for row in 0..2 {
-            f.buffer_mut()
-                .get_mut(x, y + row)
+            f.buffer_mut()[(x, y + row)]
                 .set_symbol("│")
                 .set_style(styles.border_normal);
         }

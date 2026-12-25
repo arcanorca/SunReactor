@@ -837,9 +837,9 @@ mod tests {
         terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
         let buffer = terminal.backend().buffer().clone();
         let (_, tab_row, _) = find_in_buffer(&buffer, "3 Location").unwrap();
-        assert_eq!(buffer.get(0, tab_row).symbol(), "❯");
+        assert_eq!(buffer[(0, tab_row)].symbol(), "❯");
         let (x, y, _) = find_in_buffer(&buffer, "3 Location").unwrap();
-        assert_eq!(buffer.get(x, y).bg, model.config.tui.theme.palette().accent);
+        assert_eq!(buffer[(x, y)].bg, model.config.tui.theme.palette().accent);
         assert!(find_in_buffer(&buffer, "Workspace").is_some());
         // The form no longer shows a cursor while the tab bar has focus.
         assert!(find_in_buffer(&buffer, "❯ City").is_none());

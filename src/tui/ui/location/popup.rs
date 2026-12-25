@@ -29,7 +29,7 @@ pub(super) fn render_autocomplete_popup(
         .min(area.height)
         .min(10);
     // Wide enough for a city and its timezone, without leaving the frame.
-    let frame_width = f.size().width;
+    let frame_width = f.area().width;
     let width = area
         .width
         .saturating_sub(2)

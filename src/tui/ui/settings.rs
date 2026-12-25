@@ -320,7 +320,7 @@ fn render_list(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles:
     }
 
     if let Some(error) = &app.config_error {
-        if area.y + area.height < f.size().height {
+        if area.y + area.height < f.area().height {
             f.render_widget(
                 Paragraph::new(Span::styled(
                     format!(" ✕ {error}"),
@@ -626,7 +626,7 @@ mod tests {
             assert!(find_in_buffer(&buffer, "Effects").is_some());
             let (rx, ry, _) =
                 find_in_buffer(&buffer, "Animation rate").expect("focused row visible");
-            assert_eq!(buffer.get(rx - 2, ry).symbol(), "❯");
+            assert_eq!(buffer[(rx - 2, ry)].symbol(), "❯");
         }
 
         // 2. Minimal (50x13)
@@ -648,7 +648,7 @@ mod tests {
             // Focused setting is visible in sliding window
             assert!(find_in_buffer(&buffer, "Effects").is_some());
             let (ex, ey, _) = find_in_buffer(&buffer, "Effects").unwrap();
-            assert_eq!(buffer.get(ex - 2, ey).symbol(), "❯");
+            assert_eq!(buffer[(ex - 2, ey)].symbol(), "❯");
         }
     }
 

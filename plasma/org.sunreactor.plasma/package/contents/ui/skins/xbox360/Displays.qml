@@ -124,6 +124,9 @@ ColumnLayout {
                 to: 100
                 value: all.percent >= 0 ? all.percent : 0
                 Accessible.name: all.spokenName
+                Accessible.description: all.percent >= 0
+                    ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(all.percent))
+                    : i18ndc(root.domain, "No value is known yet", "—")
                 onRequested: value => all.request(value)
             }
         }
@@ -255,6 +258,9 @@ ColumnLayout {
                     value: strip.hasValue ? strip.entry.percent : 0
                     target: strip.target
                     Accessible.name: strip.entry.spokenName
+                    Accessible.description: strip.hasValue
+                        ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(strip.entry.percent))
+                        : i18ndc(root.domain, "No value is known yet", "—")
                     onRequested: value => strip.entry.request(value)
                 }
 

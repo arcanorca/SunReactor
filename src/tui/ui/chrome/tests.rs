@@ -45,7 +45,7 @@
         let (x, y, live_cell) = find_in_buffer(&buffer, "Live").expect("live state");
         assert_eq!(live_cell.fg, palette.success);
         assert_ne!(live_cell.bg, palette.success);
-        assert_eq!(buffer.get(x - 2, y).symbol(), "●");
+        assert_eq!(buffer[(x - 2, y)].symbol(), "●");
 
         // 3. Only practical context: applied values, no sun angle, mode, or city.
         assert!(find_in_buffer(&buffer, "25%").is_some());
@@ -59,7 +59,7 @@
         assert_eq!(active_tab_cell.fg, palette.accent);
         assert_ne!(active_tab_cell.bg, palette.accent);
         assert!(active_tab_cell.modifier.contains(Modifier::BOLD));
-        let indicator = buffer.get(tab_x, tab_y + 1);
+        let indicator = &buffer[(tab_x, tab_y + 1)];
         assert_eq!(indicator.symbol(), "━");
         assert_eq!(indicator.fg, palette.accent);
         assert!(find_in_buffer(&buffer, "[1 MONITORS]").is_none());
@@ -577,7 +577,7 @@
 
         let dot_cell = |buffer: &ratatui::buffer::Buffer| {
             let (x, y, _) = find_in_buffer(buffer, "● Live").expect("live state");
-            buffer.get(x, y).clone()
+            buffer[(x, y)].clone()
         };
 
         // 0. Stable state before heartbeat
