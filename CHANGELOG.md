@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The widget popup can be made larger or smaller by its edges and corners, like a window: the content scales with it, and the size is kept as Interface scale (set it back to automatic in the widget's settings).
 
 ### Changed
+- New logo and icon: a dancer with the sun for a head, spinning a hoop with an electron at each end. The one-colour panel symbol matches it.
 - Widget: the weather icons of the Handheld, Classic Macintosh, Amiga and Commodore 64 themes and the "Pixel" icon style are redrawn as pixel art at 16 and 24 px, after [Pixelarticons](https://github.com/halfmage/pixelarticons) (MIT).
 - Widget: the panel shows the popup's own weather icon in every theme, on light, dark and grey panels; it no longer swaps in a generic line icon.
 - Themes: Cyberpunk and Hacker Green are listed under a new Sci-Fi group instead of Retro.

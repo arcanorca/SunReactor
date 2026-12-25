@@ -1,6 +1,9 @@
-# SunReactor
-
-<!-- Header: docs/images/header-light.png and header-dark.png go here, in a <picture>. -->
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/header-dark.png">
+    <img src="docs/images/header-light.png" width="600" alt="SunReactor">
+  </picture>
+</h1>
 
 SunReactor sets the brightness of your monitors from the sun's elevation where you live.
 It is a user service: no root, no account, and no network unless you turn on weather.
