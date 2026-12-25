@@ -1,7 +1,7 @@
 /*
  * The Wii skin's design system, derived from one Theme. Every colour is a
  * palette colour or a mix of two of them; the type is Nunito (bundled, OFL);
- * the metrics follow the Plasma grid unit and the theme's radius.
+ * the metrics follow the Plasma grid unit.
  *
  *   face          a channel tile: a light grey-blue base, glossed on top
  *   ink, inkSoft  slate text; the soft legend is AA on the face (4.6:1)
@@ -56,9 +56,7 @@ QtObject {
     readonly property color sky: theme.secondaryAccent
     readonly property color outline: theme.borderInactive
     readonly property color track: theme.borderInactive
-    readonly property color ring: theme.textMuted
     readonly property color sun: theme.warning
-    readonly property color ok: theme.success
     readonly property color danger: theme.error
     /*! The error red deepened for small text: AA on the face. */
     readonly property color dangerInk: theme.mix(theme.error, theme.fg, 0.35)
@@ -115,9 +113,6 @@ QtObject {
     readonly property font heroFont: fontOf(sizeHero, true)
 
     // --- metrics ------------------------------------------------------------------
-
-    /*! The channel tile's corner radius: the theme's (18). */
-    readonly property real radius: theme.radius
     readonly property real gap: snap(Kirigami.Units.smallSpacing)
     readonly property real gap2: snap(Kirigami.Units.smallSpacing * 2)
     readonly property real tilePad: snap(theme.compact ? Kirigami.Units.smallSpacing : Kirigami.Units.smallSpacing * 1.1)
@@ -127,9 +122,4 @@ QtObject {
     readonly property real shadowRoom: snap(3)
     /*! Height of a pill button: a touch target that still sits in the popup's budget. */
     readonly property real pillHeight: snap(unit * 1.5)
-
-    /*! A radius for a box of w x h: the tile radius, never more than half the short side. */
-    function radiusFor(w, h) {
-        return Math.max(0, Math.min(root.radius, w / 2, h / 2));
-    }
 }
