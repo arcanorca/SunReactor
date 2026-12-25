@@ -1,6 +1,6 @@
 /*
  * The XMB wave: the full-screen background of the PlayStation 3 popup, drawn by
- * a fragment shader (shaders/xmb.frag, compiled to shaders/xmb.frag.qsb by
+ * a fragment shader (tools/shaders/ps3/xmb.frag, compiled to shaders/xmb.frag.qsb by
  * tools/build_shaders.sh). It lies over the navy backdrop and under the content
  * (FullRepresentation loads it inside the popup Frame: Modules.OVERLAY).
  *
@@ -41,7 +41,7 @@ Item {
 
     clip: true
 
-    /*! Seconds for one loop. shaders/xmb.frag has the same PERIOD. */
+    /*! Seconds for one loop. tools/shaders/ps3/xmb.frag has the same PERIOD. */
     readonly property real period: 24
     /*! The desktop's animation speed. Kirigami reports 1 ms, not 0, when it is
         "instant": that keeps the frame still. */

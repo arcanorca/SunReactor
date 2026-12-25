@@ -25,19 +25,11 @@ qt_policy(SET QTP0001 NEW)
 
 # Plasma 6 package
 if (Plasma_FOUND)
-    # Keep design briefs and skin brand notes in the source tree only.  The
-    # package installer otherwise copies every file below package verbatim.
+    # Everything below package/ ships, here and in the installer: sources and
+    # notes belong in tools/ and docs.
     install(
         DIRECTORY package/
         DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.sunreactor.plasma
-        PATTERN ".svn" EXCLUDE
-        PATTERN "*.qmlc" EXCLUDE
-        PATTERN "CMakeLists.txt" EXCLUDE
-        PATTERN "Messages.sh" EXCLUDE
-        PATTERN "dummydata" EXCLUDE
-        PATTERN "*.md" EXCLUDE
-        PATTERN "*.MD" EXCLUDE
-        PATTERN "*.frag" EXCLUDE
     )
 else()
     message(WARNING "Plasma not found: the plasmoid package will not be installed")
@@ -168,7 +160,7 @@ if (BUILD_TESTING)
 
     # Shader packs (package/contents/ui/skins/*/shaders/*.qsb) are committed, so the
     # widget needs no build tools. With qsb present, `make plasmoid_shaders` rebuilds
-    # them from their .frag sources, and the test fails when a committed pack is stale.
+    # them from tools/shaders, and the test fails when a committed pack is stale.
     find_program(QSB_EXECUTABLE NAMES qsb
         HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}" /usr/lib/qt6/bin)
     if (QSB_EXECUTABLE)

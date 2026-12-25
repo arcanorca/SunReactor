@@ -326,7 +326,7 @@ impl DaemonRuntime {
         };
         crate::runtime::topology::reconcile(live_monitors!(self), observed)
             .into_iter()
-            .zip(&self.config.monitors)
+            .zip(live_monitors!(self))
             .filter(|(action, _)| action.allowed_to_apply())
             .map(|(_, monitor)| monitor.logical_id.clone())
             .collect()
@@ -378,7 +378,7 @@ impl DaemonRuntime {
         };
         crate::runtime::topology::reconcile(live_monitors!(self), observed)
             .into_iter()
-            .zip(&self.config.monitors)
+            .zip(live_monitors!(self))
             .filter(|(action, monitor)| {
                 !action.allows_probe() || crate::apply::connection(monitor) == Some(false)
             })
