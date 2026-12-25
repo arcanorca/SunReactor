@@ -234,6 +234,18 @@ QtObject {
         }
     }
 
+    /*! Space, Enter and Down on one of a skin's choice buttons: `cell` is that
+        button, `popup` any item of the popup, `menu` the pause durations. */
+    function choiceKey(event, id, cell, popup, menu) {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            pick(id, popup);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Down && id === "paused") {
+            menu.openBelow(cell, popup);
+            event.accepted = true;
+        }
+    }
+
     /*! Moves keyboard focus to the first display slider of the popup. Sliders are
         found by their Accessible role, so this follows whichever skin draws them.
         Returns false when there is none (for example a keyboard-driven table). */

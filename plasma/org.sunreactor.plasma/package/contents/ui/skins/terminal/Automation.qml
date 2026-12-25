@@ -20,27 +20,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
-import "../../engine"
-import "../../modules"
-import "../../components"
 import "Term.js" as Term
 
-FocusScope {
+TermModeScope {
     id: root
 
-    required property Theme theme
-    required property SunReactorClient client
-    required property ModuleSettings settings
-
-    readonly property ModeControl control: ModeControl {
-        client: root.client
-        settings: root.settings
-    }
-    readonly property string domain: settings.domain
-    readonly property bool available: client.isConnected || client.statusStale
-
-    /*! The cell the keys act on: 0 automatic, 1 manual, 2 paused. */
-    property int cursor: 0
+    cells: choiceCells
 
     /*! The row's forms, richest first: cells inside the brackets, cells between
         the choices, cells before the arrow. The first one that fits the frame is
@@ -95,33 +80,12 @@ FocusScope {
     /*! Column of each cell's marker; the label follows one cell later. */
     readonly property var starts: arrangement.starts
 
-    activeFocusOnTab: true
     implicitHeight: frame.implicitHeight
-
-    Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(domain, "Accessible name of the automation mode switch", "Automation mode")
 
     TermMetrics {
         id: term
 
         theme: root.theme
-    }
-
-    function pick(index) {
-        root.cursor = index;
-        root.control.pick(root.control.order[index], root);
-    }
-
-    Keys.onLeftPressed: root.cursor = (root.cursor + root.labels.length - 1) % root.labels.length
-    Keys.onRightPressed: root.cursor = (root.cursor + 1) % root.labels.length
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.pick(root.cursor);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Down && root.cursor === 2) {
-            durations.openBelow(cells.itemAt(2), root);
-            event.accepted = true;
-        }
     }
 
     readonly property var modeRuns: {
@@ -162,83 +126,19 @@ FocusScope {
                 height: term.ch * root.arrangement.lines
 
                 Repeater {
-                    id: cells
+                    id: choiceCells
 
                     model: root.control.choices
 
-                    delegate: Item {
-                        id: cell
-
-                        required property var modelData
-                        required property int index
-
-                        readonly property string choiceId: modelData.id
-                        readonly property bool lit: root.control.choice === choiceId
-                        readonly property bool call: choiceId === "automatic" && root.control.choice !== ""
-                            && root.control.choice !== "automatic"
-                        readonly property bool here: root.activeFocus && root.cursor === index
-                        readonly property color tone: choiceId === "automatic" ? root.theme.success : root.theme.warning
-                        readonly property int caretCells: choiceId === "paused" ? root.arrangement.form.arrow + 1 : 0
-
+                    delegate: TermModeCell {
+                        scope: root
+                        tm: term
+                        text: root.labels[index]
+                        caret: "❯"
+                        lead: 1
+                        arrowGap: root.arrangement.form.arrow
                         x: term.cx(root.starts[index])
                         y: term.ch * root.arrangement.rows[index]
-                        width: term.cx(1 + term.len(root.labels[index]) + caretCells)
-                        height: term.ch
-
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.name: modelData.label
-                        Accessible.description: modelData.tip
-                        Accessible.checkable: true
-                        Accessible.checked: lit
-                        Accessible.onPressAction: root.pick(index)
-
-                        TermText {
-                            tm: term
-                            value: cell.here ? "❯" : " "
-                            strong: true
-                            color: root.theme.accent
-                        }
-
-                        TermText {
-                            tm: term
-                            x: term.cx(1)
-                            value: root.labels[cell.index]
-                            strong: cell.lit || cell.call || cell.here
-                            color: cell.lit ? root.theme.onColor(cell.tone)
-                                : (cell.call ? root.theme.accent : (cell.here ? root.theme.fg : root.theme.textMuted))
-                            inverse: cell.lit
-                            inverseColor: cell.tone
-                        }
-
-                        TermText {
-                            visible: cell.choiceId === "paused"
-                            tm: term
-                            x: term.cx(1 + term.len(root.labels[cell.index]) + root.arrangement.form.arrow)
-                            value: "▾"
-                            color: cell.here ? root.theme.fg : root.theme.textMuted
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.forceActiveFocus(Qt.MouseFocusReason);
-                                root.pick(cell.index);
-                            }
-                        }
-
-                        // The arrow has its own hit area: a click there opens the durations.
-                        MouseArea {
-                            visible: cell.choiceId === "paused"
-                            x: term.cx(1 + term.len(root.labels[cell.index]))
-                            width: term.cx(cell.caretCells)
-                            height: term.ch
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.forceActiveFocus(Qt.MouseFocusReason);
-                                durations.openBelow(cell, root);
-                            }
-                        }
                     }
                 }
             }
@@ -265,17 +165,10 @@ FocusScope {
                 TermText {
                     tm: term
                     x: term.cx(2)
-                    value: i18ndc(root.domain, "Key hint for the automation mode switch",
-                                  "← → choose · ⏎ select · ↓ durations")
+                    value: root.keyHint
                     color: root.theme.textMuted
                 }
             }
         }
-    }
-
-    ModeDurationMenu {
-        id: durations
-
-        control: root.control
     }
 }

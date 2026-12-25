@@ -48,7 +48,6 @@ QtObject {
     readonly property color greenInk: theme.readable(greenBright, bg, 5.5)
     readonly property color mutedInk: theme.readable(theme.textMuted, bg, 5.5)
     readonly property color steel: theme.borderInactive
-    readonly property color ok: theme.success
     readonly property color warning: theme.warning
     readonly property color danger: theme.error
 
@@ -117,5 +116,4 @@ QtObject {
     readonly property real cardPad: snap(theme.compact ? Kirigami.Units.smallSpacing * 1.25 : Kirigami.Units.smallSpacing * 1.5)
     readonly property real rowGap: snap(Kirigami.Units.smallSpacing)
     readonly property real pillHeight: snap(unit * 1.55)
-    readonly property real radius: theme.radius > 0 ? theme.radius : 10
 }
