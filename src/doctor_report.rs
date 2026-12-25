@@ -137,13 +137,31 @@ impl RedactionContext {
                 .or_else(|_| std::env::var("LOGNAME"))
                 .or_else(|_| std::env::var("USERNAME"))
                 .ok(),
+            // Shells set HOSTNAME for themselves and mostly do not export it.
             computer_name: std::env::var("COMPUTERNAME")
                 .or_else(|_| std::env::var("HOSTNAME"))
-                .ok(),
+                .or_else(|_| fs::read_to_string("/proc/sys/kernel/hostname"))
+                .ok()
+                .and_then(|name| {
+                    let os_release = fs::read_to_string("/etc/os-release").unwrap_or_default();
+                    telling_computer_name(&name, &os_release)
+                }),
             serials: Vec::new(),
             places: Vec::new(),
         }
     }
+}
+
+/// The computer's name, unless it is the distribution's default one ("fedora"):
+/// that names nobody, and scrubbing it would hide the distribution.
+fn telling_computer_name(name: &str, os_release: &str) -> Option<String> {
+    let name = name.trim();
+    let id = os_release
+        .lines()
+        .find_map(|line| line.strip_prefix("ID="))
+        .map(|id| id.trim().trim_matches(['"', '\'']));
+    (!name.is_empty() && !id.is_some_and(|id| id.eq_ignore_ascii_case(name)))
+        .then(|| name.to_owned())
 }
 
 /// Redact free-form text: home paths, user name, computer name, URL
@@ -746,8 +764,6 @@ pub struct DisplayEvidence {
     pub invalid: Vec<Option<String>>,
     /// The first lines of the `ddcutil detect` reply.
     pub said: Vec<String>,
-    /// The machine's name, hidden in the reply.
-    pub host: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -939,10 +955,7 @@ fn render_displays(out: &mut String, found: &DisplayEvidence, ctx: &RedactionCon
         list(&invalid)
     );
     if !found.said.is_empty() {
-        let mut said = redact_text(&found.said.join("\n"), ctx);
-        if let Some(host) = found.host.as_deref().filter(|host| host.len() >= 3) {
-            said = replace_word_ci(&said, host, "<computer>");
-        }
+        let said = redact_text(&found.said.join("\n"), ctx);
         let _ = writeln!(out, "What `ddcutil detect` said first:\n");
         fence(out, "text", &said);
     }
@@ -959,9 +972,6 @@ pub fn collect_inputs() -> ReportInputs {
         valid: discovery.summary.ddc_monitors,
         invalid: detect.invalid,
         said: detect.said,
-        host: fs::read_to_string("/proc/sys/kernel/hostname")
-            .ok()
-            .map(|name| name.trim().to_owned()),
     };
     let config_path = crate::paths::config_file().ok();
     let (os_release, kernel, session_type, desktop, wayland_display) = collect_platform_env();
@@ -1604,11 +1614,11 @@ mod tests {
                 .ok()
         );
         assert_eq!(
-            ctx.computer_name,
-            std::env::var("COMPUTERNAME")
-                .or_else(|_| std::env::var("HOSTNAME"))
-                .ok()
+            telling_computer_name("alice-desk\n", "NAME=Fedora\nID=fedora\n").as_deref(),
+            Some("alice-desk")
         );
+        assert_eq!(telling_computer_name("Fedora\n", "ID=\"fedora\"\n"), None);
+        assert_eq!(telling_computer_name("\n", ""), None);
         for home in ["", "/"] {
             let ctx = RedactionContext {
                 home: Some(String::from(home)),

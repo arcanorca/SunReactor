@@ -534,7 +534,9 @@ impl DaemonRuntime {
         }
 
         // Persist on every exit path, including a fatal loop error.
-        let _ = self.persist_state_if_changed();
+        if let Err(error) = self.persist_state_if_changed() {
+            tracing::warn!(%error, "the state could not be saved at shutdown");
+        }
         drop(front_desk);
         drop(listener);
 

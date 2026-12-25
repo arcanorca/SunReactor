@@ -1363,9 +1363,9 @@ fn the_unit_loads_from_a_home_with_any_name() {
 fn building_from_source_ends_in_setup() {
     let readme = include_str!("../../README.md");
     let section = readme
-        .split("### Building from Source")
+        .split("\n## Build\n")
         .nth(1)
-        .and_then(|rest| rest.split("\n---").next())
+        .and_then(|rest| rest.split("\n## ").next())
         .expect("the section");
     assert!(section.contains("target/release/sunreactorctl setup"));
     assert!(!section.contains("contrib/systemd"), "{section}");

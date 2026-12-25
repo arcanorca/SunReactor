@@ -223,8 +223,7 @@ impl BoundControlSocket {
 
                     match get_socket_peercred(stream.as_fd()) {
                         Ok(creds) => {
-                            // SAFETY: geteuid has no preconditions and cannot fail.
-                            let current_euid = unsafe { libc::geteuid() };
+                            let current_euid = rustix::process::geteuid().as_raw();
                             if creds.uid.as_raw() != current_euid {
                                 tracing::warn!(
                                     "rejected unauthorized IPC connection from uid {}",

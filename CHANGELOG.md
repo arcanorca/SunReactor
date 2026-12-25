@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Two identical monitors (same model, no serial number) are two displays when their entries name their connectors: both follow ticks, fades and manual values, and `discover --apply` writes such pairs instead of leaving them out. An entry without a connector stays on its monitor when a twin is plugged in. A failed write to one of them reports its real error.
 - A display that is left alone (two that cannot be told apart, a bus-only entry, a duplicate entry, another program fighting over it) now says why and what to do, in `status`, the widget and the TUI; its slider is disabled instead of looking normal.
 - `edid` in a monitor entry never selected anything; it is now refused with the keys to use instead. A `model` beside `ddc_bus` is checked, so a bus that moved to another monitor is not written.
+- The bug report hides the computer's name also where the shell does not export `HOSTNAME`, which is most of them.
+- A `model` in a monitor entry that differs only in case from the monitor's own is the same monitor everywhere.
 - A monitor that takes writes but keeps reading back an old value is, after three tries, written without reading, at most as often as a write-only one, and `status` says so.
 - A monitor that did not answer when its brightness range was first asked for is asked again, so a 0..255 monitor asleep at start is not stuck on the 0..100 scale.
 - A slow monitor no longer makes the commands for the others wait: DDC traffic is serialized per bus, and only `detect` runs alone.

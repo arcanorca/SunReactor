@@ -54,13 +54,13 @@ with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
 PY
 
 cat >"$desc_file" <<EOF
-# SunReactor v${version} — Adaptive Brightness & Weather Widget
+# SunReactor v${version}
 
-Solar- and weather-driven adaptive brightness widget for KDE Plasma 6 (both **Panel Popup** and **Scalable Live Desktop Widget**), synced live with \`sunreactord\` across **41 themes / 13 flagship skins** (Nothing OS, Xbox 360 Blades Light/Dark, Nintendo DS, Nintendo Wii, PlayStation 3 XMB, Cyberpunk 2077, Synthwave '84, Casio Digital, macOS, Windows XP, Amiga, Commodore 64, and more).
+Sets the brightness of monitors (DDC/CI) and laptop panels from the sun's elevation where you live, with optional weather. This widget shows the day's curve and controls each display, from the panel or on the desktop. It works with the \`sunreactord\` user service.
 
-## One-Command Installation
+## Installation
 
-Installing from KDE Store provides the Plasma QML package. To install \`sunreactord\`, \`sunreactorctl\`, and the native C++ Plasma plugin in one step:
+The KDE Store package holds only the QML part. The service, the command line tool and the widget's native plugin come from the install script:
 
 \`\`\`bash
 curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash

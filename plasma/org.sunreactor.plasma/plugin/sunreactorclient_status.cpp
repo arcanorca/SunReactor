@@ -33,7 +33,7 @@ QVariantMap displayProblemMap(const QJsonValue &value)
 QString SunReactorClient::startDaemonCommand()
 {
     return QFileInfo::exists(QStringLiteral("/run/systemd/system"))
-        ? QStringLiteral("systemctl --user enable --now sunreactord")
+        ? QStringLiteral("systemctl --user enable --now sunreactord.service")
         : QStringLiteral("sunreactord &");
 }
 
