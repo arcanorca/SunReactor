@@ -148,7 +148,6 @@ ColumnLayout {
             readonly property int maxPct: strip.entry.maxPct
             readonly property bool hasLimits: strip.entry.hasLimits
             readonly property real target: strip.entry.target
-            readonly property int applied: strip.entry.applied !== undefined ? strip.entry.applied : -1
             readonly property string stateText: strip.entry.stateText
             readonly property bool limitsOpen: strip.entry.limitsOpen
 
@@ -261,25 +260,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: {
-                        const parts = [];
-                        if (strip.entry.notice.length > 0 && strip.entry.reason.length === 0) {
-                            parts.push(strip.entry.notice);
-                        }
-                        if (strip.target >= 0) {
-                            parts.push(i18ndc(root.domain, "Strip legend: where the automatic curve is now",
-                                              "Target %1", Math.round(strip.target)));
-                        }
-                        if (strip.applied >= 0 && strip.applied !== Math.round(strip.entry.percent)) {
-                            parts.push(i18ndc(root.domain, "Strip legend: what the daemon last wrote",
-                                              "Applied %1", strip.applied));
-                        }
-                        if (!strip.hasValue) {
-                            parts.push(i18ndc(root.domain, "Strip legend: the display has not reported a value",
-                                              "No reading"));
-                        }
-                        return parts.join(" · ");
-                    }
+                    text: strip.entry.curveLegend()
                     textFormat: Text.PlainText
                     font: root.style.captionFont
                     color: strip.entry.notice.length > 0 ? root.style.greenInk : root.style.muted
