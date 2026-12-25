@@ -303,7 +303,7 @@ fn the_bug_report_does_not_carry_the_key_from_a_parse_error() {
     assert!(!out.contains("SECRET0123456789"));
 }
 
-/// docs/PROTOCOL.md: "a client treats ... an unknown code as `unknown`".
+/// docs/dev/PROTOCOL.md: "a client treats ... an unknown code as `unknown`".
 #[test]
 fn an_unknown_error_code_from_a_newer_daemon_still_parses() {
     let reply = r#"{"version":1,"response":"error","code":"rate_limited","message":"m"}"#;

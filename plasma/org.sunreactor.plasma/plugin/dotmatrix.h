@@ -8,7 +8,7 @@
 #include <vector>
 
 /*
- * Dot-matrix primitives for the Nothing skin (docs/NOTHING_BRAND.md).
+ * Dot-matrix primitives for the Nothing skin (docs/dev/NOTHING_BRAND.md).
  *
  * Every type is a grid of round dots drawn as ONE QSGGeometryNode per field:
  * each dot is a fan of triangles whose outer ring has alpha 0, so the vertex

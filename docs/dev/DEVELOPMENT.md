@@ -26,17 +26,6 @@ rustup default 1.97.1
 
 ## Local Workflow
 
-Use the `Makefile` shortcuts or run the equivalent Cargo commands directly.
-
-```bash
-make fmt
-make clippy
-make test
-make ci
-```
-
-Raw Cargo equivalents:
-
 ```bash
 cargo fmt --all
 cargo fmt --all --check

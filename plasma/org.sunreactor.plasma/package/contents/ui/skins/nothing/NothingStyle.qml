@@ -1,5 +1,5 @@
 /*
- * The Nothing skin's design system, derived from one Theme (docs/NOTHING_BRAND.md).
+ * The Nothing skin's design system, derived from one Theme (docs/dev/NOTHING_BRAND.md).
  *
  * Colour comes from the palette only: black surface, white ink, grey for
  * secondary text, one red accent for the single signal. Type is two faces:
@@ -58,7 +58,7 @@ QtObject {
     // --- metrics ------------------------------------------------------------------
 
     readonly property real unit: theme.gridUnit
-    /*! Card corner radius (docs/NOTHING_BRAND.md: 20 to 24). */
+    /*! Card corner radius (docs/dev/NOTHING_BRAND.md: 20 to 24). */
     readonly property real radius: 22
     /*! Space between rows and sections. */
     readonly property real gap: Math.max(4, Math.round(unit * 0.34))

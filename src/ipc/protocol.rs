@@ -1135,7 +1135,7 @@ mod tests {
         }
     }
 
-    /// docs/PROTOCOL.md: fields and codes are only added, and an older client
+    /// docs/dev/PROTOCOL.md: fields and codes are only added, and an older client
     /// still reads the reply.
     #[test]
     fn a_newer_daemons_codes_and_values_still_parse() {

@@ -77,7 +77,7 @@ Item {
                                                                     : Kirigami.Theme.highlightColor,
                                                     panelBackground, panelText, 3)
     readonly property color trackInk: Qt.rgba(panelText.r, panelText.g, panelText.b, 0.22)
-    /*! Nothing (docs/NOTHING_BRAND.md): the unlit dot cells in the panel text. */
+    /*! Nothing (docs/dev/NOTHING_BRAND.md): the unlit dot cells in the panel text. */
     readonly property color dotGhost: Qt.rgba(panelText.r, panelText.g, panelText.b, 0.12)
     readonly property color textGhost: Qt.rgba(panelText.r, panelText.g, panelText.b, 0.055)
     /*! Nothing: the dot pitch of a panel graphic (twelve dots across the graphic box, a whole device pixel each). */

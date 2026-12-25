@@ -407,7 +407,7 @@ folder", validation message for bad user themes.
   report are kept in DIR.
 - Rust: unit tests for registry, alias compat, user theme load/extends,
   invalid files, palette parity with the legacy table, IPC round-trips and
-  old-client compatibility; `cargo fmt/clippy/test` per `Makefile`.
+  old-client compatibility; `cargo fmt/clippy/test` per `docs/dev/DEVELOPMENT.md`.
 - Plugin: `ctest` - `test_sunreactorclient` (stand-in QLocalServer: framing,
   unknown-stays-unknown, normaliser, legacy table, old-daemon degradation,
   day-curve parsing and refresh policy, theme list / get_theme / pinning) and
