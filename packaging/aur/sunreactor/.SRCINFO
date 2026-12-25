@@ -15,7 +15,7 @@ pkgbase = sunreactor
 	makedepends = libplasma
 	options = !lto
 	source = sunreactor-0.15.0.tar.gz::https://github.com/arcanorca/SunReactor/archive/refs/tags/v0.15.0.tar.gz
-	sha256sums = SKIP
+	sha256sums = 69f1b42537e7938c09a70517a5b0a068cf438ea78832d66f842ccacbb9d05918
 
 pkgname = sunreactor
 	install = sunreactor.install
