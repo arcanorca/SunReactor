@@ -20,9 +20,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
-import "../../engine"
-import "../../modules"
-import "../../components"
 import "Term.js" as Term
 
 TermModeScope {
