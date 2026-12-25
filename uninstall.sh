@@ -1,7 +1,7 @@
 #!/bin/sh
 # SunReactor uninstaller: a wrapper around `sunreactorctl setup --remove`.
-#   curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
-#   curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash -s -- --purge
+#   curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash -s -- --purge
 # shellcheck disable=SC2015
 set -eu
 

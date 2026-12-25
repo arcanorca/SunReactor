@@ -28,7 +28,7 @@ while [ \$# -gt 0 ]; do
     shift
 done
 case "\$url" in
-    */releases/latest) printf '  "tag_name": "v9.9.9",\n' ;;
+    */releases/latest) printf 'https://github.com/arcanorca/SunReactor/releases%s' "\${LATEST-/tag/v9.9.9}" ;;
     *) cp "$ASSETS/\${url##*/}" "\$out" ;;
 esac
 SH
@@ -78,7 +78,7 @@ run() {
     shift
     rm -f "$TOP/setup-args" "$TOP/network" "$TOP/log"
     STATUS=0
-    env -i HOME="$home" PATH="$FAKE:/usr/bin:/bin" TMPDIR="$TOP" SETUP_STATUS="${SETUP_STATUS:-0}" \
+    env -i HOME="$home" PATH="$FAKE:/usr/bin:/bin" TMPDIR="$TOP" SETUP_STATUS="${SETUP_STATUS:-0}" LATEST="${LATEST-/tag/v9.9.9}" \
         "$@" >"$TOP/log" 2>&1 || STATUS=$?
 }
 nothing_ran() { [[ ! -e "$TOP/setup-args" ]] || fail "setup was run"; }
@@ -132,6 +132,7 @@ test_a_bad_release_runs_nothing() {
     refused 'does not contain the downloaded artifact'
     release new 2.17 extra
     refused 'Unexpected or unsafe archive member: extra'
+    LATEST='' refused 'names no latest release'
     release old
     refused 'older than this installer'
     has "$TOP/log" 'raw.githubusercontent.com/arcanorca/SunReactor/v9.9.9/install.sh'

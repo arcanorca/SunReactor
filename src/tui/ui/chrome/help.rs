@@ -23,7 +23,7 @@ const OTHER_KEYS: &[(&str, &str)] = &[
 ];
 
 pub(crate) fn render_help(f: &mut Frame, app: &mut Model, palette: &Palette) {
-    let screen = f.size();
+    let screen = f.area();
     let styles = palette.styles();
     let width = screen.width.saturating_sub(4).clamp(30, 72);
     let height = screen.height.saturating_sub(2).clamp(8, 26);

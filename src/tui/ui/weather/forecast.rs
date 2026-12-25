@@ -235,8 +235,7 @@ pub(super) fn render_forecast(
         while label <= ceiling + 0.01 {
             let row = row_of(label);
             for column in 0..plot_width {
-                buffer
-                    .get_mut(plot_x + column, plot_top + row)
+                buffer[(plot_x + column, plot_top + row)]
                     .set_symbol("┈")
                     .set_style(grid);
             }
@@ -257,7 +256,7 @@ pub(super) fn render_forecast(
             let color = crate::tui::theme::mix(temperature_color(celsius), palette.accent, 0.3);
             for step_row in 0..plot_height {
                 let row = plot_top + plot_height - 1 - step_row;
-                let cell = buffer.get_mut(plot_x + column, row);
+                let cell = &mut buffer[(plot_x + column, row)];
                 if step_row < full {
                     let height = f64::from(step_row + 1) / f64::from(plot_height);
                     cell.set_symbol("█")
@@ -292,7 +291,7 @@ pub(super) fn render_forecast(
     if (first..=last).contains(&now_epoch) {
         let column = column_of(now_epoch);
         for row in 0..plot_height {
-            let cell = f.buffer_mut().get_mut(plot_x + column, plot_top + row);
+            let cell = &mut f.buffer_mut()[(plot_x + column, plot_top + row)];
             let style = cell.style().fg(palette.fg);
             cell.set_symbol("╎").set_style(style);
         }
@@ -338,15 +337,13 @@ pub(super) fn render_forecast(
         ));
         let buffer = f.buffer_mut();
         for col in 0..plot_width {
-            buffer
-                .get_mut(plot_x + col, current_y)
+            buffer[(plot_x + col, current_y)]
                 .set_symbol("─")
                 .set_style(axis_style);
         }
         for (_, center) in &displayed_samples {
             if *center >= plot_x && *center < plot_x + plot_width {
-                buffer
-                    .get_mut(*center, current_y)
+                buffer[(*center, current_y)]
                     .set_symbol("┴")
                     .set_style(axis_style);
             }

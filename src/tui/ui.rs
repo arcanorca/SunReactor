@@ -28,7 +28,7 @@ const LOGO_MIN_WIDTH: u16 = 76;
 const LOGO_MIN_HEIGHT: u16 = 32;
 
 pub fn ui(f: &mut Frame, app: &mut Model) {
-    let size = f.size();
+    let size = f.area();
     let palette = app.config.tui.theme.palette();
     let styles = palette.styles();
 
@@ -92,7 +92,7 @@ fn render_screen(f: &mut Frame, app: &mut Model, size: Rect, palette: &Palette) 
 
     let mut theme_state = None;
     if let crate::tui::model::ActiveModal::ThemeSelect(ref state, _) = app.active_modal {
-        theme_state = Some(state.clone());
+        theme_state = Some(*state);
     }
 
     if let Some(mut state) = theme_state {
@@ -151,7 +151,7 @@ fn render_forget_modal(f: &mut Frame, palette: &Palette, id: &str) {
     use ratatui::widgets::{Borders, Clear, Paragraph, Wrap};
 
     let styles = palette.styles();
-    let area = kit::centered(f.size(), 50.min(f.size().width), 6.min(f.size().height));
+    let area = kit::centered(f.area(), 50.min(f.area().width), 6.min(f.area().height));
     f.render_widget(Clear, area);
     let lines = vec![
         Line::from(format!("Forget `{id}`?")),
@@ -173,7 +173,7 @@ fn render_forget_modal(f: &mut Frame, palette: &Palette, id: &str) {
 fn render_theme_modal(f: &mut Frame, palette: &Palette, state: &mut ratatui::widgets::ListState) {
     use ratatui::widgets::{Borders, Clear, List, ListItem};
 
-    let area = f.size();
+    let area = f.area();
     let width = 50;
     let height = 20;
     let x = area.width.saturating_sub(width) / 2;

@@ -116,8 +116,8 @@ QtObject {
     readonly property color ruleFaint: theme.mix(panel, theme.textMuted, 0.14)
     readonly property color ghost: theme.mix(panel, theme.textMuted, 0.2)
     /*! Text on a solid yellow or red face: the navy background. */
-    readonly property color onYellow: theme.bg
-    readonly property color onRed: theme.bg
+    readonly property color inkOnYellow: theme.bg
+    readonly property color inkOnRed: theme.bg
     /*! Bloom strength of emissive traces (widget.glow). */
     readonly property real glow: theme.glow
 }

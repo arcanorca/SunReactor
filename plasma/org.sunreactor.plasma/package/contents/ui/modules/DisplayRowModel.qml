@@ -198,6 +198,26 @@ QtObject {
         return held ? i18ndc(domain, "Display state, short: changed outside SunReactor", "Held") : "";
     }
 
+    /*! The line under a row in the card skins (wii, xbox360): a notice, where the
+        curve is, what was last written when it differs, or that nothing was read. */
+    function curveLegend(): string {
+        const domain = displays.settings.domain;
+        const parts = [];
+        if (notice.length > 0 && reason.length === 0) {
+            parts.push(notice);
+        }
+        if (target >= 0) {
+            parts.push(i18ndc(domain, "Strip legend: where the automatic curve is now", "Target %1", Math.round(target)));
+        }
+        if (applied >= 0 && applied !== Math.round(percent)) {
+            parts.push(i18ndc(domain, "Strip legend: what the daemon last wrote", "Applied %1", applied));
+        }
+        if (!known) {
+            parts.push(i18ndc(domain, "Strip legend: the display has not reported a value", "No reading"));
+        }
+        return parts.join(" · ");
+    }
+
     function _number(key) {
         return monitor !== null && monitor[key] !== undefined ? monitor[key] : -1;
     }

@@ -147,6 +147,15 @@ var SKINS = {
         forecast: "skins/ps3/Forecast.qml",
         suntimes: "skins/ps3/SunTimes.qml"
     },
+    "id:dreamcast": {
+        telemetry: "skins/dreamcast/Telemetry.qml",
+        curve: "skins/dreamcast/LightCycle.qml",
+        displays: "skins/dreamcast/Displays.qml",
+        automation: "skins/dreamcast/Automation.qml",
+        weather: "skins/dreamcast/Weather.qml",
+        forecast: "skins/dreamcast/Forecast.qml",
+        suntimes: "skins/dreamcast/SunTimes.qml"
+    },
     "id:wii": {
         telemetry: "skins/wii/Telemetry.qml",
         curve: "skins/wii/LightCycle.qml",
@@ -286,6 +295,7 @@ var TABBAR = {
     "id:ps3": "skins/ps3/Tabs.qml",
     "id:macos": "skins/macos/Tabs.qml",
     "id:wii": "skins/wii/Tabs.qml",
+    "id:dreamcast": "skins/dreamcast/Tabs.qml",
     "id:nds": "skins/nds/Tabs.qml",
     "id:xbox360": "skins/xbox360/Tabs.qml"
 };
@@ -315,7 +325,8 @@ var OVERLAY = {
     "id:ps3": "skins/ps3/Waves.qml",
     "id:commodore64": "skins/commodore64/C64Frame.qml",
     "id:xbox360": "skins/xbox360/Overlay.qml",
-    "id:wii": "skins/wii/Overlay.qml"
+    "id:wii": "skins/wii/Overlay.qml",
+    "id:dreamcast": "skins/dreamcast/DcOverlay.qml"
 };
 
 /*
@@ -374,6 +385,7 @@ var WEATHERICON = {
     "id:ps3": WEATHERICON_DIR + "Ps3Icon.qml",
     "id:macos": WEATHERICON_DIR + "MacosIcon.qml",
     "id:wii": WEATHERICON_DIR + "WiiWeatherIcon.qml",
+    "id:dreamcast": "skins/dreamcast/DcWeatherIcon.qml",
     "id:winxp": WEATHERICON_DIR + "WinXpWeatherIcon.qml",
     "id:cyberpunk": WEATHERICON_DIR + "CyberpunkIcon.qml",
     "id:synthwave84": WEATHERICON_DIR + "SynthwaveIcon.qml",

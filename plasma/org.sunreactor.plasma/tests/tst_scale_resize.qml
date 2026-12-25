@@ -31,7 +31,8 @@ Item {
         lowest: 60
         highest: 150
         floor: 217
-        preferred: Qt.size(popup.width, popup.height)
+        // What the content needs at the drawn scale, as in the widget.
+        preferred: Qt.size(3 * (liveScale || current), 4 * (liveScale || current))
     }
 
     SignalSpy {
@@ -57,7 +58,7 @@ Item {
             popup.height = 600;
             wait(0);
             verify(!resize.active);
-            compare(resize.scale, 0);
+            compare(resize.liveScale, 0);
             compare(committed.count, 0);
         }
 
@@ -65,21 +66,21 @@ Item {
             resize.begin(Qt.RightEdge | Qt.BottomEdge);
             popup.width = 330;
             popup.height = 500;
-            tryCompare(resize, "scale", 110);
+            tryCompare(resize, "liveScale", 110);
             popup.width = 360;
-            tryCompare(resize, "scale", 120);
+            tryCompare(resize, "liveScale", 120);
             compare(committed.count, 0);
             resize.end();
             compare(committed.count, 1);
             compare(committed.signalArguments[0][0], 120);
             verify(!resize.active);
-            compare(resize.scale, 0);
+            compare(resize.liveScale, 0);
         }
 
         function test_top_or_bottom_follows_height(): void {
             resize.begin(Qt.BottomEdge);
             popup.height = 500;
-            tryCompare(resize, "scale", 125);
+            tryCompare(resize, "liveScale", 125);
             resize.end();
             compare(committed.signalArguments[0][0], 125);
         }
@@ -97,10 +98,32 @@ Item {
             compare(resize.maximum, Qt.size(450, 600));
             compare(resize.held, Qt.size(300, 400));
             popup.width = 2000;
-            tryCompare(resize, "scale", 150);
+            tryCompare(resize, "liveScale", 150);
             popup.width = 100;
-            tryCompare(resize, "scale", 60);
+            tryCompare(resize, "liveScale", 60);
             resize.end();
+        }
+
+        // Very likely let go: stored after a short quiet, and a resize that goes on
+        // is followed as before.
+        function test_rest_stores_and_may_go_on(): void {
+            const popupResize = findChild(resize, "popupResize");
+            resize.begin(Qt.RightEdge);
+            popup.width = 330;
+            tryCompare(resize, "liveScale", 110);
+            popupResize.rested();
+            verify(!resize.settled);
+            tryVerify(() => resize.settled);
+            compare(committed.count, 1);
+            compare(committed.signalArguments[0][0], 110);
+            popup.width = 360;
+            tryCompare(resize, "liveScale", 120);
+            verify(!resize.settled);
+            wait(100);
+            compare(committed.count, 1);
+            resize.end();
+            compare(committed.count, 2);
+            compare(committed.signalArguments[1][0], 120);
         }
 
         function test_a_click_writes_nothing(): void {

@@ -546,7 +546,7 @@ ColumnLayout {
                         text: i18ndc(root.domain, "Cursor tag: the current time", "NOW %1", Format.timeText(day.now))
                         textFormat: Text.PlainText
                         font: root.style.tinyFont
-                        color: root.style.onRed
+                        color: root.style.inkOnRed
                     }
                 }
 

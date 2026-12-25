@@ -105,7 +105,7 @@
         let mut screen = String::new();
         for y in 0..buffer.area.height {
             for x in 0..buffer.area.width {
-                screen.push_str(buffer.get(x, y).symbol());
+                screen.push_str(buffer[(x, y)].symbol());
             }
             screen.push('\n');
         }

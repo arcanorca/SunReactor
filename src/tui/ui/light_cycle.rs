@@ -305,8 +305,7 @@ fn render_chart(
     let buffer = f.buffer_mut();
     let mut put = |column: u16, row: u16, symbol: &str, style: Style| {
         if column < plot.width && row < plot.height {
-            buffer
-                .get_mut(plot.x + column, plot.y + row)
+            buffer[(plot.x + column, plot.y + row)]
                 .set_symbol(symbol)
                 .set_style(style);
         }
@@ -548,8 +547,7 @@ fn render_events(
         );
         if index > 0 {
             for row in 0..area.height {
-                f.buffer_mut()
-                    .get_mut(x, area.y + row)
+                f.buffer_mut()[(x, area.y + row)]
                     .set_symbol("│")
                     .set_style(styles.border_normal);
             }
@@ -764,8 +762,7 @@ fn render_info(
         Rect::new(body.x + 1, body.y, half.saturating_sub(2), 2),
     );
     for row in 0..2 {
-        f.buffer_mut()
-            .get_mut(body.x + half, body.y + row)
+        f.buffer_mut()[(body.x + half, body.y + row)]
             .set_symbol("│")
             .set_style(styles.border_normal);
     }

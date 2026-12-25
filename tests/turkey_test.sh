@@ -33,7 +33,7 @@ pick_turkish_locale() {
     local avail
     avail="$(locale -a 2>/dev/null || true)"
     for cand in tr_TR.UTF-8 tr_TR.utf8; do
-        if printf '%s\n' "$avail" | grep -qxF "$cand"; then
+        if grep -qxF "$cand" <<<"$avail"; then
             printf '%s\n' "$cand"
             return 0
         fi
@@ -65,7 +65,7 @@ wait_for_status() {
     shift
     local i
     for ((i = 0; i < 60; i++)); do
-        if "$@" "$ctl" status 2>/dev/null | grep -qxF 'daemon_alive: true'; then
+        if grep -qxF 'daemon_alive: true' < <("$@" "$ctl" status 2>/dev/null); then
             return 0
         fi
         sleep 0.1
@@ -130,7 +130,7 @@ run_case() {
     if command -v systemd-analyze >/dev/null 2>&1; then
         local verify_out
         verify_out="$("${base_env[@]}" systemd-analyze --user verify "$staged_unit" 2>&1 || true)"
-        if printf '%s\n' "$verify_out" | grep -qF "$staged_unit"; then
+        if grep -qF "$staged_unit" <<<"$verify_out"; then
             fail "systemd-analyze rejected unit: $verify_out"
         fi
     fi
@@ -197,11 +197,11 @@ EOF
     local report
     report="$("${base_env[@]}" "$installed_ctl" doctor --report)" ||
         fail "doctor --report failed"
-    if printf '%s\n' "$report" | grep -qF "$user_folder"; then
+    if grep -qF "$user_folder" <<<"$report"; then
         fail "doctor --report leaked user folder name"
     fi
     if [[ -n "$HOST_NAME" && ${#HOST_NAME} -ge 3 ]]; then
-        if printf '%s\n' "$report" | grep -qiF "$HOST_NAME"; then
+        if grep -qiF "$HOST_NAME" <<<"$report"; then
             fail "doctor --report leaked hostname"
         fi
     fi

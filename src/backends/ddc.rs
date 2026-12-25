@@ -910,7 +910,7 @@ fn connection_in(selector: &MonitorSelector, root: &Path) -> Option<bool> {
         .model
         .as_ref()
         .zip(normalized(&selector.model))
-        .is_some_and(|(found, wanted)| *found != wanted);
+        .is_some_and(|(found, wanted)| !found.eq_ignore_ascii_case(&wanted));
     other.then_some(false)
 }
 
@@ -1021,7 +1021,11 @@ impl EdidIdentity {
         }
         edid.is_none_or(|edid| edid.to_ascii_lowercase() == self.hex)
             && serial.is_none_or(|serial| self.serial.as_deref() == Some(serial.as_str()))
-            && model.is_none_or(|model| self.model.as_deref() == Some(model.as_str()))
+            && model.is_none_or(|model| {
+                self.model
+                    .as_deref()
+                    .is_some_and(|found| found.eq_ignore_ascii_case(&model))
+            })
     }
 }
 
@@ -1810,6 +1814,11 @@ mod tests {
         // DisplayPort: the AUX adapter inside the connector wins over `ddc`.
         assert_eq!(
             plan(&identified("card1-DP-1", "Mi Monitor", None)).as_deref(),
+            Some("--bus 7")
+        );
+        // As everywhere else, the case of a model does not matter.
+        assert_eq!(
+            plan(&identified("card1-DP-1", "MI MONITOR", None)).as_deref(),
             Some("--bus 7")
         );
         assert_eq!(

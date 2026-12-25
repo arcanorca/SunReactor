@@ -54,7 +54,8 @@ while [ $# -gt 0 ]; do
     shift
 done
 case "$url" in
-    */releases/latest) printf '  "tag_name": "v%s",\n' "$SR_VERSION" ;;
+    *api.github.com*) printf '  "tag_name": "v%s",\n' "$SR_VERSION" ;; # installers before 0.15
+    */releases/latest) printf 'https://github.com/arcanorca/SunReactor/releases/tag/v%s' "$SR_VERSION" ;;
     *) [ -f "$SR_RELEASE/${url##*/}" ] || exit 22; cp "$SR_RELEASE/${url##*/}" "$out" ;;
 esac
 SHIM

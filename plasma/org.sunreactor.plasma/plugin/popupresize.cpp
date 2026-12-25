@@ -44,6 +44,9 @@ void PopupResize::finish()
     if (QCoreApplication::instance()) {
         QCoreApplication::instance()->removeEventFilter(this);
     }
+    if (m_window) {
+        m_window->installEventFilter(this);
+    }
     Q_EMIT released();
 }
 
@@ -74,6 +77,10 @@ bool PopupResize::eventFilter(QObject *watched, QEvent *event)
         if (edges) {
             m_armed = true;
             m_taken = false;
+            m_shown = m_window->size();
+            // The application's filter sees this window too: not both, or every
+            // event would come twice.
+            m_window->removeEventFilter(this);
             QCoreApplication::instance()->installEventFilter(this);
             Q_EMIT pressed(int(edges));
         }
@@ -92,6 +99,12 @@ bool PopupResize::eventFilter(QObject *watched, QEvent *event)
         if (m_taken) {
             finish();
         }
+        break;
+    case QEvent::Expose:
+        if (m_taken && m_window->size() == m_shown) {
+            Q_EMIT rested();
+        }
+        m_shown = m_window->size();
         break;
     case QEvent::Hide:
         finish();

@@ -105,7 +105,7 @@ pub(super) fn render_location_form(
 /// Shows the config error on the row just below the form, if it fits.
 fn render_config_error(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyles) {
     if let Some(error) = &app.config_error {
-        if area.y + area.height < f.size().height {
+        if area.y + area.height < f.area().height {
             f.render_widget(
                 Paragraph::new(Span::styled(
                     format!(

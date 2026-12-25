@@ -294,26 +294,32 @@ mod linux {
             assert_eq!(wait_readable([fd], Some(Duration::ZERO)), [false]);
         }
 
+        /// Whether `ring` ends a sleep. The bell is one for the whole process,
+        /// so a sleep in another test may use a ring up: then it rings again.
+        fn ends_a_sleep(ring: impl Fn()) -> bool {
+            // Nothing ever connects here.
+            let (quiet, _peer) = UnixStream::pair().expect("pair");
+            (0..10).any(|_| {
+                ring();
+                let started = Instant::now();
+                sleep_until_rung(quiet.as_raw_fd(), Duration::from_secs(3));
+                started.elapsed() < Duration::from_secs(2)
+            })
+        }
+
         #[test]
         fn a_registered_signal_rings_the_loop() {
             // Unhandled, SIGUSR2 would end the test process.
             wake_loop_on_signal(libc::SIGUSR2).expect("handler");
-            // SAFETY: raises a signal this process now handles.
-            assert_eq!(unsafe { libc::raise(libc::SIGUSR2) }, 0);
-            let (quiet, _peer) = UnixStream::pair().expect("pair");
-            let started = Instant::now();
-            sleep_until_rung(quiet.as_raw_fd(), Duration::from_secs(30));
-            assert!(started.elapsed() < Duration::from_secs(5));
+            assert!(ends_a_sleep(|| {
+                // SAFETY: raises a signal this process now handles.
+                assert_eq!(unsafe { libc::raise(libc::SIGUSR2) }, 0);
+            }));
         }
 
         #[test]
-        fn a_ring_ends_the_sleep_and_is_used_up() {
-            // Nothing ever connects here.
-            let (quiet, _peer) = UnixStream::pair().expect("pair");
-            wake_loop();
-            let started = Instant::now();
-            sleep_until_rung(quiet.as_raw_fd(), Duration::from_secs(30));
-            assert!(started.elapsed() < Duration::from_secs(5));
+        fn a_ring_ends_the_sleep() {
+            assert!(ends_a_sleep(wake_loop));
         }
     }
 }

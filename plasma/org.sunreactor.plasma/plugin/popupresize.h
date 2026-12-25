@@ -18,10 +18,12 @@
 // A release with no Leave before it was a click. A size Plasma or the widget
 // sets is never a resize: nothing starts without a press.
 //
-// Let go over another program's window, no event tells the end: the configure
-// that drops xdg_toplevel's "resizing" state is not passed on by Qt, and it
-// looks like any configure whose size rounds to the last one's. The resize then
-// ends when the pointer is back, at the next press, or when the popup hides.
+// Let go over another program's window (the popup stopped at a limit, the pointer
+// went on), no pointer event tells the end. The compositor then sends a configure
+// that only drops xdg_toplevel's "resizing" state: an Expose with no new size.
+// While still resizing, a size that rounds to the last one's looks the same, so
+// that is told apart as rested(): probably let go, but the resize may go on. It
+// ends for sure when the pointer is back, at the next press, or at the hiding.
 class PopupResize : public QObject
 {
     Q_OBJECT
@@ -48,6 +50,8 @@ Q_SIGNALS:
     void pressed(int edges);
     // The pointer let go; also after a press that resized nothing.
     void released();
+    // The compositor confirmed the size it had: very likely the pointer let go.
+    void rested();
 
 private:
     void watch(QQuickWindow *window);
@@ -57,4 +61,5 @@ private:
     QPointer<QQuickWindow> m_window;
     bool m_armed = false; // a margin press, not yet let go
     bool m_taken = false; // the compositor has the pointer
+    QSize m_shown; // the size at the last Expose
 };

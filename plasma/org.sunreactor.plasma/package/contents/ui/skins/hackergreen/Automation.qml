@@ -18,28 +18,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.sunreactor.plasma
 
-import "../../engine"
-import "../../modules"
-import "../../components"
 import "../terminal"
 import "Hg.js" as Hg
 
-FocusScope {
+TermModeScope {
     id: root
 
-    required property Theme theme
-    required property SunReactorClient client
-    required property ModuleSettings settings
-
-    readonly property ModeControl control: ModeControl {
-        client: root.client
-        settings: root.settings
-    }
-    readonly property string domain: settings.domain
-    readonly property bool available: client.isConnected || client.statusStale
-
-    /*! The button the keys act on: 0 automatic, 1 manual, 2 paused. */
-    property int cursor: 0
+    cells: buttons
 
     readonly property int gap: 2
     /*! Short labels for the buttons; the choice ids come from ModeControl. */
@@ -60,21 +45,12 @@ FocusScope {
         return out;
     }
 
-    activeFocusOnTab: true
     implicitHeight: section.implicitHeight
-
-    Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(domain, "Accessible name of the automation mode switch", "Automation mode")
 
     TermMetrics {
         id: term
 
         theme: root.theme
-    }
-
-    function pick(index) {
-        root.cursor = index;
-        root.control.pick(root.control.order[index], root);
     }
 
     /*! Splits the sentence at its " · " separators into lines of at most `width` cells. */
@@ -94,18 +70,6 @@ FocusScope {
             out.push(line);
         }
         return out;
-    }
-
-    Keys.onLeftPressed: root.cursor = (root.cursor + root.labels.length - 1) % root.labels.length
-    Keys.onRightPressed: root.cursor = (root.cursor + 1) % root.labels.length
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.pick(root.cursor);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Down && root.cursor === 2) {
-            durations.openBelow(buttons.itemAt(2), root);
-            event.accepted = true;
-        }
     }
 
     readonly property var modeFlag: {
@@ -151,79 +115,13 @@ FocusScope {
 
                     model: root.control.choices
 
-                    delegate: Item {
-                        id: button
-
-                        required property var modelData
-                        required property int index
-
-                        readonly property string choiceId: modelData.id
-                        readonly property bool lit: root.control.choice === choiceId
-                        readonly property bool call: choiceId === "automatic" && root.control.choice !== ""
-                            && root.control.choice !== "automatic"
-                        readonly property bool here: root.activeFocus && root.cursor === index
-                        readonly property color tone: choiceId === "automatic" ? root.theme.success : root.theme.warning
-
+                    delegate: TermModeCell {
+                        scope: root
+                        tm: term
+                        text: root.labels[index]
+                        caret: "›"
+                        caretColumn: -2
                         x: term.cx(2 + root.starts[index])
-                        y: 0
-                        width: term.cx(term.len(root.labels[index]) + (choiceId === "paused" ? 2 : 0))
-                        height: term.ch
-
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.name: modelData.label
-                        Accessible.description: modelData.tip
-                        Accessible.checkable: true
-                        Accessible.checked: lit
-                        Accessible.onPressAction: root.pick(index)
-
-                        TermText {
-                            tm: term
-                            x: term.cx(-2)
-                            visible: button.here
-                            value: "›"
-                            strong: true
-                            color: root.theme.accent
-                        }
-
-                        TermText {
-                            tm: term
-                            value: root.labels[button.index]
-                            strong: button.lit || button.call || button.here
-                            color: button.lit ? root.theme.onColor(button.tone)
-                                : (button.call ? root.theme.accent : (button.here ? root.theme.fg : root.theme.textMuted))
-                            inverse: button.lit
-                            inverseColor: button.tone
-                        }
-
-                        TermText {
-                            visible: button.choiceId === "paused"
-                            tm: term
-                            x: term.cx(term.len(root.labels[button.index]) + 1)
-                            value: "▾"
-                            color: button.here ? root.theme.fg : root.theme.textMuted
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.forceActiveFocus(Qt.MouseFocusReason);
-                                root.pick(button.index);
-                            }
-                        }
-
-                        // The arrow has its own hit area: a click there opens the durations.
-                        MouseArea {
-                            visible: button.choiceId === "paused"
-                            x: term.cx(term.len(root.labels[button.index]))
-                            width: term.cx(2)
-                            height: term.ch
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.forceActiveFocus(Qt.MouseFocusReason);
-                                durations.openBelow(button, root);
-                            }
-                        }
                     }
                 }
             }
@@ -270,17 +168,10 @@ FocusScope {
                 TermText {
                     tm: term
                     x: term.cx(2)
-                    value: i18ndc(root.domain, "Key hint for the automation mode switch",
-                                  "← → choose · ⏎ select · ↓ durations")
+                    value: root.keyHint
                     color: root.theme.textMuted
                 }
             }
         }
-    }
-
-    ModeDurationMenu {
-        id: durations
-
-        control: root.control
     }
 }

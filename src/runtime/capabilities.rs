@@ -29,6 +29,10 @@ const MISSING_RETRY: [Duration; 5] = [
     Duration::from_mins(5),
 ];
 
+/// Only after this long without a miss do the gaps start over: a monitor in
+/// standby is found and missed by turns.
+const MISSES_FORGOTTEN: Duration = Duration::from_mins(10);
+
 #[derive(Debug)]
 enum CapabilityRefreshResult {
     Completed {
@@ -61,6 +65,7 @@ pub(super) struct CapabilityRefreshState {
     retry: Option<Duration>,
     /// Observations in a row that missed a connected display.
     misses: usize,
+    last_missed: Option<Instant>,
     /// Missing displays that have answered a read and been asked about.
     heard: BTreeSet<String>,
 }
@@ -79,6 +84,7 @@ impl Default for CapabilityRefreshState {
             last_started: None,
             retry: None,
             misses: 0,
+            last_missed: None,
             heard: BTreeSet::new(),
         }
     }
@@ -200,19 +206,28 @@ impl CapabilityRefreshState {
 
     /// Takes in which connected displays the latest observation missed and
     /// returns when to look again for them.
-    pub(super) fn note_missing(&mut self, missing: &BTreeSet<String>) -> Option<Duration> {
-        self.heard.retain(|id| missing.contains(id));
+    pub(super) fn note_missing(
+        &mut self,
+        missing: &BTreeSet<String>,
+        now: Instant,
+    ) -> Option<Duration> {
+        if self
+            .last_missed
+            .is_some_and(|at| now.saturating_duration_since(at) >= MISSES_FORGOTTEN)
+        {
+            self.forget_misses();
+        }
         if missing.is_empty() {
-            self.misses = 0;
             return None;
         }
+        self.last_missed = Some(now);
         let gap = MISSING_RETRY[self.misses.min(MISSING_RETRY.len() - 1)];
         self.misses += 1;
         Some(gap)
     }
 
     /// A display the latest observation missed answered a read: look at once,
-    /// but only once until an observation finds it.
+    /// but only once until the misses are forgotten.
     pub(super) fn heard_from_missing(&mut self, logical_id: &str) {
         if self.heard.insert(logical_id.to_owned()) {
             self.requested = true;
@@ -221,8 +236,14 @@ impl CapabilityRefreshState {
 
     /// Something changed, or the user asked: the gaps start over.
     pub(super) fn restart_gaps(&mut self) {
-        self.misses = 0;
+        self.forget_misses();
         self.requested = true;
+    }
+
+    fn forget_misses(&mut self) {
+        self.misses = 0;
+        self.last_missed = None;
+        self.heard.clear();
     }
 
     pub(super) fn is_requested(&self) -> bool {
@@ -351,13 +372,32 @@ mod tests {
     fn a_missing_display_is_looked_at_again_with_growing_gaps() {
         let mut state = CapabilityRefreshState::default();
         let missing = BTreeSet::from([String::from("desk")]);
+        let t0 = Instant::now();
         let gaps: Vec<u64> = (0..7)
-            .filter_map(|_| state.note_missing(&missing))
+            .filter_map(|_| state.note_missing(&missing, t0))
             .map(|gap| gap.as_secs())
             .collect();
         assert_eq!(gaps, [10, 30, 60, 120, 300, 300, 300]);
-        assert_eq!(state.note_missing(&BTreeSet::new()), None);
-        assert_eq!(state.note_missing(&missing), Some(Duration::from_secs(10)));
+
+        // Found and missed by turns, as in standby: no new round of gaps, and
+        // an answer does not ask for a look each time.
+        state.heard_from_missing("desk");
+        state.note_started(t0);
+        assert_eq!(state.note_missing(&BTreeSet::new(), t0), None);
+        state.heard_from_missing("desk");
+        assert!(!state.is_requested());
+        let again = state.note_missing(&missing, t0 + Duration::from_mins(1));
+        assert_eq!(again, Some(Duration::from_mins(5)));
+
+        let first = Some(Duration::from_secs(10));
+        let later = t0 + Duration::from_mins(1) + MISSES_FORGOTTEN;
+        assert_eq!(state.note_missing(&missing, later), first);
+        state.heard_from_missing("desk");
+        assert!(state.is_requested());
+        state.note_started(later);
+        state.note_missing(&missing, later);
+        state.restart_gaps();
+        assert_eq!(state.note_missing(&missing, later), first, "a hotplug");
     }
 
     #[test]

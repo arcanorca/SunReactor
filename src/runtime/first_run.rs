@@ -131,7 +131,9 @@ impl DaemonRuntime {
             tracing::warn!(error = %error, "display_state_not_saved");
         }
         let missing = self.missing_monitors();
-        let again = self.capability_refresh.note_missing(&missing);
+        let again = self
+            .capability_refresh
+            .note_missing(&missing, super::clock::instant_now());
         // A blocked machine has its own retry, and no display to wait for.
         let again = again.filter(|_| !blocked);
         self.capability_refresh

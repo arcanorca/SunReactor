@@ -461,6 +461,7 @@ The registry contains the built-in themes below, in list order:
 | `zenburn` | Zenburn | Editor palettes | terminal | terminal | family default |
 | `braun` | Braun | Hardware | instrument | vector | instrument skin, own flavour |
 | `casiodigital` | Casio Digital | Hardware | instrument | vector | flagship skin |
+| `dreamcast` | Dreamcast | Hardware | instrument | vector | flagship skin |
 | `nds` | Nintendo DS | Hardware | instrument | vector | flagship skin |
 | `wii` | Nintendo Wii | Hardware | instrument | vector | flagship skin |
 | `nixie` | Nixie | Hardware | instrument | vector | instrument skin, own flavour |
@@ -482,20 +483,29 @@ The registry contains the built-in themes below, in list order:
 | `unixworkstation` | UNIX Workstation | Retro | instrument | vector | family default |
 | `winxp` | Windows XP | Retro | instrument | vector | flagship skin |
 
-Summary: 11 flagship skins (Casio Digital, Cyberpunk, Hacker Green, macOS,
+Summary: 12 flagship skins (Casio Digital, Cyberpunk, Dreamcast, Hacker Green, macOS,
 Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii, Windows XP,
 Xbox 360), 5 instrument flavours (Braun, Nixie, Oscilloscope, ThinkPad, VFD
 Hi-Fi), the native desktop themes and 25 family defaults.
 
+Console, system and brand names belong to their owners. These themes are fan work, not made or endorsed by them.
+
 ## 8. Screenshots
 
-Captured headless at 1.35x device pixel ratio with the fake daemon in the
-widget's QA harness (`plasma/org.sunreactor.plasma/tools/shot.sh`):
+The brightness page with the same demo data and the same moment in each theme, taken headless with the
+fake daemon (`plasma/org.sunreactor.plasma/tools/shot.sh --scenario demo`), dark palette.
 
-| Image | What it shows |
-|---|---|
-| ![Eight flagship themes on the brightness page](images/widget-themes.png) | The popup's brightness page for Amiga, Casio Digital, Cyberpunk, Hacker Green, NDS, Nothing, Synthwave '84 and Windows XP |
-| ![The same themes on the weather page](images/widget-weather.png) | The weather page of the same eight themes, each with its own weather art |
+The Desktop group:
+
+![The widget in Adwaita, Arc, Breeze, COSMIC, elementary, Fluent, macOS, Material 3, Mint-Y, Oxygen, Sweet and Yaru](images/themes-desktop.png)
+
+Themes with their own layout, and Braun:
+
+![The widget in Braun, Casio Digital, Commodore 64, Cyberpunk, Hacker Green, Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii, Windows XP and Xbox 360](images/themes-own-layout.png)
+
+Dreamcast, both pages:
+
+![The widget in Dreamcast: the brightness page with an amber dot-matrix day curve and a slider per display, and the weather page with a sun behind a cloud](images/theme-dreamcast.png)
 
 ## 9. Troubleshooting
 

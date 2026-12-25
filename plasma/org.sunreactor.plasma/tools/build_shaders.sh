@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Rebuilds the shader packs of the widget: every package/contents/ui/skins/*/shaders/*.frag
-# becomes a .qsb beside it, compiled by Qt's qsb for the RHI backends (GLSL 100 es,
+# Rebuilds the shader packs of the widget: every tools/shaders/SKIN/*.frag becomes
+# package/contents/ui/skins/SKIN/shaders/*.frag.qsb, compiled by Qt's qsb for the RHI backends (GLSL 100 es,
 # 120 and 150; HLSL 5.0; Metal 1.2). The packs are committed, so the widget needs
 # no build tools at run time; run this after editing a .frag.
 #
@@ -34,9 +34,8 @@ if [[ -z "$QSB" ]]; then
 fi
 [[ -n "$QSB" ]] || { echo "qsb not found (set QSB=/path/to/qsb)" >&2; exit 2; }
 
-# Keep sources and packs in one sorted order, and the packs' names beside the source.
-mapfile -t SOURCES < <(find "$SKINS" -path '*/shaders/*.frag' | sort)
-[[ ${#SOURCES[@]} -gt 0 ]] || { echo "no shader sources under $SKINS" >&2; exit 2; }
+mapfile -t SOURCES < <(find "$HERE/shaders" -name '*.frag' | sort)
+[[ ${#SOURCES[@]} -gt 0 ]] || { echo "no shader sources under $HERE/shaders" >&2; exit 2; }
 
 OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/build_shaders.XXXXXX")"
 cleanup() {
@@ -50,7 +49,7 @@ for src in "${SOURCES[@]}"; do
     name="$(basename "$src").qsb"
     built="$OUT_DIR/$name"
     "$QSB" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$built" "$src"
-    committed="$(dirname "$src")/$name"
+    committed="$SKINS/$(basename "$(dirname "$src")")/shaders/$name"
     if [[ -n "$CHECK" ]]; then
         if [[ ! -f "$committed" ]]; then
             echo "missing: $committed (run tools/build_shaders.sh)" >&2

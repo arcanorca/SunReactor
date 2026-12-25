@@ -25,7 +25,7 @@ Item {
     property bool showStartCommand: true
     property bool showInstallCommand: true
 
-    readonly property string installCommand: "curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash"
+    readonly property string installCommand: "curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash"
     /*! From the plugin, which knows what starts services here. */
     property string startCommand: ""
     readonly property string reloadCommand: "systemctl --user restart plasma-plasmashell.service"

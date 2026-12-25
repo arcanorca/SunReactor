@@ -14,7 +14,9 @@ refuses to bind the real daemon socket.
                  offline (stops answering after two status replies) |
                  denied (no I2C access for one display, a timeout on the
                  other) | denied-all (no access for any display) |
-                 denied-empty (no access, nothing configured)
+                 denied-empty (no access, nothing configured) |
+                 demo (the README's pictures: "Desk" and "Laptop" in Lisbon,
+                 with a day curve recorded from the real daemon)
   --live         report the real clock instead of the fixed demo moment
   --theme-warning TEXT   status.theme_warning, as when a user theme is broken
   --log FILE     append every request as one JSON line (the harness waits on it)
@@ -109,6 +111,14 @@ class FakeDaemon:
         ]
         scenario = args.scenario
         self.display_problem = None
+        self.curve = None
+        if scenario == "demo":
+            self.curve = json.loads((HERE / "fixtures" / "demo_day_curve.json").read_text())
+            self.monitors = [
+                {"logical_id": m["monitor_id"], "backend": backend, "enabled": True, "override_percent": None,
+                 "override_until": None, "min_pct": m["min_pct"], "max_pct": m["max_pct"], "topology": "present"}
+                for m, backend in zip(self.curve["monitors"], ("ddc", "backlight"))
+            ]
         if scenario in ("denied", "denied-all", "denied-empty"):
             self.display_problem = {
                 "code": "i2c_permission_denied",
@@ -159,15 +169,23 @@ class FakeDaemon:
 
     # -- clock -------------------------------------------------------------
     def now(self) -> int:
-        return int(time.time()) if self.args.live else int(DEMO_LOCAL.timestamp())
+        if self.args.live:
+            return int(time.time())
+        if self.curve:  # 14:30 of the recorded day
+            day = dt.date.fromisoformat(self.curve["date"])
+            return int(dt.datetime.combine(day, dt.time(14, 30), ZoneInfo("Europe/Lisbon")).timestamp())
+        return int(DEMO_LOCAL.timestamp())
 
     # -- policy stand-in ---------------------------------------------------
     def weather_multiplier(self, t: int, sun: dict[str, int]) -> float:
-        if self.args.scenario == "noweather":
+        if self.args.scenario in ("noweather", "demo"):
             return 1.0
         return 0.88 if sun["sunrise"] <= t <= sun["sunset"] else 1.0
 
     def target(self, monitor: dict, t: int, sun: dict[str, int], weather: bool = True) -> int:
+        if self.curve:
+            samples = next(c["samples"] for c in self.curve["monitors"] if c["monitor_id"] == monitor["logical_id"])
+            return min(samples, key=lambda s: abs(s["t"] - t))["pct"]
         f = daylight_factor(t, sun)
         lo, hi = monitor["min_pct"], monitor["max_pct"]
         pct = lo + (hi - lo) * f
@@ -176,6 +194,8 @@ class FakeDaemon:
         return int(round(pct))
 
     def day_curve(self) -> dict:
+        if self.curve:
+            return self.curve
         now = self.now()
         midnight, start, end = local_day(now)
         sun = sun_times(midnight)
@@ -234,7 +254,7 @@ class FakeDaemon:
     def status(self) -> dict:
         now = self.now()
         midnight, _, _ = local_day(now)
-        sun = sun_times(midnight)
+        sun = self.curve["sun"] if self.curve else sun_times(midnight)
         if self.suspended and self.suspended_until and now >= self.suspended_until:
             self.suspended, self.suspended_until = False, None
         monitors = []
@@ -263,6 +283,8 @@ class FakeDaemon:
                     monitors[-1]["last_applied_percent"] = None
             if not self.args.old:
                 monitors[-1].update(self.verdict(m, override))
+                if self.curve:
+                    monitors[-1]["target_percent"] = applied
         weather = None
         if self.args.scenario != "noweather":
             forecast = []
@@ -287,7 +309,8 @@ class FakeDaemon:
             }
         manual = self.global_override is not None or any(m["override_percent"] is not None for m in self.monitors)
         noon = sun["solar_noon"]
-        elevation = 38.0 * math.cos(math.pi * (now - noon) / (sun["sunset"] - sun["sunrise"]))
+        peak = 27.9 if self.curve else 38.0  # Lisbon in late December
+        elevation = peak * math.cos(math.pi * (now - noon) / (sun["sunset"] - sun["sunrise"]))
         extra = {}
         if self.display_problem and not self.args.old:
             extra["display_problem"] = self.display_problem
@@ -296,7 +319,7 @@ class FakeDaemon:
         if self.args.theme_warning and not self.args.old:
             extra["theme_warning"] = self.args.theme_warning
         if not self.args.old:
-            extra["location_city"] = "San Francisco, California" if self.args.scenario == "longnames" else "Istanbul"
+            extra["location_city"] = "Lisbon" if self.curve else "San Francisco, California" if self.args.scenario == "longnames" else "Istanbul"
         temp_unit = self.args.temperature_unit or os.environ.get("SHOT_TEMPERATURE_UNIT", "")
         if temp_unit and not self.args.old:
             extra["temperature_unit"] = temp_unit
@@ -488,7 +511,7 @@ def main() -> None:
                     choices=["default", "manual", "paused", "single", "empty", "unknown", "noweather",
                              "triple", "longnames", "twins", "offline",
                              "denied", "denied-all", "denied-empty",
-                             "off", "unplugged", "all-unplugged"])
+                             "demo", "off", "unplugged", "all-unplugged"])
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--theme-warning", default="",
                     help="send this as status.theme_warning (the daemon fell back to another theme)")

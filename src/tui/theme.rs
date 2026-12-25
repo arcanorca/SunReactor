@@ -561,7 +561,7 @@ mod tests {
             "zenburn",
         ];
 
-        assert_eq!(ThemeId::all().len(), 52);
+        assert_eq!(ThemeId::all().len(), 53);
         assert_eq!(legacy_names.len(), 35);
 
         let added = [
@@ -577,6 +577,7 @@ mod tests {
             "nds",
             "oxygen",
             "ps3",
+            "dreamcast",
             "sweet",
             "wii",
             "winxp",

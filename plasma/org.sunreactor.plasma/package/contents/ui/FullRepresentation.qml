@@ -57,7 +57,7 @@ PlasmaExtras.Representation {
         id: engine
 
         client: root.client
-        liveScale: scaleResize.scale
+        liveScale: scaleResize.liveScale
     }
 
     // A skin's own light/dark button sets the common colour mode.
@@ -171,7 +171,7 @@ PlasmaExtras.Representation {
         Only a shown, laid-out window whose height differs is set, so nothing is
         set twice. */
     function fitWindow(): void {
-        if (root.desktopEmbedded || scaleResize.active) {
+        if (root.desktopEmbedded || (scaleResize.active && !scaleResize.settled)) {
             return;
         }
         const w = root.Window.window;
@@ -261,6 +261,11 @@ PlasmaExtras.Representation {
                 Qt.callLater(root.fitWindow);
             }
         }
+        onSettledChanged: {
+            if (settled) {
+                Qt.callLater(root.fitWindow);
+            }
+        }
         onCommitted: scale => {
             if (root.plasmoidCfg) {
                 root.plasmoidCfg.uiScale = scale;
@@ -332,6 +337,13 @@ PlasmaExtras.Representation {
 
             anchors.fill: parent
             wanted: Modules.overlaySource(root.theme.skinIdentity.available ? root.theme.skinIdentity.id : "")
+            // Optional: an overlay that paints a header band follows the tab row (-1: none shown).
+            onLoaded: {
+                if ("headerTop" in item) {
+                    item.headerTop = Qt.binding(() => // qmllint disable missing-property
+                        tabRow.visible && tabSlot.visible ? headerColumn.y + tabRow.y : -1);
+                }
+            }
         }
     }
 
@@ -600,6 +612,9 @@ PlasmaExtras.Representation {
                 Loader {
                     id: tabSlot
 
+                    /*! The height a bar taller than one row keeps for the lamp and the
+                        theme button, at its top (its chromeHeight); 0 = centre them. */
+                    readonly property real chromeHeight: visible && item && item.chromeHeight ? item.chromeHeight : 0 // qmllint disable missing-property
                     // Skin by atomic theme identity; no daemon theme means the plain bar.
                     readonly property string tabSource: Modules.tabBarSource(
                         root.theme.skinIdentity.available ? root.theme.skinIdentity.id : "",
@@ -618,6 +633,10 @@ PlasmaExtras.Representation {
                         // Each dynamically loaded tab bar has these properties.
                         item.tabs = Qt.binding(() => root.tabEntries); // qmllint disable missing-property
                         item.current = Qt.binding(() => root.shownPage); // qmllint disable missing-property
+                        // Optional: a bar that shows more than the pages (a clock) takes the client.
+                        if ("client" in item) {
+                            item.client = root.client; // qmllint disable missing-property
+                        }
                     }
 
                     Connections {
@@ -638,7 +657,8 @@ PlasmaExtras.Representation {
 
                 // The status lamp: the daemon state while the status line is hidden.
                 StatusLamp {
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: tabSlot.chromeHeight > 0 ? Qt.AlignTop : Qt.AlignVCenter
+                    Layout.topMargin: Math.max(0, root.theme.grid.snap((tabSlot.chromeHeight - implicitHeight) / 2))
                     Layout.rightMargin: Kirigami.Units.smallSpacing
                     // The native skin's mode buttons already say "automatic".
                     visible: !root.statusLineShown
@@ -650,6 +670,8 @@ PlasmaExtras.Representation {
                 ThemeButton {
                     id: themeButton
 
+                    Layout.alignment: tabSlot.chromeHeight > 0 ? Qt.AlignTop : Qt.AlignVCenter
+                    Layout.topMargin: Math.max(0, root.theme.grid.snap((tabSlot.chromeHeight - implicitHeight) / 2))
                     theme: root.theme
                     client: root.client
                     visible: root.hasLiveOrStale

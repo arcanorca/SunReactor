@@ -204,12 +204,15 @@ jobs:
             release/*.tar.gz
             release/ABI-METADATA
             release/SHA256SUMS
-      - name: Create GitHub release when the tag has no release page
+      # A draft until every file is there: the installer always sees a whole release.
+      - name: Draft the GitHub release from the changelog
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag --generate-notes
+            scripts/release-notes.sh "${GITHUB_REF_NAME#v}" >"$RUNNER_TEMP/notes.md"
+            gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --verify-tag --draft \
+              --title "SunReactor ${GITHUB_REF_NAME}" --notes-file "$RUNNER_TEMP/notes.md"
           fi
       - name: Upload verified release assets
         env:
@@ -220,3 +223,4 @@ jobs:
           mapfile -t archives < <(find . -type f -name '*.tar.gz' -print | sort)
           [[ ${#archives[@]} -eq 6 ]] || { printf 'expected six qualified archives, found %s\n' "${#archives[@]}" >&2; exit 1; }
           gh release upload "${GITHUB_REF_NAME}" "${archives[@]}" SHA256SUMS ABI-METADATA --repo "${GITHUB_REPOSITORY}" --clobber
+          gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --draft=false --latest

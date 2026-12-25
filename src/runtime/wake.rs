@@ -21,9 +21,15 @@ use std::time::{Duration, Instant};
 
 /// How long fast probes continue after a wake, a signal, or a correction.
 pub const FAST_WINDOW: Duration = Duration::from_mins(1);
-/// Time between probes while the fast window is open, and while waiting for a
-/// sleeping monitor to answer again.
+/// Time between probes while the fast window is open, and for the first minute
+/// of waiting for a silent monitor.
 pub const FAST_INTERVAL: Duration = Duration::from_secs(2);
+/// Time between probes of a monitor that stays silent. One left in standby can
+/// sleep for hours, and asking it costs a `ddcutil` run each time.
+pub const PATIENT_INTERVAL: Duration = Duration::from_secs(15);
+/// A monitor that falls silent again this soon after a wake is dozing, not
+/// waking: some answer a read now and then in standby.
+pub const DOZE: Duration = Duration::from_mins(10);
 /// Short pause before the first probe after a signal, so a monitor that is
 /// still powering on gets a moment.
 pub const FIRST_PROBE_DELAY: Duration = Duration::from_millis(500);
@@ -67,8 +73,10 @@ pub struct ProbeSchedule {
     steady: Option<Duration>,
     next: Option<Instant>,
     fast_until: Option<Instant>,
-    /// A monitor did not answer the last probe, so the next answer is a wake.
-    waiting_for_wake: bool,
+    /// Since when a monitor has not answered; the next answer is a wake.
+    waiting_since: Option<Instant>,
+    /// The last wake found by an answer alone.
+    answered_at: Option<Instant>,
     reason: Option<WakeReason>,
     probes: u64,
 }
@@ -81,7 +89,8 @@ impl ProbeSchedule {
             steady,
             next: steady.map(|interval| now + interval),
             fast_until: None,
-            waiting_for_wake: false,
+            waiting_since: None,
+            answered_at: None,
             reason: None,
             probes: 0,
         }
@@ -121,13 +130,15 @@ impl ProbeSchedule {
     /// Feeds the probe result back into the cadence.
     pub fn note_outcome(&mut self, outcome: ProbeOutcome, now: Instant) {
         if outcome.unreachable > 0 {
-            // Asleep, or still waking: keep a light pulse so the moment it
-            // answers is caught within one fast interval.
-            self.waiting_for_wake = true;
-        } else if self.waiting_for_wake && outcome.answered > 0 {
+            // Asleep, or still waking.
+            self.waiting_since.get_or_insert(now);
+        } else if self.waiting_since.is_some() && outcome.answered > 0 {
             // It answered again: that is the wake, whatever the desktop is.
-            self.waiting_for_wake = false;
-            self.signal(WakeReason::MonitorAnswered, now);
+            self.waiting_since = None;
+            if !self.dozing(now) {
+                self.signal(WakeReason::MonitorAnswered, now);
+            }
+            self.answered_at = Some(now);
         }
         if outcome.corrected > 0 {
             // Someone else is writing to the monitor; stay fast in case they
@@ -138,10 +149,20 @@ impl ProbeSchedule {
     }
 
     fn schedule_from(&self, now: Instant) -> Option<Instant> {
-        if self.is_fast(now) || self.waiting_for_wake {
-            return Some(now + FAST_INTERVAL);
-        }
-        self.steady.map(|interval| now + interval)
+        let interval = match self.waiting_since {
+            _ if self.is_fast(now) => Some(FAST_INTERVAL),
+            Some(since) if now < since + FAST_WINDOW && !self.dozing(now) => Some(FAST_INTERVAL),
+            Some(_) => Some(
+                self.steady
+                    .map_or(PATIENT_INTERVAL, |steady| steady.min(PATIENT_INTERVAL)),
+            ),
+            None => self.steady,
+        };
+        interval.map(|interval| now + interval)
+    }
+
+    fn dozing(&self, now: Instant) -> bool {
+        self.answered_at.is_some_and(|at| now < at + DOZE)
     }
 
     /// When the loop should next wake up for a probe.
@@ -233,6 +254,33 @@ mod tests {
         // The wake opens a fast window so a late desktop write is caught.
         assert!(schedule.is_fast(wake + Duration::from_secs(30)));
         assert_eq!(schedule.next_deadline(), Some(wake + FAST_INTERVAL));
+    }
+
+    #[test]
+    fn a_monitor_left_in_standby_is_asked_less_often_even_if_it_answers_at_times() {
+        let start = Instant::now();
+        let mut schedule = schedule(start);
+        let asleep = ProbeOutcome {
+            unreachable: 1,
+            ..answered(1)
+        };
+        // An hour of standby with an answer slipping through every 20th time.
+        while schedule.next_deadline().expect("scheduled") < start + Duration::from_hours(1) {
+            let now = schedule.next_deadline().expect("scheduled");
+            let stray = schedule.probes() % 20 == 19;
+            probe(&mut schedule, now, if stray { answered(2) } else { asleep });
+        }
+        // 240 is the steady cadence; every two seconds would be 1800.
+        assert!(schedule.probes() < 480, "{}", schedule.probes());
+
+        // A signal is a real wake and is followed closely.
+        let now = schedule.next_deadline().expect("scheduled");
+        schedule.signal(WakeReason::ScreensOn, now);
+        probe(&mut schedule, now + FIRST_PROBE_DELAY, asleep);
+        assert_eq!(
+            schedule.next_deadline(),
+            Some(now + FIRST_PROBE_DELAY + FAST_INTERVAL)
+        );
     }
 
     #[test]

@@ -49,7 +49,7 @@
         "Id": "org.sunreactor.plasma",
         "License": "GPL-3.0-or-later",
         "Name": "SunReactor",
-        "Version": "0.14.3",
+        "Version": "0.15.0",
         "Website": "https://github.com/arcanorca/SunReactor"
     },
     "KPackageStructure": "Plasma/Applet",

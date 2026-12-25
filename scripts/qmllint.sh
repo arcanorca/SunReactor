@@ -44,6 +44,26 @@ if ! jq -e --argjson expected "${#files[@]}" \
     exit 2
 fi
 
+# KDE's i18n functions come from the engine, not from an import: each call is an
+# "unqualified access". Only those are dropped, by the word the warning points at.
+all=$(mktemp "${TMPDIR:-/tmp}/sunreactor-qmllint.XXXXXX")
+trap 'rm -f -- "$manifest" "$report" "$all"' EXIT
+mv -- "$report" "$all"
+python3 - "$all" > "$report" <<'PY'
+import json, re, sys
+
+report = json.load(open(sys.argv[1], encoding="utf-8"))
+for entry in report["files"]:
+    lines = open(entry["filename"], encoding="utf-8").read().split("\n")
+
+    def is_i18n(warning):
+        return warning["id"] == "unqualified" and re.match(
+            r"i18n[a-z]*\(", lines[warning["line"] - 1][warning["column"] - 1:])
+
+    entry["warnings"] = [w for w in entry["warnings"] if not is_i18n(w)]
+json.dump(report, sys.stdout)
+PY
+
 count=$(jq '[.files[].warnings[]] | length' "$report")
 hard_errors=$(jq '[.files[].warnings[] | select(.type == "error" or .id == "import" or .id == "unresolved-type" or .id == "missing-type" or (.id | startswith("syntax")))] | length' "$report")
 echo "qmllint: $count diagnostics across ${#files[@]} files (baseline: $baseline)"
