@@ -66,7 +66,7 @@ Item {
         }
 
         PixelLabel {
-            id: state
+            id: stateLabel
             theme: root.theme
             style: pstyle
             x: 8
@@ -77,8 +77,8 @@ Item {
 
         Rectangle {
             visible: pstyle.c64 && blink.on
-            x: state.x + state.artWidth + 8
-            y: state.y
+            x: stateLabel.x + stateLabel.artWidth + 8
+            y: stateLabel.y
             width: 8
             height: 8
             antialiasing: false

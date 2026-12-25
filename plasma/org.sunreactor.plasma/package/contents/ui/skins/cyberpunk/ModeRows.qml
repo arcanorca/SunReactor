@@ -127,7 +127,7 @@ ColumnLayout {
                     height: width
                     source: "arrow-down"
                     isMask: true
-                    color: cell.active ? root.style.onYellow : root.style.muted
+                    color: cell.active ? root.style.inkOnYellow : root.style.muted
                 }
                 MouseArea {
                     visible: cell.choiceId === "paused"

@@ -20,7 +20,8 @@ toml = "0.8"
 toml_edit = "0.22"
 tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
-tui-input = { version = "0.15.0", optional = true }
+# Without its backends: they bring a second, newer ratatui and crossterm.
+tui-input = { version = "0.15.0", default-features = false, optional = true }
 ureq = "2.10"
 tz-rs = "0.6.14"
 tzdb = "0.7"

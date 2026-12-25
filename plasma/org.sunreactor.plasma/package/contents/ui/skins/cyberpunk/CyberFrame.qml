@@ -106,7 +106,7 @@ Item {
             text: root.title.toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.tabFont
-            color: root.style.onYellow
+            color: root.style.inkOnYellow
         }
     }
 

@@ -77,7 +77,7 @@ Item {
         text: root.text.toLocaleUpperCase()
         textFormat: Text.PlainText
         font: root.font
-        color: root.active ? root.style.onYellow
+        color: root.active ? root.style.inkOnYellow
             : ((root.hovered || root.call) ? root.style.ink : root.style.muted)
     }
 

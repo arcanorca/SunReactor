@@ -42,13 +42,15 @@ Item {
         model: pstyle.c64 ? root.control.choices : []
 
         delegate: Item {
+            id: functionKey
+
             required property var modelData
             required property int index
 
             Shortcut {
-                sequence: "F" + (1 + 2 * index)
+                sequence: "F" + (1 + 2 * functionKey.index)
                 enabled: root.visible && root.client.isConnected
-                onActivated: root.control.pick(modelData.id, cells.itemAt(index) ?? root)
+                onActivated: root.control.pick(functionKey.modelData.id, cells.itemAt(functionKey.index) ?? root)
             }
         }
     }
@@ -60,7 +62,7 @@ Item {
         const count = control.order.length;
         const cell = cells.itemAt((index + count) % count);
         if (cell) {
-            cell.button.forceActiveFocus(Qt.TabFocusReason);
+            cell.button.forceActiveFocus(Qt.TabFocusReason); // qmllint disable missing-property
         }
     }
 
@@ -109,14 +111,14 @@ Item {
 
                             required property int index
                             readonly property var modelData: root.control.choices[index]
-                            readonly property alias button: choice
+                            readonly property alias button: choiceButton
 
                             spacing: pstyle.c64 ? 8 : 6
                             rightPadding: pstyle.mac ? 16 : 0
                             width: choices.menu ? choices.width : implicitWidth
 
                             PixelButton {
-                                id: choice
+                                id: choiceButton
 
                                 theme: root.theme
                                 style: pstyle
@@ -127,14 +129,14 @@ Item {
                                 text: (pstyle.c64 ? "F" + (1 + 2 * cell.index) + " " : "") + cell.modelData.label
                                 accessibleName: cell.modelData.label
                                 Accessible.description: cell.modelData.tip
-                                onClicked: root.control.pick(cell.modelData.id, choice)
+                                onClicked: root.control.pick(cell.modelData.id, choiceButton)
 
                                 Keys.onLeftPressed: root.focusCell(cell.index - 1)
                                 Keys.onUpPressed: root.focusCell(cell.index - 1)
                                 Keys.onRightPressed: root.focusCell(cell.index + 1)
                                 Keys.onDownPressed: {
                                     if (cell.modelData.id === "paused") {
-                                        durations.openBelow(choice, root);
+                                        durations.openBelow(choiceButton, root);
                                     } else {
                                         root.focusCell(cell.index + 1);
                                     }
@@ -142,7 +144,7 @@ Item {
                             }
                             PixelButton {
                                 visible: cell.modelData.id === "paused"
-                                y: Math.floor((choice.height - height) / 2)
+                                y: Math.floor((choiceButton.height - height) / 2)
                                 theme: root.theme
                                 style: pstyle
                                 caret: true

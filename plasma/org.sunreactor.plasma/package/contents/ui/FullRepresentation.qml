@@ -57,7 +57,7 @@ PlasmaExtras.Representation {
         id: engine
 
         client: root.client
-        liveScale: scaleResize.scale
+        liveScale: scaleResize.liveScale
     }
 
     // A skin's own light/dark button sets the common colour mode.
@@ -340,8 +340,8 @@ PlasmaExtras.Representation {
             // Optional: an overlay that paints a header band follows the tab row (-1: none shown).
             onLoaded: {
                 if ("headerTop" in item) {
-                    item.headerTop = Qt.binding(() => tabRow.visible && tabSlot.visible
-                        ? headerColumn.y + tabRow.y : -1); // qmllint disable missing-property
+                    item.headerTop = Qt.binding(() => // qmllint disable missing-property
+                        tabRow.visible && tabSlot.visible ? headerColumn.y + tabRow.y : -1);
                 }
             }
         }
@@ -635,7 +635,7 @@ PlasmaExtras.Representation {
                         item.current = Qt.binding(() => root.shownPage); // qmllint disable missing-property
                         // Optional: a bar that shows more than the pages (a clock) takes the client.
                         if ("client" in item) {
-                            item.client = root.client;
+                            item.client = root.client; // qmllint disable missing-property
                         }
                     }
 

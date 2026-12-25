@@ -29,7 +29,7 @@ Item {
 
     readonly property bool active: startScale > 0
     /*! The scale to draw at while resizing; 0 = the stored one. */
-    property int scale: 0
+    property int liveScale: 0
     property int startScale: 0
     property int storedScale: 0
     property size startSize
@@ -68,9 +68,9 @@ Item {
     }
 
     function store(): void {
-        if (root.scale > 0 && root.scale !== root.storedScale) {
-            root.storedScale = root.scale;
-            root.committed(root.scale);
+        if (root.liveScale > 0 && root.liveScale !== root.storedScale) {
+            root.storedScale = root.liveScale;
+            root.committed(root.liveScale);
         }
     }
 
@@ -82,10 +82,10 @@ Item {
         const now = root.sideways ? root.target.width : root.target.height;
         const then = root.sideways ? root.startSize.width : root.startSize.height;
         // Until the window really changes, the press was only a press.
-        if (root.scale === 0 && Math.abs(now - then) <= 1) {
+        if (root.liveScale === 0 && Math.abs(now - then) <= 1) {
             return;
         }
-        root.scale = ScaleHelper.followScale(root.startScale, then, now,
+        root.liveScale = ScaleHelper.followScale(root.startScale, then, now,
                                              Math.min(root.lowest, root.startScale),
                                              Math.max(root.highest, root.startScale));
     }
@@ -98,7 +98,7 @@ Item {
         still.stop();
         // Stored first: the drawn scale then goes from the live one to the same stored one.
         root.store();
-        root.scale = 0;
+        root.liveScale = 0;
         root.startScale = 0;
         root.settled = false;
     }
