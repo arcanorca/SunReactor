@@ -186,6 +186,9 @@ if (BUILD_TESTING)
     # Every language: complete, same placeholders, right plural forms.
     find_package(Python3 COMPONENTS Interpreter)
     if (Python3_FOUND)
+        # Every weather object of the dreamcast skin whole inside its picture.
+        add_test(NAME dreamcast_skin
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/dreamcast/check_skin.py)
         add_test(NAME test_translations
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
         add_test(NAME test_settings_plain_text

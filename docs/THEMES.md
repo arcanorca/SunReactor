@@ -461,6 +461,7 @@ The registry contains the built-in themes below, in list order:
 | `zenburn` | Zenburn | Editor palettes | terminal | terminal | family default |
 | `braun` | Braun | Hardware | instrument | vector | instrument skin, own flavour |
 | `casiodigital` | Casio Digital | Hardware | instrument | vector | flagship skin |
+| `dreamcast` | Dreamcast | Hardware | instrument | vector | flagship skin |
 | `nds` | Nintendo DS | Hardware | instrument | vector | flagship skin |
 | `wii` | Nintendo Wii | Hardware | instrument | vector | flagship skin |
 | `nixie` | Nixie | Hardware | instrument | vector | instrument skin, own flavour |
@@ -482,10 +483,12 @@ The registry contains the built-in themes below, in list order:
 | `unixworkstation` | UNIX Workstation | Retro | instrument | vector | family default |
 | `winxp` | Windows XP | Retro | instrument | vector | flagship skin |
 
-Summary: 11 flagship skins (Casio Digital, Cyberpunk, Hacker Green, macOS,
+Summary: 12 flagship skins (Casio Digital, Cyberpunk, Dreamcast, Hacker Green, macOS,
 Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii, Windows XP,
 Xbox 360), 5 instrument flavours (Braun, Nixie, Oscilloscope, ThinkPad, VFD
 Hi-Fi), the native desktop themes and 25 family defaults.
+
+Console, system and brand names belong to their owners. These themes are fan work, not made or endorsed by them.
 
 ## 8. Screenshots
 

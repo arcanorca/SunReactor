@@ -1,0 +1,39 @@
+id = "dreamcast"
+name = "Dreamcast"
+aliases = ["dc"]
+family = "instrument"
+
+[palette]
+bg = "#1f2440"
+fg = "#eef1fa"
+accent = "#e8792a"
+secondary_accent = "#61e0ff"
+border_active = "#e8792a"
+border_inactive = "#3a4168"
+text_muted = "#a9b1cc"
+success = "#5aff91"
+warning = "#ffb96d"
+error = "#ff6b6b"
+
+[palette_light]
+bg = "#d9d4d6"
+fg = "#22252c"
+accent = "#e8792a"
+secondary_accent = "#1f5fb0"
+border_active = "#e8792a"
+border_inactive = "#b4aeb3"
+text_muted = "#4c5060"
+success = "#106b32"
+warning = "#874700"
+error = "#a11c18"
+
+[tui]
+glyph_style = "rounded"
+
+[widget]
+renderer = "vector"
+font = "sans"
+radius = 14
+glow = 0.0
+border = "line"
+density = "compact"

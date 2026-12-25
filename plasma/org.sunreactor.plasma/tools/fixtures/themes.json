@@ -1,5 +1,5 @@
 {
- "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 52 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
+ "_comment": "status.theme objects exported by `sunreactorctl theme show <id> --json` for all 53 built-ins (regenerate with tools/gen_fixtures.py; do not edit by hand). The two edge_* entries are synthetic and exercise widget-side derivation.",
  "adwaita": {
   "name": "Adwaita",
   "accent": "#3584e4",
@@ -794,6 +794,67 @@
    ]
   },
   "group": "editor"
+ },
+ "dreamcast": {
+  "name": "Dreamcast",
+  "accent": "#e8792a",
+  "secondary_accent": "#61e0ff",
+  "bg": "#1f2440",
+  "fg": "#eef1fa",
+  "text_muted": "#a9b1cc",
+  "id": "dreamcast",
+  "family": "instrument",
+  "glyph_style": "rounded",
+  "palette": {
+   "bg": "#1f2440",
+   "fg": "#eef1fa",
+   "accent": "#e8792a",
+   "secondary_accent": "#61e0ff",
+   "border_active": "#e8792a",
+   "border_inactive": "#3a4168",
+   "text_muted": "#a9b1cc",
+   "success": "#5aff91",
+   "warning": "#ffb96d",
+   "error": "#ff6b6b"
+  },
+  "widget": {
+   "renderer": "vector",
+   "font": "sans",
+   "pixel_scale": 0,
+   "shades": [
+    "#1f2440",
+    "#3a4168",
+    "#a9b1cc",
+    "#eef1fa"
+   ],
+   "density": "compact",
+   "border": "line",
+   "radius": 14,
+   "dither": "none",
+   "glow": 0.0,
+   "modules": [
+    "telemetry",
+    "curve",
+    "displays",
+    "automation",
+    "weather",
+    "forecast",
+    "suntimes"
+   ]
+  },
+  "group": "hardware",
+  "palette_light": {
+   "bg": "#d9d4d6",
+   "fg": "#22252c",
+   "accent": "#e8792a",
+   "secondary_accent": "#1f5fb0",
+   "border_active": "#e8792a",
+   "border_inactive": "#b4aeb3",
+   "text_muted": "#4c5060",
+   "success": "#106b32",
+   "warning": "#874700",
+   "error": "#a11c18"
+  }
  },
  "elementary": {
   "name": "elementary",

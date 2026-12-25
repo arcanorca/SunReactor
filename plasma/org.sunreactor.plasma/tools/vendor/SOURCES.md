@@ -42,3 +42,11 @@ These files are kept outside `package/` solely so `tools/generate_skin_assets.py
    - `forecast/cloud_day.png` (`tex1_192x75_d0f8f2086af1a04f_5.png`) — official Wii Forecast Channel cumulus cloud
    - `forecast/cloud_storm.png` (`tex1_140x44_b2486c42e161d39b_5.png`) — official Wii Forecast Channel storm cloud
    - `forecast/rain_streaks.png` (`tex1_170x70_d0942efddc47d4ed_5.png`) — official Wii Forecast Channel slanted rain layer
+
+## `dreamcast` (no raw files here)
+
+`tools/dreamcast/` builds the skin's assets from a folder outside this repository.
+
+- Drawn for SunReactor: the weather objects (`make_objects.py`, Blender) except the question mark, and the Latin letters the two faces lack (`make_fonts.py`).
+- From the console: the letters of `DCSystem-Bold.ttf` (system menu) and `DCLCD.ttf` (memory unit), the header's digits, the menu's water and the question mark's shape.
+- The swirl is SEGA's Dreamcast logo.

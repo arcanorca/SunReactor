@@ -112,7 +112,7 @@ All keys, and what to do with two identical monitors: [docs/CONFIGURATION.md](do
 
 ## Themes
 
-The default is Breeze, following your Plasma colours. 52 themes are built in, shared by the terminal interface and the
+The default is Breeze, following your Plasma colours. 53 themes are built in, shared by the terminal interface and the
 widget, and you can write your own as a TOML file. It can also look like this:
 
 <img src="docs/images/themes-four.png" alt="The widget in four other themes: Adwaita, macOS, Braun and Nothing" width="100%">
