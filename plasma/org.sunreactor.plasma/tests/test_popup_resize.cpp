@@ -1,5 +1,6 @@
 // PopupResize: a resize is a margin press that the compositor takes over, and it
-// ends with the pointer's return or the popup's hiding, never with a configure.
+// ends with the pointer's return or the popup's hiding. A configure with no new
+// size only says that it rests.
 
 #include <QMouseEvent>
 #include <QQuickItem>
@@ -21,6 +22,7 @@ private:
         PopupResize resize;
         QSignalSpy pressed{&resize, &PopupResize::pressed};
         QSignalSpy released{&resize, &PopupResize::released};
+        QSignalSpy rested{&resize, &PopupResize::rested};
 
         Popup()
         {
@@ -56,13 +58,12 @@ private:
             QExposeEvent event(QRegion(0, 0, window.width(), window.height()));
             QCoreApplication::sendEvent(&window, &event);
         }
-        // One configure of the compositor: a new size, then two exposes.
+        // One configure of the compositor: a new size, then one expose.
         void configure(int w, int h)
         {
             window.resize(w, h);
             QResizeEvent event(QSize(w, h), window.size());
             QCoreApplication::sendEvent(&window, &event);
-            expose();
             expose();
         }
         void take()
@@ -108,10 +109,27 @@ private Q_SLOTS:
         Popup popup;
         popup.take();
         popup.configure(340, 440);
-        popup.configure(340, 440);
+        popup.configure(341, 440);
+        QCOMPARE(popup.rested.count(), 0);
         popup.expose();
-        QTest::qWait(50);
+        QCOMPARE(popup.rested.count(), 1);
+        popup.configure(350, 440);
+        QCOMPARE(popup.rested.count(), 1);
+        QTest::qWait(50); // the platform's own exposes follow
         QCOMPARE(popup.released.count(), 0);
+    }
+
+    // After the first resize the window is watched as before it.
+    void theNextPressIsSeenOnce()
+    {
+        Popup popup;
+        popup.take();
+        popup.enter();
+        popup.take();
+        QCOMPARE(popup.pressed.count(), 2);
+        QCOMPARE(popup.released.count(), 1);
+        popup.enter();
+        QCOMPARE(popup.released.count(), 2);
     }
 
     void endsWhenThePointerIsBack()

@@ -3,7 +3,7 @@
 #
 #   tools/nest/run.sh [--theme NAME] [--font default|inter12] [--size plain|stored]
 #                     [--panel bottom|top] [--out DIR] [--keep]
-#                     [--resize full|quick|trace|crawl] [--qml DIR]
+#                     [--resize full|quick|trace|crawl|app] [--qml DIR]
 #
 # --resize drags the popup's edges instead (resize.py): pointer by KWin fake
 # input at scale 1.35, the popup's geometry over time in OUT/record.txt.

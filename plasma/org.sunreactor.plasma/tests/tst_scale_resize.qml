@@ -31,7 +31,8 @@ Item {
         lowest: 60
         highest: 150
         floor: 217
-        preferred: Qt.size(popup.width, popup.height)
+        // What the content needs at the drawn scale, as in the widget.
+        preferred: Qt.size(3 * (scale || current), 4 * (scale || current))
     }
 
     SignalSpy {
@@ -101,6 +102,28 @@ Item {
             popup.width = 100;
             tryCompare(resize, "scale", 60);
             resize.end();
+        }
+
+        // Very likely let go: stored after a short quiet, and a resize that goes on
+        // is followed as before.
+        function test_rest_stores_and_may_go_on(): void {
+            const popupResize = findChild(resize, "popupResize");
+            resize.begin(Qt.RightEdge);
+            popup.width = 330;
+            tryCompare(resize, "scale", 110);
+            popupResize.rested();
+            verify(!resize.settled);
+            tryVerify(() => resize.settled);
+            compare(committed.count, 1);
+            compare(committed.signalArguments[0][0], 110);
+            popup.width = 360;
+            tryCompare(resize, "scale", 120);
+            verify(!resize.settled);
+            wait(100);
+            compare(committed.count, 1);
+            resize.end();
+            compare(committed.count, 2);
+            compare(committed.signalArguments[1][0], 120);
         }
 
         function test_a_click_writes_nothing(): void {

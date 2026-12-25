@@ -4,8 +4,9 @@
  * PopupResize. While it lasts the widget writes no window size: its size limits
  * are fixed at the press, so the compositor stops at them like at any window's,
  * and the content's scale follows the window - its width for a side or a
- * corner, its height for the top or bottom edge. The scale is stored once, when
- * the pointer lets go.
+ * corner, its height for the top or bottom edge. The scale is stored, and the
+ * window fitted to the content, when the pointer lets go: released() says so for
+ * sure, rested() (let go over another program's window) after a short quiet.
  */
 
 import QtQuick
@@ -30,13 +31,17 @@ Item {
     /*! The scale to draw at while resizing; 0 = the stored one. */
     property int scale: 0
     property int startScale: 0
+    property int storedScale: 0
     property size startSize
     property size held
     property bool sideways: false
     property size minimum
     property size maximum
 
-    /*! uiScale to store: once per resize. */
+    /*! Very likely let go: the window may be fitted to the content. */
+    property bool settled: false
+
+    /*! uiScale to store: once per resize, once more if it goes on after a pause. */
     signal committed(int scale)
 
     function begin(edges: int): void {
@@ -51,13 +56,29 @@ Item {
         root.minimum = Qt.size(Math.min(w, Math.max(root.floor, Math.ceil(w * low))),
                                Math.min(h, Math.max(root.floor, Math.ceil(h * low))));
         root.maximum = Qt.size(Math.floor(w * high), Math.floor(h * high));
+        root.settled = false;
+        root.storedScale = start;
         root.startScale = start;
     }
 
+    // Our own fit of the window is not the user's resize.
+    function fitted(): bool {
+        return root.settled && Math.abs(root.target.width - root.preferred.width) < 1
+            && Math.abs(root.target.height - root.preferred.height) < 1;
+    }
+
+    function store(): void {
+        if (root.scale > 0 && root.scale !== root.storedScale) {
+            root.storedScale = root.scale;
+            root.committed(root.scale);
+        }
+    }
+
     function follow(): void {
-        if (!root.active) {
+        if (!root.active || root.fitted()) {
             return;
         }
+        root.settled = false;
         const now = root.sideways ? root.target.width : root.target.height;
         const then = root.sideways ? root.startSize.width : root.startSize.height;
         // Until the window really changes, the press was only a press.
@@ -74,12 +95,22 @@ Item {
             return;
         }
         root.follow();
+        still.stop();
         // Stored first: the drawn scale then goes from the live one to the same stored one.
-        if (root.scale > 0 && root.scale !== root.startScale) {
-            root.committed(root.scale);
-        }
+        root.store();
         root.scale = 0;
         root.startScale = 0;
+        root.settled = false;
+    }
+
+    Timer {
+        id: still
+
+        interval: 60
+        onTriggered: {
+            root.store();
+            root.settled = true;
+        }
     }
 
     // Once per frame however many sizes arrive.
@@ -88,16 +119,24 @@ Item {
         enabled: root.active
 
         function onWidthChanged(): void {
+            still.stop();
             Qt.callLater(root.follow);
         }
         function onHeightChanged(): void {
+            still.stop();
             Qt.callLater(root.follow);
         }
     }
 
     PopupResize {
+        objectName: "popupResize"
         item: root.enabled ? root.target : null
         onPressed: edges => root.begin(edges)
         onReleased: root.end()
+        onRested: {
+            if (root.active && !root.settled) {
+                still.restart();
+            }
+        }
     }
 }

@@ -171,7 +171,7 @@ PlasmaExtras.Representation {
         Only a shown, laid-out window whose height differs is set, so nothing is
         set twice. */
     function fitWindow(): void {
-        if (root.desktopEmbedded || scaleResize.active) {
+        if (root.desktopEmbedded || (scaleResize.active && !scaleResize.settled)) {
             return;
         }
         const w = root.Window.window;
@@ -258,6 +258,11 @@ PlasmaExtras.Representation {
         floor: root.popupFloor
         onActiveChanged: {
             if (!active) {
+                Qt.callLater(root.fitWindow);
+            }
+        }
+        onSettledChanged: {
+            if (settled) {
                 Qt.callLater(root.fitWindow);
             }
         }

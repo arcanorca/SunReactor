@@ -260,8 +260,9 @@ class ResizeNest(driver.Nest):
         self.say("  compositor resize: " + (", ".join("%s at %.2fs" % (k, u) for u, k, _ in during
                                                        if k.startswith("resize")) or "none seen"))
         changes = [g for _, k, g in after if k == "geometry"]
-        self.say("  after release: %d changes %s; final %s; %s"
-                 % (len(changes), " ".join(fmt(g) for g in changes[:8]), self.probe.rect(), self.stored_scale()))
+        settled = "%.0f ms" % (1000 * max(u for u, k, _ in after if k == "geometry")) if changes else "-"
+        self.say("  after release: %d changes, last at %s, %s; final %s; %s"
+                 % (len(changes), settled, " ".join(fmt(g) for g in changes[:8]), self.probe.rect(), self.stored_scale()))
         with (self.out / "geometry.jsonl").open("a") as log:
             for u, k, g in [(t - t0, what, g) for t, what, g in events]:
                 log.write(json.dumps([round(u, 4), k, g]) + "\n")
@@ -272,12 +273,14 @@ class ResizeNest(driver.Nest):
         self.start_plasma()
         if self.args.where == "middle":
             # Alone between two spacers, so that both sides of the popup are free.
-            self.js("panels()[0].widgets().forEach(w => w.remove()); panels()[0].addWidget('org.kde.plasma.panelspacer'); 'ok'")
+            self.wait(lambda: self.probe.panel() is not None, 20, "the default panel's window")
+            # Never an empty panel: Plasma 6.8 then shows no panel window at all.
+            self.js("var old = panels()[0].widgets(); panels()[0].addWidget('org.kde.plasma.panelspacer'); old.forEach(w => w.remove()); 'ok'")
             self.add_widget()
             self.js("panels()[0].addWidget('org.kde.plasma.panelspacer'); 'ok'")
         else:
             self.add_widget()
-        self.wait(lambda: self.probe.panel() is not None, 60, "the panel window")
+        self.wait(lambda: self.probe.panel() is not None, 20, "the panel window")
         if self.args.panel == "top":
             self.js("panels()[0].location = 'top'; 'ok'")
             self.wait(lambda: self.probe.panel()["y"] == 0, 15, "the panel at the top edge")
@@ -289,6 +292,14 @@ class ResizeNest(driver.Nest):
         self.icon_x = x + w / 2
         self.say("panel %s, popup %s, scale %s, %s" % (self.args.panel, self.probe.rect(), SCALE, self.stored_scale()))
         self.scenario()
+
+    def cover(self):
+        (self.out / "other.qml").write_text("import QtQuick.Window\nWindow { visible: true; visibility: Window.Maximized; color: 'gray' }\n")
+        self.close_popup()
+        self.spawn("other", ["/usr/lib/qt6/bin/qml", str(self.out / "other.qml")],
+                   self.env(WAYLAND_DISPLAY=self.display, QT_QPA_PLATFORM="wayland"))
+        self.pump(3.0)
+        self.open_popup()
 
     def scenario(self):
         down = 1 if self.args.panel == "top" else -1
@@ -309,6 +320,13 @@ class ResizeNest(driver.Nest):
                            (None, None, 1.5)])
                 self.say("  let go at %d" % (time.time() * 1000))
             return
+        if self.args.only == "app":
+            # Let go over another program's window: no pointer event tells the widget.
+            self.cover()
+            for edge, sx, sy in ((v + "r", 1, down), ("r", 1, 0), (v, 0, down), (v + "l", -1, down)):
+                self.drag("grow, let go outside", edge, [(60 * sx, 80 * sy, 0.6, 36), (72 * sx, 92 * sy, 0.05, 2)])
+                self.drag("shrink, let go outside", edge, [(-40 * sx, -30 * sy, 0.6, 36)])
+            return
         if self.args.only == "quick":
             self.drag("slow corner", v + "r", [(80, 90 * down, *slow), (None, None, 2.0), (-40, -40 * down, *fast)],
                       shots="drag")
@@ -325,12 +343,7 @@ class ResizeNest(driver.Nest):
             self.drag("let go far beyond the limit, on the desktop", edge, [(700 * sx, 700 * down if edge != "l" else 0, 0.6, 30)])
             self.drag("let go far below the limit, outside the popup", edge, [(-500 * sx, -500 * down if edge != "l" else 0, 0.6, 30)])
         # Another application under the pointer: it gets the pointer, not Plasma.
-        (self.out / "other.qml").write_text("import QtQuick.Window\nWindow { visible: true; visibility: Window.Maximized; color: 'gray' }\n")
-        self.close_popup()
-        self.spawn("other", ["/usr/lib/qt6/bin/qml", str(self.out / "other.qml")],
-                   self.env(WAYLAND_DISPLAY=self.display, QT_QPA_PLATFORM="wayland"))
-        self.pump(3.0)
-        self.open_popup()
+        self.cover()
         self.drag("let go over another application", v + "r", [(500, 500 * down, 0.6, 30)])
         self.drag("let go inside again", v + "r", [(-30, -30 * down, 0.3, 10)])
         for name, proc in self.children:
@@ -380,7 +393,7 @@ def main():
     ap.add_argument("--panel", default="top", choices=["top", "bottom"])
     ap.add_argument("--theme", default="breeze")
     ap.add_argument("--where", default="middle", choices=["middle", "end"], help="the widget's place in the panel")
-    ap.add_argument("--only", default="", choices=["", "quick", "trace", "crawl"])
+    ap.add_argument("--only", default="", choices=["", "quick", "trace", "crawl", "app"])
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     driver.refuse_real_session()
