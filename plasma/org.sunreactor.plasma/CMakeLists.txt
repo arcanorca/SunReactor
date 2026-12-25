@@ -179,8 +179,11 @@ if (BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter)
     if (Python3_FOUND)
         # Every weather object of the dreamcast skin whole inside its picture.
-        add_test(NAME dreamcast_skin
-            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/dreamcast/check_skin.py)
+        find_program(MAGICK_EXECUTABLE NAMES magick)
+        if (MAGICK_EXECUTABLE)
+            add_test(NAME dreamcast_skin
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/dreamcast/check_skin.py)
+        endif()
         add_test(NAME test_translations
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_translations.py)
         add_test(NAME test_settings_plain_text
