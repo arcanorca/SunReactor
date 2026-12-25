@@ -87,15 +87,7 @@ ColumnLayout {
 
                 Keys.onLeftPressed: root.focusCell(index - 1)
                 Keys.onRightPressed: root.focusCell(index + 1)
-                Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                        root.control.pick(choiceId, root);
-                        event.accepted = true;
-                    } else if (event.key === Qt.Key_Down && choiceId === "paused") {
-                        durations.openBelow(cell, root);
-                        event.accepted = true;
-                    }
-                }
+                Keys.onPressed: event => root.control.choiceKey(event, choiceId, cell, root, durations)
 
                 onClicked: {
                     cell.forceActiveFocus(Qt.MouseFocusReason);
