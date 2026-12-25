@@ -56,6 +56,8 @@ fn main() {
     out.push_str("    pub ops: &'static [PathOp],\n");
     out.push_str("}\n\n");
     out.push_str("#[derive(Clone, Copy)]\n");
+    // The picture decides which commands occur; this one has no curves.
+    out.push_str("#[allow(dead_code)]\n");
     out.push_str("pub enum PathOp {\n");
     out.push_str("    Move(f32, f32),\n");
     out.push_str("    Line(f32, f32),\n");
