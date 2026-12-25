@@ -270,8 +270,8 @@ the user, and rule 4's restore release undoes that hold when GNOME restores the 
 The daemon loop sleeps until a client, one of these sources, a shutdown signal, a jump of the
 wall clock (set, or moved on over a suspend: a `CLOCK_REALTIME` timerfd with
 `TFD_TIMER_CANCEL_ON_SET`, so a resume is seen without logind) or its next deadline (tick, probe,
-hold, parked fade) wakes it. On a desktop at rest that is about 80 thread
-wake-ups a minute, probes included; a lid adds about 170 for the `LidClosed` reads.
+hold, parked fade) wakes it. On a desktop at rest with two DDC monitors that is
+about 170 thread wake-ups a minute, probes included; a lid adds about 170 for the `LidClosed` reads.
 
 ### Probe Schedule
 

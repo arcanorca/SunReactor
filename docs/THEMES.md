@@ -503,6 +503,10 @@ Themes with their own layout, and Braun:
 
 ![The widget in Braun, Casio Digital, Commodore 64, Cyberpunk, Hacker Green, Nintendo DS, Nothing, PlayStation 3, Synthwave '84, Nintendo Wii, Windows XP and Xbox 360](images/themes-own-layout.png)
 
+Dreamcast, both pages:
+
+![The widget in Dreamcast: the brightness page with an amber dot-matrix day curve and a slider per display, and the weather page with a sun behind a cloud](images/theme-dreamcast.png)
+
 ## 9. Troubleshooting
 
 - **`unknown theme` with a suggestion**: check the spelling against

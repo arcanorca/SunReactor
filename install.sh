@@ -1,7 +1,7 @@
 #!/bin/sh
 # SunReactor installer: find the release, download it, check its SHA-256, unpack
 # it and hand over to the unpacked `sunreactorctl setup`, which installs.
-#   curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash
 # shellcheck disable=SC2015
 set -eu
 
@@ -129,11 +129,19 @@ version_at_least() {
     ' </dev/null
 }
 
+# Only HTTPS, also after a redirect, and three more tries when the network fails.
+fetch() {
+    curl -fL --proto '=https' --retry 3 --connect-timeout 20 "$@"
+}
+
+# The release page's own redirect names the tag; unlike the API it has no hourly limit.
 fetch_latest_version() {
-    tag=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" |
-        sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
-    [ -n "$tag" ] || die "Failed to fetch the latest release version from GitHub."
-    printf '%s\n' "$tag"
+    page=$(fetch -sSI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest") ||
+        die "Could not reach GitHub to find the latest release; nothing was installed."
+    case "$page" in
+        */releases/tag/?*) printf '%s\n' "${page##*/}" ;;
+        *) die "GitHub names no latest release of $REPO; nothing was installed." ;;
+    esac
 }
 
 # Leaves the checked archive and its two manifests in TMP_DIR.
@@ -149,11 +157,11 @@ download_release() {
     log_info "Downloading SunReactor ${1#v} for $arch-$libc..."
     progress=-#
     [ "$QUIET" -eq 0 ] || progress=-sS
-    curl "$progress" -fL "$base/$tarball" -o "$TMP_DIR/$tarball" ||
-        die "Download failed. Check your connection or the release asset existence."
-    curl -fsSL "$base/SHA256SUMS" -o "$TMP_DIR/SHA256SUMS" ||
+    fetch "$progress" "$base/$tarball" -o "$TMP_DIR/$tarball" ||
+        die "Download failed; nothing was installed: $base/$tarball"
+    fetch -sS "$base/SHA256SUMS" -o "$TMP_DIR/SHA256SUMS" ||
         die "Checksum manifest download failed; nothing was installed."
-    curl -fsSL "$base/ABI-METADATA" -o "$TMP_DIR/ABI-METADATA" ||
+    fetch -sS "$base/ABI-METADATA" -o "$TMP_DIR/ABI-METADATA" ||
         die "ABI metadata download failed; nothing was installed."
     verify_checksum "$TMP_DIR/$tarball" "$TMP_DIR/SHA256SUMS" "$tarball" || exit 1
     verify_checksum "$TMP_DIR/ABI-METADATA" "$TMP_DIR/SHA256SUMS" ABI-METADATA || exit 1
@@ -292,7 +300,7 @@ main() {
     ctl="$ARTIFACT_DIR/sunreactorctl"
     "$ctl" --version >/dev/null 2>&1 ||
         die "The downloaded sunreactorctl does not run on this system; nothing was installed."
-    has_setup "$ctl" || die "Release $tag is older than this installer; nothing was installed. Use its own: curl -sL https://raw.githubusercontent.com/$REPO/$tag/install.sh | bash"
+    has_setup "$ctl" || die "Release $tag is older than this installer; nothing was installed. Use its own: curl -fsSL https://raw.githubusercontent.com/$REPO/$tag/install.sh | bash"
     exec_setup "$ctl" "$@" --release "$tag" --manifests "$TMP_DIR"
 }
 

@@ -63,13 +63,13 @@ Sets the brightness of monitors (DDC/CI) and laptop panels from the sun's elevat
 The KDE Store package holds only the QML part. The service, the command line tool and the widget's native plugin come from the install script:
 
 \`\`\`bash
-curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash
 systemctl --user restart plasma-plasmashell.service
 \`\`\`
 
 ### Uninstall
 \`\`\`bash
-curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
 \`\`\`
 
 - **Source & Docs:** https://github.com/arcanorca/SunReactor

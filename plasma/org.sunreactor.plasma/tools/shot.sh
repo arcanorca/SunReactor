@@ -18,7 +18,7 @@
 # parse, else strings) through SUNREACTOR_HARNESS_CONFIG, which the widget
 # only reads under SUNREACTOR_HARNESS (plasmoidviewer recreates its layout
 # file on every start, so it cannot be seeded). Env: SHOT_PANEL_THICK / SHOT_PANEL_LEN / SHOT_POPUP_W /
-# SHOT_POPUP_H (logical px; the window the popup is shown in, at least as tall
+# SHOT_TZ (the viewer's timezone; --scenario demo is in Europe/Lisbon), SHOT_POPUP_H (logical px; the window the popup is shown in, at least as tall
 # as the popup can grow), SHOT_SCREEN (Xvfb screen, WxH device px; default
 # 2400x2400: the popup's maximum height is 75% of the screen, so a smaller one
 # makes a page scroll), SHOT_SETTLE (s), SHOT_SERVERNUM (Xvfb display
@@ -310,7 +310,7 @@ kill \$VP 2>/dev/null
 wait \$VP 2>/dev/null
 EOF
     env -i HOME="$HOME" USER="${USER:-}" PATH="${SHOT_BIN_DIR:+$SHOT_BIN_DIR:}/usr/bin:/usr/sbin:/bin" LANG="$VIEW_LANG" \
-        TZ="Europe/Istanbul" \
+        TZ="${SHOT_TZ:-Europe/Istanbul}" \
         XDG_RUNTIME_DIR="$WORK/run" XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data" \
         XDG_CACHE_HOME="$WORK/cache" QML_IMPORT_PATH="$QMLDIR" QT_SCALE_FACTOR="$scale" \
         SUNREACTOR_HARNESS=1 SUNREACTOR_HARNESS_CONFIG="$HARNESS_CONFIG" QT_FORCE_STDERR_LOGGING=1 \

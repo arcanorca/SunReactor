@@ -9,6 +9,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-25
+
+Breeze is the new default look, following your Plasma colours, with 53 themes built in and the widget in 33 languages
+besides English. SunReactor now finds and adds your monitors by itself, tells an unplugged or sleeping one from a
+fault, and says what to do when one cannot be driven. The daemon, the installer and the terminal interface were gone
+through from end to end.
+
+To update, run the install command again and restart Plasma's shell; your settings stay.
+
+### Security
+- A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.
+
+### Added
+- Desktop themes: Breeze (the new default, following your Plasma colours), Adwaita, Arc, COSMIC, elementary, Fluent, Material 3, Mint-Y, Oxygen, Sweet and Yaru, drawn with native-looking controls.
+- The widget is translated into 33 languages, by machine so far, and follows the system's language. Corrections are welcome.
+- Dreamcast theme: the console menu's bands, water and lettering, with its own clock, sliders and weather objects, in day and night.
+- A new monitor is added by itself. `sunreactorctl forget <id>` (also in the TUI and the widget settings) drops a saved one that is not connected; a removed one stays out.
+- A first run sets itself up: with no monitor configured, the daemon adds the displays it can safely drive, and estimates the location from the timezone (marked approximate) until you set your city.
+- When a display cannot be driven, the widget, the TUI and `sunreactorctl status` say why and give the command that fixes it for your distribution. `sunreactorctl doctor` does the same per check.
+- The widget installs without a compiler on x86_64 and aarch64 when your Qt is new enough; the installer ends by showing the displays it found, or why there are none.
+- The manual change hold can be edited in the TUI's Settings.
+- `sunreactorctl status --json`, and a Waybar module with keyboard-shortcut recipes for desktops without Plasma ([contrib/waybar](contrib/waybar/README.md)).
+- Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
+- The widget popup can be made larger or smaller by its edges and corners, like a window: the content scales with it, and the size is kept as Interface scale (set it back to automatic in the widget's settings).
+
+### Changed
+- New logo and icon: a dancer with the sun for a head, spinning a hoop with an electron at each end. The one-colour panel symbol matches it.
+- Widget: the weather icons of the Handheld, Classic Macintosh, Amiga and Commodore 64 themes and the "Pixel" icon style are redrawn as pixel art at 16 and 24 px, after [Pixelarticons](https://github.com/halfmage/pixelarticons) (MIT).
+- Widget: the panel shows the popup's own weather icon in every theme, on light, dark and grey panels; it no longer swaps in a generic line icon.
+- Themes: Cyberpunk and Hacker Green are listed under a new Sci-Fi group instead of Retro.
+- Hacker Green: the weather icons are clear line drawings in its phosphor, in the popup and the panel, instead of ASCII art.
+- Widget: the terminal themes draw the weather with the Weather Icons glyphs a terminal shows with a Nerd Font, sharp at every size, instead of pixel art; a readings row that does not fit drops its last reading instead of squeezing the separators.
+- The installer finds the latest release without GitHub's hourly API limit, retries a dropped download and accepts HTTPS only.
+- Installing and removing is done by `sunreactorctl setup`; `install.sh` downloads, verifies and unpacks the release and hands over to it, and `uninstall.sh` calls `setup --remove --widget`. `install.sh` is POSIX shell and no longer needs Bash. After a package install, `sunreactorctl setup` does the per-user part and names an older per-user installation that would take precedence.
+- Updates keep only the two newest widget backups, and `--purge` removes them.
+- **Mornings:** brightness now starts to rise at dawn (`twilight_elevation_start`, -6° by default) instead of jumping part of the way up at sunrise. Milestone times and the day curve show the same.
+- Saving a setting rewrites only the changed key; your comments and order in `config.toml` stay.
+- A wrong value in `config.toml` no longer stops the daemon: a bad monitor is left alone while the others work, and the reason is shown in status until you fix the file and reload.
+- Weather errors say what to do (missing key, rejected key, used-up quota, no network). Weather is no longer fetched on every slider move or settings change.
+- `use_adaptive_zenith = false` now uses `day_elevation_full`.
+
+### Brightness defaults
+- A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.
+- 0% no longer switches a built-in panel off: it is the lowest level that is lit.
+
+### Plasma widget
+- Fixed: the widget did not load at all with Qt 6.8 (Debian 13, Plasma 6.3).
+- Fixed with Qt 6.8: the day curve in a freshly opened popup was squeezed into part of its width.
+- Fixed with Plasma 6.3: a QML error in the notice for a blocked display (skins other than the default).
+
+### Terminal interface
+- The terminal is restored after a crash, `kill` and `Ctrl+Z`.
+- Adapts to `NO_COLOR`, 256 and 16 colour terminals, and terminals without UTF-8; theme text reaches 4.5:1.
+- Shows the daemon's reason and fix for every display, setup and connection problem.
+- While a display hangs, changes are sent again for a minute instead of being dropped.
+- Fixed: tomorrow's next milestone showed today's time; an absurd temperature could hang the forecast; theme fallbacks went unsaid; the list's detail glyph was a box in common fonts.
+- Fixed: a monitor missing from the config could get another monitor's range edited; `Enter` on the empty API key field removed the key; a delayed save could overwrite a value being typed; changes made by the widget or CLI stayed invisible until restart.
+
 ### Fixed
 - A display switched back on no longer stays "unavailable" for up to half an hour, and one that is off or unplugged is no longer reported as a fault; an unplugged one leaves the widget. A monitor left in standby is asked less and less often instead of every two seconds.
 - Two identical monitors (same model, no serial number) are two displays when their entries name their connectors: both follow ticks, fades and manual values, and `discover --apply` writes such pairs instead of leaving them out. An entry without a connector stays on its monitor when a twin is plugged in. A failed write to one of them reports its real error.
@@ -32,37 +90,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Widget: a command retried because the daemon was busy no longer overtakes a newer one, and clearing the value for all displays keeps the values set per display.
 - Widget: long display names are cut in the middle, with the whole name on hover, and two displays of one maker are no longer named alike.
 - Widget: icon-only buttons have an icon when the icon theme lacks it, the Oxygen slider shows its filled part, and the terminal theme no longer logs errors while the daemon is away.
-
-### Security
-- A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.
-
-### Added
-- Dreamcast theme: the console menu's bands, water and lettering, with its own clock, sliders and weather objects, in day and night.
-- A new monitor is added by itself. `sunreactorctl forget <id>` (also in the TUI and the widget settings) drops a saved one that is not connected; a removed one stays out.
-- A first run sets itself up: with no monitor configured, the daemon adds the displays it can safely drive, and estimates the location from the timezone (marked approximate) until you set your city.
-- When a display cannot be driven, the widget, the TUI and `sunreactorctl status` say why and give the command that fixes it for your distribution. `sunreactorctl doctor` does the same per check.
-- The widget installs without a compiler on x86_64 and aarch64 when your Qt is new enough; the installer ends by showing the displays it found, or why there are none.
-- The manual change hold can be edited in the TUI's Settings.
-- `sunreactorctl status --json`, and a Waybar module with keyboard-shortcut recipes for desktops without Plasma ([contrib/waybar](contrib/waybar/README.md)).
-- Container checks for nine distributions, seven desktops, the Plasma widget and both AUR packages (`tests/distros/run.sh`).
-- The widget popup can be made larger or smaller by its edges and corners, like a window: the content scales with it, and the size is kept as Interface scale (set it back to automatic in the widget's settings).
-
-### Changed
-- New logo and icon: a dancer with the sun for a head, spinning a hoop with an electron at each end. The one-colour panel symbol matches it.
-- Widget: the weather icons of the Handheld, Classic Macintosh, Amiga and Commodore 64 themes and the "Pixel" icon style are redrawn as pixel art at 16 and 24 px, after [Pixelarticons](https://github.com/halfmage/pixelarticons) (MIT).
-- Widget: the panel shows the popup's own weather icon in every theme, on light, dark and grey panels; it no longer swaps in a generic line icon.
-- Themes: Cyberpunk and Hacker Green are listed under a new Sci-Fi group instead of Retro.
-- Hacker Green: the weather icons are clear line drawings in its phosphor, in the popup and the panel, instead of ASCII art.
-- Widget: the terminal themes draw the weather with the Weather Icons glyphs a terminal shows with a Nerd Font, sharp at every size, instead of pixel art; a readings row that does not fit drops its last reading instead of squeezing the separators.
-- Installing and removing is done by `sunreactorctl setup`; `install.sh` downloads, verifies and unpacks the release and hands over to it, and `uninstall.sh` calls `setup --remove --widget`. `install.sh` is POSIX shell and no longer needs Bash. After a package install, `sunreactorctl setup` does the per-user part and names an older per-user installation that would take precedence.
-- Updates keep only the two newest widget backups, and `--purge` removes them.
-- **Mornings:** brightness now starts to rise at dawn (`twilight_elevation_start`, -6° by default) instead of jumping part of the way up at sunrise. Milestone times and the day curve show the same.
-- Saving a setting rewrites only the changed key; your comments and order in `config.toml` stay.
-- A wrong value in `config.toml` no longer stops the daemon: a bad monitor is left alone while the others work, and the reason is shown in status until you fix the file and reload.
-- Weather errors say what to do (missing key, rejected key, used-up quota, no network). Weather is no longer fetched on every slider move or settings change.
-- `use_adaptive_zenith = false` now uses `day_elevation_full`.
-
-### Fixed
 - The bug report (`doctor --report`) no longer holds anything your location can be calculated from: no coordinates, city, timezone, sun times or brightness readings. A config that does not load shows unknown settings by name and type only.
 - A monitor with DDC/CI switched off is named by its connector with what to do, instead of "no monitor was found"; the report says what `ddcutil` saw.
 - `doctor` offers one fix per cause: after joining the `i2c` or `video` group, it only asks you to log in again.
@@ -98,23 +125,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix commands for Alpine, Void and eudev systems run as printed.
 - Without Wayland `swayidle` is no longer started, and on GNOME the idle watcher stays parked instead of restarting.
 - `sunreactorctl doctor` reports an error, not OK, when refused I2C access left no monitor.
-
-### Brightness defaults
-- A built-in panel starts with 15% to 80%; desk monitors keep 15% to 50%. Displays already in the config are not changed.
-- 0% no longer switches a built-in panel off: it is the lowest level that is lit.
-
-### Plasma widget
-- Fixed: the widget did not load at all with Qt 6.8 (Debian 13, Plasma 6.3).
-- Fixed with Qt 6.8: the day curve in a freshly opened popup was squeezed into part of its width.
-- Fixed with Plasma 6.3: a QML error in the notice for a blocked display (skins other than the default).
-
-### Terminal interface
-- The terminal is restored after a crash, `kill` and `Ctrl+Z`.
-- Adapts to `NO_COLOR`, 256 and 16 colour terminals, and terminals without UTF-8; theme text reaches 4.5:1.
-- Shows the daemon's reason and fix for every display, setup and connection problem.
-- While a display hangs, changes are sent again for a minute instead of being dropped.
-- Fixed: tomorrow's next milestone showed today's time; an absurd temperature could hang the forecast; theme fallbacks went unsaid; the list's detail glyph was a box in common fonts.
-- Fixed: a monitor missing from the config could get another monitor's range edited; `Enter` on the empty API key field removed the key; a delayed save could overwrite a value being typed; changes made by the widget or CLI stayed invisible until restart.
 
 ## [0.14.3] - 2026-11-28
 

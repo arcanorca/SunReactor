@@ -15,7 +15,7 @@ It is a user service: no root, no account, and no network unless you turn on wea
   Hyprland have not been tested on real hardware.
 
 ```bash
-curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/install.sh | bash
 ```
 
 The script checks the release's SHA-256, installs to `~/.local/bin` with a systemd user service
@@ -121,15 +121,13 @@ All desktop and custom-layout themes are shown in [docs/THEMES.md](docs/THEMES.m
 
 ## What it costs
 
-Measured on the test machine (two DDC monitors, ddcutil 3.0.2, a 0.15 pre-release build) over two 10-minute windows
-in the evening, with one monitor not answering part of the time:
+Measured on the test machine (two DDC monitors, ddcutil 3.0.2) over 10 minutes at night, both monitors answering:
 
 | | |
 |---|---|
-| Daemon memory | 5 to 7 MB (PSS), about 10 MB resident |
-| Daemon CPU | under 0.5 % of one core |
-| CPU of the `ddcutil` commands it starts | about 4.5 % of one core |
-| Brightness writes to the monitors | 3 in 90 minutes |
+| Daemon memory | 7.6 MB (PSS), 11 MB resident |
+| Daemon CPU | 0.1 % of one core |
+| CPU of the `ddcutil` commands it starts | 1.5 % of one core |
 
 Most of the cost is `ddcutil` reading the monitors back. To measure yours, run this twice, some minutes apart; the two
 figures on the last line are CPU time so far, in hundredths of a second, of the daemon and of its finished commands.
@@ -151,7 +149,7 @@ awk '{print $14+$15, $16+$17}' /proc/$P/stat
 ## Uninstall
 
 ```bash
-curl -sL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/arcanorca/SunReactor/main/uninstall.sh | bash
 ```
 
 Configuration and state are kept; `... | bash -s -- --purge` removes them too.

@@ -92,7 +92,7 @@ fn render_screen(f: &mut Frame, app: &mut Model, size: Rect, palette: &Palette) 
 
     let mut theme_state = None;
     if let crate::tui::model::ActiveModal::ThemeSelect(ref state, _) = app.active_modal {
-        theme_state = Some(state.clone());
+        theme_state = Some(*state);
     }
 
     if let Some(mut state) = theme_state {
