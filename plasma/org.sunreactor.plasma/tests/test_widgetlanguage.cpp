@@ -1,6 +1,7 @@
 #include "i18nstub.h"
 
 #include <KLocalizedString>
+#include <QLibraryInfo>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -14,6 +15,31 @@ class TestWidgetLanguage : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void storeInstallWithoutPlugin()
+    {
+        I18nStub system;
+        system.mark = QStringLiteral(" (system)");
+        QQmlEngine engine;
+        // The Store archive ships QML only. Keep local plugin builds off the import path.
+        engine.setImportPathList({QLibraryInfo::path(QLibraryInfo::QmlImportsPath), QStringLiteral("qrc:/qt/qml")});
+        engine.rootContext()->setContextObject(&system);
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQml
+            import "Translate.js" as Tr
+            QtObject {
+                readonly property string title: Tr.srI18nd("", "SunReactor setup needed")
+                readonly property string action: Tr.srI18ndc("", "@action:inmenu", "Update Now")
+                readonly property string hours: Tr.srI18ndp("", "%1 hour", "%1 hours", 2)
+            }
+        )", QUrl::fromLocalFile(QStringLiteral(PLASMA_UI_DIR "/Store.qml")));
+        QScopedPointer<QObject> widget(component.create());
+        QVERIFY2(widget, qPrintable(component.errorString()));
+        QCOMPARE(widget->property("title").toString(), QStringLiteral("SunReactor setup needed (system)"));
+        QCOMPARE(widget->property("action").toString(), QStringLiteral("Update Now (system)"));
+        QCOMPARE(widget->property("hours").toString(), QStringLiteral("2 hours (system)"));
+    }
+
     void liveSwitch()
     {
         QTemporaryDir config;
