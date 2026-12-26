@@ -8,7 +8,7 @@ pub(super) use cycle::{
     target_preview, CycleAnchors,
 };
 pub(super) use layout::render_automation;
-pub(super) use schedule::format_time;
+pub(crate) use schedule::format_time;
 
 #[cfg(test)]
 mod tests {

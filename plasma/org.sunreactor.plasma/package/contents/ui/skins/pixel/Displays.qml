@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -86,7 +87,7 @@ Item {
             theme: root.theme
             style: pstyle
             width: surface.artWidth
-            title: i18ndc(root.domain, "Title of the displays panel", "Displays")
+            title: Tr.srI18ndc(root.domain, "Title of the displays panel", "Displays")
             contentHeight: column.height
 
             Column {
@@ -170,8 +171,8 @@ Item {
                                     enabled: root.client.isConnected
                                     theme: root.theme
                                     style: pstyle
-                                    text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
-                                    accessibleName: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", name.text)
+                                    text: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+                                    accessibleName: Tr.srI18ndc(root.domain, "@action:button", "Automatic brightness for %1", name.text)
                                     onClicked: row.entry.clear()
                                 }
                                 PixelButton {
@@ -179,8 +180,8 @@ Item {
                                     theme: root.theme
                                     style: pstyle
                                     checked: row.expanded
-                                    text: i18ndc(root.domain, "Range limits, compact", "%1–%2", row.entry.minPct, row.entry.maxPct)
-                                    accessibleName: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", name.text,
+                                    text: Tr.srI18ndc(root.domain, "Range limits, compact", "%1–%2", row.entry.minPct, row.entry.maxPct)
+                                    accessibleName: Tr.srI18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", name.text,
                                                            row.entry.minPct, row.entry.maxPct)
                                     onClicked: row.entry.toggleLimits()
                                 }
@@ -215,7 +216,7 @@ Item {
 
                                 theme: root.theme
                                 style: pstyle
-                                text: copied ? i18nd(root.domain, "Copied") : i18nd(root.domain, "Copy command")
+                                text: copied ? Tr.srI18nd(root.domain, "Copied") : Tr.srI18nd(root.domain, "Copy command")
                                 onClicked: {
                                     root.copy(row.fix);
                                     copied = true;
@@ -274,8 +275,8 @@ Item {
                                     style: pstyle
                                     y: limitSlider.y + Math.floor((limitSlider.height - capHeight) / 2)
                                     maximumArtWidth: 44
-                                    text: limit.index === 0 ? i18ndc(root.domain, "Night minimum boundary, compact", "Night")
-                                                            : i18ndc(root.domain, "Day maximum boundary, compact", "Day")
+                                    text: limit.index === 0 ? Tr.srI18ndc(root.domain, "Night minimum boundary, compact", "Night")
+                                                            : Tr.srI18ndc(root.domain, "Day maximum boundary, compact", "Day")
                                     color: pstyle.dim
                                 }
                                 PixelCellSlider {
@@ -290,8 +291,8 @@ Item {
                                     value: limit.index === 0 ? row.entry.minPct : row.entry.maxPct
                                     enabled: root.client.isConnected
                                     accessibleName: limit.index === 0
-                                        ? i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                                        : i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                                        ? Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                                        : Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                                     onCommitted: v => limit.index === 0 ? row.entry.setMin(v) : row.entry.setMax(v)
                                 }
                                 PixelLabel {

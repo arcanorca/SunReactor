@@ -14,6 +14,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -103,7 +104,7 @@ ColumnLayout {
                         }
                         Text {
                             Layout.alignment: Qt.AlignVCenter
-                            text: i18ndc(root.domain, "Temperature in degrees, compact", "%1°",
+                            text: Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°",
                                          Format.tempRounded(column.modelData.temperatureC, root.client.isFahrenheit))
                             textFormat: Text.PlainText
                             font: root.style.numFont
@@ -131,7 +132,7 @@ ColumnLayout {
                         style: root.style
                         cells: 5
                         value: column.pct
-                        accessibleName: i18ndc(root.domain, "Share of the sky covered by cloud", "Cloud")
+                        accessibleName: Tr.srI18ndc(root.domain, "Share of the sky covered by cloud", "Cloud")
                         litColor: root.style.cyan
                     }
                     Bracket {

@@ -13,6 +13,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -35,9 +36,9 @@ Rectangle {
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property string iconSuffix: style.isLight ? "_light.png" : ".png"
     readonly property var entries: [
-        { label: i18ndc(root.domain, "Short legend: sunrise", "RISE"), epoch: client.sunriseEpochS, icon: "assets/nothing_sunrise" + iconSuffix },
-        { label: i18ndc(root.domain, "Short legend: solar noon", "NOON"), epoch: client.solarNoonEpochS, icon: "" },
-        { label: i18ndc(root.domain, "Short legend: sunset", "SET"), epoch: client.sunsetEpochS, icon: "assets/nothing_sunset" + iconSuffix },
+        { label: Tr.srI18ndc(root.domain, "Short legend: sunrise", "RISE"), epoch: client.sunriseEpochS, icon: "assets/nothing_sunrise" + iconSuffix },
+        { label: Tr.srI18ndc(root.domain, "Short legend: solar noon", "NOON"), epoch: client.solarNoonEpochS, icon: "" },
+        { label: Tr.srI18ndc(root.domain, "Short legend: sunset", "SET"), epoch: client.sunsetEpochS, icon: "assets/nothing_sunset" + iconSuffix },
     ]
     /*! Epoch of the next event still ahead today, or 0 once the day is done. */
     readonly property real nextEpoch: {
@@ -69,7 +70,7 @@ Rectangle {
     border.color: style.outline
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18nd(root.domain, "Sun times")
+    Accessible.name: Tr.srI18nd(root.domain, "Sun times")
 
     ColumnLayout {
         id: content
@@ -175,9 +176,9 @@ Rectangle {
             Layout.fillWidth: true
             visible: root.showElevation
             text: (root.client.solarElevation >= 0
-                ? i18ndc(root.domain, "Placeholder is an angle in degrees",
+                ? Tr.srI18ndc(root.domain, "Placeholder is an angle in degrees",
                          "Sun %1° above the horizon", Format.number(root.client.solarElevation, 1))
-                : i18ndc(root.domain, "Placeholder is an angle in degrees",
+                : Tr.srI18ndc(root.domain, "Placeholder is an angle in degrees",
                          "Sun %1° below the horizon", Format.number(-root.client.solarElevation, 1))).toLocaleLowerCase()
             textFormat: Text.PlainText
             font: root.style.sentence

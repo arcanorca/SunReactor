@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import "../../modules/DayCurve.js" as DayCurve
 import QtQuick
 import org.sunreactor.plasma
@@ -42,17 +43,17 @@ Item {
     readonly property var badge: {
         const t = root.theme;
         if (!(client.isConnected || client.statusStale) || client.mode === SunReactorClient.Offline) {
-            return Hg.flag(t, "err", i18ndc(domain, "Daemon state in the status line", "OFFLINE"));
+            return Hg.flag(t, "err", Tr.srI18ndc(domain, "Daemon state in the status line", "OFFLINE"));
         }
         switch (client.mode) {
         case SunReactorClient.Paused:
-            return Hg.flag(t, "warn", i18ndc(domain, "Daemon state in the status line", "PAUSED"));
+            return Hg.flag(t, "warn", Tr.srI18ndc(domain, "Daemon state in the status line", "PAUSED"));
         case SunReactorClient.Manual:
-            return Hg.flag(t, "warn", i18ndc(domain, "Daemon state in the status line", "MANUAL"));
+            return Hg.flag(t, "warn", Tr.srI18ndc(domain, "Daemon state in the status line", "MANUAL"));
         case SunReactorClient.IdleDimmed:
-            return Hg.flag(t, "warn", i18ndc(domain, "Daemon state in the status line", "IDLE"));
+            return Hg.flag(t, "warn", Tr.srI18ndc(domain, "Daemon state in the status line", "IDLE"));
         default:
-            return Hg.flag(t, "ok", i18ndc(domain, "Daemon state in the status line", "OK"));
+            return Hg.flag(t, "ok", Tr.srI18ndc(domain, "Daemon state in the status line", "OK"));
         }
     }
 
@@ -61,7 +62,7 @@ Item {
         if (client.isConnected || client.statusStale) {
             client.monitors.forEach(m => {
                 out.push([{ t: DayCurve.shortName(m.logicalId, root.client.monitors).toLowerCase() + " ", c: root.theme.textMuted },
-                          { t: m.appliedPercent >= 0 ? i18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
+                          { t: m.appliedPercent >= 0 ? Tr.srI18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
                             c: root.theme.fg, b: true }]);
             });
             if (client.hasTemperature) {

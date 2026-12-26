@@ -15,6 +15,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -56,13 +57,13 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.available
         style: root.style
-        title: i18ndc(root.domain, "Panel title: the weather reading", "Weather")
+        title: Tr.srI18ndc(root.domain, "Panel title: the weather reading", "Weather")
         contentSpacing: root.style.gap * 0.5
 
         Text {
             Layout.fillWidth: true
             visible: root.client.locationCity.length > 0
-            text: i18ndc(root.domain, "HUD caption: location", "LOC // %1", root.client.locationCity).toLocaleUpperCase()
+            text: Tr.srI18ndc(root.domain, "HUD caption: location", "LOC // %1", root.client.locationCity).toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.labelFont
             color: root.style.cyan
@@ -110,7 +111,7 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
                 text: (root.client.hasWeatherReading
-                    ? (weatherText.conditionLabel(root.client.weatherCondition) || i18nd(root.domain, "No weather reading"))
+                    ? (weatherText.conditionLabel(root.client.weatherCondition) || Tr.srI18nd(root.domain, "No weather reading"))
                     : root.stateNote).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.client.hasWeatherReading ? root.style.labelFont : root.style.bodyFont
@@ -126,16 +127,16 @@ ColumnLayout {
 
                 Text {
                     visible: root.client.weatherStale
-                    text: i18ndc(root.domain, "Tag: the weather reading is out of date", "STALE").toLocaleUpperCase()
+                    text: Tr.srI18ndc(root.domain, "Tag: the weather reading is out of date", "STALE").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.red
                 }
                 Text {
                     visible: !root.client.weatherStale
-                    text: (root.change >= 2 ? i18ndc(root.domain, "Legend: weather is dimming the displays", "DIM")
-                        : (root.change <= -2 ? i18ndc(root.domain, "Legend: weather is brightening the displays", "BOOST")
-                                             : i18ndc(root.domain, "Legend: weather has no effect now", "NO EFFECT"))).toLocaleUpperCase()
+                    text: (root.change >= 2 ? Tr.srI18ndc(root.domain, "Legend: weather is dimming the displays", "DIM")
+                        : (root.change <= -2 ? Tr.srI18ndc(root.domain, "Legend: weather is brightening the displays", "BOOST")
+                                             : Tr.srI18ndc(root.domain, "Legend: weather has no effect now", "NO EFFECT"))).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.muted

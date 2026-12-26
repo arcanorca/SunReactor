@@ -20,9 +20,9 @@ if [[ $EUID -eq 0 ]]; then
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
                 curl ca-certificates qml-qt6 qml6-module-qtquick qml6-module-qtqml-workerscript \
-                libqt6network6 >/dev/null ;;
+                libqt6network6 libkf6i18n6 >/dev/null ;;
         fedora)
-            dnf install -y -q curl tar gawk findutils util-linux shadow-utils cpio qt6-qtbase-gui qt6-qtdeclarative >/dev/null
+            dnf install -y -q curl tar gawk findutils util-linux shadow-utils cpio qt6-qtbase-gui qt6-qtdeclarative kf6-ki18n >/dev/null
             # The qml tool ships in -devel, which would pull in a compiler: take the one file.
             rpm_dir=$(mktemp -d)
             (cd "$rpm_dir" && dnf download -q "qt6-qtdeclarative-devel.$(uname -m)" >/dev/null &&
@@ -30,8 +30,8 @@ if [[ $EUID -eq 0 ]]; then
                 install -m 755 usr/lib64/qt6/bin/qml /usr/local/bin/qml) ;;
         opensuse*)
             zypper -n -q install -y curl tar gzip gawk findutils \
-                libQt6Network6 libQt6Quick6 qt6-declarative-tools qt6-declarative-imports >/dev/null ;;
-        arch) pacman -Syu --noconfirm --needed curl qt6-base qt6-declarative >/dev/null ;;
+                libQt6Network6 libQt6Quick6 qt6-declarative-tools qt6-declarative-imports libKF6I18n6 >/dev/null ;;
+        arch) pacman -Syu --noconfirm --needed curl qt6-base qt6-declarative ki18n >/dev/null ;;
         *) printf 'unsupported distribution: %s\n' "$ID" >&2; exit 1 ;;
     esac
     for tool in cc c++ gcc g++ clang++ cmake; do

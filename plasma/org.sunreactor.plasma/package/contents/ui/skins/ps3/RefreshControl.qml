@@ -5,6 +5,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -19,7 +20,7 @@ Item {
     readonly property XmbStyle style: XmbStyle {
         theme: root.footer.theme
     }
-    readonly property string label: i18ndc(footer.domain, "@action:button", "Update Now")
+    readonly property string label: Tr.srI18ndc(footer.domain, "@action:button", "Update Now")
 
     implicitWidth: btn.implicitWidth
     implicitHeight: btn.implicitHeight
@@ -37,7 +38,7 @@ Item {
         Accessible.name: root.label
 
         QQC2.ToolTip.visible: hovered
-        QQC2.ToolTip.text: i18nd(root.footer.domain, "Re-read the sun position and weather, then apply the result")
+        QQC2.ToolTip.text: Tr.srI18nd(root.footer.domain, "Re-read the sun position and weather, then apply the result")
         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
         onClicked: root.footer.client.runOnce(true)

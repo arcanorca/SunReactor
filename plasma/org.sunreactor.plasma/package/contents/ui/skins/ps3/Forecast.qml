@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -99,7 +100,7 @@ RowLayout {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: i18ndc(root.domain, "Temperature in degrees, compact", "%1°",
+                        text: Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°",
                                      Format.tempRounded(slot.modelData.temperatureC, root.client.isFahrenheit))
                         textFormat: Text.PlainText
                         font: root.style.valueFont

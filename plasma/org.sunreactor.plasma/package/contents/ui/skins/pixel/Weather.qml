@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -26,7 +27,7 @@ Item {
 
     readonly property string condition: {
         const text = weatherText.conditionLabel(client.weatherCondition);
-        return client.hasWeatherReading && text.length > 0 ? text : i18nd(domain, "No weather reading");
+        return client.hasWeatherReading && text.length > 0 ? text : Tr.srI18nd(domain, "No weather reading");
     }
     readonly property string effect: weatherText.effect(client)
 
@@ -60,7 +61,7 @@ Item {
             theme: root.theme
             style: pstyle
             width: surface.artWidth
-            title: i18ndc(root.domain, "Title of the weather panel", "Weather")
+            title: Tr.srI18ndc(root.domain, "Title of the weather panel", "Weather")
             contentHeight: column.height
 
             Column {

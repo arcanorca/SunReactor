@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
@@ -35,7 +36,7 @@ ColumnLayout {
     spacing: root.theme.spacing
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(control.domain, "Accessible name of the automation mode buttons", "Automation mode")
+    Accessible.name: Tr.srI18ndc(control.domain, "Accessible name of the automation mode buttons", "Automation mode")
 
     RowLayout {
         Layout.fillWidth: true
@@ -110,7 +111,7 @@ ColumnLayout {
             Layout.leftMargin: root.theme.spacing - parent.spacing
             style: root.style
             icon.name: "arrow-down"
-            text: i18ndc(root.control.domain, "Accessible name of the pause durations arrow", "Pause durations")
+            text: Tr.srI18ndc(root.control.domain, "Accessible name of the pause durations arrow", "Pause durations")
             display: PlasmaComponents3.AbstractButton.IconOnly
             checked: durations.visible
             KeyNavigation.left: pausedButton

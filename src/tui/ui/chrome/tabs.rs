@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use ratatui::{
@@ -16,11 +17,11 @@ const TAB_GAP: u16 = 3;
 fn tab_label(tab: Tab, compact: bool) -> String {
     if compact {
         let short = match tab {
-            Tab::Monitors => "Mon",
-            Tab::Limits => "Auto",
-            Tab::Location => "Loc",
-            Tab::Weather => "Wx",
-            Tab::Settings => "Set",
+            Tab::Monitors => tr("Mon"),
+            Tab::Limits => tr("Auto"),
+            Tab::Location => tr("Loc"),
+            Tab::Weather => tr("Wx"),
+            Tab::Settings => tr("Set"),
         };
         format!("{} {short}", tab.index() + 1)
     } else {
@@ -34,11 +35,23 @@ pub(crate) fn render_tabs(f: &mut Frame, app: &Model, area: Rect, styles: &Seman
     if area.height == 0 || area.width == 0 {
         return;
     }
-    let compact = area.width < 72;
-    let labels = Tab::ALL
+    let available =
+        usize::from(area.width).saturating_sub(1 + usize::from(TAB_GAP) * (Tab::ALL.len() - 1));
+    let labels_for = |compact| Tab::ALL.map(|tab| tab_label(tab, compact));
+    let mut labels = labels_for(area.width < 72);
+    if labels
         .iter()
-        .map(|tab| tab_label(*tab, compact))
-        .collect::<Vec<_>>();
+        .map(|label| kit::cell_width(label))
+        .sum::<usize>()
+        > available
+    {
+        labels = labels_for(true);
+        // Keep every numbered shortcut on screen even with wide translations.
+        let cap = available / labels.len();
+        for label in &mut labels {
+            *label = super::super::truncate(label, cap);
+        }
+    }
     let mut positions = Vec::with_capacity(labels.len());
     let mut x = 1u16;
     // Focus on the tab bar shows the shared cursor and a capsule on the

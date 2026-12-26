@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
@@ -28,16 +29,16 @@ NativeCard {
 
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
-    readonly property var longLabels: [i18nd(domain, "Sunrise"), i18nd(domain, "Solar noon"), i18nd(domain, "Sunset")]
+    readonly property var longLabels: [Tr.srI18nd(domain, "Sunrise"), Tr.srI18nd(domain, "Solar noon"), Tr.srI18nd(domain, "Sunset")]
     // Three columns: the short words when a long one does not fit its third.
     readonly property bool shortLabels: longLabels.some(
         label => labelMetrics.advanceWidth(label) > (width - 2 * theme.gridUnit) / 3)
     readonly property var entries: [
-        { label: shortLabels ? i18ndc(domain, "Short legend: sunrise", "Rise") : longLabels[0],
+        { label: shortLabels ? Tr.srI18ndc(domain, "Short legend: sunrise", "Rise") : longLabels[0],
           epoch: client.sunriseEpochS },
-        { label: shortLabels ? i18ndc(domain, "Short legend: solar noon", "Noon") : longLabels[1],
+        { label: shortLabels ? Tr.srI18ndc(domain, "Short legend: solar noon", "Noon") : longLabels[1],
           epoch: client.solarNoonEpochS },
-        { label: shortLabels ? i18ndc(domain, "Short legend: sunset", "Set") : longLabels[2],
+        { label: shortLabels ? Tr.srI18ndc(domain, "Short legend: sunset", "Set") : longLabels[2],
           epoch: client.sunsetEpochS },
     ]
 
@@ -167,9 +168,9 @@ NativeCard {
             font.pixelSize: root.theme.fontSizeSmall
             color: root.theme.nativeStyle.secondaryText
             text: root.client.solarElevation >= 0
-                ? i18ndc(root.domain, "Placeholder is an angle in degrees",
+                ? Tr.srI18ndc(root.domain, "Placeholder is an angle in degrees",
                          "Sun %1° above the horizon", Format.number(root.client.solarElevation, 1))
-                : i18ndc(root.domain, "Placeholder is an angle in degrees",
+                : Tr.srI18ndc(root.domain, "Placeholder is an angle in degrees",
                          "Sun %1° below the horizon", Format.number(-root.client.solarElevation, 1))
         }
     }

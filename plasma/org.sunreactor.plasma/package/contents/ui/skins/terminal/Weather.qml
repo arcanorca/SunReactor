@@ -18,6 +18,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -57,16 +58,16 @@ Item {
         const d = client.weatherDetails;
         const out = [];
         if (d.feelsLikeC !== undefined) {
-            out.push([i18ndc(domain, "Short label: apparent temperature", "Feels"), Format.tempRounded(d.feelsLikeC, client.isFahrenheit) + "°"]);
+            out.push([Tr.srI18ndc(domain, "Short label: apparent temperature", "Feels"), Format.tempRounded(d.feelsLikeC, client.isFahrenheit) + "°"]);
         }
         if (d.humidityPercent !== undefined) {
-            out.push([i18ndc(domain, "Short label: relative humidity", "RH"), Format.percent(Math.round(d.humidityPercent))]);
+            out.push([Tr.srI18ndc(domain, "Short label: relative humidity", "RH"), Format.percent(Math.round(d.humidityPercent))]);
         }
         if (d.windSpeedMps !== undefined) {
-            out.push([i18ndc(domain, "Wind speed", "Wind"), i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
+            out.push([Tr.srI18ndc(domain, "Wind speed", "Wind"), Tr.srI18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
         }
         if (d.airQualityIndex !== undefined) {
-            out.push([i18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);
+            out.push([Tr.srI18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);
         }
         return out;
     }
@@ -114,17 +115,17 @@ Item {
         width: root.width
         regionName: "weather"
         title: root.client.locationCity.length > 0
-            ? i18ndc(root.domain, "City weather section title", "Weather · %1", root.client.locationCity)
-            : i18nd(root.domain, "Current conditions")
+            ? Tr.srI18ndc(root.domain, "City weather section title", "Weather · %1", root.client.locationCity)
+            : Tr.srI18nd(root.domain, "Current conditions")
         rightRuns: {
             const t = root.theme;
             if (!root.client.hasWeatherReading) {
-                return [{ t: "○ ", c: t.textMuted }, { t: i18ndc(root.domain, "Weather reading state", "No reading"), c: t.textMuted }];
+                return [{ t: "○ ", c: t.textMuted }, { t: Tr.srI18ndc(root.domain, "Weather reading state", "No reading"), c: t.textMuted }];
             }
             if (root.client.weatherStale) {
-                return [{ t: "▲ ", c: t.warning }, { t: i18ndc(root.domain, "Weather reading state", "Out of date"), c: t.warning }];
+                return [{ t: "▲ ", c: t.warning }, { t: Tr.srI18ndc(root.domain, "Weather reading state", "Out of date"), c: t.warning }];
             }
-            return [{ t: "● ", c: t.success }, { t: i18ndc(root.domain, "Weather reading state", "Up to date"), c: t.textMuted }];
+            return [{ t: "● ", c: t.success }, { t: Tr.srI18ndc(root.domain, "Weather reading state", "Up to date"), c: t.textMuted }];
         }
         // Seven picture rows, then the details row.
         contentRows: 8
@@ -147,7 +148,7 @@ Item {
             y: term.cy(0)
             cells: root.textCols
             value: root.client.hasWeatherReading ? weatherText.conditionLabel(root.client.weatherCondition)
-                : i18nd(root.domain, "No weather reading")
+                : Tr.srI18nd(root.domain, "No weather reading")
             strong: true
             color: root.client.hasWeatherReading ? root.theme.fg : root.theme.textMuted
         }

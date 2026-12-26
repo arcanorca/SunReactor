@@ -4,6 +4,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn main() {
+    if env::var_os("CARGO_FEATURE_TUI").is_some() {
+        tui_catalogs();
+    }
     println!("cargo:rerun-if-env-changed=SUNREACTOR_GIT_HASH");
 
     let manifest_dir = env::var_os("CARGO_MANIFEST_DIR")
@@ -102,4 +105,31 @@ fn git_is_dirty(manifest_dir: &Path) -> bool {
         .output()
         .map(|output| output.status.success() && !output.stdout.is_empty())
         .unwrap_or(false)
+}
+
+/// The Plasma and terminal selectors have one list, including regional variants.
+fn tui_catalogs() {
+    let manifest = "plasma/org.sunreactor.plasma/package/contents/data/languages.tsv";
+    println!("cargo:rerun-if-changed={manifest}");
+    let mut choices = String::from("&[(\"system\", \"System default\"),");
+    let mut catalogs = String::from("&[\"{}\",");
+    for row in fs::read_to_string(manifest).unwrap().lines() {
+        let (id, name) = row.split_once('\t').expect("language code and native name");
+        choices.push_str(&format!("({id:?}, {name:?}),"));
+        if id == "en_US" {
+            catalogs.push_str(r#""{}","#);
+        } else {
+            catalogs.push_str(&format!(
+                r#"include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/tui/locales/{id}.json")),"#
+            ));
+        }
+    }
+    let output = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("tui_languages.rs");
+    fs::write(
+        output,
+        format!(
+        "static LANGUAGES: &[(&str, &str)] = {choices}];\nstatic CATALOGS: &[&str] = {catalogs}];"
+    ),
+    )
+    .unwrap();
 }

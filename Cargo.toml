@@ -7,6 +7,7 @@ description = "sunreactor daemon and CLI for adaptive brightness control"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+sunreactor-tui-format = { path = "crates/tui-format", optional = true }
 anyhow = "1.0.102"
 chrono = "0.4"
 crossterm = { version = "0.29", optional = true }
@@ -73,7 +74,7 @@ windows-sys = { version = "0.61", features = [
 
 [features]
 default = ["tui", "wayland"]
-tui = ["ratatui", "crossterm", "tui-input"]
+tui = ["dep:sunreactor-tui-format", "ratatui", "crossterm", "tui-input"]
 wayland = ["dep:wayland-client", "dep:wayland-protocols", "dep:wayland-protocols-plasma"]
 
 [lib]

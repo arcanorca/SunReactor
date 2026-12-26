@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -72,7 +73,7 @@ ColumnLayout {
             Layout.preferredHeight: 24 * root.style.px + 2 * grow
             style: root.style
             tone: root.style.green
-            label: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+            label: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
             Accessible.role: Accessible.Button
             Accessible.name: label
             onClicked: head.entry.clear()
@@ -86,7 +87,7 @@ ColumnLayout {
             implicitHeight: rangeText.implicitHeight
             activeFocusOnTab: visible
             Accessible.role: Accessible.Button
-            Accessible.name: i18ndc(root.domain, "Strip control: automatic range, opens the limit sliders", "Range %1–%2", head.entry.minPct, head.entry.maxPct)
+            Accessible.name: Tr.srI18ndc(root.domain, "Strip control: automatic range, opens the limit sliders", "Range %1–%2", head.entry.minPct, head.entry.maxPct)
             Accessible.onPressAction: head.entry.toggleLimits()
             Keys.onSpacePressed: head.entry.toggleLimits()
             Keys.onReturnPressed: head.entry.toggleLimits()
@@ -94,7 +95,7 @@ ColumnLayout {
             DcText {
                 id: rangeText
                 style: root.style
-                text: i18ndc(root.domain, "Automatic range of a display, as min–max percent", "%1–%2",
+                text: Tr.srI18ndc(root.domain, "Automatic range of a display, as min–max percent", "%1–%2",
                              head.entry.minPct, head.entry.maxPct)
             }
             DcArrow {
@@ -193,8 +194,8 @@ ColumnLayout {
                 value: all.percent >= 0 ? all.percent : 0
                 Accessible.name: all.name
                 Accessible.description: all.percent >= 0
-                    ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(all.percent))
-                    : i18ndc(root.domain, "No value is known yet", "—")
+                    ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", Math.round(all.percent))
+                    : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                 onRequested: value => all.request(value)
             }
         }
@@ -242,8 +243,8 @@ ColumnLayout {
                     maxPct: strip.hasLimits ? strip.entry.maxPct : -1
                     Accessible.name: strip.entry.logicalId
                     Accessible.description: strip.hasValue
-                        ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(strip.entry.percent))
-                        : i18ndc(root.domain, "No value is known yet", "—")
+                        ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", Math.round(strip.entry.percent))
+                        : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                     onRequested: value => strip.entry.request(value)
                 }
 
@@ -260,11 +261,11 @@ ColumnLayout {
                             parts.push(strip.entry.notice);
                         }
                         if (strip.entry.applied >= 0 && strip.entry.applied !== Math.round(strip.entry.percent)) {
-                            parts.push(i18ndc(root.domain, "Strip legend: what the daemon last wrote",
+                            parts.push(Tr.srI18ndc(root.domain, "Strip legend: what the daemon last wrote",
                                               "Applied %1", strip.entry.applied));
                         }
                         if (!strip.hasValue) {
-                            parts.push(i18ndc(root.domain, "Strip legend: the display has not reported a value",
+                            parts.push(Tr.srI18ndc(root.domain, "Strip legend: the display has not reported a value",
                                               "No reading"));
                         }
                         return parts.join(" · ");
@@ -283,7 +284,7 @@ ColumnLayout {
                 Limit {
                     id: dayMax
                     visible: strip.hasLimits && strip.entry.limitsOpen
-                    label: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                    label: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     percent: strip.entry.maxPct
                     slider.enabled: strip.controllable && strip.hasLimits
                     onRequested: value => strip.entry.setMax(Math.max(value, Math.round(nightMin.slider.shown)))
@@ -291,7 +292,7 @@ ColumnLayout {
                 Limit {
                     id: nightMin
                     visible: dayMax.visible
-                    label: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                    label: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     percent: strip.entry.minPct
                     slider.enabled: strip.controllable && strip.hasLimits
                     onRequested: value => strip.entry.setMin(Math.min(value, Math.round(dayMax.slider.shown)))

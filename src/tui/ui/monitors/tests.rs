@@ -20,6 +20,19 @@
     use crate::tui::update::{self, Message};
     use crate::tui::{Model, MonitorPaneFocus, Tab};
 
+    #[test]
+    fn translated_text_wraps_by_cell_without_splitting_graphemes() {
+        let text = "日本語かきか ことば";
+        let rows = super::wrapped(text, 10, ratatui::style::Style::default());
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().all(|row| row.width() <= 10));
+        assert_eq!(rows[0].to_string().trim(), "日本語か");
+        assert_eq!(rows[1].to_string().trim(), "きか");
+        assert_eq!(rows[2].to_string().trim(), "ことば");
+        assert_eq!(ui::truncate("e\u{301}日本", 2), "e\u{301}…");
+        assert_eq!(ui::truncate("AB👩‍💻XY", 5), "AB👩‍💻…");
+    }
+
     fn discovery_report_with_ddc_monitors(monitor_count: usize) -> DiscoveryReport {
         let ddc_monitors = (0..monitor_count)
             .map(|index| DdcMonitorDiscovery {

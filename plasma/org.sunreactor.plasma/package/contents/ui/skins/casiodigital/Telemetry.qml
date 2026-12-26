@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -54,17 +55,17 @@ Item {
 
             CasioFlag {
                 style: root.style
-                text: i18ndc(root.settings.domain, "Watch indicator, very short", "AUTO")
+                text: Tr.srI18ndc(root.settings.domain, "Watch indicator, very short", "AUTO")
                 lit: root.control.choice === "automatic"
             }
             CasioFlag {
                 style: root.style
-                text: i18ndc(root.settings.domain, "Watch indicator, very short", "MAN")
+                text: Tr.srI18ndc(root.settings.domain, "Watch indicator, very short", "MAN")
                 lit: root.control.choice === "manual"
             }
             CasioFlag {
                 style: root.style
-                text: i18ndc(root.settings.domain, "Watch indicator, very short", "PAUSE")
+                text: Tr.srI18ndc(root.settings.domain, "Watch indicator, very short", "PAUSE")
                 lit: root.control.choice === "paused"
             }
         }

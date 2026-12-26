@@ -46,11 +46,8 @@ impl Model {
             next
         };
 
-        let time_str = if self.config.tui.use_12h_time {
-            next.adjusted_time_local.format("%I:%M %p").to_string()
-        } else {
-            next.adjusted_time_local.format("%H:%M").to_string()
-        };
+        let time_str =
+            crate::tui::ui::format_time(&next.adjusted_time_local, self.config.tui.use_12h_time);
 
         Some(NextMilestoneInfo {
             milestone_label: next.milestone.label(),

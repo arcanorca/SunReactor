@@ -19,6 +19,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -61,23 +62,23 @@ QtObject {
     readonly property var choices: [
         {
             id: "automatic",
-            label: i18ndc(domain, "@action:button Mode: follow the sun again", "Automatic"),
-            tip: i18nd(domain, "Back to automatic brightness: resumes and drops every setting made by hand")
+            label: Tr.srI18ndc(domain, "@action:button Mode: follow the sun again", "Automatic"),
+            tip: Tr.srI18nd(domain, "Back to automatic brightness: resumes and drops every setting made by hand")
         },
         {
             id: "manual",
-            label: i18ndc(domain, "@action:button Mode: set brightness by hand", "Manual"),
-            tip: i18nd(domain, "Set brightness by hand: drag a display's slider")
+            label: Tr.srI18ndc(domain, "@action:button Mode: set brightness by hand", "Manual"),
+            tip: Tr.srI18nd(domain, "Set brightness by hand: drag a display's slider")
         },
         {
             id: "paused",
-            label: i18ndc(domain, "@action:button Mode: stop adjusting for a while", "Paused"),
-            tip: i18nd(domain, "Stop adjusting brightness for a while. The arrow offers other durations")
+            label: Tr.srI18ndc(domain, "@action:button Mode: stop adjusting for a while", "Paused"),
+            tip: Tr.srI18nd(domain, "Stop adjusting brightness for a while. The arrow offers other durations")
         }
     ]
 
     readonly property bool idleDimmed: choice !== "" && (client.isConnected || client.statusStale) && client.mode === SunReactorClient.IdleDimmed
-    readonly property string note: idleDimmed ? i18nd(domain, "Dimmed while idle") : ""
+    readonly property string note: idleDimmed ? Tr.srI18nd(domain, "Dimmed while idle") : ""
 
     // --- the day curve of the first display ----------------------------------
 
@@ -101,9 +102,9 @@ QtObject {
         }
         let step = settings.milestoneText(m);
         if (m.pct >= 0) {
-            step = i18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", settings.milestoneText(m), m.pct);
+            step = Tr.srI18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", settings.milestoneText(m), m.pct);
         }
-        return i18ndc(domain, "Time of the next step, then what happens then", "Next %1 · %2",
+        return Tr.srI18ndc(domain, "Time of the next step, then what happens then", "Next %1 · %2",
                       Format.timeText(m.t), step);
     }
 
@@ -122,31 +123,31 @@ QtObject {
         const hours = Math.floor(minutes / 60);
         if (hours > 0) {
             return minutes % 60 === 0
-                ? i18ndc(domain, "Time left, whole hours", "%1 h left", hours)
-                : i18ndc(domain, "Time left, hours and minutes", "%1 h %2 min left", hours, minutes % 60);
+                ? Tr.srI18ndc(domain, "Time left, whole hours", "%1 h left", hours)
+                : Tr.srI18ndc(domain, "Time left, hours and minutes", "%1 h %2 min left", hours, minutes % 60);
         }
-        return i18ndc(domain, "Time left, minutes", "%1 min left", minutes);
+        return Tr.srI18ndc(domain, "Time left, minutes", "%1 min left", minutes);
     }
 
     readonly property string policyText: {
         switch (choice) {
         case "paused":
             return client.suspendUntilEpochS > client.nowEpochS
-                ? i18ndc(domain, "Placeholder is a time of day", "Paused · resumes %1",
+                ? Tr.srI18ndc(domain, "Placeholder is a time of day", "Paused · resumes %1",
                          Format.timeText(client.suspendUntilEpochS))
-                : i18nd(domain, "Paused · until you resume it");
+                : Tr.srI18nd(domain, "Paused · until you resume it");
         case "manual":
             return joinParts([
                 client.overrideUntilEpochS > client.nowEpochS
-                    ? i18ndc(domain, "Placeholder is a time of day", "Set by hand · until %1",
+                    ? Tr.srI18ndc(domain, "Placeholder is a time of day", "Set by hand · until %1",
                              Format.timeText(client.overrideUntilEpochS))
-                    : i18nd(domain, "Set by hand · until you switch back"),
+                    : Tr.srI18nd(domain, "Set by hand · until you switch back"),
                 remaining(client.overrideUntilEpochS)
             ]);
         case "automatic":
             return client.hasWeatherReading
-                ? i18nd(domain, "Following the sun and the weather")
-                : i18nd(domain, "Following the sun");
+                ? Tr.srI18nd(domain, "Following the sun and the weather")
+                : Tr.srI18nd(domain, "Following the sun");
         default:
             return "";
         }
@@ -159,7 +160,7 @@ QtObject {
         if (nextText.length > 0) {
             return nextText;
         }
-        return milestones.length > 0 ? i18nd(domain, "Nothing more today") : "";
+        return milestones.length > 0 ? Tr.srI18nd(domain, "Nothing more today") : "";
     }
 
     readonly property string statusText: joinParts([policyText, automaticScheduleText])
@@ -169,8 +170,8 @@ QtObject {
     /*! Whether the last Manual found a slider to focus (the terminal skin has none). */
     property bool sliderFocused: false
     readonly property string hintText: sliderFocused
-        ? i18nd(domain, "Drag a slider to take over")
-        : i18nd(domain, "Change a display to take over")
+        ? Tr.srI18nd(domain, "Drag a slider to take over")
+        : Tr.srI18nd(domain, "Change a display to take over")
     readonly property string primaryText: hinting ? hintText : policyText
     readonly property string scheduleText: hinting ? "" : automaticScheduleText
     readonly property string displayText: hinting ? hintText : statusText

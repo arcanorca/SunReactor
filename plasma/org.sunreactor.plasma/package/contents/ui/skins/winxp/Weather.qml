@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -34,7 +35,7 @@ WinWindow {
 
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.weatherEnabled
-    title: i18ndc(domain, "Window title of the weather reading", "Weather")
+    title: Tr.srI18ndc(domain, "Window title of the weather reading", "Weather")
 
     /*! The forecast and the sun status bar live in this card when they are listed. */
     readonly property bool hostsForecast: theme.modules.indexOf("forecast") >= 0
@@ -53,7 +54,7 @@ WinWindow {
     WinGroupBox {
         Layout.fillWidth: true
         style: root.ui
-        caption: i18nd(root.domain, "Current conditions")
+        caption: Tr.srI18nd(root.domain, "Current conditions")
 
         Text {
             Layout.fillWidth: true
@@ -112,7 +113,7 @@ WinWindow {
                         Text {
                             Layout.fillWidth: true
                             text: root.client.hasWeatherReading
-                                ? (weatherText.conditionLabel(root.client.weatherCondition) || i18nd(root.domain, "No weather reading"))
+                                ? (weatherText.conditionLabel(root.client.weatherCondition) || Tr.srI18nd(root.domain, "No weather reading"))
                                 : root.stateNote
                             textFormat: Text.PlainText
                             font: root.ui.boldFont
@@ -126,9 +127,9 @@ WinWindow {
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: root.change >= 2 ? i18ndc(root.domain, "Weather effect: the displays are dimmed", "Dimming")
-                                    : (root.change <= -2 ? i18ndc(root.domain, "Weather effect: the displays are brightened", "Boosting")
-                                                         : i18ndc(root.domain, "Weather effect: none", "No effect"))
+                                text: root.change >= 2 ? Tr.srI18ndc(root.domain, "Weather effect: the displays are dimmed", "Dimming")
+                                    : (root.change <= -2 ? Tr.srI18ndc(root.domain, "Weather effect: the displays are brightened", "Boosting")
+                                                         : Tr.srI18ndc(root.domain, "Weather effect: none", "No effect"))
                                 textFormat: Text.PlainText
                                 font: root.ui.smallFont
                                 color: root.ui.ink
@@ -162,8 +163,8 @@ WinWindow {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: Math.abs(root.change) >= 2
-                                text: root.change >= 2 ? i18ndc(root.domain, "Percent points removed", "−%1%", root.change)
-                                                       : i18ndc(root.domain, "Percent points added", "+%1%", -root.change)
+                                text: root.change >= 2 ? Tr.srI18ndc(root.domain, "Percent points removed", "−%1%", root.change)
+                                                       : Tr.srI18ndc(root.domain, "Percent points added", "+%1%", -root.change)
                                 textFormat: Text.PlainText
                                 font: root.ui.figureFont
                                 color: root.ui.ink
@@ -172,7 +173,7 @@ WinWindow {
 
                         Text {
                             visible: root.client.hasWeatherReading && root.client.weatherStale
-                            text: i18ndc(root.domain, "Weather reading is out of date", "Out of date")
+                            text: Tr.srI18ndc(root.domain, "Weather reading is out of date", "Out of date")
                             textFormat: Text.PlainText
                             font: root.ui.smallFont
                             color: root.ui.inkMuted

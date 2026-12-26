@@ -1551,6 +1551,7 @@ dependencies = [
  "serde",
  "serde_json",
  "signal-hook 0.4.6",
+ "sunreactor-tui-format",
  "tempfile",
  "thiserror",
  "toml",
@@ -1567,6 +1568,14 @@ dependencies = [
  "wayland-protocols-plasma",
  "windows-sys 0.61.2",
  "zbus",
+]
+
+[[package]]
+name = "sunreactor-tui-format"
+version = "0.1.0"
+dependencies = [
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

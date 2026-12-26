@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use ratatui::{
@@ -137,7 +138,7 @@ fn render_masthead(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyl
 fn clock_text(app: &Model) -> String {
     let now_local = app.current_local_time();
     if app.config.tui.use_12h_time {
-        now_local.format("%I:%M:%S %p").to_string()
+        super::super::clock_12h(&now_local, true)
     } else {
         now_local.format("%H:%M:%S").to_string()
     }
@@ -162,24 +163,24 @@ fn status_segments(
                     styles.status_success
                 },
             ),
-            Span::styled("Live", styles.status_success),
+            Span::styled(tr("Live"), styles.status_success),
         ],
         DaemonLifecycle::Suspended => vec![Span::styled(
-            format!("{} Suspended", kit::WARN),
+            crate::tr_format!("{} Suspended", kit::WARN),
             styles.status_warning.add_modifier(Modifier::BOLD),
         )],
         DaemonLifecycle::IdleDimmed => vec![Span::styled(
-            format!("{} Idle dimmed", kit::WARN),
+            crate::tr_format!("{} Idle dimmed", kit::WARN),
             styles.status_warning.add_modifier(Modifier::BOLD),
         )],
         DaemonLifecycle::Unreachable if app.daemon_connection == DaemonConnection::Unknown => {
             vec![Span::styled(
-                format!("{} Connecting", kit::HOLLOW),
+                crate::tr_format!("{} Connecting", kit::HOLLOW),
                 styles.text_muted,
             )]
         }
         DaemonLifecycle::Unreachable => vec![Span::styled(
-            format!("{} Offline", kit::HOLLOW),
+            crate::tr_format!("{} Offline", kit::HOLLOW),
             styles.status_error.add_modifier(Modifier::BOLD),
         )],
     };

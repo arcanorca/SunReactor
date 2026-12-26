@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::Rect,
     text::{Line, Span},
@@ -17,19 +18,13 @@ pub(super) fn render_sun_panel(f: &mut Frame, app: &Model, area: Rect, styles: &
     if area.height < 3 || area.width < 20 {
         return;
     }
-    let block = kit::panel("Sun today", false, styles);
+    let block = kit::panel(tr("Sun today"), false, styles);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
 
     let use_12h = app.config.tui.use_12h_time;
-    let format = |time: chrono::DateTime<chrono::FixedOffset>| {
-        if use_12h {
-            time.format("%I:%M %p").to_string()
-        } else {
-            time.format("%H:%M").to_string()
-        }
-    };
+    let format = |time| super::super::format_time(&time, use_12h);
     let status = app.status.as_ref();
     let sunrise = status
         .and_then(|status| status.sunrise_epoch_s)
@@ -52,19 +47,19 @@ pub(super) fn render_sun_panel(f: &mut Frame, app: &Model, area: Rect, styles: &
 
     let mut lines = vec![
         kit::data_line(
-            "Sunrise",
+            tr("Sunrise"),
             LABEL_WIDTH + 1,
             sunrise.map_or_else(dash, |t| value(format(t))),
             styles,
         ),
         kit::data_line(
-            "Solar noon",
+            tr("Solar noon"),
             LABEL_WIDTH + 1,
             noon.map_or_else(dash, |t| value(format(t))),
             styles,
         ),
         kit::data_line(
-            "Sunset",
+            tr("Sunset"),
             LABEL_WIDTH + 1,
             sunset.map_or_else(dash, |t| value(format(t))),
             styles,
@@ -73,15 +68,15 @@ pub(super) fn render_sun_panel(f: &mut Frame, app: &Model, area: Rect, styles: &
     if let (Some(rise), Some(set)) = (sunrise, sunset) {
         let minutes = (set - rise).num_minutes().max(0);
         lines.push(kit::data_line(
-            "Daylight",
+            tr("Daylight"),
             LABEL_WIDTH + 1,
-            value(format!("{}h {:02}m", minutes / 60, minutes % 60)),
+            value(crate::tr_format!("{}h {:02}m", minutes / 60, minutes % 60)),
             styles,
         ));
     }
     if let Some(elevation) = status.and_then(|status| status.solar_elevation) {
         lines.push(kit::data_line(
-            "Sun now",
+            tr("Sun now"),
             LABEL_WIDTH + 1,
             value(format!("{elevation:+.1}°")),
             styles,
@@ -89,7 +84,7 @@ pub(super) fn render_sun_panel(f: &mut Frame, app: &Model, area: Rect, styles: &
     }
     if status.is_some_and(|status| status.location_approximate) {
         lines.push(Line::from(Span::styled(
-            "  Approximate: from timezone, set your city",
+            tr("  Approximate: from timezone, set your city"),
             styles.status_warning,
         )));
     }

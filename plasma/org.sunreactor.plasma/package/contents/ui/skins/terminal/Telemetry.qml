@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import "../../modules/DayCurve.js" as DayCurve
 import QtQuick
 import org.sunreactor.plasma
@@ -39,15 +40,15 @@ Item {
     readonly property var badge: {
         switch (client.mode) {
         case SunReactorClient.Offline:
-            return [{ t: "○ " + i18ndc(domain, "Daemon state in the status line", "Offline"), c: theme.error, b: true }];
+            return [{ t: "○ " + Tr.srI18ndc(domain, "Daemon state in the status line", "Offline"), c: theme.error, b: true }];
         case SunReactorClient.Paused:
-            return [{ t: "▲ " + i18ndc(domain, "Daemon state in the status line", "Suspended"), c: theme.warning, b: true }];
+            return [{ t: "▲ " + Tr.srI18ndc(domain, "Daemon state in the status line", "Suspended"), c: theme.warning, b: true }];
         case SunReactorClient.Manual:
-            return [{ t: "● ", c: theme.warning }, { t: i18ndc(domain, "Daemon state in the status line", "Manual"), c: theme.warning, b: true }];
+            return [{ t: "● ", c: theme.warning }, { t: Tr.srI18ndc(domain, "Daemon state in the status line", "Manual"), c: theme.warning, b: true }];
         case SunReactorClient.IdleDimmed:
-            return [{ t: "▲ " + i18ndc(domain, "Daemon state in the status line", "Idle dimmed"), c: theme.warning, b: true }];
+            return [{ t: "▲ " + Tr.srI18ndc(domain, "Daemon state in the status line", "Idle dimmed"), c: theme.warning, b: true }];
         default:
-            return [{ t: "● ", c: theme.success }, { t: i18ndc(domain, "Daemon state in the status line", "Live"), c: theme.success }];
+            return [{ t: "● ", c: theme.success }, { t: Tr.srI18ndc(domain, "Daemon state in the status line", "Live"), c: theme.success }];
         }
     }
 
@@ -57,7 +58,7 @@ Item {
             client.monitors.forEach(m => {
                 const label = DayCurve.shortName(m.logicalId, client.monitors);
                 out.push([{ t: label + " ", c: theme.textMuted },
-                          { t: m.appliedPercent >= 0 ? i18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
+                          { t: m.appliedPercent >= 0 ? Tr.srI18ndc(domain, "Brightness percentage", "%1%", m.appliedPercent) : "—",
                             c: theme.fg, b: true }]);
             });
             if (client.hasTemperature) {

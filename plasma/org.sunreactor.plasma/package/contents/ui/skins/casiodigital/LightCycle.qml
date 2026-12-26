@@ -10,6 +10,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -65,8 +66,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         style: root.style
-        title: i18nd(root.settings.domain, "Light cycle")
-        trailing: i18nd(root.settings.domain, "Today")
+        title: Tr.srI18nd(root.settings.domain, "Light cycle")
+        trailing: Tr.srI18nd(root.settings.domain, "Today")
 
         titleItems: Repeater {
             // One flag per display, on the title row, when there is more than one.
@@ -91,7 +92,7 @@ Item {
                 }
                 KeyTarget {
                     anchors.fill: parent
-                    name: i18ndc(root.settings.domain, "@action:button", "Show the curve of %1", chip.modelData.monitorId)
+                    name: Tr.srI18ndc(root.settings.domain, "@action:button", "Show the curve of %1", chip.modelData.monitorId)
                     ring: root.style.legend
                     onActivated: root.selected = chip.index
                 }
@@ -114,7 +115,7 @@ Item {
                         style: root.style
                         size: root.style.digitHero
                         text: Casio.numberText(Math.round(day.targetNow), 3)
-                        Accessible.name: i18nd(root.settings.domain, "Brightness the curve targets now")
+                        Accessible.name: Tr.srI18nd(root.settings.domain, "Brightness the curve targets now")
                     }
                     Text {
                         Layout.alignment: Qt.AlignBottom
@@ -125,7 +126,7 @@ Item {
                     }
                 }
                 Text {
-                    text: i18nd(root.settings.domain, "Target now").toLocaleUpperCase()
+                    text: Tr.srI18nd(root.settings.domain, "Target now").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -161,8 +162,8 @@ Item {
                 Text {
                     Layout.alignment: Qt.AlignRight
                     text: (day.appliedNow >= 0
-                        ? i18nd(root.settings.domain, "Applied %1%", Math.round(day.appliedNow))
-                        : i18nd(root.settings.domain, "Applied: unknown")).toLocaleUpperCase()
+                        ? Tr.srI18nd(root.settings.domain, "Applied %1%", Math.round(day.appliedNow))
+                        : Tr.srI18nd(root.settings.domain, "Applied: unknown")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -177,7 +178,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: root.style.snap(root.style.unit * 2.8)
             Accessible.role: Accessible.Chart
-            Accessible.name: i18nd(root.settings.domain, "Today's brightness curve")
+            Accessible.name: Tr.srI18nd(root.settings.domain, "Today's brightness curve")
 
             readonly property var paths: Casio.bars(root.levels, 10, width, height, root.style.dpr, root.nowSlot)
 

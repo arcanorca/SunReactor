@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
@@ -62,7 +63,7 @@ Item {
         : Kirigami.Theme.alternateBackgroundColor
 
     function tr(msg: string): string {
-        return i18nd(root.domain, msg); // qmllint disable unqualified
+        return Tr.srI18nd(root.domain, msg); // qmllint disable unqualified
     }
 
     implicitWidth: card.implicitWidth

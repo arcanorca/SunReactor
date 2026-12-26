@@ -3677,3 +3677,9 @@ msgstr "Ganti ke Carbon Dark Blades"
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
 #~ msgstr "%1 %"
+
+msgid "Language"
+msgstr "Bahasa"
+
+msgid "System default"
+msgstr "Bawaan sistem"

@@ -17,6 +17,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -399,8 +400,8 @@ PlasmaExtras.Representation {
 
     function pageTitle(page) {
         return page === "weather"
-            ? i18ndc(root.domain, "Tab title: the weather page", "Weather")
-            : i18ndc(root.domain, "Tab title: the brightness page", "Brightness");
+            ? Tr.srI18ndc(root.domain, "Tab title: the weather page", "Weather")
+            : Tr.srI18ndc(root.domain, "Tab title: the brightness page", "Brightness");
     }
 
     /*! Live hint on the weather tab: the temperature, as the status line shows it. */
@@ -477,34 +478,34 @@ PlasmaExtras.Representation {
     readonly property string offlineTitle: {
         switch (root.client.errorKind) {
         case SunReactorClient.PermissionDenied:
-            return i18nd(root.domain, "Permission denied");
+            return Tr.srI18nd(root.domain, "Permission denied");
         case SunReactorClient.VersionMismatch:
-            return i18nd(root.domain, "Version mismatch");
+            return Tr.srI18nd(root.domain, "Version mismatch");
         case SunReactorClient.Timeout:
-            return i18nd(root.domain, "Connection timed out");
+            return Tr.srI18nd(root.domain, "Connection timed out");
         case SunReactorClient.Protocol:
-            return i18nd(root.domain, "Protocol error");
+            return Tr.srI18nd(root.domain, "Protocol error");
         default:
-            return i18nd(root.domain, "Not connected");
+            return Tr.srI18nd(root.domain, "Not connected");
         }
     }
     readonly property string offlineExplanation: {
         switch (root.client.errorKind) {
         case SunReactorClient.PermissionDenied:
-            return i18nd(root.domain,
+            return Tr.srI18nd(root.domain,
                 "Cannot access the sunreactord control socket. Check socket permissions and your user session.");
         case SunReactorClient.VersionMismatch:
-            return i18nd(root.domain,
+            return Tr.srI18nd(root.domain,
                 "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon.");
         case SunReactorClient.Timeout:
-            return i18nd(root.domain,
+            return Tr.srI18nd(root.domain,
                 "sunreactord did not answer in time. Check its status or restart it with:");
         case SunReactorClient.Protocol:
             // The detail is the client's or the daemon's, in English.
-            return i18nd(root.domain, "Received an unexpected or malformed response from sunreactord.")
+            return Tr.srI18nd(root.domain, "Received an unexpected or malformed response from sunreactord.")
                 + (root.client.lastError.length > 0 ? "\n" + root.client.lastError : "");
         default:
-            return i18nd(root.domain,
+            return Tr.srI18nd(root.domain,
                 "The background service is not answering. Start it with:");
         }
     }

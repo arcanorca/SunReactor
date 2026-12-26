@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -35,8 +36,8 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.available
         style: root.style
-        title: i18ndc(root.domain, "Panel title: the weather forecast", "Forecast")
-        tag: strip.points.length > 0 ? i18ndc(root.domain, "Number of forecast columns", "%1 SLOTS", strip.points.length) : ""
+        title: Tr.srI18ndc(root.domain, "Panel title: the weather forecast", "Forecast")
+        tag: strip.points.length > 0 ? Tr.srI18ndc(root.domain, "Number of forecast columns", "%1 SLOTS", strip.points.length) : ""
         contentSpacing: 0
 
         ForecastStrip {

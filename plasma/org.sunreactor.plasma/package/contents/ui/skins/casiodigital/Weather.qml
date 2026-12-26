@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -48,9 +49,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         style: root.style
-        title: i18nd(root.domain, "Weather")
+        title: Tr.srI18nd(root.domain, "Weather")
         trailing: root.client.hasWeatherReading && root.client.weatherStale
-            ? i18ndc(root.domain, "Tag: the weather reading is out of date", "STALE") : ""
+            ? Tr.srI18ndc(root.domain, "Tag: the weather reading is out of date", "STALE") : ""
 
         RowLayout {
             Layout.fillWidth: true
@@ -101,7 +102,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: (weatherText.conditionLabel(root.client.weatherCondition)
-                        || i18nd(root.domain, "No weather reading")).toLocaleUpperCase()
+                        || Tr.srI18nd(root.domain, "No weather reading")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap * 1.2)
                     color: root.style.ink
@@ -116,9 +117,9 @@ Item {
                 CasioFlag {
                     Layout.alignment: Qt.AlignVCenter
                     style: root.style
-                    text: root.change >= 2 ? i18ndc(root.domain, "Legend: weather is dimming the displays", "DIM")
-                        : (root.change <= -2 ? i18ndc(root.domain, "Legend: weather is brightening the displays", "BOOST")
-                                             : i18ndc(root.domain, "Legend: weather has no effect now", "NO EFFECT"))
+                    text: root.change >= 2 ? Tr.srI18ndc(root.domain, "Legend: weather is dimming the displays", "DIM")
+                        : (root.change <= -2 ? Tr.srI18ndc(root.domain, "Legend: weather is brightening the displays", "BOOST")
+                                             : Tr.srI18ndc(root.domain, "Legend: weather has no effect now", "NO EFFECT"))
                     lit: Math.abs(root.change) >= 2
                 }
                 RowLayout {

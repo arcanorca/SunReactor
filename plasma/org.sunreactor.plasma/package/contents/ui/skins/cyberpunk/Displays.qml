@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -48,8 +49,8 @@ ColumnLayout {
     CyberFrame {
         Layout.fillWidth: true
         style: root.style
-        title: i18ndc(root.domain, "Panel title: the display channels", "Displays")
-        tag: list.count > 0 ? i18ndc(root.domain, "Number of display channels", "%1 CH", list.count) : ""
+        title: Tr.srI18ndc(root.domain, "Panel title: the display channels", "Displays")
+        tag: list.count > 0 ? Tr.srI18ndc(root.domain, "Number of display channels", "%1 CH", list.count) : ""
         contentSpacing: 0
 
         CyberChannel {

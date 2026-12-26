@@ -16,6 +16,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -53,9 +54,9 @@ Rectangle {
             return root.stateNote;
         }
         const label = weatherText.conditionLabel(root.client.weatherCondition)
-            || i18nd(root.domain, "No weather reading");
+            || Tr.srI18nd(root.domain, "No weather reading");
         const parts = [root.client.weatherStale
-            ? label + " · " + i18ndc(root.domain, "Tag: the weather reading is out of date", "Stale")
+            ? label + " · " + Tr.srI18ndc(root.domain, "Tag: the weather reading is out of date", "Stale")
             : label];
         if (root.fresh) {
             parts.push(root.dimText);
@@ -65,12 +66,12 @@ Rectangle {
 
     readonly property string dimText: {
         if (root.change >= 2) {
-            return i18ndc(root.domain, "Weather is dimming the displays by so many points", "Dim −%1%", root.change);
+            return Tr.srI18ndc(root.domain, "Weather is dimming the displays by so many points", "Dim −%1%", root.change);
         }
         if (root.change <= -2) {
-            return i18ndc(root.domain, "Weather is brightening the displays by so many points", "Boost +%1%", -root.change);
+            return Tr.srI18ndc(root.domain, "Weather is brightening the displays by so many points", "Boost +%1%", -root.change);
         }
-        return i18ndc(root.domain, "Legend: weather has no effect now", "No effect");
+        return Tr.srI18ndc(root.domain, "Legend: weather has no effect now", "No effect");
     }
 
     /*! The four secondary readings, in card order; "—" where the provider sends none. */
@@ -78,16 +79,16 @@ Rectangle {
         const d = root.client.weatherDetails;
         const none = "—";
         return [
-            { k: i18ndc(root.domain, "Short legend: apparent temperature", "FEELS"),
+            { k: Tr.srI18ndc(root.domain, "Short legend: apparent temperature", "FEELS"),
               v: d.feelsLikeC !== undefined
-                  ? i18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, root.client.isFahrenheit)) : none },
-            { k: i18ndc(root.domain, "Short legend: relative humidity", "RH"),
+                  ? Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, root.client.isFahrenheit)) : none },
+            { k: Tr.srI18ndc(root.domain, "Short legend: relative humidity", "RH"),
               v: d.humidityPercent !== undefined
-                  ? i18ndc(root.domain, "Percentage", "%1%", Math.round(d.humidityPercent)) : none },
-            { k: i18ndc(root.domain, "Short legend: wind speed", "WIND"),
+                  ? Tr.srI18ndc(root.domain, "Percentage", "%1%", Math.round(d.humidityPercent)) : none },
+            { k: Tr.srI18ndc(root.domain, "Short legend: wind speed", "WIND"),
               v: d.windSpeedMps !== undefined
-                  ? i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) : none },
-            { k: i18ndc(root.domain, "Short legend: US EPA air quality index", "AQI"),
+                  ? Tr.srI18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) : none },
+            { k: Tr.srI18ndc(root.domain, "Short legend: US EPA air quality index", "AQI"),
               v: d.airQualityIndex !== undefined ? String(Math.round(d.airQualityIndex)) : none },
         ];
     }
@@ -104,7 +105,7 @@ Rectangle {
     border.color: root.style.outline
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18nd(root.domain, "Weather")
+    Accessible.name: Tr.srI18nd(root.domain, "Weather")
     Accessible.description: root.conditionText
 
     ColumnLayout {
@@ -147,7 +148,7 @@ Rectangle {
 
                 Text {
                     visible: root.reading && root.client.hasTemperature
-                    text: i18ndc(root.domain, "Temperature in degrees, compact", "%1°",
+                    text: Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°",
                                  Format.tempRounded(root.client.temperatureC, root.client.isFahrenheit))
                     textFormat: Text.PlainText
                     font: root.style.dotHero

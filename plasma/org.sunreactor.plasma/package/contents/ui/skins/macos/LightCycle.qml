@@ -13,6 +13,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -51,13 +52,13 @@ ColumnLayout {
     ].filter(mark => mark.t > 0)
 
     function pctText(v) {
-        return v >= 0 ? i18ndc(domain, "Percentage", "%1%", Math.round(v)) : "—";
+        return v >= 0 ? Tr.srI18ndc(domain, "Percentage", "%1%", Math.round(v)) : "—";
     }
 
     spacing: style.gap
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(root.domain, "Accessible name of the daylight curve card", "Daylight")
+    Accessible.name: Tr.srI18ndc(root.domain, "Accessible name of the daylight curve card", "Daylight")
 
     Surface {
         Layout.fillWidth: true
@@ -77,7 +78,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignVCenter
-                text: i18nd(root.domain, "Daylight")
+                text: Tr.srI18nd(root.domain, "Daylight")
                 textFormat: Text.PlainText
                 font: root.style.captionMedium
                 color: root.style.inkSecondary
@@ -122,14 +123,14 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: day.scrubbing
                         ? Format.timeText(day.readTime)
-                        : i18nd(root.domain, "Target now")
+                        : Tr.srI18nd(root.domain, "Target now")
                     textFormat: Text.PlainText
                     font: root.style.caption
                     color: root.style.inkSecondary
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: i18ndc(root.domain, "Brightness the daemon last applied", "Applied %1",
+                    text: Tr.srI18ndc(root.domain, "Brightness the daemon last applied", "Applied %1",
                                  day.appliedNow >= 0 ? Math.round(day.appliedNow) : "—")
                     textFormat: Text.PlainText
                     font: root.style.caption
@@ -137,7 +138,7 @@ ColumnLayout {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: i18ndc(root.domain, "Brightness the weather takes away, in percent points", "Weather %1",
+                    text: Tr.srI18ndc(root.domain, "Brightness the weather takes away, in percent points", "Weather %1",
                                  Math.round(day.readCost) >= 1 ? "−" + Math.round(day.readCost) : "0")
                     textFormat: Text.PlainText
                     font: root.style.caption

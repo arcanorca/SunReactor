@@ -22,7 +22,7 @@ cargo_version=$(sed -n '/^version = /{s/^version = "\([^"]*\)"/\1/p;q;}' "$sourc
 if [[ "${WIDGET_INSTALL_DEPS:-0}" == 1 ]]; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-        binutils cmake extra-cmake-modules g++ gettext make qt6-base-dev qt6-declarative-dev >/dev/null
+        binutils cmake extra-cmake-modules g++ gettext make qt6-base-dev qt6-declarative-dev libkf6i18n-dev >/dev/null
 fi
 
 work=$(mktemp -d)

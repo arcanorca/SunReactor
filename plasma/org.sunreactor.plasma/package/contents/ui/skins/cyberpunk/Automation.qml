@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -34,7 +35,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.available
         style: root.style
-        title: i18ndc(root.domain, "Panel title: automation mode", "Automation")
+        title: Tr.srI18ndc(root.domain, "Panel title: automation mode", "Automation")
         contentSpacing: 0
 
         ModeRows {

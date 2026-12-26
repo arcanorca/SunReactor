@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -29,7 +30,7 @@ WinWindow {
     /*! The Weather window draws the forecast when it is listed. */
     readonly property bool hosted: theme.modules.indexOf("weather") >= 0
     readonly property bool available: !hosted && table.available
-    title: i18ndc(settings.domain, "Window title of the weather forecast", "Forecast")
+    title: Tr.srI18ndc(settings.domain, "Window title of the weather forecast", "Forecast")
 
     ForecastTable {
         id: table

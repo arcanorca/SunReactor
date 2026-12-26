@@ -17,6 +17,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -58,7 +59,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         style: root.style
-        title: i18ndc(root.control.domain, "Automation mode, printed on the case", "Mode")
+        title: Tr.srI18ndc(root.control.domain, "Automation mode, printed on the case", "Mode")
         trailing: root.control.note
         footerShown: true
 

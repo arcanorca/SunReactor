@@ -11,19 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.15.0] - 2026-12-25
 
-Breeze is the new default look, following your Plasma colours, with 53 themes built in and the widget in 33 languages
-besides English. SunReactor now finds and adds your monitors by itself, tells an unplugged or sleeping one from a
-fault, and says what to do when one cannot be driven. The daemon, the installer and the terminal interface were gone
-through from end to end.
+The Plasma widget and terminal interface now cover all 67 language options in Plasma 6.8.4, plus Croatian.
+Both follow the system language by default. Choose **Language** in the widget settings or press **5** in the
+TUI and select **Language**. Changing it in either place updates both immediately.
 
-To update, run the install command again and restart Plasma's shell; your settings stay.
+Breeze is the new default and follows your Plasma colours. SunReactor now finds your monitors automatically,
+distinguishes sleeping or disconnected displays from faults, and suggests a fix when it cannot control a display.
+
+This is an updated build of **v0.15.0**. If you installed it before the language update, run the install
+command again and restart Plasma’s shell. Your settings are kept.
 
 ### Security
 - A config file that did not parse was quoted in the error message, so `sunreactorctl doctor --report` (and `status`, the TUI and the daemon's journal) could hold your OpenWeather API key. **If you posted a report or a log made while your config was broken, replace the key** at openweathermap.org. Config errors now give the file, line, column and setting name and never the line itself; the bug report also removes anything shaped like a weather key. This affects 0.14.3 and earlier.
 
 ### Added
 - Desktop themes: Breeze (the new default, following your Plasma colours), Adwaita, Arc, COSMIC, elementary, Fluent, Material 3, Mint-Y, Oxygen, Sweet and Yaru, drawn with native-looking controls.
-- The widget is translated into 33 languages, by machine so far, and follows the system's language. Corrections are welcome.
+- Full catalog coverage for 68 language options, including regional variants. The widget has 687 messages and
+  the TUI has 575. Translations are machine-assisted. Native-speaker corrections are welcome.
 - Dreamcast theme: the console menu's bands, water and lettering, with its own clock, sliders and weather objects, in day and night.
 - A new monitor is added by itself. `sunreactorctl forget <id>` (also in the TUI and the widget settings) drops a saved one that is not connected; a removed one stays out.
 - A first run sets itself up: with no monitor configured, the daemon adds the displays it can safely drive, and estimates the location from the timezone (marked approximate) until you set your city.

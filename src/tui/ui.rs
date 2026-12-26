@@ -11,6 +11,8 @@ mod weather;
 pub(crate) mod weather_art;
 pub(crate) mod weather_model;
 
+use crate::tui::i18n::tr;
+pub(crate) use automation::format_time;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
@@ -104,6 +106,13 @@ fn render_screen(f: &mut Frame, app: &mut Model, size: Rect, palette: &Palette) 
     }
 }
 
+fn clock_12h(time: &chrono::DateTime<chrono::FixedOffset>, seconds: bool) -> String {
+    use chrono::Timelike;
+    let digits = time.format(if seconds { "%I:%M:%S" } else { "%I:%M" });
+    let period = if time.hour() < 12 { tr("AM") } else { tr("PM") };
+    format!("{digits} {period}")
+}
+
 /// Workspaces get a one-column gutter and one row of air under the tabs.
 fn body_area(area: Rect) -> Rect {
     let top = u16::from(area.height > 12);
@@ -128,13 +137,16 @@ fn render_too_small(f: &mut Frame, area: Rect, palette: &Palette) {
             Span::styled("SunReactor", styles.chrome_title),
         ]),
         Line::from(""),
-        Line::from(Span::styled("Terminal too small", styles.status_warning)),
         Line::from(Span::styled(
-            format!("{}×{} · needs 40×12", area.width, area.height),
+            tr("Terminal too small"),
+            styles.status_warning,
+        )),
+        Line::from(Span::styled(
+            crate::tr_format!("{}×{} · needs 40×12", area.width, area.height),
             styles.text_muted,
         )),
         Line::from(""),
-        Line::from(Span::styled("q to quit", styles.text_muted)),
+        Line::from(Span::styled(tr("q to quit"), styles.text_muted)),
     ];
     let height = (lines.len() as u16 + 2).min(area.height);
     let inner = kit::centered(area, area.width, height);
@@ -154,8 +166,8 @@ fn render_forget_modal(f: &mut Frame, palette: &Palette, id: &str) {
     let area = kit::centered(f.area(), 50.min(f.area().width), 6.min(f.area().height));
     f.render_widget(Clear, area);
     let lines = vec![
-        Line::from(format!("Forget `{id}`?")),
-        Line::from("Its settings are removed (the config is backed up)."),
+        Line::from(crate::tr_format!("Forget `{id}`?")),
+        Line::from(tr("Its settings are removed (the config is backed up).")),
     ];
     f.render_widget(
         Paragraph::new(lines).wrap(Wrap { trim: true }).block(
@@ -164,7 +176,7 @@ fn render_forget_modal(f: &mut Frame, palette: &Palette, id: &str) {
                 .border_type(ratatui::widgets::BorderType::Rounded)
                 .border_style(Style::default().fg(palette.secondary_accent))
                 .style(styles.text_primary.bg(palette.bg))
-                .title(" Forget · Enter yes · Esc no "),
+                .title(tr(" Forget · Enter yes · Esc no ")),
         ),
         area,
     );
@@ -194,7 +206,8 @@ fn render_theme_modal(f: &mut Frame, palette: &Palette, state: &mut ratatui::wid
         if first {
             group = Some(theme.group);
             items.push(
-                ListItem::new(theme.group.title()).style(Style::default().fg(palette.text_muted)),
+                ListItem::new(tr(theme.group.title()))
+                    .style(Style::default().fg(palette.text_muted)),
             );
         }
         if index == selected {
@@ -214,7 +227,7 @@ fn render_theme_modal(f: &mut Frame, palette: &Palette, state: &mut ratatui::wid
                 .border_type(ratatui::widgets::BorderType::Rounded)
                 .border_style(Style::default().fg(palette.secondary_accent))
                 .style(Style::default().bg(palette.bg))
-                .title(" Theme · Enter apply · Esc cancel "),
+                .title(tr(" Theme · Enter apply · Esc cancel ")),
         )
         .highlight_style(
             Style::default()
@@ -240,13 +253,13 @@ pub(super) fn truncate(value: &str, max: usize) -> String {
 
         let mut truncated = String::new();
         let available = max.saturating_sub(Span::raw("…").width());
-        for character in value.chars() {
-            let mut candidate = truncated.clone();
-            candidate.push(character);
-            if Span::raw(candidate.as_str()).width() > available {
+        let mut used = 0;
+        for grapheme in Span::raw(value).styled_graphemes(Style::default()) {
+            used += kit::cell_width(grapheme.symbol);
+            if used > available {
                 break;
             }
-            truncated = candidate;
+            truncated.push_str(grapheme.symbol);
         }
         truncated.push('…');
         truncated

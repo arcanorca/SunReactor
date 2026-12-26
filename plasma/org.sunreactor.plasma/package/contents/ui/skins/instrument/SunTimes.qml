@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -49,9 +50,9 @@ ColumnLayout {
         return samples.length > 1 ? samples[samples.length - 1].t : dayStart + 86400;
     }
     readonly property var entries: [
-        { label: i18ndc(domain, "Short legend: sunrise", "Rise"), epoch: client.sunriseEpochS },
-        { label: i18ndc(domain, "Short legend: solar noon", "Noon"), epoch: client.solarNoonEpochS },
-        { label: i18ndc(domain, "Short legend: sunset", "Set"), epoch: client.sunsetEpochS },
+        { label: Tr.srI18ndc(domain, "Short legend: sunrise", "Rise"), epoch: client.sunriseEpochS },
+        { label: Tr.srI18ndc(domain, "Short legend: solar noon", "Noon"), epoch: client.solarNoonEpochS },
+        { label: Tr.srI18ndc(domain, "Short legend: sunset", "Set"), epoch: client.sunsetEpochS },
     ]
     readonly property real nextEpoch: {
         for (const entry of entries) {
@@ -69,9 +70,9 @@ ColumnLayout {
     Legend {
         Layout.fillWidth: true
         style: root.style
-        text: i18ndc(root.domain, "Instrument legend over sunrise and sunset", "Sun")
+        text: Tr.srI18ndc(root.domain, "Instrument legend over sunrise and sunset", "Sun")
         trailing: root.dayLength > 0
-            ? i18ndc(root.domain, "Length of daylight, hours and minutes, compact", "Day %1 h %2",
+            ? Tr.srI18ndc(root.domain, "Length of daylight, hours and minutes, compact", "Day %1 h %2",
                      Math.floor(root.dayLength / 3600), String(Math.round(root.dayLength % 3600 / 60)).padStart(2, "0"))
             : ""
     }
@@ -174,14 +175,14 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: elevation.baseline
-                text: i18ndc(root.domain, "Short legend: the sun's height above the horizon", "Elev").toLocaleUpperCase()
+                text: Tr.srI18ndc(root.domain, "Short legend: the sun's height above the horizon", "Elev").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
             }
             Text {
                 id: elevation
-                text: i18ndc(root.domain, "Angle in degrees", "%1°", Format.number(root.client.solarElevation, 1))
+                text: Tr.srI18ndc(root.domain, "Angle in degrees", "%1°", Format.number(root.client.solarElevation, 1))
                 textFormat: Text.PlainText
                 font: root.style.dataFont
                 color: root.style.ink

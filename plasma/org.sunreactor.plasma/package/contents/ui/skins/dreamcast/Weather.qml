@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -34,13 +35,13 @@ ColumnLayout {
     /*! What the weather does to the displays, in a few words; "" for no effect. */
     readonly property string effectText: {
         if (client.weatherStale) {
-            return i18ndc(domain, "Tag: the weather reading is out of date", "Out of date");
+            return Tr.srI18ndc(domain, "Tag: the weather reading is out of date", "Out of date");
         }
         if (change >= 2) {
-            return i18ndc(domain, "Short: the weather dims the displays by a percentage", "Dims %1%", change);
+            return Tr.srI18ndc(domain, "Short: the weather dims the displays by a percentage", "Dims %1%", change);
         }
         if (change <= -2) {
-            return i18ndc(domain, "Short: the weather brightens the displays by a percentage", "Brightens %1%", -change);
+            return Tr.srI18ndc(domain, "Short: the weather brightens the displays by a percentage", "Brightens %1%", -change);
         }
         return "";
     }
@@ -48,19 +49,19 @@ ColumnLayout {
         const d = client.weatherDetails;
         const out = [];
         if (d.feelsLikeC !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: apparent temperature", "Feels"),
-                       v: i18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, client.isFahrenheit)) });
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: apparent temperature", "Feels"),
+                       v: Tr.srI18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, client.isFahrenheit)) });
         }
         if (d.humidityPercent !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: relative humidity", "Humidity"),
-                       v: i18ndc(domain, "Percentage", "%1%", Math.round(d.humidityPercent)) });
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: relative humidity", "Humidity"),
+                       v: Tr.srI18ndc(domain, "Percentage", "%1%", Math.round(d.humidityPercent)) });
         }
         if (d.windSpeedMps !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: wind speed", "Wind"),
-                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", d.windSpeedMps.toFixed(1)) });
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: wind speed", "Wind"),
+                       v: Tr.srI18ndc(domain, "Wind speed in metres per second", "%1 m/s", d.windSpeedMps.toFixed(1)) });
         }
         if (d.airQualityIndex !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: US EPA air quality index", "Air"),
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: US EPA air quality index", "Air"),
                        v: String(Math.round(d.airQualityIndex)) });
         }
         return out;
@@ -170,7 +171,7 @@ ColumnLayout {
             style: root.style
             tone: root.style.blue
             label: root.client.hasWeatherReading
-                ? weatherText.conditionLabel(root.client.weatherCondition) || i18nd(root.domain, "No weather reading")
+                ? weatherText.conditionLabel(root.client.weatherCondition) || Tr.srI18nd(root.domain, "No weather reading")
                 : root.stateNote
             width: Math.min(implicitWidth, hero.width - x)
             x: root.style.snap(Math.max(0, Math.min(hero.side * 0.52, hero.width - implicitWidth)))

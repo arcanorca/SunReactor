@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -36,7 +37,7 @@ ColumnLayout {
     spacing: style.gap
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(root.domain, "Accessible name of the hourly forecast", "Forecast")
+    Accessible.name: Tr.srI18ndc(root.domain, "Accessible name of the hourly forecast", "Forecast")
 
     Surface {
         Layout.fillWidth: true
@@ -90,7 +91,7 @@ ColumnLayout {
                             Text {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: typeof hour.modelData.temperatureC === "number"
-                                    ? i18ndc(root.domain, "Temperature in degrees, compact", "%1°",
+                                    ? Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°",
                                              Format.tempRounded(hour.modelData.temperatureC, root.client.isFahrenheit))
                                     : "—"
                                 textFormat: Text.PlainText

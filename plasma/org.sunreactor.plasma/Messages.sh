@@ -10,7 +10,7 @@ find package/contents -name '*.qml' -o -name '*.js' | LC_ALL=C sort |
     xgettext --files-from=- --from-code=UTF-8 --language=JavaScript \
         --kde --add-comments=i18n --sort-by-file --no-wrap \
         --package-name="$domain" --msgid-bugs-address=https://github.com/arcanorca/SunReactor/issues \
-        -ki18nd:2 -ki18ndc:2c,3 -ki18ndp:2,3 -ki18ndcp:2c,3,4 -ktr:1 \
+        -ki18nd:2 -ki18ndc:2c,3 -ki18ndp:2,3 -ki18ndcp:2c,3,4 -ktr:1 -ksrI18nd:2 -ksrI18ndc:2c,3 -ksrI18ndp:2,3 \
         -o "$template"
 # The texts go through KI18n, not JavaScript's printf: without this msgfmt
 # rejects the space of "39 %" as a bad format string.

@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::Rect,
     text::Span,
@@ -30,7 +31,7 @@ pub(super) fn form_column_width(app: &Model) -> u16 {
 /// `(label, display value, edit buffer)` for each of the four form rows.
 fn form_fields(app: &Model) -> [(&'static str, String, String); 4] {
     let city = if app.config.location.city.trim().is_empty() {
-        String::from("Not set")
+        String::from(tr("Not set"))
     } else {
         app.config.location.city.clone()
     };
@@ -40,19 +41,23 @@ fn form_fields(app: &Model) -> [(&'static str, String, String); 4] {
         app.config.location.timezone.clone()
     };
     [
-        ("City", city, app.form.city_search_input.value().to_owned()),
         (
-            "Latitude",
+            tr("City"),
+            city,
+            app.form.city_search_input.value().to_owned(),
+        ),
+        (
+            tr("Latitude"),
             format_latitude_hemisphere(app.config.location.latitude),
             app.form.lat_input.value().to_owned(),
         ),
         (
-            "Longitude",
+            tr("Longitude"),
             format_longitude_hemisphere(app.config.location.longitude),
             app.form.lon_input.value().to_owned(),
         ),
         (
-            "Timezone",
+            tr("Timezone"),
             timezone,
             app.form.timezone_input.value().to_owned(),
         ),
@@ -66,7 +71,7 @@ pub(super) fn render_location_form(
     styles: &SemanticStyles,
 ) {
     let editing = matches!(app.input_mode, InputMode::Editing);
-    let block = kit::panel("Location", app.workspace_focused(), styles);
+    let block = kit::panel(tr("Location"), app.workspace_focused(), styles);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
@@ -110,7 +115,10 @@ fn render_config_error(f: &mut Frame, app: &Model, area: Rect, styles: &Semantic
                 Paragraph::new(Span::styled(
                     format!(
                         " ✕ {}",
-                        truncate(error, usize::from(area.width.saturating_sub(4)))
+                        truncate(
+                            crate::tui::i18n::tr_dynamic(error),
+                            usize::from(area.width.saturating_sub(4))
+                        )
                     ),
                     styles.status_error,
                 )),

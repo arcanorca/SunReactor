@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import org.kde.plasma.components as PlasmaComponents3
 
@@ -43,20 +44,20 @@ PlasmaComponents3.Menu {
     }
 
     PlasmaComponents3.MenuItem {
-        text: i18ndc(root.control.domain, "@action:inmenu Pause for a duration", "For 30 Minutes")
+        text: Tr.srI18ndc(root.control.domain, "@action:inmenu Pause for a duration", "For 30 Minutes")
         onTriggered: root.control.pause(30)
     }
     PlasmaComponents3.MenuItem {
-        text: i18ndc(root.control.domain, "@action:inmenu Pause for a duration", "For 1 Hour")
+        text: Tr.srI18ndc(root.control.domain, "@action:inmenu Pause for a duration", "For 1 Hour")
         onTriggered: root.control.pause(60)
     }
     PlasmaComponents3.MenuItem {
-        text: i18ndc(root.control.domain, "@action:inmenu Pause for a duration", "For 2 Hours")
+        text: Tr.srI18ndc(root.control.domain, "@action:inmenu Pause for a duration", "For 2 Hours")
         onTriggered: root.control.pause(120)
     }
     PlasmaComponents3.MenuSeparator {}
     PlasmaComponents3.MenuItem {
-        text: i18ndc(root.control.domain, "@action:inmenu", "Until I Resume")
+        text: Tr.srI18ndc(root.control.domain, "@action:inmenu", "Until I Resume")
         onTriggered: root.control.pause(0)
     }
 }

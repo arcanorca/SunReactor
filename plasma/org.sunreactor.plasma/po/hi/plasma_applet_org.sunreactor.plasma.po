@@ -3681,3 +3681,9 @@ msgstr "Carbon Dark Blades पर जाएँ"
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
 #~ msgstr "%1 %"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "System default"
+msgstr "सिस्टम की डिफ़ॉल्ट भाषा"

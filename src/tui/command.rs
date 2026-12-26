@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use crate::tui::model::{InputMode, Model, MonitorPaneFocus, Tab};
 
 /// Semantic identifier for user interface actions.
@@ -129,23 +130,23 @@ impl UiCommandContext {
 
     /// User-facing section title for the active context.
     #[must_use]
-    pub const fn title(&self) -> &'static str {
+    pub fn title(&self) -> &'static str {
         match self {
-            Self::TabBar => "Workspaces",
-            Self::AutomationSelector => "Automation monitor",
-            Self::MonitorsList => "Monitors",
-            Self::MonitorsDetail => "Brightness range",
-            Self::MonitorsEdit => "Edit brightness range",
-            Self::Automation => "Automation schedule",
-            Self::AutomationCurve => "Solar curvature",
-            Self::AutomationEdit => "Edit gamma",
-            Self::LocationNav => "Location",
-            Self::LocationCityEdit => "Search city",
-            Self::LocationFieldEdit => "Edit location",
-            Self::WeatherObservational => "Weather",
-            Self::SettingsNav => "Settings",
-            Self::SettingsEdit => "Edit setting",
-            Self::HelpModal => "Help",
+            Self::TabBar => tr("Workspaces"),
+            Self::AutomationSelector => tr("Automation monitor"),
+            Self::MonitorsList => tr("Monitors"),
+            Self::MonitorsDetail => tr("Brightness range"),
+            Self::MonitorsEdit => tr("Edit brightness range"),
+            Self::Automation => tr("Automation schedule"),
+            Self::AutomationCurve => tr("Solar curvature"),
+            Self::AutomationEdit => tr("Edit gamma"),
+            Self::LocationNav => tr("Location"),
+            Self::LocationCityEdit => tr("Search city"),
+            Self::LocationFieldEdit => tr("Edit location"),
+            Self::WeatherObservational => tr("Weather"),
+            Self::SettingsNav => tr("Settings"),
+            Self::SettingsEdit => tr("Edit setting"),
+            Self::HelpModal => tr("Help"),
         }
     }
 }

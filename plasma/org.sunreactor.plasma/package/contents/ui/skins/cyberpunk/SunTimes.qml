@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -36,9 +37,9 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.available
         style: root.style
-        title: i18ndc(root.domain, "Panel title: sunrise and sunset", "Sun times")
+        title: Tr.srI18ndc(root.domain, "Panel title: sunrise and sunset", "Sun times")
         tag: line.dayLength > 0
-            ? i18ndc(root.domain, "Length of daylight, hours and minutes, compact", "DAY %1H %2M",
+            ? Tr.srI18ndc(root.domain, "Length of daylight, hours and minutes, compact", "DAY %1H %2M",
                      Math.floor(line.dayLength / 3600), String(Math.round(line.dayLength % 3600 / 60)).padStart(2, "0"))
             : ""
         contentSpacing: 0

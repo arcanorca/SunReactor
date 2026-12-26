@@ -10,6 +10,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -41,7 +42,7 @@ Item {
 
     /*! Temperature and the daemon's clock, one string: "15° 2:30 PM" (or "15° 14:30"). */
     readonly property string clockText: (client.hasTemperature
-        ? i18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(client.temperatureC, client.isFahrenheit)) + " "
+        ? Tr.srI18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(client.temperatureC, client.isFahrenheit)) + " "
         : "") + Format.timeText(client.nowEpochS)
 
     /*! Air above the status line, so the digits clear the popup's edge. */
@@ -102,7 +103,7 @@ Item {
                     Layout.minimumWidth: implicitWidth
                     text: channel.modelData.appliedPercent >= 0
                         ? String(channel.modelData.appliedPercent)
-                        : i18ndc(root.domain, "No value is known yet", "—")
+                        : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                     face: "small"
                     size: 1
                     letterSpacing: 1

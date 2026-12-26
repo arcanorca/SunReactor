@@ -14,6 +14,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -68,22 +69,22 @@ ColumnLayout {
         const d = client.weatherDetails;
         const out = [];
         if (d.feelsLikeC !== undefined) {
-            out.push({ k: i18ndc(domain, "Weather tile: apparent temperature", "Feels like"),
-                       v: i18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, client.isFahrenheit)),
+            out.push({ k: Tr.srI18ndc(domain, "Weather tile: apparent temperature", "Feels like"),
+                       v: Tr.srI18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, client.isFahrenheit)),
                        warn: false });
         }
         if (d.humidityPercent !== undefined) {
-            out.push({ k: i18ndc(domain, "Weather tile: relative humidity", "Humidity"),
-                       v: i18ndc(domain, "Percentage", "%1%", Math.round(d.humidityPercent)),
+            out.push({ k: Tr.srI18ndc(domain, "Weather tile: relative humidity", "Humidity"),
+                       v: Tr.srI18ndc(domain, "Percentage", "%1%", Math.round(d.humidityPercent)),
                        warn: false });
         }
         if (d.windSpeedMps !== undefined) {
-            out.push({ k: i18ndc(domain, "Weather tile: wind speed", "Wind"),
-                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)),
+            out.push({ k: Tr.srI18ndc(domain, "Weather tile: wind speed", "Wind"),
+                       v: Tr.srI18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)),
                        warn: false });
         }
-        out.push({ k: i18ndc(domain, "Weather tile: how much the weather dims the displays", "Dimming"),
-                   v: root.change >= 1 ? i18ndc(domain, "Percent points removed", "−%1%", root.change) : i18ndc(domain, "No dimming", "None"),
+        out.push({ k: Tr.srI18ndc(domain, "Weather tile: how much the weather dims the displays", "Dimming"),
+                   v: root.change >= 1 ? Tr.srI18ndc(domain, "Percent points removed", "−%1%", root.change) : Tr.srI18ndc(domain, "No dimming", "None"),
                    warn: root.change >= 1 });
         return out.slice(0, 4);
     }
@@ -95,7 +96,7 @@ ColumnLayout {
     spacing: root.style.gap
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(root.domain, "Accessible name of the weather reading", "Weather")
+    Accessible.name: Tr.srI18ndc(root.domain, "Accessible name of the weather reading", "Weather")
 
     // --- the reading: the temperature and its condition, the sky and the day's range on the right
     RowLayout {
@@ -118,7 +119,7 @@ ColumnLayout {
 
             Text {
                 Layout.fillWidth: true
-                text: root.client.hasTemperature ? i18ndc(root.domain, "Temperature in degrees, compact",
+                text: root.client.hasTemperature ? Tr.srI18ndc(root.domain, "Temperature in degrees, compact",
                                                           "%1°", Format.tempRounded(root.client.temperatureC, root.client.isFahrenheit)) : "—"
                 textFormat: Text.PlainText
                 font: root.style.temperature
@@ -130,7 +131,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 text: root.hasReading
-                    ? (weatherText.conditionLabel(root.client.weatherCondition) || i18nd(root.domain, "No reading yet"))
+                    ? (weatherText.conditionLabel(root.client.weatherCondition) || Tr.srI18nd(root.domain, "No reading yet"))
                     : root.stateNote
                 textFormat: Text.PlainText
                 font: root.style.body
@@ -156,9 +157,9 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignRight
                 visible: text.length > 0
                 text: root.client.weatherStale && root.hasReading
-                    ? i18nd(root.domain, "Old reading")
+                    ? Tr.srI18nd(root.domain, "Old reading")
                     : (root.span !== null
-                        ? i18ndc(root.domain, "Today's high and low temperature", "H %1°  L %2°",
+                        ? Tr.srI18ndc(root.domain, "Today's high and low temperature", "H %1°  L %2°",
                                  root.span.high, root.span.low)
                         : "")
                 textFormat: Text.PlainText

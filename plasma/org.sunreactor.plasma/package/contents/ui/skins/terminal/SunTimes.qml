@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -110,7 +111,7 @@ Item {
         visible: !root.available
         x: root.originX
         cells: root.innerCols
-        value: i18nd(root.domain, "Sun times are not known yet")
+        value: Tr.srI18nd(root.domain, "Sun times are not known yet")
         color: root.theme.textMuted
     }
 
@@ -119,13 +120,13 @@ Item {
         that fits both sides with a cell between them. The length's label goes
         first, then the noon's, never a cut word. */
     readonly property string dayLength: settings.spanText(client.sunsetEpochS - client.sunriseEpochS)
-    readonly property var dayLeftForms: [[i18nd(domain, "Daylight"), dayLength], ["", dayLength]]
+    readonly property var dayLeftForms: [[Tr.srI18nd(domain, "Daylight"), dayLength], ["", dayLength]]
     readonly property var dayRightForms: {
         if (showElevation) {
-            return [[i18nd(domain, "Sun now"), Format.number(client.solarElevation, 1) + "°"], ["", Format.number(client.solarElevation, 1) + "°"]];
+            return [[Tr.srI18nd(domain, "Sun now"), Format.number(client.solarElevation, 1) + "°"], ["", Format.number(client.solarElevation, 1) + "°"]];
         }
         const noon = client.solarNoonEpochS > 0 ? Format.timeText(client.solarNoonEpochS) : "—";
-        return [[i18nd(domain, "Solar noon"), noon], [i18nd(domain, "Noon"), noon], ["", noon]];
+        return [[Tr.srI18nd(domain, "Solar noon"), noon], [Tr.srI18nd(domain, "Noon"), noon], ["", noon]];
     }
     readonly property var dayRow: {
         const cellsOf = pair => pair[0].length > 0 ? Term.len(pair[0]) + 1 + Term.len(pair[1]) : Term.len(pair[1]);

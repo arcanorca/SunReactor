@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -41,7 +42,7 @@ ColumnLayout {
     spacing: style.gap * 0.5
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(control.domain, "Accessible name of the automation mode buttons", "Automation mode")
+    Accessible.name: Tr.srI18ndc(control.domain, "Accessible name of the automation mode buttons", "Automation mode")
 
     function focusCell(index) {
         const count = control.order.length;

@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -46,7 +47,7 @@ WinWindow {
     }
     readonly property bool showAllDisplays: list.showAll
     readonly property bool available: list.available
-    title: i18ndc(domain, "Window title of the display brightness", "Displays")
+    title: Tr.srI18ndc(domain, "Window title of the display brightness", "Displays")
 
     /*! One display: name, trackbar, value and range; the range trackbars open below. */
     component DisplayRow: ColumnLayout {
@@ -84,7 +85,7 @@ WinWindow {
                 KeyTarget {
                     anchors.fill: parent
                     visible: row.entry.hasLimits
-                    name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", row.entry.name,
+                    name: Tr.srI18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", row.entry.name,
                                  row.entry.minPct, row.entry.maxPct)
                     ring: row.style.focus
                     onActivated: row.entry.toggleLimits()
@@ -112,7 +113,7 @@ WinWindow {
                 id: byHand
                 visible: false
                 style: row.style
-                text: i18ndc(root.domain, "Display state: set by hand", "Manual")
+                text: Tr.srI18ndc(root.domain, "Display state: set by hand", "Manual")
             }
             WinButton {
                 // Its place is kept while it is empty, so that a brightness set
@@ -149,7 +150,7 @@ WinWindow {
 
                 Text {
                     Layout.preferredWidth: row.nameWidth
-                    text: i18ndc(root.domain, "Range trackbar: the automatic minimum", "Min")
+                    text: Tr.srI18ndc(root.domain, "Range trackbar: the automatic minimum", "Min")
                     textFormat: Text.PlainText
                     font: row.style.smallFont
                     color: row.style.inkMuted
@@ -160,7 +161,7 @@ WinWindow {
                     style: row.style
                     from: 0
                     to: Math.max(0, row.entry.maxPct)
-                    accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                    accessibleName: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     value: row.entry.minPct
                     controllable: row.entry.controllable && row.entry.hasLimits
                     onRequested: v => row.entry.setMin(v)
@@ -180,7 +181,7 @@ WinWindow {
 
                 Text {
                     Layout.preferredWidth: row.nameWidth
-                    text: i18ndc(root.domain, "Range trackbar: the automatic maximum", "Max")
+                    text: Tr.srI18ndc(root.domain, "Range trackbar: the automatic maximum", "Max")
                     textFormat: Text.PlainText
                     font: row.style.smallFont
                     color: row.style.inkMuted
@@ -191,7 +192,7 @@ WinWindow {
                     style: row.style
                     from: Math.min(100, row.entry.minPct)
                     to: 100
-                    accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                    accessibleName: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     value: row.entry.maxPct
                     controllable: row.entry.controllable && row.entry.hasLimits
                     onRequested: v => row.entry.setMax(v)
@@ -219,7 +220,7 @@ WinWindow {
     WinGroupBox {
         Layout.fillWidth: true
         style: root.ui
-        caption: i18ndc(root.domain, "Group box caption over the display rows", "Brightness")
+        caption: Tr.srI18ndc(root.domain, "Group box caption over the display rows", "Brightness")
 
         DisplayRow {
             entry: all

@@ -1,3 +1,4 @@
+use crate::tui::i18n::{tr, tr_dynamic};
 use ratatui::{
     layout::Rect,
     style::Modifier,
@@ -29,6 +30,7 @@ struct Row {
     label: &'static str,
     value: String,
     kind: FieldKind,
+    healthy: Option<bool>,
 }
 
 impl Row {
@@ -38,6 +40,14 @@ impl Row {
             label,
             value,
             kind,
+            healthy: None,
+        }
+    }
+
+    fn service(label: &'static str, value: String, healthy: bool) -> Self {
+        Self {
+            healthy: Some(healthy),
+            ..Self::info(label, value)
         }
     }
 
@@ -47,6 +57,7 @@ impl Row {
             label,
             value,
             kind: FieldKind::ReadOnly,
+            healthy: None,
         }
     }
 }
@@ -58,6 +69,10 @@ type Group = (&'static str, Vec<Row>);
 /// focused setting beside it when there is room.
 pub(crate) fn render_settings(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyles) {
     if area.width == 0 || area.height == 0 {
+        return;
+    }
+    if let crate::tui::model::ActiveModal::Language { index, ref error } = app.active_modal {
+        render_languages(f, area, styles, index, error.as_deref());
         return;
     }
     let groups = setting_groups(app);
@@ -82,26 +97,81 @@ pub(crate) fn render_settings(f: &mut Frame, app: &Model, area: Rect, styles: &S
     }
 }
 
+fn language_name(code: &str) -> &'static str {
+    crate::tui::i18n::choices()
+        .iter()
+        .find(|&&(id, _)| id == code && id != "system")
+        .map_or_else(|| tr("System default"), |&(_, name)| name)
+}
+
+fn render_languages(
+    f: &mut Frame,
+    area: Rect,
+    styles: &SemanticStyles,
+    index: usize,
+    error: Option<&str>,
+) {
+    let choices = crate::tui::i18n::choices();
+    let block = kit::with_meta(
+        kit::panel(tr("Language"), true, styles),
+        vec![Span::styled(
+            format!("{} / {}", index + 1, choices.len()),
+            styles.text_muted,
+        )],
+    );
+
+    let inner = block.inner(area);
+    f.render_widget(Clear, area);
+    f.render_widget(block.style(styles.base), area);
+    let visible = usize::from(inner.height).saturating_sub(usize::from(error.is_some()));
+    let start = index
+        .saturating_sub(visible / 2)
+        .min(choices.len().saturating_sub(visible));
+    let mut lines: Vec<_> = choices
+        .iter()
+        .enumerate()
+        .skip(start)
+        .take(visible)
+        .map(|(i, &(code, name))| {
+            let name = if code == "system" {
+                tr("System default")
+            } else {
+                name
+            };
+            let (marker, style) = if i == index {
+                (kit::CURSOR, styles.value_capsule_focused)
+            } else {
+                ("  ", styles.text_primary)
+            };
+            Line::styled(format!("{marker}{name}  [{code}]"), style)
+        })
+        .collect();
+    if let Some(message) = error {
+        lines.push(Line::styled(message, styles.status_error));
+    }
+    f.render_widget(Paragraph::new(lines), inner);
+}
+
 #[allow(clippy::too_many_lines)]
 fn setting_groups(app: &Model) -> Vec<Group> {
     let idle = if !app.config.daemon.desktop_idle_sync
         || app.config.daemon.desktop_idle_timeout_minutes == 0
     {
-        String::from("Off")
+        String::from(tr("Off"))
     } else {
-        format!("{} min", app.config.daemon.desktop_idle_timeout_minutes)
+        crate::tr_format!("{} min", app.config.daemon.desktop_idle_timeout_minutes)
     };
     let hold = match app.config.daemon.external_change_hold_minutes {
-        0 => String::from("Off"),
-        minutes => format!("{minutes} min"),
+        0 => String::from(tr("Off")),
+        minutes => crate::tr_format!("{minutes} min"),
     };
     let suspend = if app.form.suspend_minutes_input.value().trim().is_empty() {
-        String::from("Until resumed")
+        String::from(tr("Until resumed"))
     } else {
-        format!("{} min", app.form.suspend_minutes_input.value().trim())
+        crate::tr_format!("{} min", app.form.suspend_minutes_input.value().trim())
     };
     let api_key = if app.form.api_key_input.value().trim().is_empty() {
-        String::from("Not set")
+        String::from(tr("Not set"))
     } else {
         String::from("●●●●●●●●")
     };
@@ -109,54 +179,70 @@ fn setting_groups(app: &Model) -> Vec<Group> {
     let interface = vec![
         Row::editable(
             setting::THEME,
-            "Theme",
+            tr("Theme"),
             app.config.tui.theme.name(),
             FieldKind::Text,
         ),
         Row::editable(
             setting::EFFECTS,
-            "Effects",
-            app.config.tui.effects.label().to_owned(),
+            tr("Effects"),
+            tr(app.config.tui.effects.label()).to_owned(),
             FieldKind::Adjustable,
         ),
         Row::editable(
             setting::SHOW_LOGO,
-            "Large logo",
+            tr("Large logo"),
             on_off(app.config.tui.show_logo),
             FieldKind::Adjustable,
         ),
         Row::editable(
             setting::REFRESH_RATE,
-            "Animation rate",
-            format!("{} fps", app.animation_fps()),
+            tr("Animation rate"),
+            crate::tr_format!("{} fps", app.animation_fps()),
             FieldKind::Text,
         ),
         Row::editable(
             setting::TIME_FORMAT,
-            "Time format",
+            tr("Time format"),
             String::from(if app.config.tui.use_12h_time {
-                "12-hour"
+                tr("12-hour")
             } else {
-                "24-hour"
+                tr("24-hour")
             }),
             FieldKind::Adjustable,
         ),
         Row::editable(
             setting::TEMPERATURE_UNIT,
-            "Temperature",
+            tr("Temperature"),
             String::from(match app.config.tui.temperature_unit {
                 crate::config::TemperatureUnit::Celsius => "°C",
                 crate::config::TemperatureUnit::Fahrenheit => "°F",
             }),
             FieldKind::Adjustable,
         ),
+        Row::editable(
+            setting::LANGUAGE,
+            tr("Language"),
+            language_name(crate::tui::i18n::selected()).to_owned(),
+            FieldKind::Text,
+        ),
     ];
     let power = vec![
-        Row::editable(setting::IDLE_DIM, "Dim when idle", idle, FieldKind::Text),
-        Row::editable(setting::MANUAL_HOLD, "Manual hold", hold, FieldKind::Text),
+        Row::editable(
+            setting::IDLE_DIM,
+            tr("Dim when idle"),
+            idle,
+            FieldKind::Text,
+        ),
+        Row::editable(
+            setting::MANUAL_HOLD,
+            tr("Manual hold"),
+            hold,
+            FieldKind::Text,
+        ),
         Row::editable(
             setting::SUSPEND_DURATION,
-            "Suspend for",
+            tr("Suspend for"),
             suspend,
             FieldKind::Text,
         ),
@@ -164,60 +250,64 @@ fn setting_groups(app: &Model) -> Vec<Group> {
     let weather = vec![
         Row::editable(
             setting::WEATHER_ENABLED,
-            "Use weather",
+            tr("Use weather"),
             on_off(app.config.weather.enabled),
             FieldKind::Adjustable,
         ),
         Row::editable(
             setting::CLOUD_DIMMING,
-            "Cloud dimming",
+            tr("Cloud dimming"),
             format!("{}%", app.config.weather.cloud_dimming_percent()),
             FieldKind::Text,
         ),
         Row::editable(
             setting::WEATHER_API_KEY,
-            "API key",
+            tr("API key"),
             api_key,
             FieldKind::Text,
         ),
-        Row::info("Provider", String::from("OpenWeather forecast")),
+        Row::info(tr("Provider"), String::from(tr("OpenWeather forecast"))),
         Row::info(
-            "Refresh",
-            format!("Every {} min", app.config.weather.refresh_minutes),
+            tr("Refresh"),
+            crate::tr_format!("Every {} min", app.config.weather.refresh_minutes),
         ),
     ];
 
     let suspended = app.status.as_ref().is_some_and(|status| status.suspended);
     let daemon = match app.daemon_lifecycle() {
-        DaemonLifecycle::Active => String::from("Running"),
-        DaemonLifecycle::IdleDimmed => String::from("Running · idle dimmed"),
-        DaemonLifecycle::Suspended => String::from("Running · writes paused"),
-        DaemonLifecycle::Unreachable => String::from("Not responding"),
+        DaemonLifecycle::Active => String::from(tr("Running")),
+        DaemonLifecycle::IdleDimmed => String::from(tr("Running · idle dimmed")),
+        DaemonLifecycle::Suspended => String::from(tr("Running · writes paused")),
+        DaemonLifecycle::Unreachable => String::from(tr("Not responding")),
     };
     let writes = if suspended {
         let until = app
             .status
             .as_ref()
             .and_then(|status| status.suspend_until_epoch_s);
-        format!("Paused {}", format_suspend_until(until, true, app))
+        crate::tr_format!("Paused {}", format_suspend_until(until, true, app))
     } else {
-        String::from("Enabled")
+        String::from(tr("Enabled"))
     };
     let service = vec![
-        Row::info("Daemon", daemon),
-        Row::info("Display writes", writes),
+        Row::service(
+            tr("Daemon"),
+            daemon,
+            app.daemon_lifecycle() != DaemonLifecycle::Unreachable,
+        ),
+        Row::service(tr("Display writes"), writes, !suspended),
     ];
 
     vec![
-        ("Interface", interface),
-        ("Power", power),
-        ("Weather", weather),
-        ("Service", service),
+        (tr("Interface"), interface),
+        (tr("Power"), power),
+        (tr("Weather"), weather),
+        (tr("Service"), service),
     ]
 }
 
 fn on_off(value: bool) -> String {
-    String::from(if value { "On" } else { "Off" })
+    String::from(if value { tr("On") } else { tr("Off") })
 }
 
 fn edit_value(app: &Model, index: usize) -> Option<String> {
@@ -251,9 +341,7 @@ fn row_line(app: &Model, row: &Row, width: usize, styles: &SemanticStyles) -> Li
         edit.as_deref(),
         styles,
     );
-    if row.label == "Daemon" || row.label == "Display writes" {
-        // Service state keeps a status glyph so health reads at a glance.
-        let healthy = !row.value.starts_with("Not") && !row.value.starts_with("Paused");
+    if let Some(healthy) = row.healthy {
         let glyph = if healthy {
             Span::styled(format!("{} ", kit::DOT), styles.status_success)
         } else {
@@ -270,7 +358,7 @@ fn row_line(app: &Model, row: &Row, width: usize, styles: &SemanticStyles) -> Li
 
 /// All groups in one panel. The list scrolls to keep the focused row visible.
 fn render_list(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles: &SemanticStyles) {
-    let block = kit::panel("Settings", app.workspace_focused(), styles);
+    let block = kit::panel(tr("Settings"), app.workspace_focused(), styles);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
@@ -293,8 +381,15 @@ fn render_list(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles:
     }
     let focus_row = lines.iter().position(|(_, focused)| *focused).unwrap_or(0);
     let visible = usize::from(inner.height);
+    // Keep the provider and refresh interval visible while editing weather.
+    // On the last field, expose the read-only service rows when they fit.
+    let context = match app.active_setting {
+        setting::WEATHER_API_KEY => lines.len() - focus_row,
+        setting::WEATHER_ENABLED | setting::CLOUD_DIMMING => 5,
+        _ => 3,
+    };
     let start = focus_row
-        .saturating_sub(visible.saturating_sub(3))
+        .saturating_sub(visible.saturating_sub(context))
         .min(lines.len().saturating_sub(visible));
     let shown: Vec<Line> = lines
         .into_iter()
@@ -323,7 +418,7 @@ fn render_list(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles:
         if area.y + area.height < f.area().height {
             f.render_widget(
                 Paragraph::new(Span::styled(
-                    format!(" ✕ {error}"),
+                    format!(" ✕ {}", tr_dynamic(error)),
                     styles.status_error.add_modifier(Modifier::BOLD),
                 )),
                 Rect::new(area.x, area.y + area.height, area.width, 1),
@@ -348,49 +443,38 @@ fn render_about(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles
 
     let cloud_dimming = app.config.weather.cloud_dimming_percent();
     let description = match app.active_setting {
+        setting::LANGUAGE => String::from(tr("Enter opens the language list. This setting is shared with the Plasma widget.")),
         setting::THEME => app.theme_warning().map_or_else(
-            || String::from("Colour palette for every screen. Enter opens the list."),
-            str::to_owned,
+            || String::from(tr("Colour palette for every screen. Enter opens the list.")),
+            |warning| tr_dynamic(warning).to_owned(),
         ),
-        setting::EFFECTS => String::from(
-            "Full adds transitions and live feedback. Reduced keeps small confirmations. Off removes motion.",
-        ),
+        setting::EFFECTS => String::from(tr("Full adds transitions and live feedback. Reduced keeps small confirmations. Off removes motion.")),
         setting::SHOW_LOGO => {
-            String::from("Shows the SunReactor wordmark when the terminal is at least 76×32.")
+            String::from(tr("Shows the SunReactor wordmark when the terminal is at least 76×32."))
         }
-        setting::REFRESH_RATE => String::from(
-            "Frame rate while an animation runs, from 24 to 60. Idle screens redraw once per second.",
-        ),
-        setting::TIME_FORMAT => String::from("Clock and schedule times."),
-        setting::TEMPERATURE_UNIT => String::from("Weather temperatures."),
-        setting::IDLE_DIM => String::from(
-            "Dims displays after this many minutes without desktop input. 0 turns it off.",
-        ),
-        setting::MANUAL_HOLD => String::from(
-            "After you change brightness yourself, automatic control waits this many minutes. 0 corrects it right away.",
-        ),
-        setting::SUSPEND_DURATION => String::from(
-            "How long s pauses brightness writes. Leave it empty to pause until you resume with r.",
-        ),
+        setting::REFRESH_RATE => String::from(tr("Frame rate while an animation runs, from 24 to 60. Idle screens redraw once per second.")),
+        setting::TIME_FORMAT => String::from(tr("Clock and schedule times.")),
+        setting::TEMPERATURE_UNIT => String::from(tr("Weather temperatures.")),
+        setting::IDLE_DIM => String::from(tr("Dims displays after this many minutes without desktop input. 0 turns it off.")),
+        setting::MANUAL_HOLD => String::from(tr("After you change brightness yourself, automatic control waits this many minutes. 0 corrects it right away.")),
+        setting::SUSPEND_DURATION => String::from(tr("How long s pauses brightness writes. Leave it empty to pause until you resume with r.")),
         setting::WEATHER_ENABLED => {
-            format!(
+            crate::tr_format!(
                 "Lowers daylight brightness by up to this much under full cloud cover. Has no effect at night. Current value: {cloud_dimming}%.",
             )
         }
         setting::CLOUD_DIMMING => {
-            format!(
+            crate::tr_format!(
                 "Lowers daylight brightness by up to this much under full cloud cover. Has no effect at night. Current value: {cloud_dimming}%.",
             )
         }
-        setting::WEATHER_API_KEY => String::from(
-            "Your OpenWeather key. Saved in config.toml unless it comes from an environment variable. Never shown.",
-        ),
+        setting::WEATHER_API_KEY => String::from(tr("Your OpenWeather key. Saved in config.toml unless it comes from an environment variable. Never shown.")),
         _ => String::new(),
     };
     let choices: &[&str] = match app.active_setting {
-        setting::EFFECTS => &["Full", "Reduced", "Off"],
-        setting::SHOW_LOGO | setting::WEATHER_ENABLED => &["On", "Off"],
-        setting::TIME_FORMAT => &["24-hour", "12-hour"],
+        setting::EFFECTS => &[tr("Full"), tr("Reduced"), tr("Off")],
+        setting::SHOW_LOGO | setting::WEATHER_ENABLED => &[tr("On"), tr("Off")],
+        setting::TIME_FORMAT => &[tr("24-hour"), tr("12-hour")],
         setting::TEMPERATURE_UNIT => &["°C", "°F"],
         _ => &[],
     };
@@ -419,26 +503,21 @@ fn render_about(f: &mut Frame, app: &Model, groups: &[Group], area: Rect, styles
 
 fn format_suspend_until(until_epoch_s: Option<u64>, suspended: bool, app: &Model) -> String {
     if !suspended {
-        return String::from("not suspended");
+        return String::from(tr("not suspended"));
     }
 
     let Some(epoch_s) = until_epoch_s else {
-        return String::from("until resume");
+        return String::from(tr("until resume"));
     };
 
     let Some(dt) = app.local_time_at_epoch(epoch_s) else {
-        return format!("epoch {epoch_s}");
+        return crate::tr_format!("epoch {epoch_s}");
     };
-    let format_str = if app.config.tui.use_12h_time {
-        "%I:%M %p"
-    } else {
-        "%H:%M"
-    };
-    let absolute = dt.format(format_str).to_string();
+    let absolute = super::format_time(&dt, app.config.tui.use_12h_time);
 
     let now_epoch_s = chrono::Utc::now().timestamp().max(0) as u64;
     let remaining_minutes = epoch_s.saturating_sub(now_epoch_s).div_ceil(60);
-    format!("until {absolute} ({remaining_minutes} min left)")
+    crate::tr_format!("until {absolute} ({remaining_minutes} min left)")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -500,6 +579,41 @@ mod tests {
     };
     use crate::tui::ui;
     use crate::tui::Model;
+    #[test]
+    fn language_list_scrolls_and_cancels_without_changing_preferences() {
+        use crate::tui::{i18n, model::ActiveModal};
+        let mut model = Model::new();
+        press(&mut model, KeyCode::Char('5'), KeyModifiers::empty());
+        for _ in 0..settings_index::LANGUAGE {
+            press(&mut model, KeyCode::Down, KeyModifiers::empty());
+        }
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
+        assert!(find_in_buffer(terminal.backend().buffer(), "❯ Language").is_some());
+        let before = i18n::selected();
+        for code in [
+            KeyCode::Enter,
+            KeyCode::Home,
+            KeyCode::PageDown,
+            KeyCode::Char('2'),
+        ] {
+            press(&mut model, code, KeyModifiers::empty());
+        }
+        assert!(matches!(
+            model.active_modal,
+            ActiveModal::Language { index: 10, .. }
+        ));
+        assert_eq!(model.active_tab, Tab::Settings);
+        press(&mut model, KeyCode::End, KeyModifiers::empty());
+        terminal.draw(|f| ui::ui(f, &mut model)).unwrap();
+        let code = i18n::choices().last().unwrap().0;
+        assert!(find_in_buffer(terminal.backend().buffer(), &format!("[{code}]")).is_some());
+        press(&mut model, KeyCode::Esc, KeyModifiers::empty());
+        assert!(matches!(model.active_modal, ActiveModal::None));
+        assert_eq!(i18n::selected(), before);
+        assert!(!model.config_dirty);
+    }
+
     #[test]
     fn test_power_management_in_settings() {
         let backend = TestBackend::new(80, 24);
@@ -711,10 +825,10 @@ mod tests {
         assert!(interface_y < power_y && power_y < weather_y && weather_y < service_y);
 
         // A blank row separates each group from the last row of the previous one.
-        let (_, temperature_y, _) = find_in_buffer(&buffer, "Temperature").unwrap();
-        assert_eq!(power_y, temperature_y + 2);
+        let (_, language_y, _) = find_in_buffer(&buffer, "Language").unwrap();
+        assert_eq!(power_y, language_y + 2);
         assert!(
-            buffer_row(&buffer, temperature_y + 1)[..usize::from(interface_x) + 40]
+            buffer_row(&buffer, language_y + 1)[..usize::from(interface_x) + 40]
                 .trim_matches(|c| c == ' ' || c == '│')
                 .is_empty()
         );

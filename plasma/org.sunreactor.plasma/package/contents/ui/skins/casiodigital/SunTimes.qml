@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -158,8 +159,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         style: root.style
-        title: i18nd(root.domain, "Sun")
-        trailing: root.daylight ? i18nd(root.domain, "Day") : i18nd(root.domain, "Night")
+        title: Tr.srI18nd(root.domain, "Sun")
+        trailing: root.daylight ? Tr.srI18nd(root.domain, "Day") : Tr.srI18nd(root.domain, "Night")
 
         Item {
             id: headerRow
@@ -177,7 +178,7 @@ Item {
 
                 x: 0
                 y: 0
-                label: i18nd(root.domain, "Rise")
+                label: Tr.srI18nd(root.domain, "Rise")
                 clock: root.riseClock
             }
 
@@ -187,7 +188,7 @@ Item {
                 x: root.style.snap(Math.max(headerRow.minX,
                     Math.min(headerRow.maxX, headerRow.noonTickCenter - width / 2)))
                 y: 0
-                label: i18nd(root.domain, "Noon")
+                label: Tr.srI18nd(root.domain, "Noon")
                 clock: root.noonClock
             }
 
@@ -196,7 +197,7 @@ Item {
 
                 x: root.style.snap(Math.max(0, headerRow.width - width))
                 y: 0
-                label: i18nd(root.domain, "Set")
+                label: Tr.srI18nd(root.domain, "Set")
                 clock: root.setClock
             }
 
@@ -227,7 +228,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: root.style.snap(root.style.sizeCap * 1.1)
             Accessible.role: Accessible.Indicator
-            Accessible.name: i18nd(root.domain, "Where the sun is between sunrise and sunset")
+            Accessible.name: Tr.srI18nd(root.domain, "Where the sun is between sunrise and sunset")
 
             readonly property real railY: root.style.snap(height / 2 - root.style.line2 / 2)
             readonly property real nowX: root.style.snap(root.progress * width)

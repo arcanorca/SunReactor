@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -33,7 +34,7 @@ QtObject {
     function readout(monitor: var): string {
         return monitor.appliedPercent >= 0
             ? name(monitor.logicalId) + " " + Format.percent(monitor.appliedPercent)
-            : i18ndc(domain, "Short display name whose brightness is unknown", "%1 —", name(monitor.logicalId));
+            : Tr.srI18ndc(domain, "Short display name whose brightness is unknown", "%1 —", name(monitor.logicalId));
     }
 
     readonly property var readouts: client.monitors.map(m => readout(m))

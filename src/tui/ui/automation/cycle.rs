@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use chrono::{DateTime, Duration, FixedOffset, Timelike};
@@ -53,7 +54,7 @@ pub(crate) fn render_small_cycle(
         || String::from("—"),
         |target| format!("{}%", target.weather_percent),
     );
-    let text = format!("Solar noon {noon} · peak {peak}");
+    let text = crate::tr_format!("Solar noon {noon} · peak {peak}");
     let now = format_time(&app.current_local_time(), app.config.tui.use_12h_time);
     f.render_widget(
         Paragraph::new(vec![
@@ -62,10 +63,13 @@ pub(crate) fn render_small_cycle(
                 styles.text_primary.add_modifier(Modifier::BOLD),
             )),
             Line::from(vec![
-                Span::styled(format!("{} NOW ", kit::DOT), styles.current_marker),
+                Span::styled(
+                    crate::tr_format!("{} NOW ", kit::DOT),
+                    styles.current_marker,
+                ),
                 Span::styled(now, styles.text_primary),
                 Span::styled(kit::SEPARATOR, styles.border_normal),
-                Span::styled("Target ", styles.data_label),
+                Span::styled(tr("Target "), styles.data_label),
                 Span::styled(target, styles.data_value),
             ]),
         ]),

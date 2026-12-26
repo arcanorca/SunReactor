@@ -278,7 +278,8 @@ pub(crate) fn shimmer_spans(
     if !animated {
         return vec![Span::styled(text.to_owned(), base)];
     }
-    let chars: Vec<char> = text.chars().collect();
+    let span = Span::raw(text);
+    let chars: Vec<_> = span.styled_graphemes(base).collect();
     let len = chars.len().max(1);
     let period = (len + 8) as f64;
     let elapsed = now.saturating_duration_since(started_at).as_secs_f64();
@@ -289,7 +290,7 @@ pub(crate) fn shimmer_spans(
         .map(|(index, character)| {
             let distance = (index as f64 - head).abs();
             let style = if distance < 2.5 { highlight } else { base };
-            Span::styled(character.to_string(), style)
+            Span::styled(character.symbol.to_owned(), style)
         })
         .collect()
 }

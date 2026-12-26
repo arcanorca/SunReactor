@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use crate::ipc::StatusResponse;
@@ -41,14 +42,14 @@ pub(super) fn handle_ipc(event: IpcEvent, model: &mut Model) {
                     model.action_state = ActionState::Warning {
                         action,
                         category: ErrorCategory::DaemonUnavailable,
-                        message: String::from("Saved to disk — daemon offline"),
+                        message: String::from(tr("Saved to disk — daemon offline")),
                         completed_at: Instant::now(),
                     };
                 } else {
                     model.action_state = ActionState::Error {
                         action,
                         category: ErrorCategory::DaemonUnavailable,
-                        message: format!("{}: daemon is offline", action.label()),
+                        message: crate::tr_format!("{}: daemon is offline", action.label()),
                         completed_at: Instant::now(),
                     };
                 }
@@ -210,13 +211,13 @@ fn command_succeeded(model: &mut Model, command_id: u64, action: ActionKind, mes
     }
 
     let display_message = match action {
-        ActionKind::Suspend => String::from("Writes suspended"),
-        ActionKind::Resume => String::from("Writes resumed"),
-        ActionKind::RefreshWeather => String::from("Weather refresh requested"),
-        ActionKind::SetCloudDimming => String::from("Cloud dimming applied"),
-        ActionKind::Forget => String::from("Display forgotten"),
+        ActionKind::Suspend => String::from(tr("Writes suspended")),
+        ActionKind::Resume => String::from(tr("Writes resumed")),
+        ActionKind::RefreshWeather => String::from(tr("Weather refresh requested")),
+        ActionKind::SetCloudDimming => String::from(tr("Cloud dimming applied")),
+        ActionKind::Forget => String::from(tr("Display forgotten")),
         ActionKind::SaveConfig | ActionKind::ReloadConfig => {
-            String::from("Settings saved and applied")
+            String::from(tr("Settings saved and applied"))
         }
     };
     model.action_state = ActionState::Success {
@@ -258,13 +259,13 @@ fn command_failed(
         );
 
         let display_message = match error_category {
-            ErrorCategory::DaemonUnavailable => String::from("Saved to disk — daemon offline"),
+            ErrorCategory::DaemonUnavailable => String::from(tr("Saved to disk — daemon offline")),
             ErrorCategory::DaemonRejected => {
-                format!("Saved; daemon reload failed: {message}")
+                crate::tr_format!("Saved; daemon reload failed: {message}")
             }
-            ErrorCategory::Busy => String::from("Saved; a display hangs — save again"),
-            ErrorCategory::Timeout => String::from("Saved — daemon did not respond"),
-            _ => format!("Saved; reload error: {message}"),
+            ErrorCategory::Busy => String::from(tr("Saved; a display hangs — save again")),
+            ErrorCategory::Timeout => String::from(tr("Saved — daemon did not respond")),
+            _ => crate::tr_format!("Saved; reload error: {message}"),
         };
 
         model.action_state = ActionState::Warning {
@@ -283,15 +284,15 @@ fn command_failed(
         );
         let display_message = match error_category {
             ErrorCategory::DaemonUnavailable => {
-                format!("{}: daemon is offline", action.label())
+                crate::tr_format!("{}: daemon is offline", action.label())
             }
             ErrorCategory::DaemonRejected => format!("{}: {message}", action.label()),
             ErrorCategory::Busy => {
-                format!("{}: a display is not answering", action.label())
+                crate::tr_format!("{}: a display is not answering", action.label())
             }
-            ErrorCategory::Timeout => format!("{}: daemon timed out", action.label()),
+            ErrorCategory::Timeout => crate::tr_format!("{}: daemon timed out", action.label()),
             ErrorCategory::Transport => {
-                format!("{}: transport error ({message})", action.label())
+                crate::tr_format!("{}: transport error ({message})", action.label())
             }
             _ => message,
         };

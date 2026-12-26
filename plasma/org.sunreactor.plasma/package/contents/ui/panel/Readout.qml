@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import org.kde.plasma.components as PlasmaComponents3
 import org.sunreactor.plasma
@@ -195,7 +196,7 @@ Item {
             PlasmaComponents3.Label {
                 anchors.baseline: number.baseline
                 visible: root.known
-                text: i18ndc(root.view.domain, "Percent sign after a brightness value in the panel", "%")
+                text: Tr.srI18ndc(root.view.domain, "Percent sign after a brightness value in the panel", "%")
                 textFormat: Text.PlainText
                 color: root.view.panelText
                 font.family: root.theme.digitsFont

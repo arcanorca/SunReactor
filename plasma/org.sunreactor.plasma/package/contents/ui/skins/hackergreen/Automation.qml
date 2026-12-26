@@ -15,6 +15,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -29,9 +30,9 @@ TermModeScope {
     readonly property int gap: 2
     /*! Short labels for the buttons; the choice ids come from ModeControl. */
     readonly property var shortLabels: ({
-        automatic: i18ndc(domain, "Short mode button: follow the sun again", "AUTO"),
-        manual: i18ndc(domain, "Short mode button: set brightness by hand", "MAN"),
-        paused: i18ndc(domain, "Short mode button: stop adjusting for a while", "PAUSE")
+        automatic: Tr.srI18ndc(domain, "Short mode button: follow the sun again", "AUTO"),
+        manual: Tr.srI18ndc(domain, "Short mode button: set brightness by hand", "MAN"),
+        paused: Tr.srI18ndc(domain, "Short mode button: stop adjusting for a while", "PAUSE")
     })
     readonly property var labels: control.choices.map(choice => "[ " + shortLabels[choice.id] + " ]")
     /*! Column of each button's bracket; the arrow of PAUSE follows its label. */
@@ -77,13 +78,13 @@ TermModeScope {
         switch (root.client.mode) {
         case SunReactorClient.Automatic:
         case SunReactorClient.IdleDimmed:
-            return Hg.flag(t, "ok", i18ndc(root.domain, "Daemon state in the status line", "OK"));
+            return Hg.flag(t, "ok", Tr.srI18ndc(root.domain, "Daemon state in the status line", "OK"));
         case SunReactorClient.Offline:
-            return Hg.flag(t, "err", i18ndc(root.domain, "Daemon state in the status line", "OFFLINE"));
+            return Hg.flag(t, "err", Tr.srI18ndc(root.domain, "Daemon state in the status line", "OFFLINE"));
         case SunReactorClient.Paused:
-            return Hg.flag(t, "warn", i18ndc(root.domain, "Daemon state in the status line", "PAUSED"));
+            return Hg.flag(t, "warn", Tr.srI18ndc(root.domain, "Daemon state in the status line", "PAUSED"));
         default:
-            return Hg.flag(t, "warn", i18ndc(root.domain, "Daemon state in the status line", "MANUAL"));
+            return Hg.flag(t, "warn", Tr.srI18ndc(root.domain, "Daemon state in the status line", "MANUAL"));
         }
     }
 
@@ -95,7 +96,7 @@ TermModeScope {
         tm: term
         theme: root.theme
         width: root.width
-        title: i18ndc(root.domain, "Section title of the automation mode", "MODE")
+        title: Tr.srI18ndc(root.domain, "Section title of the automation mode", "MODE")
         bracket: true
         metaRuns: [root.modeFlag]
         bodyHeight: lines.height

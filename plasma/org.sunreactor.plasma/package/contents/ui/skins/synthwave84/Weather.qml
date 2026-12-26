@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -40,19 +41,19 @@ ColumnLayout {
         const d = client.weatherDetails;
         const out = [];
         if (d.feelsLikeC !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: apparent temperature", "Feels"),
-                       v: i18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, client.isFahrenheit)) });
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: apparent temperature", "Feels"),
+                       v: Tr.srI18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, client.isFahrenheit)) });
         }
         if (d.humidityPercent !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: relative humidity", "Humidity"),
-                       v: i18ndc(domain, "Percentage", "%1%", Math.round(d.humidityPercent)) });
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: relative humidity", "Humidity"),
+                       v: Tr.srI18ndc(domain, "Percentage", "%1%", Math.round(d.humidityPercent)) });
         }
         if (d.windSpeedMps !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: wind speed", "Wind"),
-                       v: i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) });
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: wind speed", "Wind"),
+                       v: Tr.srI18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) });
         }
         if (d.airQualityIndex !== undefined) {
-            out.push({ k: i18ndc(domain, "Short legend: US EPA air quality index", "AQI"),
+            out.push({ k: Tr.srI18ndc(domain, "Short legend: US EPA air quality index", "AQI"),
                        v: String(Math.round(d.airQualityIndex)) });
         }
         return out;
@@ -67,7 +68,7 @@ ColumnLayout {
     Heading {
         visible: root.available
         style: root.style
-        text: i18ndc(root.domain, "Synthwave heading of the weather page", "Weather")
+        text: Tr.srI18ndc(root.domain, "Synthwave heading of the weather page", "Weather")
     }
 
     NeonCard {
@@ -123,7 +124,7 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
                 text: root.client.hasWeatherReading
-                    ? (weatherText.conditionLabel(root.client.weatherCondition) || i18nd(root.domain, "No weather reading"))
+                    ? (weatherText.conditionLabel(root.client.weatherCondition) || Tr.srI18nd(root.domain, "No weather reading"))
                     : root.stateNote
                 textFormat: Text.PlainText
                 font: root.client.hasWeatherReading ? root.style.bodyStrongFont : root.style.bodyFont
@@ -136,7 +137,7 @@ ColumnLayout {
                 visible: root.client.hasWeatherReading && root.client.weatherStale
                 Layout.alignment: Qt.AlignVCenter
                 style: root.style
-                text: i18ndc(root.domain, "Tag: the weather reading is out of date", "Stale")
+                text: Tr.srI18ndc(root.domain, "Tag: the weather reading is out of date", "Stale")
                 tone: root.style.yellow
             }
         }

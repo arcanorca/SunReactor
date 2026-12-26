@@ -13,6 +13,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -52,19 +53,19 @@ Item {
         const d = client.weatherDetails;
         const out = [];
         if (d.feelsLikeC !== undefined) {
-            out.push([i18ndc(domain, "Apparent temperature", "Feels"), Format.tempText(d.feelsLikeC, client.isFahrenheit, 1)]);
+            out.push([Tr.srI18ndc(domain, "Apparent temperature", "Feels"), Format.tempText(d.feelsLikeC, client.isFahrenheit, 1)]);
         }
         if (d.humidityPercent !== undefined) {
-            out.push([i18ndc(domain, "Relative humidity", "Humidity"), Format.percent(Math.round(d.humidityPercent))]);
+            out.push([Tr.srI18ndc(domain, "Relative humidity", "Humidity"), Format.percent(Math.round(d.humidityPercent))]);
         }
         if (client.cloudCoverPercent >= 0) {
-            out.push([i18ndc(domain, "Share of the sky covered by cloud", "Cloud"), Format.percent(client.cloudCoverPercent)]);
+            out.push([Tr.srI18ndc(domain, "Share of the sky covered by cloud", "Cloud"), Format.percent(client.cloudCoverPercent)]);
         }
         if (d.windSpeedMps !== undefined) {
-            out.push([i18ndc(domain, "Wind speed", "Wind"), i18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
+            out.push([Tr.srI18ndc(domain, "Wind speed", "Wind"), Tr.srI18ndc(domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1))]);
         }
         if (d.airQualityIndex !== undefined) {
-            out.push([i18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);
+            out.push([Tr.srI18ndc(domain, "US EPA air quality index", "AQI"), String(Math.round(d.airQualityIndex))]);
         }
         return out;
     }
@@ -89,16 +90,16 @@ Item {
         tm: term
         theme: root.theme
         width: root.width
-        title: i18ndc(root.domain, "Section title of the weather", "WEATHER")
+        title: Tr.srI18ndc(root.domain, "Section title of the weather", "WEATHER")
         metaRuns: {
             const t = root.theme;
             if (!root.client.hasWeatherReading) {
-                return [Hg.flag(t, "dim", i18ndc(root.domain, "Weather reading state", "NO READING"))];
+                return [Hg.flag(t, "dim", Tr.srI18ndc(root.domain, "Weather reading state", "NO READING"))];
             }
             if (root.client.weatherStale) {
-                return [Hg.flag(t, "warn", i18ndc(root.domain, "Weather reading state", "STALE"))];
+                return [Hg.flag(t, "warn", Tr.srI18ndc(root.domain, "Weather reading state", "STALE"))];
             }
-            return [Hg.flag(t, "ok", i18ndc(root.domain, "Weather reading state", "OK"))];
+            return [Hg.flag(t, "ok", Tr.srI18ndc(root.domain, "Weather reading state", "OK"))];
         }
         bodyHeight: term.cy(Math.max(4, root.textRows))
         glowing: true
@@ -130,7 +131,7 @@ Item {
                     out.push({ t: Format.tempText(root.client.temperatureC, root.client.isFahrenheit, 1), c: root.theme.accent, b: true });
                 }
                 if (out.length === 0) {
-                    out.push({ t: i18nd(root.domain, "No weather reading"), c: root.theme.textMuted });
+                    out.push({ t: Tr.srI18nd(root.domain, "No weather reading"), c: root.theme.textMuted });
                 }
                 return out;
             }

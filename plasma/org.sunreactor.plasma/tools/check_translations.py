@@ -37,7 +37,7 @@ def parse(path):
 # a left-to-right isolate (U+2066 ... U+2069), or bidi reordering tears it apart:
 # "°C 15" for 15 °C, the % of "1%-50%" on the wrong side. Arabic-Indic digits
 # also reorder inside it unless a U+200E stands before the dash of a range.
-RIGHT_TO_LEFT = ("ar", "fa", "he")
+RIGHT_TO_LEFT = ("ar", "fa", "he", "ug")
 NUMBER = r"[−+\-]?%\d"
 UNIT = r"(?:[ \u00a0\u202f]?(?:%(?!\d)|٪|°[CF]?|m/s))"
 TORN = re.compile(rf"(?<!\u2066)(?:{NUMBER}{UNIT}|[−+]%\d)(?!\u2069)|{NUMBER}{UNIT}?[ \u00a0]?–")
@@ -113,6 +113,11 @@ def check(path, template):
             used = placeholders(text)
             if used - allowed or (not plural and used != allowed):
                 found.append(f"placeholders differ: {name} -> {text!r}")
+            for token in ("sunreactorctl tui", "sunreactord", "config.toml", "ddcutil", "DDC/CI", "OpenWeather", "SunReactor"):
+                if token in key[1] and token not in text:
+                    found.append(f"missing literal {token!r}: {name} -> {text!r}")
+            if re.search(r"%\d%\s+%($|[^0-9])|%\s*\u2066%\d|%\s+%\d%", text):
+                found.append(f"extra percent sign: {name} -> {text!r}")
             if markup(text) != markup(key[1]):
                 found.append(f"markup differs: {name} -> {text!r}")
             if edges(text) != edges(key[1]):
@@ -150,6 +155,12 @@ def main():
     template = parse(PO / f"{DOMAIN}.pot")
     files = sorted(PO.glob(f"*/{DOMAIN}.po"))
     failed = 0
+    manifest = PO.parent / "package/contents/data/languages.tsv"
+    expected = {line.split("\t")[0] for line in manifest.read_text().splitlines()} - {"en_US"}
+    actual = {path.parent.name for path in files}
+    if actual != expected:
+        print("Widget catalogs differ from the language selector:", sorted(actual ^ expected))
+        failed += 1
     for path in files:
         found, ratios = check(path, template)
         for line in found:

@@ -24,6 +24,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -87,7 +88,7 @@ FocusScope {
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Table
-    Accessible.name: i18nd(domain, "Displays")
+    Accessible.name: Tr.srI18nd(domain, "Displays")
     implicitHeight: frame.implicitHeight
 
     Keys.onUpPressed: event => ctl.up()
@@ -108,19 +109,19 @@ FocusScope {
         width: root.width
         focused: root.activeFocus
         regionName: "displays"
-        title: i18nd(root.domain, "Displays")
+        title: Tr.srI18nd(root.domain, "Displays")
         rightTitle: {
             if (root.monitors.length < 2) {
                 return "";
             }
             const mon = ctl.cursor && ctl.cursor.mon >= 0 ? ctl.cursor.mon : 0;
-            return i18ndc(root.domain, "Position of the selected display in the list", "%1 of %2", mon + 1, root.monitors.length);
+            return Tr.srI18ndc(root.domain, "Position of the selected display in the list", "%1 of %2", mon + 1, root.monitors.length);
         }
         bottomRuns: root.activeFocus
-            ? [].concat(root.hint("↑↓", i18ndc(root.domain, "Key hint", "select")),
-                        root.hint("←→", i18ndc(root.domain, "Key hint", "adjust")),
-                        root.hint("⏎", i18ndc(root.domain, "Key hint", "range")),
-                        root.hint("a", i18ndc(root.domain, "Key hint: back to automatic brightness", "auto")))
+            ? [].concat(root.hint("↑↓", Tr.srI18ndc(root.domain, "Key hint", "select")),
+                        root.hint("←→", Tr.srI18ndc(root.domain, "Key hint", "adjust")),
+                        root.hint("⏎", Tr.srI18ndc(root.domain, "Key hint", "range")),
+                        root.hint("a", Tr.srI18ndc(root.domain, "Key hint: back to automatic brightness", "auto")))
             : []
         contentRows: root.contentRows
 
@@ -267,14 +268,14 @@ FocusScope {
                                 if (block.isAll) {
                                     out.push({ t: "● ", c: block.manual ? t.warning : t.success });
                                     out.push({ t: block.manual ? block.entry.stateText
-                                                                : i18ndc(root.domain, "Brightness follows the automatic curve", "Auto"),
+                                                                : Tr.srI18ndc(root.domain, "Brightness follows the automatic curve", "Auto"),
                                                c: block.manual ? t.warning : t.success, b: true });
                                     out.push({ t: " · ", c: t.borderInactive, shed: 1 });
-                                    out.push({ t: i18ndc(root.domain, "Applies to every display at once", "every display"), c: t.textMuted, shed: 1 });
+                                    out.push({ t: Tr.srI18ndc(root.domain, "Applies to every display at once", "every display"), c: t.textMuted, shed: 1 });
                                     if (block.manual) {
                                         out.push({ t: "   " });
                                         out.push({ t: "a", c: autoHit.containsMouse ? t.accent : t.fg, b: true, k: "auto" });
-                                        out.push({ t: " " + i18ndc(root.domain, "Key hint: back to automatic brightness", "auto"),
+                                        out.push({ t: " " + Tr.srI18ndc(root.domain, "Key hint: back to automatic brightness", "auto"),
                                                    c: autoHit.containsMouse ? t.accent : t.textMuted, k: "auto2" });
                                     }
                                     return Term.shedRuns(out, frame.innerCols);
@@ -284,7 +285,7 @@ FocusScope {
                                 if (block.entry.off) {
                                     out.push({ t: "○ " + block.entry.stateText, c: t.textMuted });
                                 } else if (m.unreachable) {
-                                    out.push({ t: "▲ " + i18ndc(root.domain, "Display is not answering; seconds until the next try",
+                                    out.push({ t: "▲ " + Tr.srI18ndc(root.domain, "Display is not answering; seconds until the next try",
                                                                 "Retrying in %1s", m.backoffRemainingS), c: t.warning });
                                 } else if (block.entry.waiting) {
                                     out.push({ t: block.entry.stateText, c: t.textMuted });
@@ -296,30 +297,30 @@ FocusScope {
                                     out.push({ t: "● ", c: t.warning });
                                     out.push({ t: block.entry.stateText, c: t.warning, b: true });
                                     if (block.entry.overrideUntil > 0) {
-                                        out.push({ t: " " + i18ndc(root.domain, "Placeholder is a time of day", "until %1",
+                                        out.push({ t: " " + Tr.srI18ndc(root.domain, "Placeholder is a time of day", "until %1",
                                                                    Format.timeText(block.entry.overrideUntil)), c: t.textMuted, shed: 1 });
                                     }
                                 } else {
                                     out.push({ t: "● ", c: t.success });
-                                    out.push({ t: i18ndc(root.domain, "Brightness follows the automatic curve", "Auto"), c: t.success });
+                                    out.push({ t: Tr.srI18ndc(root.domain, "Brightness follows the automatic curve", "Auto"), c: t.success });
                                 }
                                 if (m.enabled && !block.unavailable) {
                                     if (block.hasLimits) {
                                         out.push({ t: " · ", c: t.borderInactive });
-                                        out.push({ t: i18ndc(root.domain, "Brightness range limits", "range %1–%2%",
+                                        out.push({ t: Tr.srI18ndc(root.domain, "Brightness range limits", "range %1–%2%",
                                                              block.limits[0], block.limits[1]),
                                                    c: block.open || rangeHit.containsMouse ? t.accent : t.textMuted, k: "range" });
                                     }
                                     if (block.target >= 0) {
                                         out.push({ t: " · ", c: t.borderInactive, shed: 2 });
-                                        out.push({ t: i18ndc(root.domain, "Placeholder is the brightness the curve targets now",
+                                        out.push({ t: Tr.srI18ndc(root.domain, "Placeholder is the brightness the curve targets now",
                                                              "target %1%", block.target), c: t.textMuted, shed: 2 });
                                     }
                                 }
                                 if (block.manual) {
                                     out.push({ t: "   " });
                                     out.push({ t: "a", c: autoHit.containsMouse ? t.accent : t.fg, b: true, k: "auto" });
-                                    out.push({ t: " " + i18ndc(root.domain, "Key hint: back to automatic brightness", "auto"),
+                                    out.push({ t: " " + Tr.srI18ndc(root.domain, "Key hint: back to automatic brightness", "auto"),
                                                c: autoHit.containsMouse ? t.accent : t.textMuted, k: "auto2" });
                                 }
                                 return Term.shedRuns(out, frame.innerCols);
@@ -330,7 +331,7 @@ FocusScope {
                             id: rangeHit
 
                             Accessible.role: Accessible.Button
-                            Accessible.name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", block.entry.name, block.entry.minPct, block.entry.maxPct)
+                            Accessible.name: Tr.srI18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", block.entry.name, block.entry.minPct, block.entry.maxPct)
                             Accessible.onPressAction: ctl.toggleRange(block.mon)
                             readonly property var span: detail.span("range")
                             visible: block.hasLimits && span !== null
@@ -348,7 +349,7 @@ FocusScope {
                             id: autoHit
 
                             Accessible.role: Accessible.Button
-                            Accessible.name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", block.entry.name)
+                            Accessible.name: Tr.srI18ndc(root.domain, "@action:button", "Automatic brightness for %1", block.entry.name)
                             Accessible.onPressAction: ctl.automatic(block.mon)
                             readonly property var span: detail.span("auto")
                             visible: root.client.isConnected && span !== null
@@ -382,7 +383,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
-                            accessibleName: block.isAll ? "" : i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
+                            accessibleName: block.isAll ? "" : Tr.srI18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
                             tm: term
                             theme: root.theme
                             x: term.cx(2)
@@ -414,8 +415,8 @@ FocusScope {
                             theme: root.theme
                             cells: Math.max(0, frame.innerCols - 2)
                             labelCells: 12
-                            label: index === 0 ? i18ndc(root.domain, "Night minimum boundary", "Minimum")
-                                               : i18ndc(root.domain, "Day maximum boundary", "Maximum")
+                            label: index === 0 ? Tr.srI18ndc(root.domain, "Night minimum boundary", "Minimum")
+                                               : Tr.srI18ndc(root.domain, "Day maximum boundary", "Maximum")
                             value: Format.percent(block.limits[index])
                             current: ctl.isCursor(block.mon, modelData)
                             active: root.activeFocus

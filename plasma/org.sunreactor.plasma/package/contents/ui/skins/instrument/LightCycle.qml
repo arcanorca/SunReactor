@@ -22,6 +22,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -61,9 +62,9 @@ ColumnLayout {
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: day.current && day.readTarget >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
@@ -71,7 +72,7 @@ ColumnLayout {
     Legend {
         Layout.fillWidth: true
         style: root.style
-        text: i18ndc(root.domain, "Instrument legend over today's brightness curve", "Light cycle")
+        text: Tr.srI18ndc(root.domain, "Instrument legend over today's brightness curve", "Light cycle")
 
         Repeater {
             model: day.curves.length > 1 ? day.curves.length + 1 : 0
@@ -89,7 +90,7 @@ ColumnLayout {
                 bare: true
                 filled: root.selected === value
                 tone: root.style.ink
-                text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
+                text: isAll ? Tr.srI18ndc(root.domain, "Show the curves of every display", "All")
                             : DayCurve.shortName(day.curves[index]?.monitorId ?? "", day.curves)
                 Accessible.name: isAll ? text : day.curves[index]?.monitorId ?? ""
                 onClicked: root.selected = value
@@ -124,11 +125,11 @@ ColumnLayout {
 
                 Text {
                     text: (day.showAll
-                        ? i18ndc(root.domain, "Readout caption: every display is plotted", "Today · all displays")
+                        ? Tr.srI18ndc(root.domain, "Readout caption: every display is plotted", "Today · all displays")
                         : (day.scrubbing
-                            ? i18ndc(root.domain, "Readout caption, then the time under the pointer", "Cursor · %1",
+                            ? Tr.srI18ndc(root.domain, "Readout caption, then the time under the pointer", "Cursor · %1",
                                      Format.timeText(day.readTime))
-                            : i18ndc(root.domain, "Readout caption: what the curve targets right now", "Target · now"))).toLocaleUpperCase()
+                            : Tr.srI18ndc(root.domain, "Readout caption: what the curve targets right now", "Target · now"))).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: day.scrubbing ? root.style.ink : root.style.inkMuted
@@ -170,8 +171,8 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
                     text: (day.scrubbing
-                        ? i18ndc(root.domain, "Readout: target with a clear sky", "Clear sky")
-                        : i18ndc(root.domain, "Readout: brightness the daemon last applied", "Applied")).toLocaleUpperCase()
+                        ? Tr.srI18ndc(root.domain, "Readout: target with a clear sky", "Clear sky")
+                        : Tr.srI18ndc(root.domain, "Readout: brightness the daemon last applied", "Applied")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
@@ -180,7 +181,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
                     Layout.minimumWidth: rangeMetrics.width
                     horizontalAlignment: Text.AlignRight
-                    text: day.scrubbing ? Format.pctText(day.readClear, i18ndc(root.domain, "No value is known yet", "—")) : Format.pctText(day.appliedNow, i18ndc(root.domain, "No value is known yet", "—"))
+                    text: day.scrubbing ? Format.pctText(day.readClear, Tr.srI18ndc(root.domain, "No value is known yet", "—")) : Format.pctText(day.appliedNow, Tr.srI18ndc(root.domain, "No value is known yet", "—"))
                     textFormat: Text.PlainText
                     font: root.style.dataFont
                     color: root.style.ink
@@ -188,7 +189,7 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
-                    text: i18ndc(root.domain, "Readout: brightness the weather takes away", "Weather").toLocaleUpperCase()
+                    text: Tr.srI18ndc(root.domain, "Readout: brightness the weather takes away", "Weather").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
@@ -197,7 +198,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
                     horizontalAlignment: Text.AlignRight
                     text: Math.round(day.readCost) >= 1
-                        ? i18ndc(root.domain, "Brightness the weather takes away, in percent points", "−%1",
+                        ? Tr.srI18ndc(root.domain, "Brightness the weather takes away, in percent points", "−%1",
                                  Math.round(day.readCost))
                         : "0"
                     textFormat: Text.PlainText
@@ -207,7 +208,7 @@ ColumnLayout {
 
                 Text {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
-                    text: i18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "Range").toLocaleUpperCase()
+                    text: Tr.srI18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "Range").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.legendFont
                     color: root.style.inkMuted
@@ -215,7 +216,7 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignRight | Qt.AlignBaseline
                     horizontalAlignment: Text.AlignRight
-                    text: day.current ? i18ndc(root.domain, "Minimum to maximum percent", "%1–%2",
+                    text: day.current ? Tr.srI18ndc(root.domain, "Minimum to maximum percent", "%1–%2",
                                                 day.current.minPct, day.current.maxPct) : ""
                     textFormat: Text.PlainText
                     font: root.style.dataFont
@@ -474,8 +475,8 @@ ColumnLayout {
             }
             Repeater {
                 model: !day.showAll && day.current
-                    ? [{ pct: day.current.maxPct, label: i18ndc(root.domain, "Plot label: automatic maximum", "Max") },
-                       { pct: day.current.minPct, label: i18ndc(root.domain, "Plot label: automatic minimum", "Min") }]
+                    ? [{ pct: day.current.maxPct, label: Tr.srI18ndc(root.domain, "Plot label: automatic maximum", "Max") },
+                       { pct: day.current.minPct, label: Tr.srI18ndc(root.domain, "Plot label: automatic minimum", "Min") }]
                     : []
                 delegate: Item {
                     id: limit
@@ -595,13 +596,13 @@ ColumnLayout {
                     text: {
                         switch (index) {
                         case 0:
-                            return day.showAll ? i18ndc(root.domain, "Scope readout: every channel", "ALL CH")
-                                : i18ndc(root.domain, "Scope readout: channel number and display", "CH%1 %2",
+                            return day.showAll ? Tr.srI18ndc(root.domain, "Scope readout: every channel", "ALL CH")
+                                : Tr.srI18ndc(root.domain, "Scope readout: channel number and display", "CH%1 %2",
                                          root.selected + 1, DayCurve.shortName(day.current ? day.current.monitorId : "", day.curves));
                         case 1:
-                            return i18ndc(root.domain, "Scope readout: vertical scale", "12.5%/DIV");
+                            return Tr.srI18ndc(root.domain, "Scope readout: vertical scale", "12.5%/DIV");
                         case 2:
-                            return i18ndc(root.domain, "Scope readout: horizontal scale in hours", "%1H/DIV",
+                            return Tr.srI18ndc(root.domain, "Scope readout: horizontal scale in hours", "%1H/DIV",
                                           (day.hours / 8).toFixed(0));
                         default:
                             return Format.timeText(day.now);

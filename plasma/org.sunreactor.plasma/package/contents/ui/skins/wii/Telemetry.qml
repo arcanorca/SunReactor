@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -34,15 +35,15 @@ Item {
     readonly property string stateText: {
         switch (client.mode) {
         case SunReactorClient.Offline:
-            return i18ndc(domain, "Daemon state in the status line", "Offline");
+            return Tr.srI18ndc(domain, "Daemon state in the status line", "Offline");
         case SunReactorClient.Paused:
-            return i18ndc(domain, "Daemon state in the status line", "Paused");
+            return Tr.srI18ndc(domain, "Daemon state in the status line", "Paused");
         case SunReactorClient.Manual:
-            return i18ndc(domain, "Daemon state in the status line", "Manual");
+            return Tr.srI18ndc(domain, "Daemon state in the status line", "Manual");
         case SunReactorClient.IdleDimmed:
-            return i18ndc(domain, "Daemon state in the status line", "Idle");
+            return Tr.srI18ndc(domain, "Daemon state in the status line", "Idle");
         default:
-            return i18ndc(domain, "Daemon state in the status line", "Automatic");
+            return Tr.srI18ndc(domain, "Daemon state in the status line", "Automatic");
         }
     }
     readonly property color lampColor: {

@@ -44,6 +44,8 @@ pub mod theme;
 pub(crate) mod timezone;
 #[cfg(feature = "tui")]
 pub mod tui;
+#[cfg(feature = "tui")]
+pub(crate) use sunreactor_tui_format::tr_format;
 pub mod weather;
 
 pub const PRODUCT_NAME: &str = "sunreactor";

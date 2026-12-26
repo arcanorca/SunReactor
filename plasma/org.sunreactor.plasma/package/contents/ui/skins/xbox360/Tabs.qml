@@ -5,6 +5,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -33,7 +34,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
-    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
+    Accessible.name: Tr.srI18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))
@@ -143,16 +144,16 @@ FocusScope {
 
             Accessible.role: Accessible.Button
             Accessible.name: root.style.isDark
-                ? i18nd(root.domain, "Switch Xbox 360 skin to Light Blades")
-                : i18nd(root.domain, "Switch Xbox 360 skin to Carbon Dark Blades")
+                ? Tr.srI18nd(root.domain, "Switch Xbox 360 skin to Light Blades")
+                : Tr.srI18nd(root.domain, "Switch Xbox 360 skin to Carbon Dark Blades")
             Accessible.checkable: true
             Accessible.checked: root.style.isDark
             Accessible.onPressAction: toggleMode()
 
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.text: Format.literal(root.style.isDark
-                ? i18nd(root.domain, "Switch to Light Blades")
-                : i18nd(root.domain, "Switch to Carbon Dark Blades"))
+                ? Tr.srI18nd(root.domain, "Switch to Light Blades")
+                : Tr.srI18nd(root.domain, "Switch to Carbon Dark Blades"))
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
             function toggleMode(): void {

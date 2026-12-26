@@ -14,6 +14,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -49,9 +50,9 @@ ColumnLayout {
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: day.current && day.readTarget >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
@@ -98,7 +99,7 @@ ColumnLayout {
                     Text {
                         text: day.scrubbing
                             ? Format.timeText(day.readTime)
-                            : i18ndc(root.domain, "Brightness the curve targets at the current time", "Target now")
+                            : Tr.srI18ndc(root.domain, "Brightness the curve targets at the current time", "Target now")
                         textFormat: Text.PlainText
                         font: root.style.captionBoldFont
                         color: root.style.inkSoft
@@ -106,7 +107,7 @@ ColumnLayout {
                     Text {
                         visible: day.appliedNow >= 0
                         opacity: day.scrubbing ? 0 : 1
-                        text: i18ndc(root.domain, "What the daemon last wrote, in percent", "Applied %1", day.appliedNow)
+                        text: Tr.srI18ndc(root.domain, "What the daemon last wrote, in percent", "Applied %1", day.appliedNow)
                         textFormat: Text.PlainText
                         font: root.style.captionFont
                         color: root.style.inkSoft

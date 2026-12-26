@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -39,7 +40,7 @@ FocusScope {
     readonly property real switchSize: style.snap(Math.max(18, style.unit * 1.15))
 
     function tr(msg: string): string {
-        return i18nd(root.domain, msg); // qmllint disable unqualified
+        return Tr.srI18nd(root.domain, msg); // qmllint disable unqualified
     }
 
     implicitWidth: tabRow.implicitWidth + (modeSwitch.visible ? modeSwitch.implicitWidth + style.gap2 : 0)
@@ -47,7 +48,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
-    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
+    Accessible.name: Tr.srI18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))

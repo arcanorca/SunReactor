@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -28,12 +29,12 @@ ColumnLayout {
     }
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property var events: [
-        { label: i18ndc(domain, "Short legend: sunrise", "Rise"), epoch: client.sunriseEpochS,
-          spoken: i18ndc(domain, "Sun times: sunrise, then the time", "Rise %1", Format.timeText(client.sunriseEpochS)) },
-        { label: i18ndc(domain, "Short legend: solar noon", "Noon"), epoch: client.solarNoonEpochS,
-          spoken: i18ndc(domain, "Sun times: solar noon, then the time", "Noon %1", Format.timeText(client.solarNoonEpochS)) },
-        { label: i18ndc(domain, "Short legend: sunset", "Set"), epoch: client.sunsetEpochS,
-          spoken: i18ndc(domain, "Sun times: sunset, then the time", "Set %1", Format.timeText(client.sunsetEpochS)) }
+        { label: Tr.srI18ndc(domain, "Short legend: sunrise", "Rise"), epoch: client.sunriseEpochS,
+          spoken: Tr.srI18ndc(domain, "Sun times: sunrise, then the time", "Rise %1", Format.timeText(client.sunriseEpochS)) },
+        { label: Tr.srI18ndc(domain, "Short legend: solar noon", "Noon"), epoch: client.solarNoonEpochS,
+          spoken: Tr.srI18ndc(domain, "Sun times: solar noon, then the time", "Noon %1", Format.timeText(client.solarNoonEpochS)) },
+        { label: Tr.srI18ndc(domain, "Short legend: sunset", "Set"), epoch: client.sunsetEpochS,
+          spoken: Tr.srI18ndc(domain, "Sun times: sunset, then the time", "Set %1", Format.timeText(client.sunsetEpochS)) }
     ]
     /*! Index of the next event, or -1 once the day has gone by. */
     readonly property int nextIndex: {

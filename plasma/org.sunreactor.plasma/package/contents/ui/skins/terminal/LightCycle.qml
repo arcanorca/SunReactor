@@ -20,6 +20,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -114,7 +115,7 @@ Item {
     implicitHeight: (tabs ? term.cy(2) : 0) + frame.implicitHeight
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
 
     TermTabs {
         id: switcher
@@ -122,11 +123,11 @@ Item {
         tm: term
         theme: root.theme
         visible: root.tabs
-        accessibleName: i18nd(root.domain, "Displays")
+        accessibleName: Tr.srI18nd(root.domain, "Displays")
         x: term.inset(root.width)
         width: term.cx(term.cols(root.width))
         labels: day.curves.map(c => DayCurve.shortName(c.monitorId, day.curves))
-            .concat([i18ndc(root.domain, "Show the curves of every display", "All")])
+            .concat([Tr.srI18ndc(root.domain, "Show the curves of every display", "All")])
         current: Math.min(root.selected, day.curves.length)
         onActivated: index => root.selected = index
     }
@@ -138,7 +139,7 @@ Item {
         theme: root.theme
         y: root.tabs ? term.cy(2) : 0
         width: root.width
-        title: i18nd(root.domain, "Today's light cycle")
+        title: Tr.srI18nd(root.domain, "Today's light cycle")
         rightTitle: root.available ? new Date(day.now * 1000).toLocaleDateString(Qt.locale(), "ddd MMM d") : ""
         contentRows: 2 + root.chartRows
         focused: switcher.activeFocus
@@ -148,7 +149,7 @@ Item {
         TermRuns {
             id: cost
 
-            readonly property string label: i18ndc(root.domain, "Brightness the weather is taking away right now",
+            readonly property string label: Tr.srI18ndc(root.domain, "Brightness the weather is taking away right now",
                                                    "Weather −%1%", Math.round(root.costNow))
             readonly property bool shown: !day.showAll && root.costNow >= 1 && !scrub.containsMouse
 
@@ -165,7 +166,7 @@ Item {
             x: term.cx(frame.innerCols - usedCells)
             cells: frame.innerCols
             runs: {
-                const word = i18ndc(root.domain, "Brightness the curve targets at the time under the pointer",
+                const word = Tr.srI18ndc(root.domain, "Brightness the curve targets at the time under the pointer",
                                     "target");
                 if (day.showAll) {
                     const colors = [root.theme.accent, root.theme.secondaryAccent, root.theme.textMuted];
@@ -186,7 +187,7 @@ Item {
                 }
                 const value = day.targetNow >= 0 ? " " + Format.percent(Math.round(day.targetNow)) : "";
                 // The short word where the long one would cut the weather off.
-                const full = i18nd(root.domain, "Brightness target");
+                const full = Tr.srI18nd(root.domain, "Brightness target");
                 const left = cost.shown ? 2 + Term.len(cost.label) + 2 : 0;
                 const out = [{ t: "━ ", c: root.theme.accent },
                              { t: left + 2 + Term.len(full + value) > frame.innerCols ? word : full,
@@ -368,7 +369,7 @@ Item {
             TermText {
                 tm: term
                 readonly property bool free: root.columns.every(d => d.topRow > 1)
-                readonly property string label: " " + i18ndc(root.domain, "The current time on the chart", "Now %1",
+                readonly property string label: " " + Tr.srI18ndc(root.domain, "The current time on the chart", "Now %1",
                                                                 root.shortTime(day.now)) + " "
                 visible: day.nowInDay && !day.showAll && free && term.len(label) + 2 < root.plotCols
                 x: term.cx(Math.max(0, Math.min(root.plotCols - term.len(label), root.nowCol - Math.floor(term.len(label) / 2))))

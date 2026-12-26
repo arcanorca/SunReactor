@@ -1,6 +1,7 @@
 use super::weather_art::MoonView;
 use crate::config::TemperatureUnit;
 use crate::ipc::WeatherStatus;
+use crate::tui::i18n::tr;
 use crate::tui::Model;
 use crate::weather::{WeatherCondition, WeatherDayPhase, WeatherState};
 
@@ -122,7 +123,7 @@ pub(crate) fn weather_view_model(app: &Model) -> WeatherViewModel {
                 cloud_cover_percent: point.cloud_cover_percent,
                 time_label: app.local_time_at_epoch(point.dt_epoch_s).map_or_else(
                     || String::from("--:--"),
-                    |time| format_weather_time(time, app.config.tui.use_12h_time),
+                    |time| super::format_time(&time, app.config.tui.use_12h_time),
                 ),
                 epoch_s: point.dt_epoch_s,
                 condition: point.condition,
@@ -145,7 +146,7 @@ pub(crate) fn weather_view_model(app: &Model) -> WeatherViewModel {
             .and_then(|weather| weather.next_refresh_at_epoch_s)
             .is_some_and(|next| now_epoch_s > 0 && next <= now_epoch_s);
     if refresh_due {
-        status_label = String::from("Refresh due");
+        status_label = String::from(tr("Refresh due"));
     }
     if let Some(age) = observation_age {
         if status_detail.is_empty() {
@@ -197,7 +198,7 @@ pub(crate) fn weather_view_model(app: &Model) -> WeatherViewModel {
         valid_at_label: weather
             .and_then(|weather| weather.valid_at_epoch_s)
             .and_then(|epoch_s| app.local_time_at_epoch(epoch_s))
-            .map(|time| format_weather_time(time, app.config.tui.use_12h_time)),
+            .map(|time| super::format_time(&time, app.config.tui.use_12h_time)),
         refresh_due,
         temperature_celsius: weather.and_then(|weather| weather.temperature),
         valid_at_epoch_s: weather.and_then(|weather| weather.valid_at_epoch_s),
@@ -282,12 +283,12 @@ fn normalized_weather_state(weather: &WeatherStatus) -> WeatherState {
 
 fn condition_label(condition: WeatherCondition, cloud_cover_percent: Option<u8>) -> String {
     if condition != WeatherCondition::Unknown {
-        return String::from(condition.label());
+        return String::from(tr(condition.label()));
     }
 
     cloud_cover_percent.map_or_else(
-        || String::from(condition.label()),
-        |cloud_cover_percent| format!("{cloud_cover_percent}% cloud cover"),
+        || String::from(tr(condition.label())),
+        |cloud_cover_percent| crate::tr_format!("{cloud_cover_percent}% cloud cover"),
     )
 }
 
@@ -298,7 +299,7 @@ fn location_label(app: &Model) -> String {
         (false, false) => format!("{city} · {timezone}"),
         (false, true) => String::from(city),
         (true, false) => String::from(timezone),
-        (true, true) => String::from("Location unavailable"),
+        (true, true) => String::from(tr("Location unavailable")),
     }
 }
 
@@ -308,75 +309,81 @@ fn weather_state_copy(
 ) -> (String, String, Option<&'static str>) {
     match state {
         WeatherViewState::DaemonUnavailable => (
-            String::from("Daemon unavailable"),
-            String::from("SunReactor is not responding."),
+            String::from(tr("Daemon unavailable")),
+            String::from(tr("SunReactor is not responding.")),
             None,
         ),
         WeatherViewState::Disabled => (
-            String::from("Weather is off"),
-            String::from("Enable weather in Settings to use cloud-aware brightness."),
+            String::from(tr("Weather is off")),
+            String::from(tr(
+                "Enable weather in Settings to use cloud-aware brightness.",
+            )),
             None,
         ),
         WeatherViewState::Loading if has_current_conditions => (
-            String::from("Refreshing weather"),
-            String::from("Showing last confirmed conditions."),
+            String::from(tr("Refreshing weather")),
+            String::from(tr("Showing last confirmed conditions.")),
             None,
         ),
         WeatherViewState::Loading => (
-            String::from("Loading weather"),
-            String::from("Contacting OpenWeather."),
+            String::from(tr("Loading weather")),
+            String::from(tr("Contacting OpenWeather.")),
             None,
         ),
         WeatherViewState::NoApiKey => (
-            String::from("API key needed"),
-            String::from("Set an OpenWeather API key in Settings."),
+            String::from(tr("API key needed")),
+            String::from(tr("Set an OpenWeather API key in Settings.")),
             None,
         ),
         WeatherViewState::Unauthorized => (
-            String::from("API key rejected"),
-            String::from("Update the OpenWeather API key in Settings."),
-            Some("Retry"),
+            String::from(tr("API key rejected")),
+            String::from(tr("Update the OpenWeather API key in Settings.")),
+            Some(tr("Retry")),
         ),
         WeatherViewState::RateLimited => (
-            String::from("Request rate limited"),
-            String::from("Quota used up. Wait, or raise weather.refresh_minutes."),
-            Some("Retry"),
+            String::from(tr("Request rate limited")),
+            String::from(tr("Quota used up. Wait, or raise weather.refresh_minutes.")),
+            Some(tr("Retry")),
         ),
         WeatherViewState::NetworkError if has_current_conditions => (
-            String::from("Refresh failed"),
-            String::from("Check your connection. Showing last conditions."),
-            Some("Retry"),
+            String::from(tr("Refresh failed")),
+            String::from(tr("Check your connection. Showing last conditions.")),
+            Some(tr("Retry")),
         ),
         WeatherViewState::NetworkError => (
-            String::from("Weather unavailable"),
-            String::from("Check your internet connection."),
-            Some("Retry"),
+            String::from(tr("Weather unavailable")),
+            String::from(tr("Check your internet connection.")),
+            Some(tr("Retry")),
         ),
         WeatherViewState::ProviderError if has_current_conditions => (
-            String::from("Refresh failed"),
-            String::from("Showing last confirmed conditions."),
-            Some("Retry"),
+            String::from(tr("Refresh failed")),
+            String::from(tr("Showing last confirmed conditions.")),
+            Some(tr("Retry")),
         ),
         WeatherViewState::ProviderError => (
-            String::from("Weather unavailable"),
-            String::from("OpenWeather returned an unexpected response."),
-            Some("Retry"),
+            String::from(tr("Weather unavailable")),
+            String::from(tr("OpenWeather returned an unexpected response.")),
+            Some(tr("Retry")),
         ),
         WeatherViewState::ParseError if has_current_conditions => (
-            String::from("Refresh failed"),
-            String::from("Showing last confirmed conditions."),
-            Some("Retry"),
+            String::from(tr("Refresh failed")),
+            String::from(tr("Showing last confirmed conditions.")),
+            Some(tr("Retry")),
         ),
         WeatherViewState::ParseError => (
-            String::from("Weather unavailable"),
-            String::from("OpenWeather sent unreadable data."),
-            Some("Retry"),
+            String::from(tr("Weather unavailable")),
+            String::from(tr("OpenWeather sent unreadable data.")),
+            Some(tr("Retry")),
         ),
-        WeatherViewState::Ready => (String::from("Up to date"), String::new(), Some("Refresh")),
+        WeatherViewState::Ready => (
+            String::from(tr("Up to date")),
+            String::new(),
+            Some(tr("Refresh")),
+        ),
         WeatherViewState::Stale => (
-            String::from("Stale"),
-            String::from("Last data is too old for automation."),
-            Some("Retry"),
+            String::from(tr("Stale")),
+            String::from(tr("Last data is too old for automation.")),
+            Some(tr("Retry")),
         ),
     }
 }
@@ -384,9 +391,9 @@ fn weather_state_copy(
 fn format_observation_age(now_epoch_s: u64, fetched_at_epoch_s: u64) -> String {
     let seconds = now_epoch_s.saturating_sub(fetched_at_epoch_s);
     match seconds {
-        0..=59 => String::from("updated just now"),
-        60..=3599 => format!("updated {} min ago", seconds / 60),
-        _ => format!("updated {} h ago", seconds / 3600),
+        0..=59 => String::from(tr("updated just now")),
+        60..=3599 => crate::tr_format!("updated {} min ago", seconds / 60),
+        _ => crate::tr_format!("updated {} h ago", seconds / 3600),
     }
 }
 
@@ -397,14 +404,6 @@ pub(crate) fn format_temp(celsius: f32, unit: TemperatureUnit) -> String {
         TemperatureUnit::Fahrenheit => (celsius * 9.0 / 5.0 + 32.0, "°F"),
     };
     format!("{value:.1}{symbol}")
-}
-
-fn format_weather_time(time: chrono::DateTime<chrono::FixedOffset>, use_12h_time: bool) -> String {
-    if use_12h_time {
-        time.format("%I:%M %p").to_string()
-    } else {
-        time.format("%H:%M").to_string()
-    }
 }
 
 #[cfg(test)]

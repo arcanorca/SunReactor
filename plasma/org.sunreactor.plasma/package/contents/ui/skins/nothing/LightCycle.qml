@@ -18,6 +18,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -55,10 +56,10 @@ Rectangle {
     readonly property int ringDiameter: 19
 
     readonly property string caption: day.showAll
-        ? i18ndc(root.domain, "Caption over the plot when every display is plotted", "Today")
+        ? Tr.srI18ndc(root.domain, "Caption over the plot when every display is plotted", "Today")
         : (day.scrubbing
-            ? i18ndc(root.domain, "Caption: the time under the pointer", "Target · %1", Format.timeText(day.readTime))
-            : i18ndc(root.domain, "Caption: what the curve targets right now", "Target"))
+            ? Tr.srI18ndc(root.domain, "Caption: the time under the pointer", "Target · %1", Format.timeText(day.readTime))
+            : Tr.srI18ndc(root.domain, "Caption: what the curve targets right now", "Target"))
 
     /*! Clock ticks every six local hours: { f: 0..1 along the day, label }. */
     readonly property var ticks: {
@@ -84,9 +85,9 @@ Rectangle {
     border.color: style.outline
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(root.domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(root.domain, "Today's brightness curve")
     Accessible.description: day.current && day.readTarget >= 0
-        ? i18ndc(root.domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(root.domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
@@ -161,7 +162,7 @@ Rectangle {
                     style: root.style
                     radio: true
                     active: root.selected === value
-                    text: isAll ? i18ndc(root.domain, "Display selector: every display", "ALL")
+                    text: isAll ? Tr.srI18ndc(root.domain, "Display selector: every display", "ALL")
                                 : DayCurve.shortName(day.curves[index]?.monitorId ?? "", day.curves)
                     accessibleName: isAll ? text : day.curves[index]?.monitorId ?? ""
                     onClicked: root.selected = value
@@ -194,20 +195,20 @@ Rectangle {
 
                 Reading {
                     caption: day.scrubbing
-                        ? i18ndc(root.domain, "Readout: target with a clear sky, under the pointer", "CLEAR SKY")
-                        : i18ndc(root.domain, "Readout: brightness the daemon last applied", "APPLIED")
+                        ? Tr.srI18ndc(root.domain, "Readout: target with a clear sky, under the pointer", "CLEAR SKY")
+                        : Tr.srI18ndc(root.domain, "Readout: brightness the daemon last applied", "APPLIED")
                     value: day.scrubbing
                         ? (day.readClear >= 0 ? String(Math.round(day.readClear)) : "—")
                         : (day.appliedNow >= 0 ? String(day.appliedNow) : "—")
                 }
 
                 Reading {
-                    caption: i18ndc(root.domain, "Readout: brightness the weather takes away", "WEATHER")
+                    caption: Tr.srI18ndc(root.domain, "Readout: brightness the weather takes away", "WEATHER")
                     value: Math.round(day.readCost) >= 1 ? "−" + Math.round(day.readCost) : "0"
                 }
 
                 Reading {
-                    caption: i18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "RANGE")
+                    caption: Tr.srI18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "RANGE")
                     value: day.current ? day.current.minPct + "–" + day.current.maxPct : "—"
                 }
             }

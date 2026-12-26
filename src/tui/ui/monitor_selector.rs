@@ -1,5 +1,6 @@
 //! One friendly-name policy for monitors, shared by every workspace.
 
+use crate::tui::i18n::tr;
 use crate::tui::Model;
 
 /// Resolves one human-readable monitor identity from configured metadata.
@@ -34,7 +35,7 @@ pub(crate) fn monitor_display_name(app: &Model, logical_id: &str) -> String {
         .filter(|name| !name.is_empty())
         .unwrap_or_else(|| {
             if logical_id.trim().is_empty() {
-                String::from("No configured monitor")
+                String::from(tr("No configured monitor"))
             } else {
                 logical_id.to_owned()
             }

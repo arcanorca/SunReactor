@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::Rect,
     text::{Line, Span},
@@ -65,7 +66,7 @@ pub(super) fn render_autocomplete_popup(
                 .borders(Borders::ALL)
                 .border_type(BorderType::Rounded)
                 .border_style(styles.border_focused)
-                .title(Span::styled(" Matches ", styles.text_heading))
+                .title(Span::styled(tr(" Matches "), styles.text_heading))
                 .style(styles.base),
         )
         .highlight_style(styles.item_focused_selected)

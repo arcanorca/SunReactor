@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -32,13 +33,13 @@ FocusScope {
 
     /*! The cell the keys act on: 0 automatic, 1 manual, 2 paused. */
     property int cursor: 0
-    readonly property string keyHint: i18ndc(domain, "Key hint for the automation mode switch",
+    readonly property string keyHint: Tr.srI18ndc(domain, "Key hint for the automation mode switch",
                                              "← → choose · ⏎ select · ↓ durations")
 
     activeFocusOnTab: true
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(domain, "Accessible name of the automation mode switch", "Automation mode")
+    Accessible.name: Tr.srI18ndc(domain, "Accessible name of the automation mode switch", "Automation mode")
 
     function pick(index) {
         root.cursor = index;

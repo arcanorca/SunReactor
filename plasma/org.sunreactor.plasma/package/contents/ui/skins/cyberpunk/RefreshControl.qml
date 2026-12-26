@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Shapes
@@ -24,10 +25,10 @@ QQC2.AbstractButton {
         theme: root.footer.theme
     }
     readonly property real cut: style.snap(style.tabHeight * 0.5)
-    readonly property string tip: i18nd(root.footer.domain,
+    readonly property string tip: Tr.srI18nd(root.footer.domain,
         "Re-read the sun position and weather, then apply the result")
 
-    text: i18ndc(root.footer.domain, "@action:button", "Update Now")
+    text: Tr.srI18ndc(root.footer.domain, "@action:button", "Update Now")
     enabled: root.footer.client.isConnected
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true

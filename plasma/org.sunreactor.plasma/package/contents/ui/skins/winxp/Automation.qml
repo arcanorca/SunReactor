@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -33,12 +34,12 @@ WinWindow {
         settings: root.settings
     }
     readonly property bool available: client.isConnected || client.statusStale
-    title: i18ndc(control.domain, "Window title of the automation mode", "Automation")
+    title: Tr.srI18ndc(control.domain, "Window title of the automation mode", "Automation")
 
     WinGroupBox {
         Layout.fillWidth: true
         style: root.ui
-        caption: i18ndc(root.control.domain, "Group box caption over the mode radio buttons", "Mode")
+        caption: Tr.srI18ndc(root.control.domain, "Group box caption over the mode radio buttons", "Mode")
 
         // One row; one choice to a row when the words do not fit beside each other.
         GridLayout {

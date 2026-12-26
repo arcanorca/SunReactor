@@ -215,13 +215,16 @@ impl Model {
             self.action_state = ActionState::Error {
                 action: ActionKind::SaveConfig,
                 category: ErrorCategory::Validation,
-                message: format!("Cannot add discovered monitors: {error}"),
+                message: crate::tr_format!("Cannot add discovered monitors: {error}"),
                 completed_at: Instant::now(),
             };
             return;
         }
 
-        if self.commit_config(&candidate, format!("Adding {count} compatible monitor(s)…")) {
+        if self.commit_config(
+            &candidate,
+            crate::tr_format!("Adding {count} compatible monitor(s)…"),
+        ) {
             self.selected_monitor = 0;
             self.selected_monitor_id = selected_monitor_id;
             self.clamp_monitor_selection();
@@ -401,6 +404,14 @@ impl Model {
             return;
         }
         match self.active_setting {
+            settings_index::LANGUAGE => {
+                let index = super::i18n::choices()
+                    .iter()
+                    .position(|&(code, _)| code == super::i18n::selected())
+                    .unwrap_or(0);
+                self.active_modal = super::model::ActiveModal::Language { index, error: None };
+                return;
+            }
             settings_index::THEME if forward => {
                 let mut state = ratatui::widgets::ListState::default();
                 let current_index = crate::config::ThemeId::all()

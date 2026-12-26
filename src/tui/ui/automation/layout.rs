@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Modifier,
@@ -150,7 +151,7 @@ fn render_next_event_panel(
     if area.height < 3 || area.width < 20 {
         return;
     }
-    let block = kit::panel("Next event", false, styles);
+    let block = kit::panel(tr("Next event"), false, styles);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
@@ -172,14 +173,14 @@ fn render_next_event_panel(
         Some(entry) => {
             let minutes = light_cycle::minutes_until(&now, &entry.adjusted_time_local);
             let wait = if minutes >= 60 {
-                format!("in {}h {:02}m", minutes / 60, minutes % 60)
+                crate::tr_format!("in {}h {:02}m", minutes / 60, minutes % 60)
             } else {
-                format!("in {minutes}m")
+                crate::tr_format!("in {minutes}m")
             };
             lines.push(Line::from(vec![
                 Span::styled("→ ", styles.focus_marker),
                 Span::styled(
-                    entry.milestone.label(),
+                    tr(entry.milestone.label()),
                     styles.text_primary.add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
@@ -199,7 +200,7 @@ fn render_next_event_panel(
             ]));
         }
         None => lines.push(Line::from(Span::styled(
-            "Schedule loading",
+            tr("Schedule loading"),
             styles.text_muted,
         ))),
     }

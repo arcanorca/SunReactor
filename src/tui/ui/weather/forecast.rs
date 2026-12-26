@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use ratatui::{
@@ -138,20 +139,24 @@ pub(super) fn render_forecast(
     styles: &SemanticStyles,
 ) {
     // The legend only shows when it fits beside the title.
-    let legend = "Temperature";
-    let meta = if area.width >= 22 + kit::cell_width(legend) as u16 + 6 {
+    let legend = tr("Temperature");
+    let title = tr("24 hour forecast");
+    let meta = if usize::from(area.width) >= kit::cell_width(title) + kit::cell_width(legend) + 12 {
         vec![Span::styled(legend, styles.text_muted)]
     } else {
         Vec::new()
     };
-    let block = kit::with_meta(kit::panel("24 hour forecast", false, styles), meta);
+    let block = kit::with_meta(kit::panel(title, false, styles), meta);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
     let samples = forecast_samples(view);
     if samples.len() < 2 || inner.width < 30 || inner.height < 6 {
         f.render_widget(
-            Paragraph::new(Span::styled(" No forecast samples yet.", styles.text_muted)),
+            Paragraph::new(Span::styled(
+                tr(" No forecast samples yet."),
+                styles.text_muted,
+            )),
             inner,
         );
         return;
@@ -299,7 +304,7 @@ pub(super) fn render_forecast(
             .local_time_at_epoch(now_epoch)
             .map(|time| automation::format_time(&time, app.config.tui.use_12h_time))
             .unwrap_or_default();
-        let text = format!("Now {time} ▾");
+        let text = crate::tr_format!("Now {time} ▾");
         let width = kit::cell_width(&text) as u16;
         let start = (plot_x + column).saturating_sub(width - 1).max(plot_x);
         f.render_widget(

@@ -1,0 +1,3272 @@
+# Machine-assisted translation. Native speaker review welcome.
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.sunreactor.plasma\n"
+"Report-Msgid-Bugs-To: https://github.com/arcanorca/SunReactor/issues\n"
+"POT-Creation-Date: 2026-12-26 17:45+0300\n"
+"PO-Revision-Date: 2026-12-26 00:00+0000\n"
+"Last-Translator: SunReactor contributors\n"
+"Language-Team: sr\n"
+"Language: sr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: package/contents/config/config.qml:6
+msgid "General"
+msgstr "Опште"
+
+#: package/contents/ui/Format.js:11 package/contents/ui/components/WeatherText.qml:198 package/contents/ui/modules/WeatherCards.qml:56 package/contents/ui/skins/dreamcast/Weather.qml:57 package/contents/ui/skins/macos/LightCycle.qml:55 package/contents/ui/skins/macos/Weather.qml:78 package/contents/ui/skins/native/DisplayItem.qml:381 package/contents/ui/skins/native/DisplayItem.qml:418 package/contents/ui/skins/nothing/Weather.qml:87 package/contents/ui/skins/synthwave84/Weather.qml:49
+#, kde-format
+msgctxt "Percentage"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/FullRepresentation.qml:403
+msgctxt "Tab title: the weather page"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/FullRepresentation.qml:404
+msgctxt "Tab title: the brightness page"
+msgid "Brightness"
+msgstr "Осветљеност"
+
+#: package/contents/ui/FullRepresentation.qml:481
+msgid "Permission denied"
+msgstr "Дозвола одбијена"
+
+#: package/contents/ui/FullRepresentation.qml:483
+msgid "Version mismatch"
+msgstr "Непостојање верзије"
+
+#: package/contents/ui/FullRepresentation.qml:485
+msgid "Connection timed out"
+msgstr "Извршена веза"
+
+#: package/contents/ui/FullRepresentation.qml:487
+msgid "Protocol error"
+msgstr "Протокол грешка"
+
+#: package/contents/ui/FullRepresentation.qml:489 package/contents/ui/components/StatusLamp.qml:51 package/contents/ui/config/ConfigGeneral.qml:969 package/contents/ui/main.qml:184
+msgid "Not connected"
+msgstr "Није повезано"
+
+#: package/contents/ui/FullRepresentation.qml:496
+msgid "Cannot access the sunreactord control socket. Check socket permissions and your user session."
+msgstr "Не могу да пристају на sunreactord контролна затвара. Проверите дозволе за затвара и сесију корисника."
+
+#: package/contents/ui/FullRepresentation.qml:499
+msgid "The plasmoid and sunreactord use incompatible protocol versions. Update the plasmoid and daemon."
+msgstr "Плазмоид и sunreactord коришћење некомпатибилних верзија протокола. Ажурирање плазмоида и сервиса."
+
+#: package/contents/ui/FullRepresentation.qml:502
+msgid "sunreactord did not answer in time. Check its status or restart it with:"
+msgstr "sunreactord није одговорио на време. Проверите његов статус или рестартујте га са:"
+
+#: package/contents/ui/FullRepresentation.qml:505
+msgid "Received an unexpected or malformed response from sunreactord."
+msgstr "Примао је неочекивану или погрешну реакцију од sunreactord."
+
+#: package/contents/ui/FullRepresentation.qml:509
+msgid "The background service is not answering. Start it with:"
+msgstr "Служба за позадину не одговара:"
+
+#: package/contents/ui/components/CopyCommand.qml:75 package/contents/ui/components/ProblemNote.qml:86 package/contents/ui/skins/pixel/Displays.qml:219
+msgid "Copy command"
+msgstr "Копирање команде"
+
+#: package/contents/ui/components/CopyCommand.qml:78 package/contents/ui/components/ProblemNote.qml:85 package/contents/ui/skins/pixel/Displays.qml:219
+msgid "Copied"
+msgstr "Копирање"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:121 package/contents/ui/main.qml:208
+msgid "No display is connected. Settings are kept."
+msgstr "Дисплеј није повезан."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:122
+msgid "Displays cannot be controlled"
+msgstr "Дисплеје не могу да се контролишу"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:123
+msgid "Your displays can't be reached yet"
+msgstr "Не могу да дођу до ваших екрана још"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:124
+msgid "No displays configured yet"
+msgstr "Још није конфигуриран дисплеј"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:135
+msgid "SunReactor adds displays it can control by itself. To check what it sees, choose your city and tune brightness limits, open the setup:"
+msgstr "SunReactor додаје екране које може само контролисати. Да бисте проверили шта види, одаберете град и подесите границе светлости, отворите подешавање:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:152
+msgid "Run this; SunReactor retries by itself:"
+msgstr "Покушајте ово; SunReactor повратних покушаја сам:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:178
+msgid "Interactive setup (displays, city & schedule):"
+msgstr "Интерактивна подешавања (назови, град и распоред):"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:205
+msgid "Or auto-detect displays directly:"
+msgstr "Или ауто-детекторски дисплеји директно:"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:233
+msgid "Reporting a problem? Copy a diagnosis to paste into it."
+msgstr "Ако пријавите проблем, копирајте дијагнозу и упишете га."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:245
+msgid "Copy report"
+msgstr "Копирање извештаја"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:248
+msgid "Collecting the report…"
+msgstr "Прикупљајући извештај…"
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:260
+msgid "Report copied."
+msgstr "Извештај је копиран."
+
+#: package/contents/ui/components/EmptyDisplaysGuide.qml:261
+msgid "Could not run it here; the command was copied."
+msgstr "Не могу да га покретим овде, команда је била копирана."
+
+#: package/contents/ui/components/ModeDurationMenu.qml:47
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 30 Minutes"
+msgstr "За 30 минута"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:51
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 1 Hour"
+msgstr "На 1 сат"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:55
+msgctxt "@action:inmenu Pause for a duration"
+msgid "For 2 Hours"
+msgstr "За 2 сата"
+
+#: package/contents/ui/components/ModeDurationMenu.qml:60
+msgctxt "@action:inmenu"
+msgid "Until I Resume"
+msgstr "До кад ћу поново ресити"
+
+#: package/contents/ui/components/SetupGuide.qml:85
+msgid "Install SunReactor Service"
+msgstr "Устави SunReactor Служба"
+
+#: package/contents/ui/components/SetupGuide.qml:95
+msgid "This KDE Store package needs the SunReactor background daemon and C++ Plasma plugin. Run one command to install everything automatically:"
+msgstr "Ово је KDE Пакет за складиштење захтева SunReactor сервис за позадина и C++ Plasma плагин. Изведите једну команду да се све аутоматски инсталира:"
+
+#: package/contents/ui/components/SetupGuide.qml:112
+msgid "Start background service:"
+msgstr "Почнете услугу за позадину:"
+
+#: package/contents/ui/components/SetupGuide.qml:135
+msgid "1. Install daemon and native plugin:"
+msgstr "1. Инсталирајте услугу и локални плагин:"
+
+#: package/contents/ui/components/SetupGuide.qml:136
+msgid "Not installed yet? Single-shot setup:"
+msgstr "Не инсталиран још?:"
+
+#: package/contents/ui/components/SetupGuide.qml:158
+msgid "2. Reload Plasma:"
+msgstr "2. Препотоварање Plasma:"
+
+#: package/contents/ui/components/SetupGuide.qml:180
+msgid "Still stuck? This report helps with a bug report:"
+msgstr "Овај извештај помаже са извештајем о грешкама:"
+
+#: package/contents/ui/components/SetupGuide.qml:202
+msgid "Uninstall anytime with uninstall.sh (pass --purge to remove config)."
+msgstr "У сваком тренутку деинсталирајте са деинсталирањем.ш (прећи - чисти се да би се уклонила конфигурација)."
+
+#: package/contents/ui/components/StateText.qml:20 package/contents/ui/skins/hackergreen/Automation.qml:83 package/contents/ui/skins/hackergreen/Telemetry.qml:46
+msgctxt "Daemon state in the status line"
+msgid "OFFLINE"
+msgstr "ВАН ВЕЗЕ"
+
+#: package/contents/ui/components/StateText.qml:22 package/contents/ui/skins/hackergreen/Automation.qml:85 package/contents/ui/skins/hackergreen/Telemetry.qml:50
+msgctxt "Daemon state in the status line"
+msgid "PAUSED"
+msgstr "ПАУЗА"
+
+#: package/contents/ui/components/StateText.qml:24 package/contents/ui/skins/hackergreen/Automation.qml:87 package/contents/ui/skins/hackergreen/Telemetry.qml:52
+msgctxt "Daemon state in the status line"
+msgid "MANUAL"
+msgstr "УПУТСТВО"
+
+#: package/contents/ui/components/StateText.qml:26 package/contents/ui/skins/hackergreen/Telemetry.qml:54
+msgctxt "Daemon state in the status line"
+msgid "IDLE"
+msgstr "НЕПОСТОЈАНО"
+
+#: package/contents/ui/components/StateText.qml:28
+msgctxt "Daemon state in the status line"
+msgid "LIVE"
+msgstr "ЖИВО"
+
+#: package/contents/ui/components/StatusLamp.qml:53 package/contents/ui/main.qml:223
+msgid "Paused"
+msgstr "Пауза"
+
+#: package/contents/ui/components/StatusLamp.qml:55 package/contents/ui/main.qml:226
+msgid "Set by hand"
+msgstr "Сметан ручно"
+
+#: package/contents/ui/components/StatusLamp.qml:57 package/contents/ui/main.qml:229 package/contents/ui/modules/ModeControl.qml:81
+msgid "Dimmed while idle"
+msgstr "Углумљен док је недовољан"
+
+#: package/contents/ui/components/StatusLamp.qml:59 package/contents/ui/main.qml:232 package/contents/ui/modules/ModeControl.qml:150
+msgid "Following the sun"
+msgstr "Следећи сунце"
+
+#: package/contents/ui/components/ThemeButton.qml:49
+msgid "Plasma colours"
+msgstr "Plasma боја"
+
+#: package/contents/ui/components/ThemeButton.qml:51
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · pinned"
+msgstr "Тема: %1 · запечена"
+
+#: package/contents/ui/components/ThemeButton.qml:52
+msgctxt "Tooltip; placeholder is a theme name"
+msgid "Theme: %1 · follows the terminal"
+msgstr "Тема: %1 · следи терминал"
+
+#: package/contents/ui/components/ThemeButton.qml:96
+msgctxt "Accessible name; placeholder is a theme name"
+msgid "Theme: %1"
+msgstr "Тема: %1"
+
+#: package/contents/ui/components/ThemeButton.qml:98
+msgid "Pinned for this widget. Activate to choose another theme."
+msgstr "Упина за овај виџет. Активирајте да би изабрали другу тему."
+
+#: package/contents/ui/components/ThemeButton.qml:99
+msgid "Follows the terminal app. Activate to choose a theme."
+msgstr "Следи апликацију терминала. Активира се да би изабрала тему."
+
+#: package/contents/ui/components/ThemePicker.qml:63
+msgid "Themes unavailable"
+msgstr "Теме не доступне"
+
+#: package/contents/ui/components/ThemePicker.qml:65
+msgid "Loading themes…"
+msgstr "Нагруда теми…"
+
+#: package/contents/ui/components/ThemePicker.qml:120 package/contents/ui/config/ConfigGeneral.qml:145
+msgctxt "Theme group"
+msgid "Desktop"
+msgstr "Површ"
+
+#: package/contents/ui/components/ThemePicker.qml:122 package/contents/ui/config/ConfigGeneral.qml:146
+msgctxt "Theme group"
+msgid "Editor palettes"
+msgstr "Палети уредника"
+
+#: package/contents/ui/components/ThemePicker.qml:124 package/contents/ui/config/ConfigGeneral.qml:148
+msgctxt "Theme group"
+msgid "Sci-Fi"
+msgstr "Sci-Fi"
+
+#: package/contents/ui/components/ThemePicker.qml:126 package/contents/ui/config/ConfigGeneral.qml:149
+msgctxt "Theme group"
+msgid "Retro"
+msgstr "Retro"
+
+#: package/contents/ui/components/ThemePicker.qml:128 package/contents/ui/config/ConfigGeneral.qml:147
+msgctxt "Theme group"
+msgid "Hardware"
+msgstr "Хардвер"
+
+#: package/contents/ui/components/ThemePicker.qml:341
+msgctxt "Placeholder is the theme name"
+msgid "Follow SunReactor (%1)"
+msgstr "Следите SunReactor (%1)"
+
+#: package/contents/ui/components/ThemePicker.qml:375 package/contents/ui/config/ConfigGeneral.qml:575
+msgid "Follow SunReactor"
+msgstr "Следите SunReactor"
+
+#: package/contents/ui/components/ThemePicker.qml:386
+msgctxt "Placeholder is a theme name"
+msgid "Terminal theme: %1"
+msgstr "Тема терминала: %1"
+
+#: package/contents/ui/components/ThemePicker.qml:429 package/contents/ui/config/ConfigGeneral.qml:668
+msgid "Themes not shown because the list is full: %1"
+msgstr "Теме које нису приказеле јер је листа пуна: %1"
+
+#: package/contents/ui/components/ThemePicker.qml:523
+msgctxt "Theme name, then its group"
+msgid "Pin %1 (%2)"
+msgstr "Пин %1 (%2)"
+
+#: package/contents/ui/components/WeatherText.qml:21
+msgctxt "Weather condition"
+msgid "Clear"
+msgstr "Чисто"
+
+#: package/contents/ui/components/WeatherText.qml:23
+msgctxt "Weather condition"
+msgid "Partly cloudy"
+msgstr "Делимично облачно"
+
+#: package/contents/ui/components/WeatherText.qml:25
+msgctxt "Weather condition"
+msgid "Cloudy"
+msgstr "Облачна"
+
+#: package/contents/ui/components/WeatherText.qml:27
+msgctxt "Weather condition"
+msgid "Drizzle"
+msgstr "Ромињање"
+
+#: package/contents/ui/components/WeatherText.qml:29
+msgctxt "Weather condition"
+msgid "Rain"
+msgstr "Дожди"
+
+#: package/contents/ui/components/WeatherText.qml:31
+msgctxt "Weather condition"
+msgid "Heavy rain"
+msgstr "Јака киша"
+
+#: package/contents/ui/components/WeatherText.qml:33
+msgctxt "Weather condition"
+msgid "Thunderstorm"
+msgstr "Грмљавина"
+
+#: package/contents/ui/components/WeatherText.qml:35
+msgctxt "Weather condition"
+msgid "Snow"
+msgstr "Снег"
+
+#: package/contents/ui/components/WeatherText.qml:37
+msgctxt "Weather condition"
+msgid "Mist"
+msgstr "Магла"
+
+#: package/contents/ui/components/WeatherText.qml:39
+msgctxt "Weather condition"
+msgid "Fog"
+msgstr "Тума"
+
+#: package/contents/ui/components/WeatherText.qml:41
+msgctxt "Weather condition"
+msgid "Hazy"
+msgstr "Измаглично"
+
+#: package/contents/ui/components/WeatherText.qml:52
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLEAR"
+msgstr "ЧИСТО"
+
+#: package/contents/ui/components/WeatherText.qml:53
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Clear"
+msgstr "Чисто"
+
+#: package/contents/ui/components/WeatherText.qml:57
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.CLDY"
+msgstr "П.ЦЛДИ"
+
+#: package/contents/ui/components/WeatherText.qml:58
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "P.cloudy"
+msgstr "П. облачна"
+
+#: package/contents/ui/components/WeatherText.qml:62
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "CLOUDY"
+msgstr "ОБЛАЧНА"
+
+#: package/contents/ui/components/WeatherText.qml:63
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Cloudy"
+msgstr "Облачна"
+
+#: package/contents/ui/components/WeatherText.qml:67
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "DRIZZLE"
+msgstr "РОМИЊАЊЕ"
+
+#: package/contents/ui/components/WeatherText.qml:68
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Drizzle"
+msgstr "Ромињање"
+
+#: package/contents/ui/components/WeatherText.qml:72
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "RAIN"
+msgstr "ДОЖДИ"
+
+#: package/contents/ui/components/WeatherText.qml:73
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Rain"
+msgstr "Дожди"
+
+#: package/contents/ui/components/WeatherText.qml:77
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.RAIN"
+msgstr "Х.РЕИН"
+
+#: package/contents/ui/components/WeatherText.qml:78
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "H.rain"
+msgstr "Х.реин"
+
+#: package/contents/ui/components/WeatherText.qml:82
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "STORM"
+msgstr "СТОРМ"
+
+#: package/contents/ui/components/WeatherText.qml:83
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Storm"
+msgstr "Бурја"
+
+#: package/contents/ui/components/WeatherText.qml:87
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "SNOW"
+msgstr "СНЕГ"
+
+#: package/contents/ui/components/WeatherText.qml:88
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Snow"
+msgstr "Снег"
+
+#: package/contents/ui/components/WeatherText.qml:92
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "MIST"
+msgstr "МАГЛА"
+
+#: package/contents/ui/components/WeatherText.qml:93
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Mist"
+msgstr "Магла"
+
+#: package/contents/ui/components/WeatherText.qml:97
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "FOG"
+msgstr "ТУМА"
+
+#: package/contents/ui/components/WeatherText.qml:98
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Fog"
+msgstr "Тума"
+
+#: package/contents/ui/components/WeatherText.qml:102
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "HAZE"
+msgstr "УЛАЗ"
+
+#: package/contents/ui/components/WeatherText.qml:103
+msgctxt "Short weather condition (max ~7 letters)"
+msgid "Haze"
+msgstr "Улаз"
+
+#: package/contents/ui/components/WeatherText.qml:116 package/contents/ui/components/WeatherText.qml:136
+msgid "No API key: add one in sunreactorctl tui"
+msgstr "Додајте АПИ кључ: sunreactorctl tui"
+
+#: package/contents/ui/components/WeatherText.qml:118 package/contents/ui/components/WeatherText.qml:138
+msgid "Looking up the current conditions…"
+msgstr "Прошући тренутне услове…"
+
+#: package/contents/ui/components/WeatherText.qml:120 package/contents/ui/components/WeatherText.qml:142
+msgid "API key rejected: check it in sunreactorctl tui"
+msgstr "АПИ кључ је одбијен. Проверите га: sunreactorctl tui"
+
+#: package/contents/ui/components/WeatherText.qml:122 package/contents/ui/components/WeatherText.qml:145
+msgid "Request quota used up: retrying later"
+msgstr "Избачена квота за захтев: касније поново покушавање"
+
+#: package/contents/ui/components/WeatherText.qml:124 package/contents/ui/components/WeatherText.qml:148
+msgid "Offline: check your internet connection"
+msgstr "Офлайн: проверите своју интернет повезаност"
+
+#: package/contents/ui/components/WeatherText.qml:126 package/contents/ui/components/WeatherText.qml:151 package/contents/ui/skins/macos/Weather.qml:134
+msgid "No reading yet"
+msgstr "Још није прочитано"
+
+#: package/contents/ui/components/WeatherText.qml:136
+msgid "No API key"
+msgstr "Нема кључа API"
+
+#: package/contents/ui/components/WeatherText.qml:139
+msgid "Looking up conditions…"
+msgstr "Прошући услове…"
+
+#: package/contents/ui/components/WeatherText.qml:140
+msgid "Looking up…"
+msgstr "Гледајући горе…"
+
+#: package/contents/ui/components/WeatherText.qml:143
+msgid "API key rejected"
+msgstr "Кључ API одбачен"
+
+#: package/contents/ui/components/WeatherText.qml:146
+msgid "Rate limited"
+msgstr "Преграничена стопа"
+
+#: package/contents/ui/components/WeatherText.qml:149
+msgid "Provider unreachable"
+msgstr "Доставник недоступен"
+
+#: package/contents/ui/components/WeatherText.qml:155
+msgid "Last reading is out of date"
+msgstr "Последње читање је застарело"
+
+#: package/contents/ui/components/WeatherText.qml:156
+msgid "Reading out of date"
+msgstr "Престарели читања"
+
+#: package/contents/ui/components/WeatherText.qml:160
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming displays by %1%"
+msgstr "Стамњавачки дисплеји за %1%"
+
+#: package/contents/ui/components/WeatherText.qml:161
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dimming by %1%"
+msgstr "Стамњење за %1%"
+
+#: package/contents/ui/components/WeatherText.qml:162
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Dim %1%"
+msgstr "Ухудшавање %1%"
+
+#: package/contents/ui/components/WeatherText.qml:165
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening displays by %1%"
+msgstr "Стручни дисплеји за %1%"
+
+#: package/contents/ui/components/WeatherText.qml:166
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brightening by %1%"
+msgstr "Ојачавање за %1%"
+
+#: package/contents/ui/components/WeatherText.qml:167
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Brighter %1%"
+msgstr "Светло %1%"
+
+#: package/contents/ui/components/WeatherText.qml:169
+msgid "No change"
+msgstr "Ништа није променило"
+
+#: package/contents/ui/components/WeatherText.qml:169
+msgid "Not changing brightness right now"
+msgstr "Не мењају сјај у овом тренутку"
+
+#: package/contents/ui/components/WeatherText.qml:189 package/contents/ui/skins/nothing/Weather.qml:82
+msgctxt "Short legend: apparent temperature"
+msgid "FEELS"
+msgstr "СВИЧИ"
+
+#: package/contents/ui/components/WeatherText.qml:190 package/contents/ui/modules/WeatherCards.qml:51 package/contents/ui/skins/dreamcast/Weather.qml:52 package/contents/ui/skins/synthwave84/Weather.qml:44
+msgctxt "Short legend: apparent temperature"
+msgid "Feels"
+msgstr "Чувства"
+
+#: package/contents/ui/components/WeatherText.qml:191 package/contents/ui/skins/native/Weather.qml:44
+msgctxt "Weather details: apparent temperature"
+msgid "Feels like"
+msgstr "Чувљам се као"
+
+#: package/contents/ui/components/WeatherText.qml:192 package/contents/ui/modules/WeatherCards.qml:52 package/contents/ui/skins/cyberpunk/ForecastStrip.qml:107 package/contents/ui/skins/dreamcast/Forecast.qml:101 package/contents/ui/skins/dreamcast/Weather.qml:53 package/contents/ui/skins/hackergreen/Forecast.qml:95 package/contents/ui/skins/instrument/Forecast.qml:126 package/contents/ui/skins/macos/Forecast.qml:94 package/contents/ui/skins/macos/Weather.qml:73 package/contents/ui/skins/macos/Weather.qml:123 package/contents/ui/skins/native/Forecast.qml:81 package/contents/ui/skins/nds/Forecast.qml:218 package/contents/ui/skins/nothing/Forecast.qml:112 package/contents/ui/skins/nothing/Telemetry.qml:45 package/contents/ui/skins/nothing/Weather.qml:84 package/contents/ui/skins/nothing/Weather.qml:151 package/contents/ui/skins/pixel/Forecast.qml:69 package/contents/ui/skins/ps3/Forecast.qml:103 package/contents/ui/skins/synthwave84/ForecastStrip.qml:128 package/contents/ui/skins/synthwave84/Weather.qml:45 package/contents/ui/skins/terminal/Forecast.qml:155 package/contents/ui/skins/wii/Forecast.qml:82 package/contents/ui/skins/winxp/ForecastTable.qml:55 package/contents/ui/skins/xbox360/Forecast.qml:53 package/contents/ui/skins/xbox360/Forecast.qml:79
+msgctxt "Temperature in degrees, compact"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/components/WeatherText.qml:195 package/contents/ui/components/WeatherText.qml:196 package/contents/ui/skins/nothing/Weather.qml:85
+msgctxt "Short legend: relative humidity"
+msgid "RH"
+msgstr "RH"
+
+#: package/contents/ui/components/WeatherText.qml:197
+msgctxt "Weather details: relative humidity"
+msgid "Humidity"
+msgstr "Влажност"
+
+#: package/contents/ui/components/WeatherText.qml:201 package/contents/ui/skins/nothing/Weather.qml:88
+msgctxt "Short legend: wind speed"
+msgid "WIND"
+msgstr "ВЕТАР"
+
+#: package/contents/ui/components/WeatherText.qml:202 package/contents/ui/modules/WeatherCards.qml:59 package/contents/ui/skins/dreamcast/Weather.qml:60 package/contents/ui/skins/synthwave84/Weather.qml:52
+msgctxt "Short legend: wind speed"
+msgid "Wind"
+msgstr "Ветар"
+
+#: package/contents/ui/components/WeatherText.qml:203 package/contents/ui/skins/native/Weather.qml:45 package/contents/ui/skins/native/Weather.qml:128
+msgctxt "Weather details: wind speed"
+msgid "Wind"
+msgstr "Ветар"
+
+#: package/contents/ui/components/WeatherText.qml:204 package/contents/ui/modules/WeatherCards.qml:60 package/contents/ui/skins/dreamcast/Weather.qml:61 package/contents/ui/skins/hackergreen/Weather.qml:65 package/contents/ui/skins/macos/Weather.qml:83 package/contents/ui/skins/native/Weather.qml:126 package/contents/ui/skins/nothing/Weather.qml:90 package/contents/ui/skins/synthwave84/Weather.qml:53 package/contents/ui/skins/terminal/Weather.qml:67
+msgctxt "Wind speed in metres per second"
+msgid "%1 m/s"
+msgstr "%1 m/s"
+
+#: package/contents/ui/components/WeatherText.qml:207 package/contents/ui/components/WeatherText.qml:208 package/contents/ui/skins/nothing/Weather.qml:91 package/contents/ui/skins/synthwave84/Weather.qml:56
+msgctxt "Short legend: US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/components/WeatherText.qml:209
+msgctxt "Weather details: US EPA air quality index"
+msgid "Air quality"
+msgstr "Квалитет ваздуха"
+
+#: package/contents/ui/components/WeatherText.qml:218
+msgctxt "Temperature in degrees Fahrenheit"
+msgid "%1 °F"
+msgstr "%1 °F"
+
+#: package/contents/ui/components/WeatherText.qml:219
+msgctxt "Temperature in degrees Celsius"
+msgid "%1 °C"
+msgstr "%1 °C"
+
+#: package/contents/ui/components/WeatherText.qml:230
+msgctxt "Temperature, then sky condition"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:16 package/contents/ui/skins/cyberpunk/RefreshControl.qml:31 package/contents/ui/skins/nothing/RefreshControl.qml:28 package/contents/ui/skins/ps3/RefreshControl.qml:23 package/contents/ui/skins/wii/RefreshControl.qml:22 package/contents/ui/skins/xbox360/RefreshControl.qml:22
+msgctxt "@action:button"
+msgid "Update Now"
+msgstr "Ажурирајте сада"
+
+#: package/contents/ui/components/footer/RefreshControl.qml:17 package/contents/ui/skins/cyberpunk/RefreshControl.qml:29 package/contents/ui/skins/nothing/RefreshControl.qml:26 package/contents/ui/skins/ps3/RefreshControl.qml:41 package/contents/ui/skins/wii/RefreshControl.qml:40 package/contents/ui/skins/xbox360/RefreshControl.qml:40
+msgid "Re-read the sun position and weather, then apply the result"
+msgstr "Поново прочитајте положај сунца и временску ситуацију, а затим примените резултат"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:51 package/contents/ui/components/tabs/PixelTabs.qml:36 package/contents/ui/components/tabs/TerminalTabs.qml:59 package/contents/ui/skins/cyberpunk/CyberTabs.qml:32 package/contents/ui/skins/macos/Tabs.qml:40 package/contents/ui/skins/native/Tabs.qml:31 package/contents/ui/skins/nds/Tabs.qml:34 package/contents/ui/skins/nothing/Tabs.qml:46 package/contents/ui/skins/ps3/Tabs.qml:35 package/contents/ui/skins/synthwave84/Tabs.qml:33 package/contents/ui/skins/wii/Tabs.qml:34 package/contents/ui/skins/winxp/Tabs.qml:36 package/contents/ui/skins/xbox360/Tabs.qml:37
+msgid "Pages"
+msgstr "Страница"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:168
+msgid "Switch Braun skin to Dark mode"
+msgstr "Преузмите кожу Браун на темни режим"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:169
+msgid "Switch Braun skin to Light mode"
+msgstr "Преузмите режим \" Браун кожа \" на \" Светлост \""
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:176
+msgid "Switch to Matte Black Panel"
+msgstr "Препрећи на Мат Црно панело"
+
+#: package/contents/ui/components/tabs/InstrumentTabs.qml:177
+msgid "Switch to Warm Cream Panel"
+msgstr "Препрећи на топлу крему"
+
+#: package/contents/ui/config/ConfigGeneral.qml:80
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 минута"
+msgstr[1] "%1 минута"
+msgstr[2] "%1 минута"
+
+#: package/contents/ui/config/ConfigGeneral.qml:81 package/contents/ui/config/ConfigGeneral.qml:82 package/contents/ui/config/ConfigGeneral.qml:83
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] "%1 сати"
+msgstr[1] "%1 сати"
+msgstr[2] "%1 сати"
+
+#: package/contents/ui/config/ConfigGeneral.qml:84
+msgid "Until I undo it"
+msgstr "До када га не повуку"
+
+#: package/contents/ui/config/ConfigGeneral.qml:165
+msgctxt "Popup section"
+msgid "Light cycle"
+msgstr "Цикл дневног светлости"
+
+#: package/contents/ui/config/ConfigGeneral.qml:166
+msgctxt "Popup section"
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/config/ConfigGeneral.qml:167
+msgctxt "Popup section"
+msgid "Automation"
+msgstr "Аутоматизација"
+
+#: package/contents/ui/config/ConfigGeneral.qml:168
+msgctxt "Popup section"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/config/ConfigGeneral.qml:169
+msgctxt "Popup section"
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/config/ConfigGeneral.qml:170
+msgctxt "Popup section"
+msgid "Sun times"
+msgstr "Сунце"
+
+#: package/contents/ui/config/ConfigGeneral.qml:319 package/contents/ui/panel/PanelLabels.qml:37
+msgctxt "Temperature in degrees, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/config/ConfigGeneral.qml:321 package/contents/ui/config/ConfigGeneral.qml:335 package/contents/ui/skins/dreamcast/Displays.qml:198 package/contents/ui/skins/dreamcast/Displays.qml:247 package/contents/ui/skins/instrument/ChannelStrip.qml:168 package/contents/ui/skins/instrument/LightCycle.qml:184 package/contents/ui/skins/instrument/Telemetry.qml:141 package/contents/ui/skins/macos/DisplayRow.qml:127 package/contents/ui/skins/native/DisplayItem.qml:70 package/contents/ui/skins/nothing/Displays.qml:284 package/contents/ui/skins/nothing/Displays.qml:315 package/contents/ui/skins/nothing/Telemetry.qml:106 package/contents/ui/skins/synthwave84/Displays.qml:247 package/contents/ui/skins/wii/Displays.qml:139 package/contents/ui/skins/wii/Displays.qml:280 package/contents/ui/skins/xbox360/Displays.qml:130 package/contents/ui/skins/xbox360/Displays.qml:264
+msgctxt "No value is known yet"
+msgid "—"
+msgstr "—"
+
+#: package/contents/ui/config/ConfigGeneral.qml:334 package/contents/ui/panel/PanelLabels.qml:39
+msgctxt "Sun height above the horizon, panel-sized"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/config/ConfigGeneral.qml:348
+msgid "How the widget looks in the panel right now"
+msgstr "Како виджет изгледа у панелу сада"
+
+#: package/contents/ui/config/ConfigGeneral.qml:349
+msgid "Preview — the background service is not answering"
+msgstr "Преглед — служба за позадину не одговара"
+
+#: package/contents/ui/config/ConfigGeneral.qml:361
+msgid "Language"
+msgstr "Језик"
+
+#: package/contents/ui/config/ConfigGeneral.qml:363
+msgid "System default"
+msgstr "Системски језик"
+
+#: package/contents/ui/config/ConfigGeneral.qml:373
+msgid "In the panel"
+msgstr "У панелу"
+
+#: package/contents/ui/config/ConfigGeneral.qml:377
+msgid "Show:"
+msgstr "Прикажи:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:380
+msgctxt "Panel item"
+msgid "Weather picture"
+msgstr "Слика погоде"
+
+#: package/contents/ui/config/ConfigGeneral.qml:381
+msgctxt "Panel item"
+msgid "Brightness number"
+msgstr "Број светлости"
+
+#: package/contents/ui/config/ConfigGeneral.qml:382
+msgctxt "Panel item"
+msgid "Today's brightness curve"
+msgstr "Данас је крива светлости"
+
+#: package/contents/ui/config/ConfigGeneral.qml:383
+msgctxt "Panel item"
+msgid "Brightness ring"
+msgstr "Прстен за сјај"
+
+#: package/contents/ui/config/ConfigGeneral.qml:389
+msgid "Display:"
+msgstr "Приказ:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:392
+msgid "All displays together"
+msgstr "Сви прикази заједно"
+
+#: package/contents/ui/config/ConfigGeneral.qml:399
+msgid "Also show:"
+msgstr "Такође приказите:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:400
+msgid "The outside temperature"
+msgstr "Извънну температуру"
+
+#: package/contents/ui/config/ConfigGeneral.qml:405
+msgid "How high the sun stands"
+msgstr "Колико је сунце високо"
+
+#: package/contents/ui/config/ConfigGeneral.qml:410
+msgid "How long your changes last"
+msgstr "Колико дуго трају твоје промене"
+
+#: package/contents/ui/config/ConfigGeneral.qml:415
+msgid "Brightness you set by hand:"
+msgstr "Светлост коју поставите руком:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:426
+msgid "When the time is up, brightness follows the sun again."
+msgstr "Када је време истело, светлост поново следи сунце."
+
+#: package/contents/ui/config/ConfigGeneral.qml:434
+msgid "Pausing:"
+msgstr "Пауза:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:445
+msgid "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset."
+msgstr "Користи се кнопком Пауза и кликнући на икону панела. У поп-апу такође можете зауставити паузу до излаза или залаза сунца."
+
+#: package/contents/ui/config/ConfigGeneral.qml:453 package/contents/ui/skins/casiodigital/Weather.qml:52 package/contents/ui/skins/nothing/Weather.qml:108
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/config/ConfigGeneral.qml:457 package/contents/ui/config/ConfigGeneral.qml:473
+msgid "Maximum cloud dimming:"
+msgstr "Максимално смањење облака:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:495 package/contents/ui/config/ConfigGeneral.qml:505
+msgid "Daemon offline"
+msgstr "услугу офлайн"
+
+#: package/contents/ui/config/ConfigGeneral.qml:504
+msgid "Applied to the daemon immediately"
+msgstr "Примене на услугу одмах"
+
+#: package/contents/ui/config/ConfigGeneral.qml:513
+msgid "Location and weather:"
+msgstr "Место и време:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:514
+msgctxt "@action:button"
+msgid "Open in terminal"
+msgstr "Отворен у терминалу"
+
+#: package/contents/ui/config/ConfigGeneral.qml:525
+msgid "Set them on the Location and Weather tabs."
+msgstr "Постави их на табле Локација и Времена."
+
+#: package/contents/ui/config/ConfigGeneral.qml:558
+msgid "Look"
+msgstr "Погледај"
+
+#: package/contents/ui/config/ConfigGeneral.qml:573
+msgid "Theme:"
+msgstr "Тема:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:588
+msgid "Pick one for this widget"
+msgstr "Изаберите један за овај виджет"
+
+#: package/contents/ui/config/ConfigGeneral.qml:645
+msgid "Selected"
+msgstr "Изабран"
+
+#: package/contents/ui/config/ConfigGeneral.qml:679
+msgid "The background service is too old to offer other themes; the widget keeps following the terminal app's theme."
+msgstr "Служба за позадина је престара да би понудила друге теме; виџет наставља да следи тему терминалне апликације."
+
+#: package/contents/ui/config/ConfigGeneral.qml:680
+msgid "The theme list appears once the background service answers."
+msgstr "Список тема се појављује када се одговор на подачу."
+
+#: package/contents/ui/config/ConfigGeneral.qml:687
+msgid "Accent colour:"
+msgstr "Убој акцента:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:703
+msgid "Theme default, or #rrggbb"
+msgstr "Дефолт тема, или #rrggbb"
+
+#: package/contents/ui/config/ConfigGeneral.qml:710
+msgid "Use the theme's accent"
+msgstr "Користи акцент теме"
+
+#: package/contents/ui/config/ConfigGeneral.qml:720
+msgid "Density:"
+msgstr "Плотност:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:723 package/contents/ui/config/ConfigGeneral.qml:796
+msgid "Theme default"
+msgstr "Дефолт тема"
+
+#: package/contents/ui/config/ConfigGeneral.qml:724
+msgid "Compact"
+msgstr "Compact"
+
+#: package/contents/ui/config/ConfigGeneral.qml:725
+msgid "Comfortable"
+msgstr "Удобна"
+
+#: package/contents/ui/config/ConfigGeneral.qml:732
+msgid "Interface scale:"
+msgstr "Скала интерфејса:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:735
+msgctxt "Scale option"
+msgid "Automatic (screen-based)"
+msgstr "Автоматски (на основу екрана)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:737
+#, kde-format
+msgctxt "Scale option"
+msgid "%1% (Standard)"
+msgstr "%1% (стандарт)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:749 package/contents/ui/config/ConfigGeneral.qml:754
+msgid "Fine scale adjustment:"
+msgstr "Углашавање фине скале:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:766
+#, kde-format
+msgctxt "Scale status"
+msgid "Auto (%1%)"
+msgstr "Автономна (%1%)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:767
+#, kde-format
+msgctxt "Percentage scale"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/config/ConfigGeneral.qml:774
+msgid "Reset to automatic scale"
+msgstr "Рестабе на аутоматску скалу"
+
+#: package/contents/ui/config/ConfigGeneral.qml:786
+msgid "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density."
+msgstr "Скала текст, икони и распоред на свим темама. Автоматски динамично изабере идеалну величину за резолуцију екрана и густоту."
+
+#: package/contents/ui/config/ConfigGeneral.qml:793
+msgid "Drawing style:"
+msgstr "Стил цртања:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:797
+msgctxt "Drawing style"
+msgid "Pixel art"
+msgstr "Пикселска уметност"
+
+#: package/contents/ui/config/ConfigGeneral.qml:798
+msgctxt "Drawing style"
+msgid "Instrument panel"
+msgstr "Панел инструмента"
+
+#: package/contents/ui/config/ConfigGeneral.qml:799
+msgctxt "Drawing style"
+msgid "Terminal text"
+msgstr "Текст терминала"
+
+#: package/contents/ui/config/ConfigGeneral.qml:800
+msgctxt "Drawing style"
+msgid "Normal desktop widget"
+msgstr "Нормални настолни виджет"
+
+#: package/contents/ui/config/ConfigGeneral.qml:808
+msgid "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font."
+msgstr "“ Нормални десктоп виџет ” приказује боје било које теме, као што су Норд или Дракула, са обичном десктоп контролама и системским шрифтом."
+
+#: package/contents/ui/config/ConfigGeneral.qml:815
+msgid "Light or dark:"
+msgstr "Светло или тамно:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:819
+msgctxt "Colour mode"
+msgid "Follow the system colours"
+msgstr "Следите системске боје"
+
+#: package/contents/ui/config/ConfigGeneral.qml:820
+msgctxt "Colour mode"
+msgid "Always light"
+msgstr "Увек светло"
+
+#: package/contents/ui/config/ConfigGeneral.qml:821
+msgctxt "Colour mode"
+msgid "Always dark"
+msgstr "Увек је тамно"
+
+#: package/contents/ui/config/ConfigGeneral.qml:822
+msgctxt "Colour mode"
+msgid "Light by day, dark at night"
+msgstr "Светло је дан, мрачно је ноћ"
+
+#: package/contents/ui/config/ConfigGeneral.qml:831
+msgid "This theme has a single palette."
+msgstr "Ова тема има једну палитику."
+
+#: package/contents/ui/config/ConfigGeneral.qml:838
+msgid "Pixel size:"
+msgstr "Величина пиксела:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:842
+msgctxt "Pixel size chosen from the screen scale"
+msgid "Automatic"
+msgstr "Автоматски"
+
+#: package/contents/ui/config/ConfigGeneral.qml:843
+msgid "%1 pixel"
+msgid_plural "%1 pixels"
+msgstr[0] "%1 пиксела"
+msgstr[1] "%1 пиксела"
+msgstr[2] "%1 пиксела"
+
+#: package/contents/ui/config/ConfigGeneral.qml:851
+msgid "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale."
+msgstr "Пиксел теми црте сваки уметнички пиксел као цео блок пиксела екрана, тако да остану оштри на било којој скали дисплеја."
+
+#: package/contents/ui/config/ConfigGeneral.qml:858
+msgid "Weather icons:"
+msgstr "Икони погоде:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:861
+msgctxt "Weather icon style"
+msgid "Match the theme"
+msgstr "Погласи тему"
+
+#: package/contents/ui/config/ConfigGeneral.qml:862
+msgctxt "Weather icon style"
+msgid "Modern (colour)"
+msgstr "Модерна (боја)"
+
+#: package/contents/ui/config/ConfigGeneral.qml:863
+msgctxt "Weather icon style"
+msgid "Outline"
+msgstr "Облиски"
+
+#: package/contents/ui/config/ConfigGeneral.qml:864
+msgctxt "Weather icon style"
+msgid "Filled"
+msgstr "Полни"
+
+#: package/contents/ui/config/ConfigGeneral.qml:865
+msgctxt "Weather icon style"
+msgid "Pixel art"
+msgstr "Пикселска уметност"
+
+#: package/contents/ui/config/ConfigGeneral.qml:872
+msgid "Popup sections"
+msgstr "Поп-ови секције"
+
+#: package/contents/ui/config/ConfigGeneral.qml:876
+msgid "Status line:"
+msgstr "Статус линија:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:877
+msgid "Show the status line at the top of the popup"
+msgstr "Показати линију статуса на врху појачаног прозора"
+
+#: package/contents/ui/config/ConfigGeneral.qml:883
+msgid "Show and arrange:"
+msgstr "Покази и уређивање:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:911
+msgid "Move up"
+msgstr "Помери нагоре"
+
+#: package/contents/ui/config/ConfigGeneral.qml:916
+msgid "Move %1 up"
+msgstr "Покрети %1 горе"
+
+#: package/contents/ui/config/ConfigGeneral.qml:923
+msgid "Move down"
+msgstr "Помери надоле"
+
+#: package/contents/ui/config/ConfigGeneral.qml:928
+msgid "Move %1 down"
+msgstr "Посудите %1 надолу"
+
+#: package/contents/ui/config/ConfigGeneral.qml:937
+msgid "Use the theme's sections"
+msgstr "Користите разделе теме"
+
+#: package/contents/ui/config/ConfigGeneral.qml:946
+msgid "Saved displays"
+msgstr "Счувани дисплеји"
+
+#: package/contents/ui/config/ConfigGeneral.qml:975
+msgid "Forget"
+msgstr "Заборави"
+
+#: package/contents/ui/config/ConfigGeneral.qml:983
+msgid "Your own themes"
+msgstr "Твоје сопствене теме"
+
+#: package/contents/ui/config/ConfigGeneral.qml:989
+msgid "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings."
+msgstr "Твоје сопствене теме су текстове датотеке у фајлу у вашем домаћем каталогу, један датотек по теме. Копирајте уграђену тему тамо и промените боје да направите своје; она се приказује у листи када се услуга за позадину поново нагруди своје подешавања."
+
+#: package/contents/ui/config/ConfigGeneral.qml:995
+msgid "Open themes folder"
+msgstr "Отворите папку Теми"
+
+#: package/contents/ui/config/ConfigGeneral.qml:997
+msgid "The themes folder could not be opened."
+msgstr "Фолдер тема није могао бити отворен."
+
+#: package/contents/ui/config/ConfigGeneral.qml:1009
+msgid "Advanced"
+msgstr "Напредно"
+
+#: package/contents/ui/config/ConfigGeneral.qml:1014
+msgid "Service socket:"
+msgstr "Услужна затвара:"
+
+#: package/contents/ui/config/ConfigGeneral.qml:1015
+msgid "Leave empty to use the default location"
+msgstr "Оставите празно да бисте користили дефолт локацију"
+
+#: package/contents/ui/main.qml:181
+msgid "SunReactor setup needed"
+msgstr "SunReactor потребно је подешавање"
+
+#: package/contents/ui/main.qml:192
+#, kde-format
+msgctxt "Placeholder is a percentage"
+msgid "Screen brightness at %1%"
+msgstr "Светлост екрана на %1%"
+
+#: package/contents/ui/main.qml:193
+msgid "Screen brightness is not known yet"
+msgstr "Светлост екрана још није позната"
+
+#: package/contents/ui/main.qml:200
+msgctxt "Display name, then its brightness percentage"
+msgid "%1 at %2%"
+msgstr "%1 на %2%"
+
+#: package/contents/ui/main.qml:202
+msgctxt "Placeholder is a display name"
+msgid "%1 is not known yet"
+msgstr "%1 још није познато"
+
+#: package/contents/ui/main.qml:209
+msgid "No displays are configured"
+msgstr "Не постоје настройке екрана"
+
+#: package/contents/ui/main.qml:214
+msgid "Open the widget to copy the one-command installer"
+msgstr "Отвори виджет да се копира инсталатор са једном командом"
+
+#: package/contents/ui/main.qml:217
+msgid "The background service is not answering"
+msgstr "Служба за позадину не одговара"
+
+#: package/contents/ui/main.qml:241
+msgid "Middle-click to resume"
+msgstr "Посредни клик да се настави"
+
+#: package/contents/ui/main.qml:242
+msgid "Middle-click to pause"
+msgstr "Посредни клик за паузу"
+
+#: package/contents/ui/main.qml:250
+msgctxt "@action:inmenu"
+msgid "Resume Automatic Brightness"
+msgstr "Пронављајте аутоматску сјајност"
+
+#: package/contents/ui/main.qml:251
+msgctxt "@action:inmenu"
+msgid "Pause Automatic Brightness"
+msgstr "Пауза аутоматска светлост"
+
+#: package/contents/ui/main.qml:268
+msgctxt "@action:inmenu"
+msgid "Switch Back to Automatic"
+msgstr "Преправи се на аутоматски"
+
+#: package/contents/ui/main.qml:274
+msgctxt "@action:inmenu"
+msgid "Update Now"
+msgstr "Ажурирајте сада"
+
+#: package/contents/ui/main.qml:280
+msgctxt "@action:inmenu"
+msgid "Fetch Weather Again"
+msgstr "Донеси време поново"
+
+#: package/contents/ui/main.qml:286
+msgctxt "@action:inmenu"
+msgid "Reload Service Configuration"
+msgstr "Конфигурација услуге прегрупације"
+
+#: package/contents/ui/main.qml:293
+msgctxt "@action:inmenu"
+msgid "Open in Terminal…"
+msgstr "Отворен у Терминалу…"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:43
+msgctxt "Display name, while its brightness is not known"
+msgid "%1, unknown brightness"
+msgstr "%1, непозната сјајност"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:172
+msgctxt "Display state: excluded from automation"
+msgid "Off"
+msgstr "Искључено"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:175
+msgctxt "Display state: not answering"
+msgid "Unavailable"
+msgstr "Недоступно"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:181 package/contents/ui/skins/winxp/Displays.qml:116
+msgctxt "Display state: set by hand"
+msgid "Manual"
+msgstr "Упутство"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:183
+msgctxt "Display state: changed outside SunReactor"
+msgid "Held · %1"
+msgstr "Уведено · %1"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:188
+msgctxt "Display state, short: excluded from automation"
+msgid "Off"
+msgstr "Искључено"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:191
+msgctxt "Display state, short: not answering"
+msgid "N/A"
+msgstr "N/A"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:197
+msgctxt "Display state, short: set by hand"
+msgid "Man"
+msgstr "Човек"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:199
+msgctxt "Display state, short: changed outside SunReactor"
+msgid "Held"
+msgstr "Дрзан"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:211
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target %1"
+msgstr "Циљ %1"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:214 package/contents/ui/skins/dreamcast/Displays.qml:265
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied %1"
+msgstr "Примене %1"
+
+#: package/contents/ui/modules/DisplayRowModel.qml:217 package/contents/ui/skins/dreamcast/Displays.qml:269 package/contents/ui/skins/instrument/ChannelStrip.qml:233
+msgctxt "Strip legend: the display has not reported a value"
+msgid "No reading"
+msgstr "Нема читања"
+
+#: package/contents/ui/modules/ModeControl.qml:65
+msgctxt "@action:button Mode: follow the sun again"
+msgid "Automatic"
+msgstr "Автоматски"
+
+#: package/contents/ui/modules/ModeControl.qml:66
+msgid "Back to automatic brightness: resumes and drops every setting made by hand"
+msgstr "Врати се на аутоматску сјајност: резюмира и пада сва подешавања направљене ручно"
+
+#: package/contents/ui/modules/ModeControl.qml:70
+msgctxt "@action:button Mode: set brightness by hand"
+msgid "Manual"
+msgstr "Упутство"
+
+#: package/contents/ui/modules/ModeControl.qml:71
+msgid "Set brightness by hand: drag a display's slider"
+msgstr "Уређивање светлости ручно: преведите промладник екрана"
+
+#: package/contents/ui/modules/ModeControl.qml:75
+msgctxt "@action:button Mode: stop adjusting for a while"
+msgid "Paused"
+msgstr "Пауза"
+
+#: package/contents/ui/modules/ModeControl.qml:76
+msgid "Stop adjusting brightness for a while. The arrow offers other durations"
+msgstr "Престани да прилагођаваш светлост на неко време. Стрела нуди друге трајања"
+
+#: package/contents/ui/modules/ModeControl.qml:105 package/contents/ui/skins/synthwave84/LightCycle.qml:75
+msgctxt "Milestone name, then the brightness it targets"
+msgid "%1 → %2%"
+msgstr "%1 → %2%"
+
+#: package/contents/ui/modules/ModeControl.qml:107 package/contents/ui/skins/synthwave84/LightCycle.qml:77
+msgctxt "Time of the next step, then what happens then"
+msgid "Next %1 · %2"
+msgstr "Следећи %1 · %2"
+
+#: package/contents/ui/modules/ModeControl.qml:126
+msgctxt "Time left, whole hours"
+msgid "%1 h left"
+msgstr "%1 сати лево"
+
+#: package/contents/ui/modules/ModeControl.qml:127
+msgctxt "Time left, hours and minutes"
+msgid "%1 h %2 min left"
+msgstr "%1 h %2 min лево"
+
+#: package/contents/ui/modules/ModeControl.qml:129
+msgctxt "Time left, minutes"
+msgid "%1 min left"
+msgstr "%1 минута остало"
+
+#: package/contents/ui/modules/ModeControl.qml:136
+msgctxt "Placeholder is a time of day"
+msgid "Paused · resumes %1"
+msgstr "Пауза · резюме %1"
+
+#: package/contents/ui/modules/ModeControl.qml:138
+msgid "Paused · until you resume it"
+msgstr "Пауза · док не наставите"
+
+#: package/contents/ui/modules/ModeControl.qml:142
+msgctxt "Placeholder is a time of day"
+msgid "Set by hand · until %1"
+msgstr "Уређивање ручно · до %1"
+
+#: package/contents/ui/modules/ModeControl.qml:144
+msgid "Set by hand · until you switch back"
+msgstr "Уређен рачно · док не пређете назад"
+
+#: package/contents/ui/modules/ModeControl.qml:149
+msgid "Following the sun and the weather"
+msgstr "Следећи сунце и време"
+
+#: package/contents/ui/modules/ModeControl.qml:163
+msgid "Nothing more today"
+msgstr "Ништа више данас"
+
+#: package/contents/ui/modules/ModeControl.qml:173
+msgid "Drag a slider to take over"
+msgstr "Свлачите слайдер да преузмете"
+
+#: package/contents/ui/modules/ModeControl.qml:174
+msgid "Change a display to take over"
+msgstr "Промените дисплеј да бисте преузели"
+
+#: package/contents/ui/modules/ModuleSettings.qml:19
+msgid "All displays"
+msgstr "Сви прикази"
+
+#: package/contents/ui/modules/ModuleSettings.qml:21
+msgctxt "Display notice when another app owns DDC"
+msgid "Paused: another app is changing this display"
+msgstr "Пауза: друга апликација мења овај екран"
+
+#: package/contents/ui/modules/ModuleSettings.qml:23
+msgctxt "Display notice when a write is queued"
+msgid "Queued, applying shortly"
+msgstr "У реду, који се примењује у кратком року"
+
+#: package/contents/ui/modules/ModuleSettings.qml:24
+msgctxt "Compact tag when another app is changing this display"
+msgid "Paused"
+msgstr "Пауза"
+
+#: package/contents/ui/modules/ModuleSettings.qml:25
+msgctxt "Compact tag when a write is queued"
+msgid "Queued"
+msgstr "У реду"
+
+#: package/contents/ui/modules/ModuleSettings.qml:26
+msgctxt "Compact tag: the KDE slider does not follow"
+msgid "Not synced"
+msgstr "Не синхронизовано"
+
+#: package/contents/ui/modules/ModuleSettings.qml:28
+msgctxt "Display notice without a reason from the daemon"
+msgid "Not answering. SunReactor retries by itself."
+msgstr "Не одговара. SunReactor повратних покушаја сам."
+
+#: package/contents/ui/modules/ModuleSettings.qml:33
+msgctxt "Compact duration: under a minute"
+msgid "<1m"
+msgstr "<1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:34
+msgctxt "Compact duration in minutes"
+msgid "%1m"
+msgstr "%1m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:43
+msgctxt "Compact duration: hours and two-digit minutes"
+msgid "%1h %2m"
+msgstr "%1h %2m"
+
+#: package/contents/ui/modules/ModuleSettings.qml:50
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise Start"
+msgstr "Постани почетак"
+
+#: package/contents/ui/modules/ModuleSettings.qml:51 package/contents/ui/modules/ModuleSettings.qml:52 package/contents/ui/modules/ModuleSettings.qml:53
+#, kde-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Rise %1%"
+msgstr "Повиша %1%"
+
+#: package/contents/ui/modules/ModuleSettings.qml:54
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Peak"
+msgstr "Пик"
+
+#: package/contents/ui/modules/ModuleSettings.qml:55 package/contents/ui/modules/ModuleSettings.qml:56 package/contents/ui/modules/ModuleSettings.qml:57
+#, kde-format
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Fall %1%"
+msgstr "Пад %1%"
+
+#: package/contents/ui/modules/ModuleSettings.qml:58
+msgctxt "Name of a step of the day's brightness curve"
+msgid "Night Floor"
+msgstr "Ноћни под"
+
+#: package/contents/ui/modules/ModuleSettings.qml:67
+msgctxt "Display notice; %1 is the daemon's reason"
+msgid "KDE slider not synced: %1"
+msgstr "KDE Слидер не синхронизован: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:75
+msgctxt "Command error"
+msgid "The daemon stayed busy; the change was not applied"
+msgstr "Служба је остала заузет; промена није примењена"
+
+#: package/contents/ui/modules/ModuleSettings.qml:77
+msgctxt "Command error"
+msgid "The change was not sent: the background service is offline"
+msgstr "Промена није била послата: услуга за позадину је искључена"
+
+#: package/contents/ui/modules/ModuleSettings.qml:80
+msgctxt "Command error; %1 is the daemon's reason"
+msgid "SunReactor refused the change: %1"
+msgstr "SunReactor одбила промену: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:83
+msgctxt "Command error"
+msgid "No terminal found. Run this yourself: %1"
+msgstr "Није пронађен терминал. Поправи ово сам: %1"
+
+#: package/contents/ui/modules/ModuleSettings.qml:85
+msgctxt "Command error"
+msgid "Too many changes were waiting; the oldest one was dropped"
+msgstr "Превише промена је чекало; најстарија је срушена"
+
+#: package/contents/ui/modules/ModuleSettings.qml:94
+msgctxt "Short label for a display problem"
+msgid "No ddcutil"
+msgstr "Не, не ddcutil"
+
+#: package/contents/ui/modules/ModuleSettings.qml:95
+msgctxt "Short label for a display problem"
+msgid "No i2c-dev"
+msgstr "Нема и2ц-дева"
+
+#: package/contents/ui/modules/ModuleSettings.qml:96
+msgctxt "Short label for a display problem"
+msgid "No access"
+msgstr "Без приступа"
+
+#: package/contents/ui/modules/ModuleSettings.qml:97
+msgctxt "Short label for a display problem"
+msgid "Not found"
+msgstr "Није нађено"
+
+#: package/contents/ui/modules/ModuleSettings.qml:98
+msgctxt "Short label for a display problem"
+msgid "No DDC/CI"
+msgstr "Не, не DDC/CI"
+
+#: package/contents/ui/modules/ModuleSettings.qml:99
+msgctxt "Short label for a display problem"
+msgid "Timeout"
+msgstr "Излагање времена"
+
+#: package/contents/ui/modules/ModuleSettings.qml:100
+msgctxt "Short label for a display problem"
+msgid "Read-only"
+msgstr "Само за читање"
+
+#: package/contents/ui/modules/ModuleSettings.qml:101
+msgctxt "Short label for a display problem"
+msgid "Failed"
+msgstr "Пропало"
+
+#: package/contents/ui/modules/ModuleSettings.qml:103
+msgctxt "Short label for a display problem"
+msgid "Config error"
+msgstr "Грешка у конфигурацији"
+
+#: package/contents/ui/modules/ModuleSettings.qml:104
+msgctxt "Short label for a display problem"
+msgid "Display off"
+msgstr "Изјављивање"
+
+#: package/contents/ui/modules/ModuleSettings.qml:105
+msgctxt "Short label for a display problem"
+msgid "Waiting"
+msgstr "Чекам"
+
+#: package/contents/ui/modules/ModuleSettings.qml:106
+msgctxt "Short label for a display problem"
+msgid "Waking"
+msgstr "Пробуђење"
+
+#: package/contents/ui/modules/ModuleSettings.qml:107
+msgctxt "Short label for a display problem"
+msgid "Which one?"
+msgstr "Које од њих?"
+
+#: package/contents/ui/modules/ModuleSettings.qml:108
+msgctxt "Short label for a display problem"
+msgid "Bus only"
+msgstr "Само аутобусом"
+
+#: package/contents/ui/modules/ModuleSettings.qml:109
+msgctxt "Short label for a display problem"
+msgid "Duplicate"
+msgstr "Дуплирај"
+
+#: package/contents/ui/modules/ModuleSettings.qml:111
+msgctxt "Short label for a display problem"
+msgid "Unchecked"
+msgstr "Неконтролисано"
+
+#: package/contents/ui/modules/ModuleSettings.qml:112
+msgctxt "Short label for a display problem"
+msgid "Error"
+msgstr "Грешка"
+
+#: package/contents/ui/modules/ModuleSettings.qml:121
+msgid "ddcutil is not installed."
+msgstr "ddcutil није инсталиран."
+
+#: package/contents/ui/modules/ModuleSettings.qml:122
+msgid "i2c-dev module not loaded."
+msgstr "модул i2c-dev није натопен."
+
+#: package/contents/ui/modules/ModuleSettings.qml:123
+msgid "Permission denied: /dev/i2c bus."
+msgstr "Разрешение одбијено: /dev/i2c аутобус."
+
+#: package/contents/ui/modules/ModuleSettings.qml:124
+msgid "Display not found."
+msgstr "Дисплеј није пронађен."
+
+#: package/contents/ui/modules/ModuleSettings.qml:126
+msgid "No DDC/CI answer. Enable DDC/CI in the monitor's menu."
+msgstr "Не, не DDC/CI одговор. Омогућивање DDC/CI у менију монитора."
+
+#: package/contents/ui/modules/ModuleSettings.qml:128
+msgid "Monitor timed out."
+msgstr "Монитор је изложен."
+
+#: package/contents/ui/modules/ModuleSettings.qml:129
+msgid "Permission denied: backlight."
+msgstr "Разрешение одбијено: позадиња."
+
+#: package/contents/ui/modules/ModuleSettings.qml:130
+msgid "Brightness write failed."
+msgstr "Свеста писање није успела."
+
+#: package/contents/ui/modules/ModuleSettings.qml:131
+msgid "The display is off."
+msgstr "Дисплеј је искључен."
+
+#: package/contents/ui/modules/ModuleSettings.qml:132
+msgid "Waiting for the display."
+msgstr "Чекајући на приказ."
+
+#: package/contents/ui/modules/ModuleSettings.qml:133
+msgid "The display is waking."
+msgstr "Дисплеј се буди."
+
+#: package/contents/ui/modules/ModuleSettings.qml:135
+msgid "Two displays match this entry. Name its connector in config.toml, then reload."
+msgstr "Два екрана одговарају овом улазу. Називи свој контактор у config.toml, а затим поново заредити."
+
+#: package/contents/ui/modules/ModuleSettings.qml:138
+msgid "This entry names only an I2C bus, which another monitor can take over. Name its model or serial in config.toml, then reload."
+msgstr "У овом чланку је наведено само I2C аутобус, који може преузети други монитор. Именујте његов модел или серијски у config.toml, а затим поново заредити."
+
+#: package/contents/ui/modules/ModuleSettings.qml:141
+msgid "Same panel as another entry, which drives it. Disable this entry in config.toml."
+msgstr "Исти панел као и други улаз, који га покреће. Деактивирајте ову улазак у config.toml."
+
+#: package/contents/ui/modules/ModuleSettings.qml:145
+msgid "This display reports an old brightness, so it is written unchecked. Switch it off and on again."
+msgstr "Овај дисплеј пријављује стару сјајност, па је написан неконтролисано. Уключи га и поново укључи."
+
+#: package/contents/ui/modules/ModuleSettings.qml:150
+#, kde-format
+msgid "Last known brightness: %1%."
+msgstr "Последња позната светлост: %1%."
+
+#: package/contents/ui/modules/TelemetryLine.qml:37
+msgctxt "Short display name whose brightness is unknown"
+msgid "%1 —"
+msgstr "%1 —"
+
+#: package/contents/ui/modules/WeatherCards.qml:29 package/contents/ui/skins/dreamcast/Weather.qml:38
+msgctxt "Tag: the weather reading is out of date"
+msgid "Out of date"
+msgstr "Престао је датира"
+
+#: package/contents/ui/modules/WeatherCards.qml:32 package/contents/ui/skins/dreamcast/Weather.qml:41
+#, kde-format
+msgctxt "Short: the weather dims the displays by a percentage"
+msgid "Dims %1%"
+msgstr "Димс %1%"
+
+#: package/contents/ui/modules/WeatherCards.qml:35 package/contents/ui/skins/dreamcast/Weather.qml:44
+#, kde-format
+msgctxt "Short: the weather brightens the displays by a percentage"
+msgid "Brightens %1%"
+msgstr "Бритенс %1%"
+
+#: package/contents/ui/modules/WeatherCards.qml:44 package/contents/ui/skins/casiodigital/Weather.qml:105 package/contents/ui/skins/cyberpunk/Weather.qml:114 package/contents/ui/skins/dreamcast/Weather.qml:174 package/contents/ui/skins/hackergreen/Weather.qml:134 package/contents/ui/skins/instrument/Weather.qml:136 package/contents/ui/skins/native/Weather.qml:37 package/contents/ui/skins/nds/Weather.qml:36 package/contents/ui/skins/nothing/Weather.qml:57 package/contents/ui/skins/pixel/Weather.qml:30 package/contents/ui/skins/ps3/Weather.qml:123 package/contents/ui/skins/synthwave84/Weather.qml:127 package/contents/ui/skins/terminal/Weather.qml:151 package/contents/ui/skins/winxp/Weather.qml:116
+msgid "No weather reading"
+msgstr "Нема времена"
+
+#: package/contents/ui/modules/WeatherCards.qml:55 package/contents/ui/skins/dreamcast/Weather.qml:56 package/contents/ui/skins/synthwave84/Weather.qml:48
+msgctxt "Short legend: relative humidity"
+msgid "Humidity"
+msgstr "Влажност"
+
+#: package/contents/ui/modules/WeatherCards.qml:63 package/contents/ui/skins/dreamcast/Weather.qml:64
+msgctxt "Short legend: US EPA air quality index"
+msgid "Air"
+msgstr "Воздух"
+
+#: package/contents/ui/panel/Readout.qml:199
+msgctxt "Percent sign after a brightness value in the panel"
+msgid "%"
+msgstr "%"
+
+#: package/contents/ui/skins/casiodigital/Automation.qml:62
+msgctxt "Automation mode, printed on the case"
+msgid "Mode"
+msgstr "Мод"
+
+#: package/contents/ui/skins/casiodigital/CasioFlag.qml:36
+msgctxt "Screen reader: an indicator that is not lit"
+msgid "%1 (off)"
+msgstr "%1 (обез)"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:98 package/contents/ui/skins/cyberpunk/CyberChannel.qml:97 package/contents/ui/skins/hackergreen/Displays.qml:305 package/contents/ui/skins/pixel/Displays.qml:175 package/contents/ui/skins/terminal/Displays.qml:352
+msgctxt "@action:button"
+msgid "Automatic brightness for %1"
+msgstr "Автоматска светлост за %1"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:130 package/contents/ui/skins/cyberpunk/CyberChannel.qml:180 package/contents/ui/skins/hackergreen/Displays.qml:287 package/contents/ui/skins/nds/Displays.qml:191 package/contents/ui/skins/pixel/Displays.qml:184 package/contents/ui/skins/terminal/Displays.qml:334 package/contents/ui/skins/winxp/Displays.qml:88
+msgctxt "@action:button"
+msgid "Limits for %1: %2%–%3%"
+msgstr "Преграничне границе за %1: %2% – %3%"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:176 package/contents/ui/skins/cyberpunk/CyberChannel.qml:201 package/contents/ui/skins/nothing/Displays.qml:189
+msgctxt "Night minimum boundary, compact"
+msgid "MIN"
+msgstr "MIN"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:190 package/contents/ui/skins/cyberpunk/CyberChannel.qml:217 package/contents/ui/skins/dreamcast/Displays.qml:295 package/contents/ui/skins/instrument/ChannelStrip.qml:315 package/contents/ui/skins/macos/DisplayRow.qml:204 package/contents/ui/skins/native/DisplayItem.qml:359 package/contents/ui/skins/native/DisplayItem.qml:374 package/contents/ui/skins/nds/Displays.qml:282 package/contents/ui/skins/nothing/Displays.qml:203 package/contents/ui/skins/pixel/Displays.qml:294 package/contents/ui/skins/ps3/DisplayRow.qml:242 package/contents/ui/skins/synthwave84/Displays.qml:296 package/contents/ui/skins/wii/Displays.qml:362 package/contents/ui/skins/winxp/Displays.qml:164 package/contents/ui/skins/xbox360/Displays.qml:343
+msgctxt "Night minimum boundary"
+msgid "Night minimum"
+msgstr "Минимум ноћу"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:209 package/contents/ui/skins/cyberpunk/CyberChannel.qml:236 package/contents/ui/skins/nothing/Displays.qml:222
+msgctxt "Day maximum boundary, compact"
+msgid "MAX"
+msgstr "MAX"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:223 package/contents/ui/skins/cyberpunk/CyberChannel.qml:252 package/contents/ui/skins/dreamcast/Displays.qml:287 package/contents/ui/skins/instrument/ChannelStrip.qml:286 package/contents/ui/skins/macos/DisplayRow.qml:170 package/contents/ui/skins/native/DisplayItem.qml:396 package/contents/ui/skins/native/DisplayItem.qml:411 package/contents/ui/skins/nds/Displays.qml:283 package/contents/ui/skins/nothing/Displays.qml:236 package/contents/ui/skins/pixel/Displays.qml:295 package/contents/ui/skins/ps3/DisplayRow.qml:254 package/contents/ui/skins/synthwave84/Displays.qml:328 package/contents/ui/skins/wii/Displays.qml:330 package/contents/ui/skins/winxp/Displays.qml:195 package/contents/ui/skins/xbox360/Displays.qml:311
+msgctxt "Day maximum boundary"
+msgid "Day maximum"
+msgstr "Максимални дневни"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:254 package/contents/ui/skins/hackergreen/Displays.qml:76 package/contents/ui/skins/hackergreen/LightCycle.qml:257 package/contents/ui/skins/nds/Displays.qml:58 package/contents/ui/skins/nothing/Displays.qml:65 package/contents/ui/skins/nothing/Displays.qml:272 package/contents/ui/skins/terminal/Displays.qml:91 package/contents/ui/skins/terminal/Displays.qml:112 package/contents/ui/skins/terminal/LightCycle.qml:126
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/skins/casiodigital/Displays.qml:256 package/contents/ui/skins/cyberpunk/Displays.qml:53
+msgctxt "Number of display channels"
+msgid "%1 CH"
+msgstr "%1 CH"
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:74 package/contents/ui/skins/nothing/Forecast.qml:52 package/contents/ui/skins/terminal/Forecast.qml:90
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/skins/casiodigital/Forecast.qml:75
+msgctxt "Forecast horizon in hours"
+msgid "%1 H"
+msgstr "%1 H"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:69
+msgid "Light cycle"
+msgstr "Цикл дневног светлости"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:70 package/contents/ui/skins/native/LightCycle.qml:124
+msgid "Today"
+msgstr "Данас"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:95
+msgctxt "@action:button"
+msgid "Show the curve of %1"
+msgstr "Покажите криву %1"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:118
+msgid "Brightness the curve targets now"
+msgstr "Светлост криве сада мета"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:129 package/contents/ui/skins/macos/LightCycle.qml:126
+msgid "Target now"
+msgstr "Циљ сада"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:165
+#, kde-format
+msgid "Applied %1%"
+msgstr "Примене %1%"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:166
+msgid "Applied: unknown"
+msgstr "Примене: непознато"
+
+#: package/contents/ui/skins/casiodigital/LightCycle.qml:181 package/contents/ui/skins/cyberpunk/LightCycle.qml:59 package/contents/ui/skins/dreamcast/LightCycle.qml:48 package/contents/ui/skins/hackergreen/LightCycle.qml:249 package/contents/ui/skins/instrument/LightCycle.qml:65 package/contents/ui/skins/native/LightCycle.qml:64 package/contents/ui/skins/nds/LightCycle.qml:113 package/contents/ui/skins/nothing/LightCycle.qml:88 package/contents/ui/skins/pixel/LightCycle.qml:84 package/contents/ui/skins/ps3/LightCycle.qml:59 package/contents/ui/skins/synthwave84/LightCycle.qml:84 package/contents/ui/skins/terminal/LightCycle.qml:118 package/contents/ui/skins/wii/LightCycle.qml:53 package/contents/ui/skins/xbox360/LightCycle.qml:53
+msgid "Today's brightness curve"
+msgstr "Данас је крива светлости"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:162
+msgid "Sun"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:163
+msgid "Day"
+msgstr "Дан"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:163
+msgid "Night"
+msgstr "Ноћ"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:181
+msgid "Rise"
+msgstr "Устани"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:191 package/contents/ui/skins/terminal/SunTimes.qml:129
+msgid "Noon"
+msgstr "Поднедне"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:200
+msgid "Set"
+msgstr "Сјет"
+
+#: package/contents/ui/skins/casiodigital/SunTimes.qml:231
+msgid "Where the sun is between sunrise and sunset"
+msgstr "Где је сунце између излаза и запада"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:58
+msgctxt "Watch indicator, very short"
+msgid "AUTO"
+msgstr "АУТО"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:63
+msgctxt "Watch indicator, very short"
+msgid "MAN"
+msgstr "МАН"
+
+#: package/contents/ui/skins/casiodigital/Telemetry.qml:68
+msgctxt "Watch indicator, very short"
+msgid "PAUSE"
+msgstr "ПАУЗИРАЈ"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:54 package/contents/ui/skins/cyberpunk/Weather.qml:130
+msgctxt "Tag: the weather reading is out of date"
+msgid "STALE"
+msgstr "СТАЛ"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:120 package/contents/ui/skins/cyberpunk/Weather.qml:137
+msgctxt "Legend: weather is dimming the displays"
+msgid "DIM"
+msgstr "УВД"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:121 package/contents/ui/skins/cyberpunk/Weather.qml:138
+msgctxt "Legend: weather is brightening the displays"
+msgid "BOOST"
+msgstr "ПОБУЂЕЊЕ"
+
+#: package/contents/ui/skins/casiodigital/Weather.qml:122 package/contents/ui/skins/cyberpunk/Weather.qml:139
+msgctxt "Legend: weather has no effect now"
+msgid "NO EFFECT"
+msgstr "НЕ ЕФЕКТ"
+
+#: package/contents/ui/skins/cyberpunk/Automation.qml:38
+msgctxt "Panel title: automation mode"
+msgid "Automation"
+msgstr "Аутоматизација"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:139 package/contents/ui/skins/cyberpunk/LightCycle.qml:191
+msgctxt "Label before the automatic target value"
+msgid "TARGET"
+msgstr "ЦИЉ"
+
+#: package/contents/ui/skins/cyberpunk/CyberChannel.qml:157
+msgctxt "Label before the automatic minimum and maximum"
+msgid "RANGE"
+msgstr "РАНГ"
+
+#: package/contents/ui/skins/cyberpunk/Displays.qml:52
+msgctxt "Panel title: the display channels"
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:39
+msgctxt "Panel title: the weather forecast"
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/skins/cyberpunk/Forecast.qml:40
+msgctxt "Number of forecast columns"
+msgid "%1 SLOTS"
+msgstr "%1 СЛОТС"
+
+#: package/contents/ui/skins/cyberpunk/ForecastStrip.qml:135 package/contents/ui/skins/hackergreen/Weather.qml:62
+msgctxt "Share of the sky covered by cloud"
+msgid "Cloud"
+msgstr "Облако"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:62 package/contents/ui/skins/dreamcast/LightCycle.qml:51 package/contents/ui/skins/instrument/LightCycle.qml:68 package/contents/ui/skins/native/LightCycle.qml:67 package/contents/ui/skins/nds/LightCycle.qml:115 package/contents/ui/skins/nothing/LightCycle.qml:91 package/contents/ui/skins/pixel/LightCycle.qml:86 package/contents/ui/skins/ps3/LightCycle.qml:62 package/contents/ui/skins/synthwave84/LightCycle.qml:87 package/contents/ui/skins/wii/LightCycle.qml:56 package/contents/ui/skins/xbox360/LightCycle.qml:56
+msgctxt "Display name, then the brightness the curve targets now"
+msgid "%1: %2% now"
+msgstr "%1: %2% сада"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:68
+msgctxt "Panel title: today's brightness curve"
+msgid "Light cycle"
+msgstr "Цикл дневног светлости"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:69
+msgctxt "Plot window in hours"
+msgid "%1 H WINDOW"
+msgstr "%1 Х ВИНДУУ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:81 package/contents/ui/skins/cyberpunk/LightCycle.qml:90
+msgctxt "Readout caption, then the time under the pointer"
+msgid "CURSOR · %1"
+msgstr "КУРСОР · %1"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:88
+msgctxt "Readout caption: every display is plotted"
+msgid "TODAY · ALL DISPLAYS"
+msgstr "ДАНАС · СВИ ДРЕВИ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:92
+msgctxt "Readout caption: what the curve targets right now"
+msgid "TARGET · NOW"
+msgstr "ЦЕЛЕВИ · САДА"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:121
+msgctxt "Channel chip: every display"
+msgid "ALL"
+msgstr "СВЕ ЈЕ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:172 package/contents/ui/skins/cyberpunk/LightCycle.qml:213
+msgctxt "Readout: target with a clear sky"
+msgid "CLEAR SKY"
+msgstr "ВЕДРО НЕБО"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:214 package/contents/ui/skins/nothing/LightCycle.qml:199
+msgctxt "Readout: brightness the daemon last applied"
+msgid "APPLIED"
+msgstr "УПЛЕДЕНИ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:233 package/contents/ui/skins/nothing/LightCycle.qml:206
+msgctxt "Readout: brightness the weather takes away"
+msgid "WEATHER"
+msgstr "ВРЕМЕ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:252 package/contents/ui/skins/nothing/LightCycle.qml:211
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "RANGE"
+msgstr "РАНГ"
+
+#: package/contents/ui/skins/cyberpunk/LightCycle.qml:547
+msgctxt "Cursor tag: the current time"
+msgid "NOW %1"
+msgstr "СЕЗ %1"
+
+#: package/contents/ui/skins/cyberpunk/ModeRows.qml:48 package/contents/ui/skins/dreamcast/Automation.qml:37 package/contents/ui/skins/instrument/Automation.qml:48 package/contents/ui/skins/macos/Automation.qml:40 package/contents/ui/skins/nds/ModeRows.qml:53 package/contents/ui/skins/nothing/Automation.qml:100 package/contents/ui/skins/pixel/Automation.qml:60 package/contents/ui/skins/synthwave84/ModeRows.qml:44 package/contents/ui/skins/terminal/TermModeScope.qml:42 package/contents/ui/skins/wii/Automation.qml:42 package/contents/ui/skins/xbox360/Automation.qml:35
+msgctxt "Accessible name of the automation mode switch"
+msgid "Automation mode"
+msgstr "Мод аутоматизације"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:35 package/contents/ui/skins/nothing/SunTimes.qml:39
+msgctxt "Short legend: sunrise"
+msgid "RISE"
+msgstr "УСТАНИ"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:36 package/contents/ui/skins/nothing/SunTimes.qml:40
+msgctxt "Short legend: solar noon"
+msgid "NOON"
+msgstr "ПОДНЕДНЕ"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:37 package/contents/ui/skins/nothing/SunTimes.qml:41
+msgctxt "Short legend: sunset"
+msgid "SET"
+msgstr "СЕТ"
+
+#: package/contents/ui/skins/cyberpunk/SunLine.qml:91
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "ELEV"
+msgstr "ЕЛЕВ"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:40
+msgctxt "Panel title: sunrise and sunset"
+msgid "Sun times"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/cyberpunk/SunTimes.qml:42
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "DAY %1H %2M"
+msgstr "ДНИ %1 Х %2 М"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:56
+msgctxt "HUD readout label: system luminance, very short"
+msgid "SYS.LUM"
+msgstr "СИС.ЛУМ"
+
+#: package/contents/ui/skins/cyberpunk/Telemetry.qml:59
+msgctxt "HUD readout label: luminance of display %1, very short"
+msgid "%1.LUM"
+msgstr "%1.LUM"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:60
+msgctxt "Panel title: the weather reading"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/skins/cyberpunk/Weather.qml:66
+msgctxt "HUD caption: location"
+msgid "LOC // %1"
+msgstr "МЛО // %1"
+
+#: package/contents/ui/skins/dreamcast/Displays.qml:76 package/contents/ui/skins/instrument/ChannelStrip.qml:122 package/contents/ui/skins/macos/DisplayRow.qml:96 package/contents/ui/skins/native/DisplayItem.qml:278 package/contents/ui/skins/pixel/Displays.qml:174 package/contents/ui/skins/ps3/DisplayRow.qml:227 package/contents/ui/skins/wii/Displays.qml:103 package/contents/ui/skins/wii/Displays.qml:106 package/contents/ui/skins/wii/Displays.qml:229 package/contents/ui/skins/wii/Displays.qml:232 package/contents/ui/skins/xbox360/Displays.qml:96 package/contents/ui/skins/xbox360/Displays.qml:98 package/contents/ui/skins/xbox360/Displays.qml:216 package/contents/ui/skins/xbox360/Displays.qml:218
+msgctxt "Return to automatic solar tracking"
+msgid "Auto"
+msgstr "Автономна"
+
+#: package/contents/ui/skins/dreamcast/Displays.qml:90 package/contents/ui/skins/wii/Displays.qml:245 package/contents/ui/skins/xbox360/Displays.qml:230
+msgctxt "Strip control: automatic range, opens the limit sliders"
+msgid "Range %1–%2"
+msgstr "Диапазон %1 – %2"
+
+#: package/contents/ui/skins/dreamcast/Displays.qml:98 package/contents/ui/skins/wii/Displays.qml:239 package/contents/ui/skins/xbox360/Displays.qml:225
+msgctxt "Automatic range of a display, as min–max percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/dreamcast/Displays.qml:197 package/contents/ui/skins/dreamcast/Displays.qml:246 package/contents/ui/skins/hackergreen/Telemetry.qml:65 package/contents/ui/skins/instrument/ChannelStrip.qml:167 package/contents/ui/skins/macos/DisplayRow.qml:126 package/contents/ui/skins/native/DisplayItem.qml:69 package/contents/ui/skins/nothing/Displays.qml:283 package/contents/ui/skins/nothing/Displays.qml:314 package/contents/ui/skins/ps3/DisplayRow.qml:32 package/contents/ui/skins/synthwave84/Displays.qml:246 package/contents/ui/skins/terminal/Telemetry.qml:61 package/contents/ui/skins/wii/Displays.qml:138 package/contents/ui/skins/wii/Displays.qml:279 package/contents/ui/skins/xbox360/Displays.qml:129 package/contents/ui/skins/xbox360/Displays.qml:263
+#, kde-format
+msgctxt "Brightness percentage"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/skins/dreamcast/LightCycle.qml:186 package/contents/ui/skins/wii/LightCycle.qml:110 package/contents/ui/skins/xbox360/LightCycle.qml:138
+msgctxt "What the daemon last wrote, in percent"
+msgid "Applied %1"
+msgstr "Примене %1"
+
+#: package/contents/ui/skins/dreamcast/LightCycle.qml:187 package/contents/ui/skins/wii/LightCycle.qml:102 package/contents/ui/skins/xbox360/LightCycle.qml:126
+msgctxt "Brightness the curve targets at the current time"
+msgid "Target now"
+msgstr "Циљ сада"
+
+#: package/contents/ui/skins/dreamcast/SunTimes.qml:37 package/contents/ui/skins/nothing/SunTimes.qml:73 package/contents/ui/skins/wii/SunTimes.qml:44
+msgid "Sun times"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/dreamcast/SunTimes.qml:94 package/contents/ui/skins/nds/SunTimes.qml:33 package/contents/ui/skins/synthwave84/SunLine.qml:33 package/contents/ui/skins/wii/SunTimes.qml:160 package/contents/ui/skins/xbox360/SunTimes.qml:128
+msgctxt "Sun times: sunrise, then the time"
+msgid "Rise %1"
+msgstr "Подигнуће %1"
+
+#: package/contents/ui/skins/dreamcast/SunTimes.qml:100 package/contents/ui/skins/nds/SunTimes.qml:35 package/contents/ui/skins/synthwave84/SunLine.qml:35 package/contents/ui/skins/wii/SunTimes.qml:170 package/contents/ui/skins/xbox360/SunTimes.qml:136
+msgctxt "Sun times: solar noon, then the time"
+msgid "Noon %1"
+msgstr "Подне %1"
+
+#: package/contents/ui/skins/dreamcast/SunTimes.qml:105 package/contents/ui/skins/nds/SunTimes.qml:37 package/contents/ui/skins/synthwave84/SunLine.qml:37 package/contents/ui/skins/wii/SunTimes.qml:180 package/contents/ui/skins/xbox360/SunTimes.qml:143
+msgctxt "Sun times: sunset, then the time"
+msgid "Set %1"
+msgstr "Сет %1"
+
+#: package/contents/ui/skins/dreamcast/SunTimes.qml:149 package/contents/ui/skins/instrument/SunTimes.qml:185 package/contents/ui/skins/wii/SunTimes.qml:188 package/contents/ui/skins/winxp/SunStatus.qml:101
+msgctxt "Angle in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/skins/dreamcast/Telemetry.qml:30 package/contents/ui/skins/macos/Telemetry.qml:45 package/contents/ui/skins/terminal/Automation.qml:99 package/contents/ui/skins/terminal/Telemetry.qml:43 package/contents/ui/skins/wii/Telemetry.qml:38
+msgctxt "Daemon state in the status line"
+msgid "Offline"
+msgstr "Ван везе"
+
+#: package/contents/ui/skins/dreamcast/Telemetry.qml:32 package/contents/ui/skins/macos/Telemetry.qml:47 package/contents/ui/skins/wii/Telemetry.qml:40
+msgctxt "Daemon state in the status line"
+msgid "Paused"
+msgstr "Пауза"
+
+#: package/contents/ui/skins/dreamcast/Telemetry.qml:34 package/contents/ui/skins/macos/Telemetry.qml:49 package/contents/ui/skins/terminal/Telemetry.qml:47 package/contents/ui/skins/wii/Telemetry.qml:42
+msgctxt "Daemon state in the status line"
+msgid "Manual"
+msgstr "Упутство"
+
+#: package/contents/ui/skins/dreamcast/Telemetry.qml:36 package/contents/ui/skins/macos/Telemetry.qml:51 package/contents/ui/skins/wii/Telemetry.qml:44
+msgctxt "Daemon state in the status line"
+msgid "Idle"
+msgstr "Непостојано"
+
+#: package/contents/ui/skins/dreamcast/Telemetry.qml:38 package/contents/ui/skins/wii/Telemetry.qml:46
+msgctxt "Daemon state in the status line"
+msgid "Automatic"
+msgstr "Автоматски"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:33
+msgctxt "Short mode button: follow the sun again"
+msgid "AUTO"
+msgstr "АУТО"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:34
+msgctxt "Short mode button: set brightness by hand"
+msgid "MAN"
+msgstr "МАН"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:35
+msgctxt "Short mode button: stop adjusting for a while"
+msgid "PAUSE"
+msgstr "ПАУЗИРАЈ"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:81 package/contents/ui/skins/hackergreen/Telemetry.qml:56
+msgctxt "Daemon state in the status line"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/hackergreen/Automation.qml:99
+msgctxt "Section title of the automation mode"
+msgid "MODE"
+msgstr "МОД"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:97
+msgctxt "Section title of the displays"
+msgid "DISPLAYS"
+msgstr "СТРАНИЦА"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:99 package/contents/ui/skins/terminal/Displays.qml:118
+msgctxt "Position of the selected display in the list"
+msgid "%1 of %2"
+msgstr "%1 од %2"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:247
+#, kde-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "[ RETRY %1s ]"
+msgstr "[ РЕТРИ %1 с ]"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:257
+msgctxt "Brightness follows the automatic curve"
+msgid "AUTO"
+msgstr "АУТО"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:262 package/contents/ui/skins/terminal/Displays.qml:310
+msgctxt "Brightness range limits"
+msgid "range %1–%2%"
+msgstr "опсег %1 – %2%"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:269 package/contents/ui/skins/terminal/Displays.qml:124 package/contents/ui/skins/terminal/Displays.qml:278 package/contents/ui/skins/terminal/Displays.qml:323
+msgctxt "Key hint: back to automatic brightness"
+msgid "auto"
+msgstr "ауто"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:273 package/contents/ui/skins/terminal/Displays.qml:317
+#, kde-format
+msgctxt "Placeholder is the brightness the curve targets now"
+msgid "target %1%"
+msgstr "циљ %1%"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:339 package/contents/ui/skins/terminal/Displays.qml:386
+msgctxt "@info accessible name"
+msgid "Brightness limits of %1"
+msgstr "Лимити светлости од %1"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:376
+msgctxt "Night minimum boundary"
+msgid "minimum"
+msgstr "најмања"
+
+#: package/contents/ui/skins/hackergreen/Displays.qml:377
+msgctxt "Day maximum boundary"
+msgid "maximum"
+msgstr "највећа"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:47
+msgctxt "Section title of the forecast"
+msgid "FORECAST"
+msgstr "ПРОГНОЗА"
+
+#: package/contents/ui/skins/hackergreen/Forecast.qml:49 package/contents/ui/skins/terminal/Forecast.qml:92
+msgid "next hour"
+msgid_plural "next %1 h"
+msgstr[0] "следећих %1 сати"
+msgstr[1] "следећих %1 сати"
+msgstr[2] "следећих %1 сати"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:152
+msgctxt "Every display on the chart"
+msgid "all displays"
+msgstr "све прикази"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:156
+msgctxt "Brightness target now"
+msgid "target now"
+msgstr "циљ сада"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:172
+msgctxt "Target at the time under the pointer"
+msgid "target "
+msgstr "циљ "
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:177
+#, kde-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "weather −%1%"
+msgstr "временско стање − %1%"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:180
+msgctxt "The weather takes nothing away right now"
+msgid "no weather cost"
+msgstr "без временских трошкова"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218
+msgctxt "Phase of the day"
+msgid "DAWN"
+msgstr "РАССВЕТ"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:218 package/contents/ui/skins/hackergreen/LightCycle.qml:220
+msgctxt "Phase of the day"
+msgid "NIGHT"
+msgstr "НОЋ"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:219
+msgctxt "Phase of the day"
+msgid "AFTERNOON"
+msgstr "ПОПОДНЕ"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:219
+msgctxt "Phase of the day"
+msgid "MORNING"
+msgstr "ЈУТРО"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:220
+msgctxt "Phase of the day"
+msgid "DUSK"
+msgstr "УЈУТРУ"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:260 package/contents/ui/skins/instrument/LightCycle.qml:93 package/contents/ui/skins/native/LightCycle.qml:95 package/contents/ui/skins/nds/LightCycle.qml:45 package/contents/ui/skins/pixel/LightCycle.qml:132 package/contents/ui/skins/pixel/LightCycle.qml:170 package/contents/ui/skins/terminal/LightCycle.qml:130
+msgctxt "Show the curves of every display"
+msgid "All"
+msgstr "Све је"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:272
+msgctxt "Section title of the light cycle"
+msgid "BRIGHTNESS"
+msgstr "ОСВЕТЉЕНОСТ"
+
+#: package/contents/ui/skins/hackergreen/LightCycle.qml:451
+msgctxt "The current time on the chart"
+msgid "NOW %1"
+msgstr "СЕЗ %1"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:35 package/contents/ui/skins/native/SunTimes.qml:32
+msgid "Sunrise"
+msgstr "Сунце излази"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:36 package/contents/ui/skins/native/SunTimes.qml:32 package/contents/ui/skins/terminal/SunTimes.qml:129
+msgid "Solar noon"
+msgstr "Сунце у поподне"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:37 package/contents/ui/skins/native/SunTimes.qml:32
+msgid "Sunset"
+msgstr "Запад сунца"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:63
+msgctxt "Section title of the sun times"
+msgid "SUN"
+msgstr "СУНЦЕ"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:65
+msgctxt "Length of the day, followed by a duration"
+msgid "DAYLIGHT"
+msgstr "ДНЕВОЛО СВЕТ"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:75
+msgctxt "Column title: the sun event"
+msgid "EVENT"
+msgstr "СВЕД"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:77
+msgctxt "Column title: the time of the sun event"
+msgid "TIME"
+msgstr "ВРЕМЕ"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:94 package/contents/ui/skins/native/SunTimes.qml:172 package/contents/ui/skins/nothing/SunTimes.qml:180 package/contents/ui/skins/pixel/SunTimes.qml:153
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° above the horizon"
+msgstr "Сунце %1 ° изнад хоризонта"
+
+#: package/contents/ui/skins/hackergreen/SunTimes.qml:95 package/contents/ui/skins/native/SunTimes.qml:174 package/contents/ui/skins/nothing/SunTimes.qml:182 package/contents/ui/skins/pixel/SunTimes.qml:155
+msgctxt "Placeholder is an angle in degrees"
+msgid "Sun %1° below the horizon"
+msgstr "Сунце %1 ° испод хоризонта"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:56
+msgctxt "Apparent temperature"
+msgid "Feels"
+msgstr "Чувства"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:59
+msgctxt "Relative humidity"
+msgid "Humidity"
+msgstr "Влажност"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:65 package/contents/ui/skins/terminal/Weather.qml:67
+msgctxt "Wind speed"
+msgid "Wind"
+msgstr "Ветар"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:68 package/contents/ui/skins/terminal/Weather.qml:70
+msgctxt "US EPA air quality index"
+msgid "AQI"
+msgstr "AQI"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:93
+msgctxt "Section title of the weather"
+msgid "WEATHER"
+msgstr "ВРЕМЕ"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:97
+msgctxt "Weather reading state"
+msgid "NO READING"
+msgstr "НИШТА НЕ ЧИТА"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:100
+msgctxt "Weather reading state"
+msgid "STALE"
+msgstr "СТАЛ"
+
+#: package/contents/ui/skins/hackergreen/Weather.qml:102
+msgctxt "Weather reading state"
+msgid "OK"
+msgstr "OK"
+
+#: package/contents/ui/skins/instrument/Automation.qml:61
+msgctxt "Instrument legend over the automation state"
+msgid "Automation"
+msgstr "Аутоматизација"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:65 package/contents/ui/skins/instrument/Displays.qml:62 package/contents/ui/skins/synthwave84/Displays.qml:155
+msgctxt "Channel label of the master fader for every display"
+msgid "All"
+msgstr "Све је"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:112
+msgctxt "Placeholder is a time of day"
+msgid "Until %1"
+msgstr "До %1"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:195
+msgctxt "Strip legend: where the automatic curve is now"
+msgid "Target"
+msgstr "Циљ"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:216
+msgctxt "Strip legend: what the daemon last wrote"
+msgid "Applied"
+msgstr "Примене"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:252
+msgctxt "Strip control: automatic range, opens the limit faders"
+msgid "Range %1–%2 %3"
+msgstr "Диапазон %1 – %2%3"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:254 package/contents/ui/skins/native/DisplayItem.qml:310
+#, kde-format
+msgctxt "Range limits"
+msgid "%1%–%2%"
+msgstr "%1%–%2%"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:271 package/contents/ui/skins/macos/DisplayRow.qml:154 package/contents/ui/skins/synthwave84/Displays.qml:313 package/contents/ui/skins/wii/Displays.qml:316 package/contents/ui/skins/xbox360/Displays.qml:297
+msgctxt "Day maximum boundary"
+msgid "Day max"
+msgstr "Максимум дан"
+
+#: package/contents/ui/skins/instrument/ChannelStrip.qml:300 package/contents/ui/skins/macos/DisplayRow.qml:188 package/contents/ui/skins/synthwave84/Displays.qml:281 package/contents/ui/skins/wii/Displays.qml:348 package/contents/ui/skins/xbox360/Displays.qml:329
+msgctxt "Night minimum boundary"
+msgid "Night min"
+msgstr "Ноћни минимум"
+
+#: package/contents/ui/skins/instrument/Displays.qml:48
+msgctxt "Instrument legend over the brightness faders"
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/skins/instrument/Displays.qml:50
+msgctxt "Number of display channels"
+msgid "%1 ch"
+msgstr "%1 ch"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:48
+msgctxt "Forecast row legend"
+msgid "Temp"
+msgstr "Темперација"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:48
+msgctxt "Forecast row legend"
+msgid "Time"
+msgstr "Време"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:49
+msgctxt "Forecast row legend"
+msgid "Sky"
+msgstr "Небо"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:50
+msgctxt "Forecast row legend: cloud cover"
+msgid "Cloud"
+msgstr "Облако"
+
+#: package/contents/ui/skins/instrument/Forecast.qml:79
+msgctxt "Instrument legend over the weather forecast"
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:75
+msgctxt "Instrument legend over today's brightness curve"
+msgid "Light cycle"
+msgstr "Цикл дневног светлости"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:128
+msgctxt "Readout caption: every display is plotted"
+msgid "Today · all displays"
+msgstr "Данас · све приказе"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:130 package/contents/ui/skins/ps3/LightCycle.qml:80
+msgctxt "Readout caption, then the time under the pointer"
+msgid "Cursor · %1"
+msgstr "Проклетник · %1"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:132 package/contents/ui/skins/ps3/LightCycle.qml:82
+msgctxt "Readout caption: what the curve targets right now"
+msgid "Target · now"
+msgstr "Циљ · сада"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:174
+msgctxt "Readout: target with a clear sky"
+msgid "Clear sky"
+msgstr "Ведро небо"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:175
+msgctxt "Readout: brightness the daemon last applied"
+msgid "Applied"
+msgstr "Примене"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:192
+msgctxt "Readout: brightness the weather takes away"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:201
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "−%1"
+msgstr "−%1"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:211
+msgctxt "Readout: the display's automatic minimum and maximum"
+msgid "Range"
+msgstr "Диапазон"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:219
+msgctxt "Minimum to maximum percent"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:478
+msgctxt "Plot label: automatic maximum"
+msgid "Max"
+msgstr "Max"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:479
+msgctxt "Plot label: automatic minimum"
+msgid "Min"
+msgstr "Min"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:599
+msgctxt "Scope readout: every channel"
+msgid "ALL CH"
+msgstr "ЦЛ ЦХ"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:600
+msgctxt "Scope readout: channel number and display"
+msgid "CH%1 %2"
+msgstr "КХ %1%2"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:603
+msgctxt "Scope readout: vertical scale"
+msgid "12.5%/DIV"
+msgstr "12.5%/ДИВ"
+
+#: package/contents/ui/skins/instrument/LightCycle.qml:605
+msgctxt "Scope readout: horizontal scale in hours"
+msgid "%1H/DIV"
+msgstr "%1 Х/ДИВ"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:53 package/contents/ui/skins/native/SunTimes.qml:37 package/contents/ui/skins/ps3/SunTimes.qml:37 package/contents/ui/skins/synthwave84/SunLine.qml:32
+msgctxt "Short legend: sunrise"
+msgid "Rise"
+msgstr "Устани"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:54 package/contents/ui/skins/native/SunTimes.qml:39 package/contents/ui/skins/ps3/SunTimes.qml:38 package/contents/ui/skins/synthwave84/SunLine.qml:34
+msgctxt "Short legend: solar noon"
+msgid "Noon"
+msgstr "Поднедне"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:55 package/contents/ui/skins/native/SunTimes.qml:41 package/contents/ui/skins/ps3/SunTimes.qml:39 package/contents/ui/skins/synthwave84/SunLine.qml:36
+msgctxt "Short legend: sunset"
+msgid "Set"
+msgstr "Сјет"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:73
+msgctxt "Instrument legend over sunrise and sunset"
+msgid "Sun"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:75
+msgctxt "Length of daylight, hours and minutes, compact"
+msgid "Day %1 h %2"
+msgstr "Дан %1 h %2"
+
+#: package/contents/ui/skins/instrument/SunTimes.qml:178
+msgctxt "Short legend: the sun's height above the horizon"
+msgid "Elev"
+msgstr "Елев"
+
+#: package/contents/ui/skins/instrument/Weather.qml:62
+msgctxt "Instrument legend over the weather reading"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/skins/instrument/Weather.qml:88 package/contents/ui/skins/nothing/Weather.qml:59 package/contents/ui/skins/synthwave84/Weather.qml:140
+msgctxt "Tag: the weather reading is out of date"
+msgid "Stale"
+msgstr "Стале"
+
+#: package/contents/ui/skins/instrument/Weather.qml:152
+msgctxt "Legend: weather is dimming the displays"
+msgid "Dim"
+msgstr "Умрзање"
+
+#: package/contents/ui/skins/instrument/Weather.qml:153
+msgctxt "Legend: weather is brightening the displays"
+msgid "Boost"
+msgstr "Побуђење"
+
+#: package/contents/ui/skins/instrument/Weather.qml:154 package/contents/ui/skins/nothing/Weather.qml:74
+msgctxt "Legend: weather has no effect now"
+msgid "No effect"
+msgstr "Нема ефекта"
+
+#: package/contents/ui/skins/instrument/Weather.qml:187 package/contents/ui/skins/macos/Weather.qml:87 package/contents/ui/skins/winxp/Weather.qml:166
+#, kde-format
+msgctxt "Percent points removed"
+msgid "−%1%"
+msgstr "−%1%"
+
+#: package/contents/ui/skins/instrument/Weather.qml:188 package/contents/ui/skins/winxp/Weather.qml:167
+#, kde-format
+msgctxt "Percent points added"
+msgid "+%1%"
+msgstr "+%1%"
+
+#: package/contents/ui/skins/macos/DisplayRow.qml:106
+msgctxt "Range button: the automatic minimum and maximum"
+msgid "Range %1–%2"
+msgstr "Диапазон %1 – %2"
+
+#: package/contents/ui/skins/macos/Displays.qml:52
+msgctxt "Accessible name of the brightness list"
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/skins/macos/Forecast.qml:40
+msgctxt "Accessible name of the hourly forecast"
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:61
+msgctxt "Accessible name of the daylight curve card"
+msgid "Daylight"
+msgstr "Светлост дана"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:81 package/contents/ui/skins/terminal/SunTimes.qml:123
+msgid "Daylight"
+msgstr "Светлост дана"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:133
+msgctxt "Brightness the daemon last applied"
+msgid "Applied %1"
+msgstr "Примене %1"
+
+#: package/contents/ui/skins/macos/LightCycle.qml:141
+msgctxt "Brightness the weather takes away, in percent points"
+msgid "Weather %1"
+msgstr "Погода %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:46
+msgctxt "Length of the day, hours and minutes"
+msgid "%1 h %2 min"
+msgstr "%1 h %2 мин"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:70
+msgctxt "Accessible name of the sun times"
+msgid "Sun"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:147
+msgctxt "Sunrise time"
+msgid "Rise %1"
+msgstr "Подигнуће %1"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:157
+msgctxt "Solar elevation in degrees"
+msgid "%1°"
+msgstr "%1°"
+
+#: package/contents/ui/skins/macos/SunTimes.qml:167
+msgctxt "Sunset time"
+msgid "Set %1"
+msgstr "Сет %1"
+
+#: package/contents/ui/skins/macos/Tabs.qml:78
+msgid "Switch macOS skin to Dark mode"
+msgstr "Преправи кожу MacOS-а на темни режим"
+
+#: package/contents/ui/skins/macos/Tabs.qml:79
+msgid "Switch macOS skin to Light mode"
+msgstr "Преправити кожу MacOS на режим светлости"
+
+#: package/contents/ui/skins/macos/Tabs.qml:86
+msgid "Switch to Dark Appearance"
+msgstr "Прелази на мрачни изглед"
+
+#: package/contents/ui/skins/macos/Tabs.qml:87
+msgid "Switch to Light Appearance"
+msgstr "Прелази на светли изглед"
+
+#: package/contents/ui/skins/macos/Telemetry.qml:53 package/contents/ui/skins/terminal/Automation.qml:97 package/contents/ui/skins/terminal/Telemetry.qml:51
+msgctxt "Daemon state in the status line"
+msgid "Live"
+msgstr "Живи"
+
+#: package/contents/ui/skins/macos/Weather.qml:72
+msgctxt "Weather tile: apparent temperature"
+msgid "Feels like"
+msgstr "Чувљам се као"
+
+#: package/contents/ui/skins/macos/Weather.qml:77
+msgctxt "Weather tile: relative humidity"
+msgid "Humidity"
+msgstr "Влажност"
+
+#: package/contents/ui/skins/macos/Weather.qml:82
+msgctxt "Weather tile: wind speed"
+msgid "Wind"
+msgstr "Ветар"
+
+#: package/contents/ui/skins/macos/Weather.qml:86
+msgctxt "Weather tile: how much the weather dims the displays"
+msgid "Dimming"
+msgstr "Мање светлости"
+
+#: package/contents/ui/skins/macos/Weather.qml:87
+msgctxt "No dimming"
+msgid "None"
+msgstr "Ништа"
+
+#: package/contents/ui/skins/macos/Weather.qml:99
+msgctxt "Accessible name of the weather reading"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/skins/macos/Weather.qml:160
+msgid "Old reading"
+msgstr "Стари читао"
+
+#: package/contents/ui/skins/macos/Weather.qml:162
+msgctxt "Today's high and low temperature"
+msgid "H %1°  L %2°"
+msgstr "Х %1 °Л %2 °"
+
+#: package/contents/ui/skins/native/Automation.qml:39 package/contents/ui/skins/ps3/Automation.qml:45
+msgctxt "Accessible name of the automation mode buttons"
+msgid "Automation mode"
+msgstr "Мод аутоматизације"
+
+#: package/contents/ui/skins/native/Automation.qml:114
+msgctxt "Accessible name of the pause durations arrow"
+msgid "Pause durations"
+msgstr "Тривалост паузе"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:83
+msgctxt "External brightness hold badge"
+msgid "Held · %1"
+msgstr "Уведено · %1"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:89
+msgctxt "External brightness hold tooltip"
+msgid "Brightness was changed outside SunReactor; auto resumes in %1"
+msgstr "Светлост је промењена изван SunReactor; ауто се наставља у %1"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:260
+msgid "Cancel external brightness hold"
+msgstr "Убриши заустављање спољне светлости"
+
+#: package/contents/ui/skins/native/DisplayItem.qml:282
+msgid "Return this display to automatic"
+msgstr "Врати овај дисплеј на аутоматски"
+
+#: package/contents/ui/skins/native/LightCycle.qml:121 package/contents/ui/skins/synthwave84/LightCycle.qml:261
+msgctxt "Time of day, then the brightness the curve targets then"
+msgid "%1 · %2%"
+msgstr "%1 · %2%"
+
+#: package/contents/ui/skins/native/LightCycle.qml:126
+#, kde-format
+msgctxt "Brightness the curve targets now"
+msgid "Now %1%"
+msgstr "Сада %1%"
+
+#: package/contents/ui/skins/native/LightCycle.qml:137 package/contents/ui/skins/synthwave84/LightCycle.qml:316 package/contents/ui/skins/terminal/LightCycle.qml:153
+#, kde-format
+msgctxt "Brightness the weather is taking away right now"
+msgid "Weather −%1%"
+msgstr "Време - %1%"
+
+#: package/contents/ui/skins/native/Weather.qml:109
+msgctxt "Apparent temperature, compact"
+msgid "Feels like %1°"
+msgstr "Чувљам се као %1 °"
+
+#: package/contents/ui/skins/native/Weather.qml:111
+msgid "Temperature"
+msgstr "Температура"
+
+#: package/contents/ui/skins/native/Weather.qml:166
+msgctxt "Weather reading: its name, then its value"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+#: package/contents/ui/skins/nds/Displays.qml:246
+msgctxt "Night minimum boundary, compact"
+msgid "Min"
+msgstr "Min"
+
+#: package/contents/ui/skins/nds/Displays.qml:247
+msgctxt "Day maximum boundary, compact"
+msgid "Max"
+msgstr "Max"
+
+#: package/contents/ui/skins/nds/Forecast.qml:43
+msgid "Brightness"
+msgstr "Осветљеност"
+
+#: package/contents/ui/skins/nds/Forecast.qml:44
+msgid "Reading"
+msgstr "Читање"
+
+#: package/contents/ui/skins/nds/Forecast.qml:48
+msgid "No key"
+msgstr "Нема кључа"
+
+#: package/contents/ui/skins/nds/Forecast.qml:48
+msgid "None yet"
+msgstr "Ниту још"
+
+#: package/contents/ui/skins/nds/Forecast.qml:50
+msgid "Live"
+msgstr "Живи"
+
+#: package/contents/ui/skins/nds/Forecast.qml:50
+msgid "Out of date"
+msgstr "Престао је датира"
+
+#: package/contents/ui/skins/nds/Forecast.qml:66 package/contents/ui/skins/pixel/Forecast.qml:41 package/contents/ui/skins/pixel/Forecast.qml:58 package/contents/ui/skins/xbox360/Forecast.qml:36
+msgctxt "Title of the forecast panel"
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:191
+msgctxt "@action:button"
+msgid "Show the next display's curve"
+msgstr "Покажите криву следећег екрана"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:216 package/contents/ui/skins/pixel/LightCycle.qml:171
+msgctxt "The curve's brightness right now"
+msgid "Now"
+msgstr "Сада"
+
+#: package/contents/ui/skins/nds/LightCycle.qml:228 package/contents/ui/skins/pixel/LightCycle.qml:187
+#, kde-format
+msgctxt "Brightness the display has right now"
+msgid "Set %1%"
+msgstr "Скуп %1%"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:45
+msgctxt "Mode segment, compact: follow the sun again"
+msgid "Auto"
+msgstr "Автономна"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:46
+msgctxt "Mode segment, compact: set brightness by hand"
+msgid "Manual"
+msgstr "Упутство"
+
+#: package/contents/ui/skins/nds/ModeRows.qml:47
+msgctxt "Mode segment, compact: stop adjusting for a while"
+msgid "Pause"
+msgstr "Паузирај"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:54
+msgctxt "Daemon state in the status bar"
+msgid "Offline"
+msgstr "Ван везе"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:56
+msgctxt "Daemon state in the status bar"
+msgid "Paused"
+msgstr "Пауза"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:58
+msgctxt "Daemon state in the status bar"
+msgid "Manual"
+msgstr "Упутство"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:60
+msgctxt "Daemon state in the status bar"
+msgid "Idle"
+msgstr "Непостојано"
+
+#: package/contents/ui/skins/nds/NdsStatusBar.qml:62
+msgctxt "Daemon state in the status bar"
+msgid "Live"
+msgstr "Живи"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:32 package/contents/ui/skins/pixel/SunTimes.qml:28
+msgctxt "Sunrise, compact"
+msgid "Rise"
+msgstr "Устани"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:34 package/contents/ui/skins/pixel/SunTimes.qml:29
+msgctxt "Solar noon, compact"
+msgid "Noon"
+msgstr "Поднедне"
+
+#: package/contents/ui/skins/nds/SunTimes.qml:36 package/contents/ui/skins/pixel/SunTimes.qml:30
+msgctxt "Sunset, compact"
+msgid "Set"
+msgstr "Сјет"
+
+#: package/contents/ui/skins/nothing/Automation.qml:120
+msgctxt "Section label of the automation card"
+msgid "Automation"
+msgstr "Аутоматизација"
+
+#: package/contents/ui/skins/nothing/Displays.qml:163
+msgctxt "Range limits"
+msgid "RANGE %1–%2"
+msgstr "РАНГ %1 – %2"
+
+#: package/contents/ui/skins/nothing/Displays.qml:164
+msgid "Open brightness range limits"
+msgstr "Ограничења отворених опсега светлости"
+
+#: package/contents/ui/skins/nothing/Displays.qml:172
+msgctxt "Return to automatic solar tracking"
+msgid "AUTO"
+msgstr "АУТО"
+
+#: package/contents/ui/skins/nothing/Displays.qml:173
+msgid "Return this display to automatic brightness"
+msgstr "Врати овај дисплеј на аутоматску светлост"
+
+#: package/contents/ui/skins/nothing/Displays.qml:305
+msgctxt "Override badge: set by hand until a time of day"
+msgid "Manual until %1"
+msgstr "Упутство до %1"
+
+#: package/contents/ui/skins/nothing/Displays.qml:312
+msgctxt "Target of a display, in small caps"
+msgid "TARGET %1"
+msgstr "ТАРГЕТ %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:59
+msgctxt "Caption over the plot when every display is plotted"
+msgid "Today"
+msgstr "Данас"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:61
+msgctxt "Caption: the time under the pointer"
+msgid "Target · %1"
+msgstr "Циљ · %1"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:62
+msgctxt "Caption: what the curve targets right now"
+msgid "Target"
+msgstr "Циљ"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:165
+msgctxt "Display selector: every display"
+msgid "ALL"
+msgstr "СВЕ ЈЕ"
+
+#: package/contents/ui/skins/nothing/LightCycle.qml:198
+msgctxt "Readout: target with a clear sky, under the pointer"
+msgid "CLEAR SKY"
+msgstr "ВЕДРО НЕБО"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:101
+msgid "Switch Nothing skin to Dark mode"
+msgstr "Преузмите Ништа кожа у темни режим"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:102
+msgid "Switch Nothing skin to Light mode"
+msgstr "Преузмите режим \"Ништо кожа\" на \"Светло\""
+
+#: package/contents/ui/skins/nothing/Tabs.qml:109
+msgid "Switch to OLED Dark"
+msgstr "Препрећи на ОЛЕД ЦАРК"
+
+#: package/contents/ui/skins/nothing/Tabs.qml:110
+msgid "Switch to Ceramic Light"
+msgstr "Прелазим на керамички светлост"
+
+#: package/contents/ui/skins/nothing/Weather.qml:69
+#, kde-format
+msgctxt "Weather is dimming the displays by so many points"
+msgid "Dim −%1%"
+msgstr "Дим − %1%"
+
+#: package/contents/ui/skins/nothing/Weather.qml:72
+#, kde-format
+msgctxt "Weather is brightening the displays by so many points"
+msgid "Boost +%1%"
+msgstr "Покушај + %1%"
+
+#: package/contents/ui/skins/pixel/Automation.qml:85
+msgctxt "Title of the automation panel"
+msgid "Mode"
+msgstr "Мод"
+
+#: package/contents/ui/skins/pixel/Automation.qml:153
+msgctxt "Accessible name of the drop-down next to Paused"
+msgid "Pause for"
+msgstr "Пауза за"
+
+#: package/contents/ui/skins/pixel/Displays.qml:90
+msgctxt "Title of the displays panel"
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/skins/pixel/Displays.qml:183
+msgctxt "Range limits, compact"
+msgid "%1–%2"
+msgstr "%1–%2"
+
+#: package/contents/ui/skins/pixel/Displays.qml:278
+msgctxt "Night minimum boundary, compact"
+msgid "Night"
+msgstr "Ноћ"
+
+#: package/contents/ui/skins/pixel/Displays.qml:279
+msgctxt "Day maximum boundary, compact"
+msgid "Day"
+msgstr "Дан"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:105
+msgctxt "Title of the day curve panel"
+msgid "Today"
+msgstr "Данас"
+
+#: package/contents/ui/skins/pixel/LightCycle.qml:183
+#, kde-format
+msgctxt "Brightness the weather takes away"
+msgid "Weather −%1%"
+msgstr "Време - %1%"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:75 package/contents/ui/skins/xbox360/SunTimes.qml:49
+msgctxt "Title of the sun times panel"
+msgid "Sun"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/pixel/SunTimes.qml:142
+msgctxt "How much of the day has passed"
+msgid "Daylight"
+msgstr "Светлост дана"
+
+#: package/contents/ui/skins/pixel/Weather.qml:64
+msgctxt "Title of the weather panel"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/skins/ps3/LightCycle.qml:123
+msgctxt "Readout caption: the brightness applied now"
+msgid "Applied"
+msgstr "Примене"
+
+#: package/contents/ui/skins/ps3/XmbLabel.qml:119
+msgctxt "@action:button"
+msgid "Open the menu of %1"
+msgstr "Отвори мену %1"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:56
+msgctxt "Accessible name of the display faders"
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:223
+msgctxt "Range limits"
+msgid "%1–%2%"
+msgstr "%1–%2%"
+
+#: package/contents/ui/skins/synthwave84/Displays.qml:253
+msgctxt "Button: drop the brightness set by hand"
+msgid "Auto"
+msgstr "Автономна"
+
+#: package/contents/ui/skins/synthwave84/Forecast.qml:38
+msgctxt "Synthwave heading of the forecast"
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:162
+msgctxt "Synthwave heading of the brightness curve"
+msgid "Daylight"
+msgstr "Светлост дана"
+
+#: package/contents/ui/skins/synthwave84/LightCycle.qml:262
+msgctxt "Label above the hero percentage: the brightness right now"
+msgid "Now"
+msgstr "Сада"
+
+#: package/contents/ui/skins/synthwave84/SunTimes.qml:38
+msgctxt "Synthwave heading of the sun times"
+msgid "Sun times"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/synthwave84/Weather.qml:71
+msgctxt "Synthwave heading of the weather page"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/skins/terminal/Automation.qml:101
+msgctxt "Daemon state in the status line"
+msgid "Attention"
+msgstr "Увага"
+
+#: package/contents/ui/skins/terminal/Automation.qml:113
+msgid "Automation"
+msgstr "Аутоматизација"
+
+#: package/contents/ui/skins/terminal/Displays.qml:121
+msgctxt "Key hint"
+msgid "select"
+msgstr "изабери"
+
+#: package/contents/ui/skins/terminal/Displays.qml:122
+msgctxt "Key hint"
+msgid "adjust"
+msgstr "прилагођавање"
+
+#: package/contents/ui/skins/terminal/Displays.qml:123
+msgctxt "Key hint"
+msgid "range"
+msgstr "опсег"
+
+#: package/contents/ui/skins/terminal/Displays.qml:271 package/contents/ui/skins/terminal/Displays.qml:305
+msgctxt "Brightness follows the automatic curve"
+msgid "Auto"
+msgstr "Автономна"
+
+#: package/contents/ui/skins/terminal/Displays.qml:274
+msgctxt "Applies to every display at once"
+msgid "every display"
+msgstr "сваки приказ"
+
+#: package/contents/ui/skins/terminal/Displays.qml:289
+#, kde-format
+msgctxt "Display is not answering; seconds until the next try"
+msgid "Retrying in %1s"
+msgstr "Поново покушавање за %1 секунди"
+
+#: package/contents/ui/skins/terminal/Displays.qml:300
+msgctxt "Placeholder is a time of day"
+msgid "until %1"
+msgstr "до %1"
+
+#: package/contents/ui/skins/terminal/Displays.qml:418
+msgctxt "Night minimum boundary"
+msgid "Minimum"
+msgstr "Најмања"
+
+#: package/contents/ui/skins/terminal/Displays.qml:419
+msgctxt "Day maximum boundary"
+msgid "Maximum"
+msgstr "Највећа"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:142
+msgid "Today's light cycle"
+msgstr "Данас светлост циклуса"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:170
+msgctxt "Brightness the curve targets at the time under the pointer"
+msgid "target"
+msgstr "циљ"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:190
+msgid "Brightness target"
+msgstr "Светлост мета"
+
+#: package/contents/ui/skins/terminal/LightCycle.qml:372
+msgctxt "The current time on the chart"
+msgid "Now %1"
+msgstr "Сада %1"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:114
+msgid "Sun times are not known yet"
+msgstr "Сунце још нису познати"
+
+#: package/contents/ui/skins/terminal/SunTimes.qml:126
+msgid "Sun now"
+msgstr "Сунце сада"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:45
+msgctxt "Daemon state in the status line"
+msgid "Suspended"
+msgstr "Суспендована"
+
+#: package/contents/ui/skins/terminal/Telemetry.qml:49
+msgctxt "Daemon state in the status line"
+msgid "Idle dimmed"
+msgstr "Стамна због неактивности"
+
+#: package/contents/ui/skins/terminal/TermModeScope.qml:37
+msgctxt "Key hint for the automation mode switch"
+msgid "← → choose · ⏎ select · ↓ durations"
+msgstr "← → изабрати · ⏎ select · ↓ трајања"
+
+#: package/contents/ui/skins/terminal/Weather.qml:61
+msgctxt "Short label: apparent temperature"
+msgid "Feels"
+msgstr "Чувства"
+
+#: package/contents/ui/skins/terminal/Weather.qml:64
+msgctxt "Short label: relative humidity"
+msgid "RH"
+msgstr "RH"
+
+#: package/contents/ui/skins/terminal/Weather.qml:118
+msgctxt "City weather section title"
+msgid "Weather · %1"
+msgstr "Време · %1"
+
+#: package/contents/ui/skins/terminal/Weather.qml:119 package/contents/ui/skins/winxp/Weather.qml:57
+msgid "Current conditions"
+msgstr "Актуелни услови"
+
+#: package/contents/ui/skins/terminal/Weather.qml:123
+msgctxt "Weather reading state"
+msgid "No reading"
+msgstr "Нема читања"
+
+#: package/contents/ui/skins/terminal/Weather.qml:126
+msgctxt "Weather reading state"
+msgid "Out of date"
+msgstr "Престао је датира"
+
+#: package/contents/ui/skins/terminal/Weather.qml:128
+msgctxt "Weather reading state"
+msgid "Up to date"
+msgstr "До сада"
+
+#: package/contents/ui/skins/wii/Displays.qml:83 package/contents/ui/skins/xbox360/Displays.qml:76
+msgctxt "Channel badge for master brightness row"
+msgid "ALL"
+msgstr "СВЕ ЈЕ"
+
+#: package/contents/ui/skins/winxp/Automation.qml:37
+msgctxt "Window title of the automation mode"
+msgid "Automation"
+msgstr "Аутоматизација"
+
+#: package/contents/ui/skins/winxp/Automation.qml:42
+msgctxt "Group box caption over the mode radio buttons"
+msgid "Mode"
+msgstr "Мод"
+
+#: package/contents/ui/skins/winxp/Displays.qml:50
+msgctxt "Window title of the display brightness"
+msgid "Displays"
+msgstr "Дисплеје"
+
+#: package/contents/ui/skins/winxp/Displays.qml:153
+msgctxt "Range trackbar: the automatic minimum"
+msgid "Min"
+msgstr "Min"
+
+#: package/contents/ui/skins/winxp/Displays.qml:184
+msgctxt "Range trackbar: the automatic maximum"
+msgid "Max"
+msgstr "Max"
+
+#: package/contents/ui/skins/winxp/Displays.qml:223
+msgctxt "Group box caption over the display rows"
+msgid "Brightness"
+msgstr "Осветљеност"
+
+#: package/contents/ui/skins/winxp/Forecast.qml:33
+msgctxt "Window title of the weather forecast"
+msgid "Forecast"
+msgstr "Прогноза"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:42
+msgctxt "Forecast column: time of the interval"
+msgid "Time"
+msgstr "Време"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:43
+msgctxt "Forecast column: sky condition"
+msgid "Sky"
+msgstr "Небо"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:44
+msgctxt "Forecast column: temperature"
+msgid "Temp"
+msgstr "Темперација"
+
+#: package/contents/ui/skins/winxp/ForecastTable.qml:45
+msgctxt "Forecast column: cloud cover"
+msgid "Cloud"
+msgstr "Облако"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:36
+msgctxt "Window title of the light cycle chart"
+msgid "Light cycle"
+msgstr "Цикл дневног светлости"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:63
+msgctxt "Light cycle selector: every display"
+msgid "All"
+msgstr "Све је"
+
+#: package/contents/ui/skins/winxp/LightCycle.qml:76
+#, kde-format
+msgctxt "Light cycle caption: the brightness the curve targets now"
+msgid "Target now %1%"
+msgstr "Циљ је сада %1%"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:32
+msgctxt "Sun times: sunrise"
+msgid "Rise"
+msgstr "Устани"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:33
+msgctxt "Sun times: solar noon"
+msgid "Noon"
+msgstr "Поднедне"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:34
+msgctxt "Sun times: sunset"
+msgid "Set"
+msgstr "Сјет"
+
+#: package/contents/ui/skins/winxp/SunStatus.qml:100
+msgctxt "Sun times: solar elevation"
+msgid "Elev"
+msgstr "Елев"
+
+#: package/contents/ui/skins/winxp/SunTimes.qml:33
+msgctxt "Window title of the sun times"
+msgid "Sun"
+msgstr "Сунце"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:42
+msgctxt "Daemon state in the taskbar start pill"
+msgid "OFFLINE"
+msgstr "ВАН ВЕЗЕ"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:44
+msgctxt "Daemon state in the taskbar start pill"
+msgid "PAUSED"
+msgstr "ПАУЗА"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:46
+msgctxt "Daemon state in the taskbar start pill"
+msgid "MANUAL"
+msgstr "УПУТСТВО"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:48
+msgctxt "Daemon state in the taskbar start pill"
+msgid "IDLE"
+msgstr "НЕПОСТОЈАНО"
+
+#: package/contents/ui/skins/winxp/Telemetry.qml:50
+msgctxt "Daemon state in the taskbar start pill"
+msgid "LIVE"
+msgstr "ЖИВО"
+
+#: package/contents/ui/skins/winxp/Weather.qml:38
+msgctxt "Window title of the weather reading"
+msgid "Weather"
+msgstr "Време"
+
+#: package/contents/ui/skins/winxp/Weather.qml:130
+msgctxt "Weather effect: the displays are dimmed"
+msgid "Dimming"
+msgstr "Мање светлости"
+
+#: package/contents/ui/skins/winxp/Weather.qml:131
+msgctxt "Weather effect: the displays are brightened"
+msgid "Boosting"
+msgstr "Поздрављење"
+
+#: package/contents/ui/skins/winxp/Weather.qml:132
+msgctxt "Weather effect: none"
+msgid "No effect"
+msgstr "Нема ефекта"
+
+#: package/contents/ui/skins/winxp/Weather.qml:176
+msgctxt "Weather reading is out of date"
+msgid "Out of date"
+msgstr "Престао је датира"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:147
+msgid "Switch Xbox 360 skin to Light Blades"
+msgstr "Преузмите кожу на Xbox 360 на Лете Бледе"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:148
+msgid "Switch Xbox 360 skin to Carbon Dark Blades"
+msgstr "Преузмите кожу Xbox 360 на Карбон Темне лебеде"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:155
+msgid "Switch to Light Blades"
+msgstr "Прелази на светло лепеће"
+
+#: package/contents/ui/skins/xbox360/Tabs.qml:156
+msgid "Switch to Carbon Dark Blades"
+msgstr "Преправи се на карбоно црно лепеће"

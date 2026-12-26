@@ -13,6 +13,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -45,10 +46,10 @@ QQC2.AbstractButton {
     /*! The theme the daemon is on: what "follow" means right now. */
     readonly property string followedName: client.theme && client.theme.name ? client.theme.name : client.themeName
     /*! The theme on screen, pinned or followed. */
-    readonly property string shownName: theme.available ? theme.name : i18nd(domain, "Plasma colours")
+    readonly property string shownName: theme.available ? theme.name : Tr.srI18nd(domain, "Plasma colours")
     readonly property string stateText: pinned
-        ? i18ndc(domain, "Tooltip; placeholder is a theme name", "Theme: %1 · pinned", shownName)
-        : i18ndc(domain, "Tooltip; placeholder is a theme name", "Theme: %1 · follows the terminal", shownName)
+        ? Tr.srI18ndc(domain, "Tooltip; placeholder is a theme name", "Theme: %1 · pinned", shownName)
+        : Tr.srI18ndc(domain, "Tooltip; placeholder is a theme name", "Theme: %1 · follows the terminal", shownName)
 
     signal followRequested()
     signal pinRequested(string id)
@@ -92,10 +93,10 @@ QQC2.AbstractButton {
     implicitHeight: dotted ? box : snapped(28 * theme.scaleFactor)
 
     Accessible.role: Accessible.Button
-    Accessible.name: i18ndc(domain, "Accessible name; placeholder is a theme name", "Theme: %1", shownName)
+    Accessible.name: Tr.srI18ndc(domain, "Accessible name; placeholder is a theme name", "Theme: %1", shownName)
     Accessible.description: pinned
-        ? i18nd(domain, "Pinned for this widget. Activate to choose another theme.")
-        : i18nd(domain, "Follows the terminal app. Activate to choose a theme.")
+        ? Tr.srI18nd(domain, "Pinned for this widget. Activate to choose another theme.")
+        : Tr.srI18nd(domain, "Follows the terminal app. Activate to choose a theme.")
 
     Tip {
         theme: root.theme

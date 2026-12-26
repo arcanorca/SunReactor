@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -54,7 +55,7 @@ Item {
     implicitHeight: screen.implicitHeight
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18nd(domain, "Displays")
+    Accessible.name: Tr.srI18nd(domain, "Displays")
 
     NdsScreen {
         id: screen
@@ -187,7 +188,7 @@ Item {
             }
             KeyTarget {
                 anchors.fill: parent
-                name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", panel.name,
+                name: Tr.srI18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", panel.name,
                              panel.minPct, panel.maxPct)
                 ring: root.style.ink
                 onActivated: panel.entry.toggleLimits()
@@ -242,8 +243,8 @@ Item {
 
             Repeater {
                 model: [
-                    { label: i18ndc(root.domain, "Night minimum boundary, compact", "Min"), which: 0 },
-                    { label: i18ndc(root.domain, "Day maximum boundary, compact", "Max"), which: 1 },
+                    { label: Tr.srI18ndc(root.domain, "Night minimum boundary, compact", "Min"), which: 0 },
+                    { label: Tr.srI18ndc(root.domain, "Day maximum boundary, compact", "Max"), which: 1 },
                 ]
 
                 delegate: Item {
@@ -278,8 +279,8 @@ Item {
                         value: limitRow.current
                         editable: root.client.isConnected && panel.hasLimits
                         accessibleName: limitRow.modelData.which === 0
-                            ? i18ndc(root.domain, "Night minimum boundary", "Night minimum")
-                            : i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                            ? Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                            : Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                         onCommitted: v => limitRow.modelData.which === 0
                             ? panel.entry.setMin(v)
                             : panel.entry.setMax(v)

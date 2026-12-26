@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -65,8 +66,8 @@ PlasmaComponents3.ItemDelegate {
     readonly property real externalHoldSlotHeight: Math.max(root.theme.gridUnit,
                                                                root.theme.fontSizeSmall + root.theme.spacing)
     readonly property string valueText: hasValue
-        ? i18ndc(domain, "Brightness percentage", "%1%", percent)
-        : i18ndc(domain, "No value is known yet", "—")
+        ? Tr.srI18ndc(domain, "Brightness percentage", "%1%", percent)
+        : Tr.srI18ndc(domain, "No value is known yet", "—")
 
     function holdShortText(remainingS) {
         const seconds = Math.max(0, Number(remainingS) || 0);
@@ -79,12 +80,12 @@ PlasmaComponents3.ItemDelegate {
     }
 
     function externalHoldBadgeText(remainingS) {
-        return i18ndc(domain, "External brightness hold badge", "Held · %1",
+        return Tr.srI18ndc(domain, "External brightness hold badge", "Held · %1",
                       holdShortText(remainingS));
     }
 
     function externalHoldTooltipText(remainingS) {
-        return i18ndc(domain, "External brightness hold tooltip",
+        return Tr.srI18ndc(domain, "External brightness hold tooltip",
                       "Brightness was changed outside SunReactor; auto resumes in %1",
                       holdLongText(remainingS));
     }
@@ -256,7 +257,7 @@ PlasmaComponents3.ItemDelegate {
                                 enabled: visible
                                 icon.name: "window-close"
                                 display: PlasmaComponents3.AbstractButton.IconOnly
-                                text: i18nd(root.domain, "Cancel external brightness hold")
+                                text: Tr.srI18nd(root.domain, "Cancel external brightness hold")
                                 onClicked: root.cancelExternalHold()
                                 Accessible.name: text
                             }
@@ -274,11 +275,11 @@ PlasmaComponents3.ItemDelegate {
                         style: root.style
                         visible: root.hasOverride
                         icon.name: "edit-undo"
-                        text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+                        text: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                         display: PlasmaComponents3.AbstractButton.IconOnly
                         onClicked: root.clearOverrideRequested()
                         QQC2.ToolTip.visible: hovered || visualFocus
-                        QQC2.ToolTip.text: i18nd(root.domain, "Return this display to automatic")
+                        QQC2.ToolTip.text: Tr.srI18nd(root.domain, "Return this display to automatic")
                         QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                     }
 
@@ -306,7 +307,7 @@ PlasmaComponents3.ItemDelegate {
                         checkable: true
                         checked: root.limitsExpanded
                         icon.name: root.limitsExpanded ? "arrow-up" : "configure"
-                        text: i18ndc(root.domain, "Range limits", "%1%–%2%", root.minPct, root.maxPct)
+                        text: Tr.srI18ndc(root.domain, "Range limits", "%1%–%2%", root.minPct, root.maxPct)
                         display: PlasmaComponents3.AbstractButton.TextBesideIcon
                         font.family: root.theme.digitsFont
                         onClicked: root.limitsToggled()
@@ -355,7 +356,7 @@ PlasmaComponents3.ItemDelegate {
 
                 PlasmaComponents3.Label {
                     textFormat: Text.PlainText
-                    text: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                    text: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     font.pixelSize: root.theme.fontSizeSmall
                     color: root.style.secondaryText
                 }
@@ -370,14 +371,14 @@ PlasmaComponents3.ItemDelegate {
                     stepSize: 1
                     enabled: root.controllable && root.hasLimits
                     value: root.minPct >= 0 ? root.minPct : 0
-                    Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                    Accessible.name: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                 }
 
                 PlasmaComponents3.Label {
                     textFormat: Text.PlainText
                     Layout.preferredWidth: root.theme.gridUnit * 2
                     horizontalAlignment: Text.AlignRight
-                    text: i18ndc(root.domain, "Percentage", "%1%", Math.round(minSlider.value))
+                    text: Tr.srI18ndc(root.domain, "Percentage", "%1%", Math.round(minSlider.value))
                     font.features: ({ "tnum": 1 })
                     font.family: root.theme.digitsFont
                     font.pixelSize: root.theme.fontSizeSmall
@@ -392,7 +393,7 @@ PlasmaComponents3.ItemDelegate {
 
                 PlasmaComponents3.Label {
                     textFormat: Text.PlainText
-                    text: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                    text: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     font.pixelSize: root.theme.fontSizeSmall
                     color: root.style.secondaryText
                 }
@@ -407,14 +408,14 @@ PlasmaComponents3.ItemDelegate {
                     stepSize: 1
                     enabled: root.controllable && root.hasLimits
                     value: root.maxPct >= 0 ? root.maxPct : 100
-                    Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                    Accessible.name: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                 }
 
                 PlasmaComponents3.Label {
                     textFormat: Text.PlainText
                     Layout.preferredWidth: root.theme.gridUnit * 2
                     horizontalAlignment: Text.AlignRight
-                    text: i18ndc(root.domain, "Percentage", "%1%", Math.round(maxSlider.value))
+                    text: Tr.srI18ndc(root.domain, "Percentage", "%1%", Math.round(maxSlider.value))
                     font.features: ({ "tnum": 1 })
                     font.family: root.theme.digitsFont
                     font.pixelSize: root.theme.fontSizeSmall

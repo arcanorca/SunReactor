@@ -1,3 +1,4 @@
+.import "Translate.js" as Tr
 // Not a .pragma library: percent() translates, which needs the importing
 // component's context.
 
@@ -7,7 +8,7 @@
  * of the widget's language: 39%, 39 %, %39.
  */
 function percent(value) {
-    return i18ndc("plasma_applet_org.sunreactor.plasma", "Percentage", "%1%",
+    return Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Percentage", "%1%",
                   typeof value === "number" ? Math.round(value) : value);
 }
 

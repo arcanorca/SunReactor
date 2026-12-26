@@ -3685,3 +3685,9 @@ msgstr "Przełącz na Carbon Dark Blades"
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
 #~ msgstr "%1 %"
+
+msgid "Language"
+msgstr "Język"
+
+msgid "System default"
+msgstr "Domyślny język systemu"

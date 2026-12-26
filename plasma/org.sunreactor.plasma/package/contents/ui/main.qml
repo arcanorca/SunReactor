@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
@@ -25,7 +26,7 @@ PlasmoidItem {
     readonly property string domain: "plasma_applet_org.sunreactor.plasma"
 
     function tr(msg: string): string {
-        return i18nd(root.domain, msg); // qmllint disable unqualified
+        return Tr.srI18nd(root.domain, msg); // qmllint disable unqualified
     }
 
     readonly property bool pluginReady: daemonLoader.status === Loader.Ready && daemonLoader.item !== null
@@ -187,7 +188,7 @@ PlasmoidItem {
         if (monitors.length === 1) {
             const only = monitors[0];
             return only.percent >= 0
-                ? i18ndc(root.domain, "Placeholder is a percentage",
+                ? Tr.srI18ndc(root.domain, "Placeholder is a percentage",
                          "Screen brightness at %1%", only.percent)
                 : root.tr("Screen brightness is not known yet");
         }
@@ -195,9 +196,9 @@ PlasmoidItem {
         const lines = [];
         for (const monitor of monitors) {
             lines.push(monitor.percent >= 0
-                ? i18ndc(root.domain, "Display name, then its brightness percentage",
+                ? Tr.srI18ndc(root.domain, "Display name, then its brightness percentage",
                          "%1 at %2%", monitor.logicalId, monitor.percent)
-                : i18ndc(root.domain, "Placeholder is a display name",
+                : Tr.srI18ndc(root.domain, "Placeholder is a display name",
                          "%1 is not known yet", monitor.logicalId));
         }
         if (lines.length > 0) {
@@ -246,8 +247,8 @@ PlasmoidItem {
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: root.pluginReady && root.daemon.isSuspended // qmllint disable missing-property
-                ? i18ndc(root.domain, "@action:inmenu", "Resume Automatic Brightness")
-                : i18ndc(root.domain, "@action:inmenu", "Pause Automatic Brightness")
+                ? Tr.srI18ndc(root.domain, "@action:inmenu", "Resume Automatic Brightness")
+                : Tr.srI18ndc(root.domain, "@action:inmenu", "Pause Automatic Brightness")
             icon.name: root.pluginReady && root.daemon.isSuspended ? "media-playback-start" : "media-playback-pause" // qmllint disable missing-property
             enabled: root.pluginReady && root.daemon.isConnected // qmllint disable missing-property
             onTriggered: {
@@ -264,32 +265,32 @@ PlasmoidItem {
             }
         },
         PlasmaCore.Action {
-            text: i18ndc(root.domain, "@action:inmenu", "Switch Back to Automatic")
+            text: Tr.srI18ndc(root.domain, "@action:inmenu", "Switch Back to Automatic")
             icon.name: "edit-undo"
             visible: root.pluginReady && root.daemon.isOverrideActive // qmllint disable missing-property
             onTriggered: if (root.pluginReady) root.daemon.clearAllOverrides() // qmllint disable missing-property
         },
         PlasmaCore.Action {
-            text: i18ndc(root.domain, "@action:inmenu", "Update Now")
+            text: Tr.srI18ndc(root.domain, "@action:inmenu", "Update Now")
             icon.name: "view-refresh"
             enabled: root.pluginReady && root.daemon.isConnected // qmllint disable missing-property
             onTriggered: if (root.pluginReady) root.daemon.runOnce(true) // qmllint disable missing-property
         },
         PlasmaCore.Action {
-            text: i18ndc(root.domain, "@action:inmenu", "Fetch Weather Again")
+            text: Tr.srI18ndc(root.domain, "@action:inmenu", "Fetch Weather Again")
             icon.name: "weather-many-clouds"
             visible: root.pluginReady && root.daemon.weatherEnabled // qmllint disable missing-property
             onTriggered: if (root.pluginReady) root.daemon.refreshWeather() // qmllint disable missing-property
         },
         PlasmaCore.Action {
-            text: i18ndc(root.domain, "@action:inmenu", "Reload Service Configuration")
+            text: Tr.srI18ndc(root.domain, "@action:inmenu", "Reload Service Configuration")
             icon.name: "document-revert"
             enabled: root.pluginReady && root.daemon.isConnected // qmllint disable missing-property
             priority: PlasmaCore.Action.LowPriority
             onTriggered: if (root.pluginReady) root.daemon.reloadConfig() // qmllint disable missing-property
         },
         PlasmaCore.Action {
-            text: i18ndc(root.domain, "@action:inmenu", "Open in Terminal…")
+            text: Tr.srI18ndc(root.domain, "@action:inmenu", "Open in Terminal…")
             icon.name: "utilities-terminal"
             visible: root.pluginReady
             priority: PlasmaCore.Action.LowPriority

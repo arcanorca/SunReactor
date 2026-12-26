@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::thread;
@@ -354,7 +355,7 @@ fn exchange(
         mark_disconnected(events, connection_state, error.to_string());
         (
             ErrorCategory::DaemonUnavailable,
-            String::from("daemon socket not found"),
+            String::from(tr("daemon socket not found")),
         )
     })?;
 
@@ -371,7 +372,7 @@ fn exchange(
                 Response::Error { message, .. } => Err((ErrorCategory::DaemonRejected, message)),
                 _ => Err((
                     ErrorCategory::Transport,
-                    format!("unexpected daemon response: {kind_name}"),
+                    crate::tr_format!("unexpected daemon response: {kind_name}"),
                 )),
             }
         }
@@ -379,12 +380,12 @@ fn exchange(
             mark_disconnected(events, connection_state, message.clone());
             Err((
                 ErrorCategory::DaemonUnavailable,
-                format!("daemon unavailable ({message})"),
+                crate::tr_format!("daemon unavailable ({message})"),
             ))
         }
         Err(IpcError::Io { source, .. }) if is_timeout(source.kind()) => Err((
             ErrorCategory::Timeout,
-            String::from("daemon did not respond (timeout)"),
+            String::from(tr("daemon did not respond (timeout)")),
         )),
         Err(error) => {
             mark_disconnected(events, connection_state, error.to_string());

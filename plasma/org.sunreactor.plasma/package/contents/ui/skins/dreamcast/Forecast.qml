@@ -2,6 +2,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -97,7 +98,7 @@ ColumnLayout {
                         x: root.style.snap((slot.width - width) / 2)
                         y: root.style.snap(plate.y + root.style.gap2 / 2)
                         style: root.style
-                        text: i18ndc(root.domain, "Temperature in degrees, compact", "%1°",
+                        text: Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°",
                                      Format.tempRounded(slot.modelData.temperatureC, root.client.isFahrenheit))
                     }
                 }

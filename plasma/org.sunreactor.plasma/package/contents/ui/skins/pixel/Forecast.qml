@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -37,7 +38,7 @@ Item {
     implicitHeight: surface.implicitHeight
 
     Accessible.role: Accessible.List
-    Accessible.name: i18ndc(settings.domain, "Title of the forecast panel", "Forecast")
+    Accessible.name: Tr.srI18ndc(settings.domain, "Title of the forecast panel", "Forecast")
 
     PixelSurface {
         id: surface
@@ -54,7 +55,7 @@ Item {
             theme: root.theme
             style: pstyle
             width: surface.artWidth
-            title: i18ndc(root.settings.domain, "Title of the forecast panel", "Forecast")
+            title: Tr.srI18ndc(root.settings.domain, "Title of the forecast panel", "Forecast")
             contentHeight: 2 * pstyle.textHeight + root.skySize + 2 * 4
 
             Repeater {
@@ -65,7 +66,7 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property int slotWidth: Math.floor(panel.contentWidth / root.slots)
-                    readonly property string temperature: i18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
+                    readonly property string temperature: Tr.srI18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
                         Format.tempRounded(modelData.temperatureC, root.client.isFahrenheit))
 
                     x: index * slotWidth

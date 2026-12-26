@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -50,15 +51,15 @@ RowLayout {
     readonly property string stateWord: {
         switch (client.mode) {
         case SunReactorClient.Offline:
-            return i18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Offline");
+            return Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Offline");
         case SunReactorClient.Paused:
-            return i18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Paused");
+            return Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Paused");
         case SunReactorClient.Manual:
-            return i18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Manual");
+            return Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Manual");
         case SunReactorClient.IdleDimmed:
-            return i18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Idle");
+            return Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Idle");
         default:
-            return i18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Live");
+            return Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Daemon state in the status bar", "Live");
         }
     }
 

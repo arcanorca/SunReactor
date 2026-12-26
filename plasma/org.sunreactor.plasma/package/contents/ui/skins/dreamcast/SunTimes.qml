@@ -5,6 +5,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -33,7 +34,7 @@ ColumnLayout {
     readonly property real dayEnd: samples.length > 0 ? samples[samples.length - 1].t : client.sunsetEpochS + 3600 * 3
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: i18nd(domain, "Sun times")
+    Accessible.name: Tr.srI18nd(domain, "Sun times")
 
     component Time: Item {
         id: time
@@ -90,18 +91,18 @@ ColumnLayout {
 
                 Time {
                     side: -1
-                    words: i18ndc(root.domain, "Sun times: sunrise, then the time", "Rise %1",
+                    words: Tr.srI18ndc(root.domain, "Sun times: sunrise, then the time", "Rise %1",
                                   Format.timeText(root.client.sunriseEpochS))
                 }
                 Time {
                     side: 0
                     visible: root.client.solarNoonEpochS > 0
-                    words: i18ndc(root.domain, "Sun times: solar noon, then the time", "Noon %1",
+                    words: Tr.srI18ndc(root.domain, "Sun times: solar noon, then the time", "Noon %1",
                                   Format.timeText(root.client.solarNoonEpochS))
                 }
                 Time {
                     side: 1
-                    words: i18ndc(root.domain, "Sun times: sunset, then the time", "Set %1",
+                    words: Tr.srI18ndc(root.domain, "Sun times: sunset, then the time", "Set %1",
                                   Format.timeText(root.client.sunsetEpochS))
                 }
             }
@@ -145,7 +146,7 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignHCenter
                 visible: root.settings.showSolarElevation && root.client.hasSolarElevation
                 style: root.style
-                text: i18ndc(root.domain, "Angle in degrees", "%1°", root.client.solarElevation.toFixed(1))
+                text: Tr.srI18ndc(root.domain, "Angle in degrees", "%1°", root.client.solarElevation.toFixed(1))
             }
         }
     }

@@ -5,6 +5,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
@@ -76,7 +77,7 @@ NativeCard {
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: i18ndc(root.settings.domain,
+                    text: Tr.srI18ndc(root.settings.domain,
                                  "Temperature in degrees, compact", "%1°",
                                  Format.tempRounded(slot.modelData.temperatureC, root.client.isFahrenheit))
                     textFormat: Text.PlainText

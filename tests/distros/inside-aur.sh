@@ -7,7 +7,7 @@
 set -euo pipefail
 
 pacman -Syu --noconfirm --needed base-devel git namcap cargo cmake extra-cmake-modules \
-    qt6-base qt6-declarative libplasma kirigami kcmutils >/dev/null
+    qt6-base qt6-declarative ki18n libplasma kirigami kcmutils >/dev/null
 useradd -m builder
 version=$(sed -n '/^version = /{s/^version = "\([^"]*\)"/\1/p;q;}' /src/Cargo.toml)
 

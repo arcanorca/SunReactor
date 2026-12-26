@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::Rect,
     text::{Line, Span},
@@ -51,13 +52,13 @@ fn sun_strip_items(app: &Model, view: &WeatherViewModel) -> (Vec<SunStripItem>, 
     let daylight = match (&anchors.sunrise, &anchors.sunset) {
         (Some(sunrise), Some(sunset)) if sunset > sunrise => {
             let minutes = (*sunset - *sunrise).num_minutes();
-            format!("{}h {:02}m", minutes / 60, minutes % 60)
+            crate::tr_format!("{}h {:02}m", minutes / 60, minutes % 60)
         }
         _ => String::from("—"),
     };
     let location = &app.config.location;
     let place = if location.city.trim().is_empty() {
-        String::from("Configured location")
+        String::from(tr("Configured location"))
     } else {
         location.city.trim().to_owned()
     };
@@ -72,32 +73,32 @@ fn sun_strip_items(app: &Model, view: &WeatherViewModel) -> (Vec<SunStripItem>, 
         vec![
             SunStripItem {
                 glyph: "↑",
-                label: "Sunrise",
+                label: tr("Sunrise"),
                 value: time(anchors.sunrise.as_ref()),
             },
             SunStripItem {
                 glyph: kit::BRAND_MARK,
-                label: "Solar noon",
+                label: tr("Solar noon"),
                 value: time(anchors.noon.as_ref()),
             },
             SunStripItem {
                 glyph: "↓",
-                label: "Sunset",
+                label: tr("Sunset"),
                 value: time(anchors.sunset.as_ref()),
             },
             SunStripItem {
                 glyph: "◐",
-                label: "Daylight",
+                label: tr("Daylight"),
                 value: daylight,
             },
             SunStripItem {
                 glyph: "◎",
-                label: "Location",
+                label: tr("Location"),
                 value: format!("{place}  {coordinates}"),
             },
             SunStripItem {
                 glyph: "≡",
-                label: "Weather data",
+                label: tr("Weather data"),
                 value: view.source_label.clone(),
             },
         ],
@@ -114,14 +115,15 @@ fn sun_strip_width(items: &[SunStripItem]) -> usize {
 }
 
 fn fit_sun_strip_items(items: &mut Vec<SunStripItem>, place: &str, width: u16) {
-    for label in ["Weather data", "Daylight", "Solar noon"] {
+    // Remove optional entries in priority order, independent of translated labels.
+    for glyph in ["≡", "◐", kit::BRAND_MARK] {
         if sun_strip_width(items) <= usize::from(width) {
             break;
         }
-        items.retain(|item| item.label != label);
+        items.retain(|item| item.glyph != glyph);
     }
     if sun_strip_width(items) > usize::from(width) {
-        if let Some(item) = items.iter_mut().find(|item| item.label == "Location") {
+        if let Some(item) = items.iter_mut().find(|item| item.glyph == "◎") {
             place.clone_into(&mut item.value);
         }
     }
@@ -142,6 +144,9 @@ fn render_sun_strip_items(
         inner.width.saturating_sub(content) / (items.len().saturating_sub(1) as u16).max(1);
     let mut x = inner.x;
     for (index, (item, width)) in items.iter().zip(&widths).enumerate() {
+        if x >= inner.right() {
+            break;
+        }
         f.render_widget(
             Paragraph::new(vec![
                 Line::from(vec![
@@ -153,7 +158,7 @@ fn render_sun_strip_items(
                     Span::styled(item.value.clone(), styles.text_primary),
                 ]),
             ]),
-            Rect::new(x, inner.y, (*width).min(inner.x + inner.width - x), 2),
+            Rect::new(x, inner.y, (*width).min(inner.right() - x), 2),
         );
         x += width;
         if index + 1 < items.len() {

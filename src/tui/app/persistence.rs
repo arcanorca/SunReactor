@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::{Duration, Instant};
 
 use crate::config::{self as app_config, Config, ConfigError};
@@ -93,7 +94,7 @@ impl Model {
                         self.action_state = ActionState::Warning {
                             action: timed_out_action,
                             category: ErrorCategory::Timeout,
-                            message: String::from("Saved — daemon did not respond"),
+                            message: String::from(tr("Saved — daemon did not respond")),
                             completed_at: now,
                         };
                     } else {
@@ -103,7 +104,7 @@ impl Model {
                         self.action_state = ActionState::Error {
                             action: timed_out_action,
                             category: ErrorCategory::Timeout,
-                            message: format!(
+                            message: crate::tr_format!(
                                 "{}: daemon did not respond (timeout)",
                                 timed_out_action.label()
                             ),
@@ -124,7 +125,7 @@ impl Model {
             self.action_state = ActionState::Warning {
                 action: ActionKind::SaveConfig,
                 category: ErrorCategory::Busy,
-                message: String::from("Daemon not told yet · quit again to leave"),
+                message: String::from(tr("Daemon not told yet · quit again to leave")),
                 completed_at: Instant::now(),
             };
             return;
@@ -135,7 +136,7 @@ impl Model {
         }
         self.quit_refused = true;
         if let ActionState::Error { message, .. } = &mut self.action_state {
-            message.push_str(" · quit again to discard");
+            message.push_str(tr(" · quit again to discard"));
         }
     }
 
@@ -194,7 +195,7 @@ impl Model {
             self.action_state = ActionState::Error {
                 action: ActionKind::SaveConfig,
                 category: ErrorCategory::Validation,
-                message: format!("Invalid value: {error}"),
+                message: crate::tr_format!("Invalid value: {error}"),
                 completed_at: Instant::now(),
             };
             return false;
@@ -203,7 +204,7 @@ impl Model {
         let mut candidate = self.config.clone();
         self.form.apply_to_config(&mut candidate);
 
-        self.commit_config(&candidate, String::from("Saving configuration…"))
+        self.commit_config(&candidate, String::from(tr("Saving configuration…")))
     }
 
     pub(crate) fn commit_config(&mut self, candidate: &Config, description: String) -> bool {
@@ -239,11 +240,11 @@ impl Model {
                 let unreadable = path.is_ok_and(|path| app_config::load_from_path(&path).is_err());
                 let (shown, message) = if unreadable {
                     (
-                        format!("Not saved, fix config.toml first: {error}"),
-                        String::from("Not saved: config.toml cannot be read, fix it first"),
+                        crate::tr_format!("Not saved, fix config.toml first: {error}"),
+                        String::from(tr("Not saved: config.toml cannot be read, fix it first")),
                     )
                 } else {
-                    (error.clone(), format!("Save failed: {error}"))
+                    (error.clone(), crate::tr_format!("Save failed: {error}"))
                 };
                 self.config_error = Some(shown);
                 self.last_config_mutation = None;
@@ -300,8 +301,8 @@ impl Model {
         match self.form.suspend_duration_minutes() {
             Ok(minutes) => {
                 let desc = match minutes {
-                    Some(m) => format!("Suspending writes for {m}m…"),
-                    None => String::from("Suspending writes until resume…"),
+                    Some(m) => crate::tr_format!("Suspending writes for {m}m…"),
+                    None => String::from(tr("Suspending writes until resume…")),
                 };
                 let command_id =
                     self.send_command(ActionKind::Suspend, Request::Suspend { minutes });
@@ -316,7 +317,7 @@ impl Model {
                 self.action_state = ActionState::Error {
                     action: ActionKind::Suspend,
                     category: ErrorCategory::Validation,
-                    message: format!("Invalid value: {error}"),
+                    message: crate::tr_format!("Invalid value: {error}"),
                     completed_at: Instant::now(),
                 };
             }
@@ -332,7 +333,7 @@ impl Model {
         self.action_state = ActionState::Pending {
             command_id,
             action: ActionKind::Resume,
-            description: String::from("Resuming daemon writes…"),
+            description: String::from(tr("Resuming daemon writes…")),
             started_at: Instant::now(),
         };
     }
@@ -363,7 +364,7 @@ impl Model {
         self.action_state = ActionState::Pending {
             command_id,
             action: ActionKind::Forget,
-            description: String::from("Forgetting the display…"),
+            description: String::from(tr("Forgetting the display…")),
             started_at: Instant::now(),
         };
     }
@@ -377,7 +378,7 @@ impl Model {
         self.action_state = ActionState::Pending {
             command_id,
             action: ActionKind::RefreshWeather,
-            description: String::from("Refreshing weather…"),
+            description: String::from(tr("Refreshing weather…")),
             started_at: Instant::now(),
         };
     }
@@ -387,7 +388,7 @@ impl Model {
             self.action_state = ActionState::Error {
                 action: ActionKind::SetCloudDimming,
                 category: ErrorCategory::Validation,
-                message: String::from("Cloud dimming must be between 0 and 50%"),
+                message: String::from(tr("Cloud dimming must be between 0 and 50%")),
                 completed_at: Instant::now(),
             };
             return false;
@@ -416,7 +417,7 @@ impl Model {
             self.action_state = ActionState::Pending {
                 command_id,
                 action: ActionKind::SetCloudDimming,
-                description: format!("Setting cloud dimming to {percent}%…"),
+                description: crate::tr_format!("Setting cloud dimming to {percent}%…"),
                 started_at: Instant::now(),
             };
             true

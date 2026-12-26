@@ -10,6 +10,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -91,7 +92,7 @@ Item {
             Chip {
                 visible: root.hasOverride
                 style: root.style
-                text: i18ndc(root.domain,
+                text: Tr.srI18ndc(root.domain,
                              "Return to automatic solar tracking", "Auto")
                 onClicked: root.entry.clear()
             }
@@ -101,7 +102,7 @@ Item {
                 style: root.style
                 chevron: true
                 open: root.entry.limitsOpen
-                text: i18ndc(root.domain,
+                text: Tr.srI18ndc(root.domain,
                              "Range button: the automatic minimum and maximum", "Range %1–%2",
                              root.entry.minPct, root.entry.maxPct)
                 onClicked: root.entry.toggleLimits()
@@ -122,8 +123,8 @@ Item {
                 enabled: root.entry.controllable && root.hasValue
                 Accessible.name: root.entry.spokenName
                 Accessible.description: root.hasValue
-                    ? i18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
-                    : i18ndc(root.domain, "No value is known yet", "—")
+                    ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
+                    : Tr.srI18ndc(root.domain, "No value is known yet", "—")
 
                 onRequested: p => root.entry.request(p)
             }
@@ -150,7 +151,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(58)
-                    text: i18ndc(root.domain, "Day maximum boundary", "Day max")
+                    text: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day max")
                     textFormat: Text.PlainText
                     font: root.style.caption
                     color: root.style.inkSecondary
@@ -166,7 +167,7 @@ Item {
                     percent: root.entry.maxPct
                     from: Math.round(nightMin.value)
                     onRequested: p => root.entry.setMax(p)
-                    Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                    Accessible.name: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(30)
@@ -184,7 +185,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(58)
-                    text: i18ndc(root.domain, "Night minimum boundary", "Night min")
+                    text: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night min")
                     textFormat: Text.PlainText
                     font: root.style.caption
                     color: root.style.inkSecondary
@@ -200,7 +201,7 @@ Item {
                     percent: root.entry.minPct
                     to: Math.round(dayMax.value)
                     onRequested: p => root.entry.setMin(p)
-                    Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                    Accessible.name: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                 }
                 Text {
                     Layout.preferredWidth: root.style.snap(30)

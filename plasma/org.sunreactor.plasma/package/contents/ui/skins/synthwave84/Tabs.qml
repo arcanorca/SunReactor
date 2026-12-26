@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 
 import "../../engine"
@@ -29,7 +30,7 @@ FocusScope {
     activeFocusOnTab: tabs.length > 1
 
     Accessible.role: Accessible.PageTabList
-    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
+    Accessible.name: Tr.srI18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     Keys.onLeftPressed: root.picked(Modules.step(root.current, -1))
     Keys.onRightPressed: root.picked(Modules.step(root.current, 1))

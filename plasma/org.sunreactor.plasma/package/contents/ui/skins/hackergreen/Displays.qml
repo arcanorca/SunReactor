@@ -15,6 +15,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -72,7 +73,7 @@ FocusScope {
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Table
-    Accessible.name: i18nd(domain, "Displays")
+    Accessible.name: Tr.srI18nd(domain, "Displays")
     implicitHeight: section.implicitHeight
 
     Keys.onUpPressed: event => ctl.up()
@@ -93,9 +94,9 @@ FocusScope {
         tm: term
         theme: root.theme
         width: root.width
-        title: i18ndc(root.domain, "Section title of the displays", "DISPLAYS")
+        title: Tr.srI18ndc(root.domain, "Section title of the displays", "DISPLAYS")
         metaRuns: root.monitors.length < 2 ? [] : [{
-            t: i18ndc(root.domain, "Position of the selected display in the list", "%1 of %2",
+            t: Tr.srI18ndc(root.domain, "Position of the selected display in the list", "%1 of %2",
                       (ctl.cursor && ctl.cursor.mon >= 0 ? ctl.cursor.mon : 0) + 1, root.monitors.length),
             c: root.theme.textMuted }]
         bodyHeight: column.height
@@ -242,7 +243,7 @@ FocusScope {
                                 if (block.entry.off) {
                                     out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.textMuted, b: true });
                                 } else if (m.unreachable) {
-                                    out.push({ t: i18ndc(root.domain, "Display is not answering; seconds until the next try",
+                                    out.push({ t: Tr.srI18ndc(root.domain, "Display is not answering; seconds until the next try",
                                                          "[ RETRY %1s ]", m.backoffRemainingS), c: t.warning, b: true });
                                 } else if (block.entry.waiting) {
                                     out.push({ t: "[ " + block.entry.stateText.toLocaleUpperCase() + " ]", c: t.textMuted });
@@ -253,23 +254,23 @@ FocusScope {
                                 } else if (block.manual) {
                                     out.push(Hg.flag(t, "warn", block.entry.stateText.toLocaleUpperCase()));
                                 } else {
-                                    out.push(Hg.flag(t, "ok", i18ndc(root.domain, "Brightness follows the automatic curve", "AUTO")));
+                                    out.push(Hg.flag(t, "ok", Tr.srI18ndc(root.domain, "Brightness follows the automatic curve", "AUTO")));
                                 }
                                 const tail = [];
                                 if (block.hasLimits) {
                                     tail.push({ t: " · ", c: t.borderInactive });
-                                    tail.push({ t: i18ndc(root.domain, "Brightness range limits", "range %1–%2%",
+                                    tail.push({ t: Tr.srI18ndc(root.domain, "Brightness range limits", "range %1–%2%",
                                                           block.limits[0], block.limits[1]),
                                                 c: block.open || rangeHit.containsMouse ? t.accent : t.textMuted, k: "range" });
                                 }
                                 if (block.manual) {
                                     tail.push({ t: "  " });
                                     tail.push({ t: "a", c: autoHit.containsMouse ? t.accent : t.fg, b: true, k: "auto" });
-                                    tail.push({ t: " " + i18ndc(root.domain, "Key hint: back to automatic brightness", "auto"),
+                                    tail.push({ t: " " + Tr.srI18ndc(root.domain, "Key hint: back to automatic brightness", "auto"),
                                                 c: autoHit.containsMouse ? t.accent : t.textMuted, k: "auto2" });
                                 }
                                 // The target goes first when the line is too long: the way back (the key hint) stays.
-                                const target = { t: " " + i18ndc(root.domain, "Placeholder is the brightness the curve targets now", "target %1%", block.target), c: t.textMuted };
+                                const target = { t: " " + Tr.srI18ndc(root.domain, "Placeholder is the brightness the curve targets now", "target %1%", block.target), c: t.textMuted };
                                 const used = out.concat(tail).reduce((n, r) => n + term.len(r.t), 0);
                                 if (block.target >= 0 && m.enabled && !block.unavailable
                                         && used + term.len(target.t) <= Math.max(0, root.innerCols - 2)) {
@@ -283,7 +284,7 @@ FocusScope {
                             id: rangeHit
 
                             Accessible.role: Accessible.Button
-                            Accessible.name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", block.entry.name, block.entry.minPct, block.entry.maxPct)
+                            Accessible.name: Tr.srI18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", block.entry.name, block.entry.minPct, block.entry.maxPct)
                             Accessible.onPressAction: ctl.toggleRange(block.index)
                             readonly property var span: detail.span("range")
                             visible: block.hasLimits && span !== null
@@ -301,7 +302,7 @@ FocusScope {
                             id: autoHit
 
                             Accessible.role: Accessible.Button
-                            Accessible.name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", block.entry.name)
+                            Accessible.name: Tr.srI18ndc(root.domain, "@action:button", "Automatic brightness for %1", block.entry.name)
                             Accessible.onPressAction: ctl.automatic(block.index)
                             readonly property var span: detail.span("auto")
                             visible: root.client.isConnected && span !== null
@@ -335,7 +336,7 @@ FocusScope {
                         height: term.ch
 
                         TermRange {
-                            accessibleName: i18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
+                            accessibleName: Tr.srI18ndc(root.domain, "@info accessible name", "Brightness limits of %1", block.m.logicalId)
                             tm: term
                             theme: root.theme
                             x: term.cx(4)
@@ -372,8 +373,8 @@ FocusScope {
                                 tm: term
                                 theme: root.theme
                                 x: term.cx(2)
-                                label: rangeChoice.index === 0 ? i18ndc(root.domain, "Night minimum boundary", "minimum")
-                                                   : i18ndc(root.domain, "Day maximum boundary", "maximum")
+                                label: rangeChoice.index === 0 ? Tr.srI18ndc(root.domain, "Night minimum boundary", "minimum")
+                                                   : Tr.srI18ndc(root.domain, "Day maximum boundary", "maximum")
                                 current: ctl.isCursor(block.index, rangeChoice.modelData)
                                 active: root.activeFocus
                                 onClicked: ctl.select(block.index, rangeChoice.modelData)

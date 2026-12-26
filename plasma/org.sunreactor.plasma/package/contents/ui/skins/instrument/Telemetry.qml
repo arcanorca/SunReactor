@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -137,7 +138,7 @@ Item {
 
                                     text: channel.modelData.appliedPercent >= 0
                                         ? String(channel.modelData.appliedPercent)
-                                        : i18ndc(root.domain, "No value is known yet", "—")
+                                        : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                                     textFormat: Text.PlainText
                                     font: root.style.dataFont
                                     color: root.style.ink

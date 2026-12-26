@@ -5,6 +5,7 @@ pub(crate) fn now_epoch_seconds() -> u64 {
         .as_secs()
 }
 
+use crate::tui::i18n::{tr, tr_dynamic};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use ratatui::{
@@ -35,7 +36,7 @@ pub(crate) fn monitor_state(
     let Some(monitor) = monitor else {
         return (
             kit::HOLLOW,
-            String::from("Waiting for daemon"),
+            String::from(tr("Waiting for daemon")),
             styles.text_muted,
         );
     };
@@ -44,38 +45,42 @@ pub(crate) fn monitor_state(
     let warn = |label: String| (kit::WARN, label, styles.status_warning);
     let quiet = |label: &str| (kit::HOLLOW, String::from(label), styles.text_muted);
     match (monitor.display_state(now_epoch_s), &monitor.problem) {
-        (DisplayState::Off, _) => quiet("Disabled"),
-        (DisplayState::Waiting, _) if monitor.connected == Some(false) => quiet("Not connected"),
+        (DisplayState::Off, _) => quiet(tr("Disabled")),
+        (DisplayState::Waiting, _) if monitor.connected == Some(false) => {
+            quiet(tr("Not connected"))
+        }
         (DisplayState::Waiting, Some(problem)) => quiet(problem_tag(problem.code)),
         (_, Some(problem)) => warn(String::from(problem_tag(problem.code))),
         (DisplayState::Unavailable, None) => warn(
             match remaining(monitor.backoff_until_epoch_s).filter(|seconds| *seconds > 0) {
-                Some(seconds) => format!("Retrying in {seconds}s"),
-                None => String::from("Unavailable"),
+                Some(seconds) => crate::tr_format!("Retrying in {seconds}s"),
+                None => String::from(tr("Unavailable")),
             },
         ),
         (DisplayState::Contested, None) => warn(
             match remaining(monitor.contested_until_epoch_s).filter(|seconds| *seconds > 0) {
-                Some(seconds) => format!("Contested · {}m", seconds.saturating_add(59) / 60),
-                None => String::from("Contested"),
+                Some(seconds) => {
+                    crate::tr_format!("Contested · {}m", seconds.saturating_add(59) / 60)
+                }
+                None => String::from(tr("Contested")),
             },
         ),
         (DisplayState::Deferred, None) => warn(
             match remaining(monitor.manual_deferred_until_epoch_s).filter(|seconds| *seconds > 0) {
-                Some(seconds) => format!("Manual cap · {seconds}s"),
-                None => String::from("Write budget deferred"),
+                Some(seconds) => crate::tr_format!("Manual cap · {seconds}s"),
+                None => String::from(tr("Write budget deferred")),
             },
         ),
-        (DisplayState::Duplicate, None) => quiet("Duplicate of another display"),
+        (DisplayState::Duplicate, None) => quiet(tr("Duplicate of another display")),
         (DisplayState::Ambiguous, None) => (
             kit::WARN,
-            String::from("Needs selector review"),
+            String::from(tr("Needs selector review")),
             styles.status_error,
         ),
-        (DisplayState::Retargeted, None) => warn(String::from("Connector changed")),
+        (DisplayState::Retargeted, None) => warn(String::from(tr("Connector changed"))),
         _ => match monitor.topology.as_deref() {
-            Some("present") | None => (kit::DOT, String::from("Ready"), styles.status_success),
-            Some(_) => quiet("Checking"),
+            Some("present") | None => (kit::DOT, String::from(tr("Ready")), styles.status_success),
+            Some(_) => quiet(tr("Checking")),
         },
     }
 }
@@ -83,25 +88,25 @@ pub(crate) fn monitor_state(
 /// The short header label for a problem; the sentence is shown in the pane.
 fn problem_tag(code: ProblemCode) -> &'static str {
     match code {
-        ProblemCode::DdcutilMissing => "No ddcutil",
-        ProblemCode::I2cDevMissing => "No i2c-dev",
-        ProblemCode::I2cPermissionDenied => "No access",
-        ProblemCode::DisplayNotFound => "Not found",
-        ProblemCode::DdcNotResponding => "No DDC/CI",
-        ProblemCode::DdcTimeout => "Timeout",
-        ProblemCode::BacklightNotWritable => "Read-only",
-        ProblemCode::WriteFailed => "Write failed",
-        ProblemCode::ConfigInvalid => "Config error",
-        ProblemCode::DisplayOff => "Display off",
-        ProblemCode::DisplayNotAnswering => "Waiting",
-        ProblemCode::DisplayWaking => "Waking",
-        ProblemCode::PhysicalMonitorAmbiguous => "Mirrored",
-        ProblemCode::DisplayAmbiguous => "Which one?",
-        ProblemCode::BusSelectorOnly => "Bus only",
-        ProblemCode::DuplicateDisplay => "Duplicate",
-        ProblemCode::Contested => "Contested",
-        ProblemCode::ReadbackStale => "Unchecked",
-        ProblemCode::Unknown => "Unavailable",
+        ProblemCode::DdcutilMissing => tr("No ddcutil"),
+        ProblemCode::I2cDevMissing => tr("No i2c-dev"),
+        ProblemCode::I2cPermissionDenied => tr("No access"),
+        ProblemCode::DisplayNotFound => tr("Not found"),
+        ProblemCode::DdcNotResponding => tr("No DDC/CI"),
+        ProblemCode::DdcTimeout => tr("Timeout"),
+        ProblemCode::BacklightNotWritable => tr("Read-only"),
+        ProblemCode::WriteFailed => tr("Write failed"),
+        ProblemCode::ConfigInvalid => tr("Config error"),
+        ProblemCode::DisplayOff => tr("Display off"),
+        ProblemCode::DisplayNotAnswering => tr("Waiting"),
+        ProblemCode::DisplayWaking => tr("Waking"),
+        ProblemCode::PhysicalMonitorAmbiguous => tr("Mirrored"),
+        ProblemCode::DisplayAmbiguous => tr("Which one?"),
+        ProblemCode::BusSelectorOnly => tr("Bus only"),
+        ProblemCode::DuplicateDisplay => tr("Duplicate"),
+        ProblemCode::Contested => tr("Contested"),
+        ProblemCode::ReadbackStale => tr("Unchecked"),
+        ProblemCode::Unknown => tr("Unavailable"),
     }
 }
 
@@ -112,16 +117,22 @@ pub(crate) fn wrapped(text: &str, width: u16, style: ratatui::style::Style) -> V
     let mut rows = vec![String::new()];
     for word in text.split_whitespace() {
         let row = rows.last_mut().expect("starts with one row");
-        if !row.is_empty() && row.chars().count() + 1 + word.chars().count() > room {
+        if !row.is_empty() && kit::cell_width(row) + 1 + kit::cell_width(word) > room {
             rows.push(String::new());
         } else if !row.is_empty() {
             row.push(' ');
         }
-        for character in word.chars() {
-            if rows.last().expect("never empty").chars().count() >= room {
+        let mut used = kit::cell_width(rows.last().expect("never empty"));
+        for grapheme in Span::raw(word).styled_graphemes(style) {
+            let cells = kit::cell_width(grapheme.symbol);
+            if used + cells > room {
                 rows.push(String::new());
+                used = 0;
             }
-            rows.last_mut().expect("never empty").push(character);
+            rows.last_mut()
+                .expect("never empty")
+                .push_str(grapheme.symbol);
+            used += cells;
         }
     }
     rows.into_iter()
@@ -140,9 +151,30 @@ pub(crate) fn problem_lines(
     } else {
         styles.status_warning
     };
-    let mut lines = wrapped(&problem.message, width, style);
+    // Waiting reports append a numeric readback to a stable diagnostic.
+    let message = problem
+        .message
+        .rsplit_once(" Last known brightness: ")
+        .and_then(|(reason, value)| Some((reason, value.strip_suffix("%.")?.parse::<u8>().ok()?)))
+        .map(|(reason, percent)| {
+            let mut text = tr_dynamic(reason).to_owned();
+            text.push_str(&crate::tr_format!(" Last known brightness: {percent}%."));
+            text
+        });
+    let mut lines = wrapped(
+        message
+            .as_deref()
+            .unwrap_or_else(|| tr_dynamic(&problem.message)),
+        width,
+        style,
+    );
     if let Some(fix) = &problem.fix {
-        lines.extend(wrapped(&format!("Fix: {fix}"), width, styles.text_primary));
+        let fix = tr_dynamic(fix);
+        lines.extend(wrapped(
+            &crate::tr_format!("Fix: {fix}"),
+            width,
+            styles.text_primary,
+        ));
     }
     lines
 }
@@ -196,7 +228,7 @@ fn path_lines(path: &str, width: u16, styles: &SemanticStyles) -> Vec<Line<'stat
         .map(|(row, mut line)| {
             let value = line.spans.split_off(1);
             if row == 0 {
-                return kit::data_line("Path", LABEL_WIDTH, value, styles);
+                return kit::data_line(tr("Path"), LABEL_WIDTH, value, styles);
             }
             let mut spans = vec![Span::raw(" ".repeat(column))];
             spans.extend(value);
@@ -249,7 +281,7 @@ pub(crate) fn render_monitor_detail(
             Span::styled(
                 monitor
                     .backend
-                    .map_or("Unknown", crate::backends::BackendKind::display_label),
+                    .map_or_else(|| tr("Unknown"), |backend| tr(backend.display_label())),
                 styles.text_muted,
             ),
             Span::styled(kit::SEPARATOR, styles.border_normal),
@@ -270,19 +302,23 @@ pub(crate) fn render_monitor_detail(
     let width = inner.width;
 
     // ── Brightness ────────────────────────────────────────────────────────
-    let mut brightness = vec![kit::heading("Brightness", width, styles)];
+    let mut brightness = vec![kit::heading(tr("Brightness"), width, styles)];
     if let Some(problem) = &monitor.problem {
         brightness.extend(problem_lines(problem, width, styles));
     }
     if app.can_forget(&monitor.logical_id) {
-        brightness.extend(wrapped("f  Forget this display", width, styles.text_muted));
+        brightness.extend(wrapped(
+            tr("f  Forget this display"),
+            width,
+            styles.text_muted,
+        ));
     }
     let problem_rows = brightness.len() - 1;
     brightness.push(kit::data_line(
-        "Applied",
+        tr("Applied"),
         LABEL_WIDTH,
         applied.map_or_else(
-            || vec![Span::styled("Unknown", styles.text_muted)],
+            || vec![Span::styled(tr("Unknown"), styles.text_muted)],
             |value| {
                 let mut value = vec![
                     Span::styled(format!("{} ", kit::DOT), styles.data_value),
@@ -290,7 +326,10 @@ pub(crate) fn render_monitor_detail(
                 ];
                 if let Some(hold) = monitor.external_hold.filter(|hold| hold.remaining_s > 0) {
                     value.push(Span::styled(
-                        format!("  external · {}m", hold.remaining_s.saturating_add(59) / 60),
+                        crate::tr_format!(
+                            "  external · {}m",
+                            hold.remaining_s.saturating_add(59) / 60
+                        ),
                         styles.status_warning,
                     ));
                 }
@@ -309,17 +348,17 @@ pub(crate) fn render_monitor_detail(
             styles.text_primary,
         )];
         if app.monitor_policy_preview_pending() {
-            value.push(Span::styled("  updating…", styles.text_muted));
+            value.push(Span::styled(tr("  updating…"), styles.text_muted));
         } else if target.weather_percent != target.solar_percent {
             value.push(Span::styled(
-                format!("  {}% before weather", target.solar_percent),
+                crate::tr_format!("  {}% before weather", target.solar_percent),
                 styles.text_muted,
             ));
         }
-        brightness.push(kit::data_line("Target", LABEL_WIDTH, value, styles));
+        brightness.push(kit::data_line(tr("Target"), LABEL_WIDTH, value, styles));
     }
     brightness.push(kit::data_line(
-        "Mode",
+        tr("Mode"),
         LABEL_WIDTH,
         vec![mode_span(app, monitor, styles)],
         styles,
@@ -328,7 +367,7 @@ pub(crate) fn render_monitor_detail(
         brightness.extend(path_lines(path, width, styles));
     }
     if let Some(note) = &monitor.control_path_note {
-        brightness.extend(wrapped(note, width, styles.status_warning));
+        brightness.extend(wrapped(tr_dynamic(note), width, styles.status_warning));
     }
 
     // ── Range ─────────────────────────────────────────────────────────────
@@ -338,7 +377,7 @@ pub(crate) fn render_monitor_detail(
         .active_input_ref()
         .map(|input| input.value().to_owned())
         .unwrap_or_default();
-    let mut range = vec![kit::heading("Brightness range", width, styles)];
+    let mut range = vec![kit::heading(tr("Brightness range"), width, styles)];
     if let Some((min_pct, max_pct, _)) = limits {
         range.push(range_track(
             app,
@@ -350,7 +389,7 @@ pub(crate) fn render_monitor_detail(
             styles,
         ));
         range.push(kit::field_line(
-            "Minimum",
+            tr("Minimum"),
             LABEL_WIDTH,
             &format!("{min_pct}%"),
             FieldKind::Adjustable,
@@ -359,7 +398,7 @@ pub(crate) fn render_monitor_detail(
             styles,
         ));
         range.push(kit::field_line(
-            "Maximum",
+            tr("Maximum"),
             LABEL_WIDTH,
             &format!("{max_pct}%"),
             FieldKind::Adjustable,
@@ -369,28 +408,31 @@ pub(crate) fn render_monitor_detail(
         ));
     } else {
         range.push(kit::data_line(
-            "Range",
+            tr("Range"),
             LABEL_WIDTH,
-            vec![Span::styled("Not in configuration", styles.status_warning)],
+            vec![Span::styled(
+                tr("Not in configuration"),
+                styles.status_warning,
+            )],
             styles,
         ));
     }
 
     // ── Automation ────────────────────────────────────────────────────────
-    let mut automation = vec![kit::heading("Automation", width, styles)];
+    let mut automation = vec![kit::heading(tr("Automation"), width, styles)];
     let now_local = app.current_local_time();
     if let Some(next) = app.next_automation_milestone(&now_local) {
         let when = if next.is_tomorrow {
-            format!("tomorrow {}", next.time_str)
+            crate::tr_format!("tomorrow {}", next.time_str)
         } else {
             next.time_str.clone()
         };
         automation.push(kit::data_line(
-            "Next",
+            tr("Next"),
             LABEL_WIDTH,
             vec![
-                Span::styled(next.milestone_label, styles.text_primary),
-                Span::styled(format!(" at {when} → "), styles.text_muted),
+                Span::styled(tr(next.milestone_label), styles.text_primary),
+                Span::styled(crate::tr_format!(" at {when} → "), styles.text_muted),
                 Span::styled(format!("{}%", next.target_percent), styles.text_primary),
             ],
             styles,
@@ -398,7 +440,7 @@ pub(crate) fn render_monitor_detail(
     }
     if let Some((_, _, gamma)) = limits {
         automation.push(kit::data_line(
-            "Gamma",
+            tr("Gamma"),
             LABEL_WIDTH,
             vec![Span::styled(format!("{gamma:.2}"), styles.text_primary)],
             styles,
@@ -428,26 +470,26 @@ pub(crate) fn render_monitor_detail(
 
 fn mode_span(app: &Model, monitor: &MonitorStatus, styles: &SemanticStyles) -> Span<'static> {
     if !monitor.enabled {
-        return Span::styled("Disabled", styles.text_muted);
+        return Span::styled(tr("Disabled"), styles.text_muted);
     }
     if let Some(value) = monitor.override_percent {
         return Span::styled(
-            format!("Manual override · {value}%"),
+            crate::tr_format!("Manual override · {value}%"),
             styles.status_warning.add_modifier(Modifier::BOLD),
         );
     }
     match app.operational_mode() {
-        OperationalMode::Automatic => Span::styled("Automatic", styles.status_success),
+        OperationalMode::Automatic => Span::styled(tr("Automatic"), styles.status_success),
         OperationalMode::Override => Span::styled(
-            "Manual override",
+            tr("Manual override"),
             styles.status_warning.add_modifier(Modifier::BOLD),
         ),
         OperationalMode::Suspended => Span::styled(
-            "Suspended · writes paused",
+            tr("Suspended · writes paused"),
             styles.status_warning.add_modifier(Modifier::BOLD),
         ),
-        OperationalMode::IdleDimmed => Span::styled("Idle dimmed", styles.status_warning),
-        OperationalMode::Offline => Span::styled("Daemon offline", styles.status_error),
+        OperationalMode::IdleDimmed => Span::styled(tr("Idle dimmed"), styles.status_warning),
+        OperationalMode::Offline => Span::styled(tr("Daemon offline"), styles.status_error),
     }
 }
 

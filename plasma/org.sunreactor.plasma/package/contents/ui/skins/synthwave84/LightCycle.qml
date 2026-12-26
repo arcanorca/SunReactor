@@ -18,6 +18,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -71,18 +72,18 @@ ColumnLayout {
         }
         let step = root.settings.milestoneText(m);
         if (m.pct >= 0) {
-            step = i18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", root.settings.milestoneText(m), m.pct);
+            step = Tr.srI18ndc(domain, "Milestone name, then the brightness it targets", "%1 → %2%", root.settings.milestoneText(m), m.pct);
         }
-        return i18ndc(domain, "Time of the next step, then what happens then", "Next %1 · %2",
+        return Tr.srI18ndc(domain, "Time of the next step, then what happens then", "Next %1 · %2",
                       Format.timeText(m.t), step);
     }
 
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: day.current && day.targetNow >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", day.current.monitorId, Math.round(day.targetNow))
         : ""
 
@@ -158,7 +159,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: i18ndc(root.domain, "Synthwave heading of the brightness curve", "Daylight").toLocaleUpperCase()
+            text: Tr.srI18ndc(root.domain, "Synthwave heading of the brightness curve", "Daylight").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.headingFont
             color: root.style.pink
@@ -256,9 +257,9 @@ ColumnLayout {
 
                 Text {
                     text: (scrub.active
-                        ? i18ndc(root.domain, "Time of day, then the brightness the curve targets then",
+                        ? Tr.srI18ndc(root.domain, "Time of day, then the brightness the curve targets then",
                                  "%1 · %2%", Format.timeText(scrub.time), Math.round(scrub.pct))
-                        : i18ndc(root.domain, "Label above the hero percentage: the brightness right now", "Now")).toLocaleUpperCase()
+                        : Tr.srI18ndc(root.domain, "Label above the hero percentage: the brightness right now", "Now")).toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.labelFont
                     color: root.style.cyan
@@ -312,7 +313,7 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignRight
                 Layout.maximumWidth: rightColumn.maxWidth
                 visible: root.costNow >= 1
-                text: i18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
+                text: Tr.srI18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
                              Math.round(root.costNow))
                 textFormat: Text.PlainText
                 font: root.style.dataSmallFont

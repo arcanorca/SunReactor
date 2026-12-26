@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -93,7 +94,7 @@ ColumnLayout {
             KeyTarget {
                 anchors.fill: parent
                 enabled: root.canClear
-                name: i18ndc(root.entry.displays.settings.domain, "@action:button", "Automatic brightness for %1",
+                name: Tr.srI18ndc(root.entry.displays.settings.domain, "@action:button", "Automatic brightness for %1",
                              root.entry.name)
                 ring: root.style.cyan
                 onActivated: root.entry.clear()
@@ -135,7 +136,7 @@ ColumnLayout {
                 visible: root.showTarget
                 Layout.alignment: Qt.AlignVCenter
                 text: root.domain.length > 0
-                    ? i18ndc(root.domain, "Label before the automatic target value", "TARGET") : "TARGET"
+                    ? Tr.srI18ndc(root.domain, "Label before the automatic target value", "TARGET") : "TARGET"
                 textFormat: Text.PlainText
                 font: root.style.tinyFont
                 color: root.style.muted
@@ -153,7 +154,7 @@ ColumnLayout {
                 visible: root.showRange
                 Layout.alignment: Qt.AlignVCenter
                 text: root.domain.length > 0
-                    ? i18ndc(root.domain, "Label before the automatic minimum and maximum", "RANGE") : "RANGE"
+                    ? Tr.srI18ndc(root.domain, "Label before the automatic minimum and maximum", "RANGE") : "RANGE"
                 textFormat: Text.PlainText
                 font: root.style.tinyFont
                 color: root.entry.limitsOpen ? root.style.cyan : root.style.muted
@@ -176,7 +177,7 @@ ColumnLayout {
 
                 KeyTarget {
                     anchors.fill: parent
-                    name: i18ndc(root.entry.displays.settings.domain, "@action:button", "Limits for %1: %2%–%3%",
+                    name: Tr.srI18ndc(root.entry.displays.settings.domain, "@action:button", "Limits for %1: %2%–%3%",
                                  root.entry.name, root.entry.minPct, root.entry.maxPct)
                     ring: root.style.cyan
                     onActivated: root.entry.toggleLimits()
@@ -197,7 +198,7 @@ ColumnLayout {
             Text {
                 Layout.preferredWidth: root.style.snap(root.style.unit * 2.8)
                 text: root.domain.length > 0
-                    ? i18ndc(root.domain, "Night minimum boundary, compact", "MIN") : "MIN"
+                    ? Tr.srI18ndc(root.domain, "Night minimum boundary, compact", "MIN") : "MIN"
                 textFormat: Text.PlainText
                 font: root.style.tinyFont
                 color: root.style.cyan
@@ -213,7 +214,7 @@ ColumnLayout {
                 interactive: root.entry.controllable && root.showRange
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
-                    ? i18ndc(root.domain, "Night minimum boundary", "Night minimum") : "Night minimum"
+                    ? Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum") : "Night minimum"
                 onCommitted: v => root.entry.setMin(v)
             }
             Bracket {
@@ -232,7 +233,7 @@ ColumnLayout {
             Text {
                 Layout.preferredWidth: root.style.snap(root.style.unit * 2.8)
                 text: root.domain.length > 0
-                    ? i18ndc(root.domain, "Day maximum boundary, compact", "MAX") : "MAX"
+                    ? Tr.srI18ndc(root.domain, "Day maximum boundary, compact", "MAX") : "MAX"
                 textFormat: Text.PlainText
                 font: root.style.tinyFont
                 color: root.style.cyan
@@ -248,7 +249,7 @@ ColumnLayout {
                 interactive: root.entry.controllable && root.showRange
                 litColor: root.style.cyan
                 accessibleName: root.domain.length > 0
-                    ? i18ndc(root.domain, "Day maximum boundary", "Day maximum") : "Day maximum"
+                    ? Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum") : "Day maximum"
                 onCommitted: v => root.entry.setMax(v)
             }
             Bracket {

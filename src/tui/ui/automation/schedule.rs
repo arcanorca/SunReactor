@@ -1,3 +1,4 @@
+use crate::tui::i18n::{tr, tr_dynamic};
 use std::time::Instant;
 
 use chrono::{DateTime, FixedOffset};
@@ -32,10 +33,14 @@ fn schedule_columns(
     let longest_event = schedule
         .milestones
         .iter()
-        .map(|entry| kit::cell_width(entry.milestone.label()))
+        .map(|entry| kit::cell_width(tr(entry.milestone.label())))
         .max()
         .unwrap_or(8);
-    let time = if use_12h { 8 } else { 6 };
+    let time = if use_12h {
+        6 + kit::cell_width(tr("AM")).max(kit::cell_width(tr("PM")))
+    } else {
+        6
+    };
     let target = 6;
     let marker = 3;
     let gap = 2;
@@ -70,10 +75,10 @@ pub(super) fn render_schedule_panel(
     let focused = matches!(app.automation_focus, AutomationRegionFocus::Milestones)
         && app.workspace_focused();
     let block = kit::with_meta(
-        kit::panel("Schedule", focused, styles),
+        kit::panel(tr("Schedule"), focused, styles),
         vec![
             Span::styled(format!("{} ", kit::DOT), styles.current_marker),
-            Span::styled("now", styles.text_muted),
+            Span::styled(tr("now"), styles.text_muted),
         ],
     );
     let inner = block.inner(area);
@@ -121,9 +126,10 @@ fn schedule_for_panel<'a>(
     styles: &SemanticStyles,
 ) -> Option<&'a MonitorMilestoneSchedule> {
     if let Some(error) = &app.monitor_milestone_error {
+        let error = tr_dynamic(error);
         f.render_widget(
             Paragraph::new(Span::styled(
-                format!("Schedule unavailable: {error}"),
+                crate::tr_format!("Schedule unavailable: {error}"),
                 styles.status_error,
             )),
             inner,
@@ -136,7 +142,7 @@ fn schedule_for_panel<'a>(
         .find(|schedule| schedule.logical_id == logical_id);
     if schedule.is_none() {
         f.render_widget(
-            Paragraph::new(Span::styled("Schedule loading", styles.text_muted)),
+            Paragraph::new(Span::styled(tr("Schedule loading"), styles.text_muted)),
             inner,
         );
     }
@@ -235,23 +241,26 @@ fn schedule_lines(
 fn schedule_header(columns: ScheduleColumns, styles: &SemanticStyles) -> Line<'static> {
     let mut header = vec![
         Span::raw("   "),
-        Span::styled(kit::pad_to("Event", columns.event), styles.data_label),
+        Span::styled(kit::pad_to(tr("Event"), columns.event), styles.data_label),
     ];
     if let Some(offset) = columns.offset {
         header.push(Span::raw("  "));
         header.push(Span::styled(
-            kit::pad_left("Offset", offset),
+            kit::pad_left(&super::super::truncate(tr("Offset"), offset), offset),
             styles.data_label,
         ));
     }
     header.push(Span::raw("  "));
     header.push(Span::styled(
-        kit::pad_to("Time", columns.time),
+        kit::pad_to(tr("Time"), columns.time),
         styles.data_label,
     ));
     header.push(Span::raw("  "));
     header.push(Span::styled(
-        kit::pad_left("Target", columns.target),
+        kit::pad_left(
+            &super::super::truncate(tr("Target"), columns.target),
+            columns.target,
+        ),
         styles.data_label,
     ));
     Line::from(header)
@@ -291,7 +300,7 @@ fn schedule_row(
         },
         Span::raw(" "),
         Span::styled(
-            kit::pad_to(entry.milestone.label(), columns.event),
+            kit::pad_to(tr(entry.milestone.label()), columns.event),
             row_style,
         ),
     ];
@@ -299,10 +308,13 @@ fn schedule_row(
         let (offset, offset_style) = if entry.minutes_offset == 0 {
             (String::from("—"), styles.text_muted)
         } else if adjusting {
-            (format!("{:+}m", entry.minutes_offset), styles.item_editing)
+            (
+                crate::tr_format!("{:+}m", entry.minutes_offset),
+                styles.item_editing,
+            )
         } else {
             (
-                format!("{:+}m", entry.minutes_offset),
+                crate::tr_format!("{:+}m", entry.minutes_offset),
                 styles.item_modified.add_modifier(Modifier::BOLD),
             )
         };
@@ -339,10 +351,10 @@ fn render_range_footer(
     };
     let mut spans = vec![
         Span::raw("   "),
-        Span::styled("Range ", styles.text_muted),
+        Span::styled(tr("Range "), styles.text_muted),
         Span::styled(format!("{min_pct}–{max_pct}%"), styles.text_primary),
     ];
-    let hint = "  · set in Monitors";
+    let hint = tr("  · set in Monitors");
     let used: usize = spans.iter().map(Span::width).sum();
     if used + kit::cell_width(hint) <= usize::from(area.width) {
         spans.push(Span::styled(hint, styles.text_muted));
@@ -366,7 +378,7 @@ pub(crate) fn current_milestone_index(
 
 pub(crate) fn format_time(time: &DateTime<FixedOffset>, use_12h: bool) -> String {
     if use_12h {
-        time.format("%I:%M %p").to_string()
+        super::super::clock_12h(time, false)
     } else {
         time.format("%H:%M").to_string()
     }

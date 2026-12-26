@@ -16,6 +16,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -96,7 +97,7 @@ Rectangle {
     border.color: style.outline
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(root.control.domain, "Accessible name of the automation mode switch", "Automation mode")
+    Accessible.name: Tr.srI18ndc(root.control.domain, "Accessible name of the automation mode switch", "Automation mode")
 
     function focusCell(index) {
         const count = control.order.length;
@@ -116,7 +117,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
-            text: i18ndc(root.control.domain, "Section label of the automation card", "Automation").toLocaleUpperCase()
+            text: Tr.srI18ndc(root.control.domain, "Section label of the automation card", "Automation").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.heading
             color: root.style.ink

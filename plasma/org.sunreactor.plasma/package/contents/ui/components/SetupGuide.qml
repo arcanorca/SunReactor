@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -31,7 +32,7 @@ Item {
     readonly property string reloadCommand: "systemctl --user restart plasma-plasmashell.service"
 
     function tr(msg: string): string {
-        return i18nd(root.domain, msg); // qmllint disable unqualified
+        return Tr.srI18nd(root.domain, msg); // qmllint disable unqualified
     }
 
     implicitWidth: card.implicitWidth

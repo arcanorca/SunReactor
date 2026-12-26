@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -28,9 +29,9 @@ RowLayout {
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property var allEntries: [
-        { label: i18ndc(domain, "Sun times: sunrise", "Rise"), epoch: client.sunriseEpochS },
-        { label: i18ndc(domain, "Sun times: solar noon", "Noon"), epoch: client.solarNoonEpochS },
-        { label: i18ndc(domain, "Sun times: sunset", "Set"), epoch: client.sunsetEpochS }
+        { label: Tr.srI18ndc(domain, "Sun times: sunrise", "Rise"), epoch: client.sunriseEpochS },
+        { label: Tr.srI18ndc(domain, "Sun times: solar noon", "Noon"), epoch: client.solarNoonEpochS },
+        { label: Tr.srI18ndc(domain, "Sun times: sunset", "Set"), epoch: client.sunsetEpochS }
     ]
     readonly property bool showElevation: settings.showSolarElevation && client.hasSolarElevation
     /*! The elevation cell replaces noon: four cells would not fit in 19 grid units. */
@@ -96,7 +97,7 @@ RowLayout {
 
     StatusCell {
         visible: root.showElevation
-        label: i18ndc(root.domain, "Sun times: solar elevation", "Elev")
-        value: i18ndc(root.domain, "Angle in degrees", "%1\u00B0", Format.number(root.client.solarElevation, 1))
+        label: Tr.srI18ndc(root.domain, "Sun times: solar elevation", "Elev")
+        value: Tr.srI18ndc(root.domain, "Angle in degrees", "%1\u00B0", Format.number(root.client.solarElevation, 1))
     }
 }

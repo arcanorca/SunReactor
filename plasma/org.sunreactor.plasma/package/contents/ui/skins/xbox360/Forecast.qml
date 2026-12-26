@@ -4,6 +4,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -32,7 +33,7 @@ RowLayout {
     spacing: style.gap
 
     Accessible.role: Accessible.List
-    Accessible.name: i18ndc(domain, "Title of the forecast panel", "Forecast")
+    Accessible.name: Tr.srI18ndc(domain, "Title of the forecast panel", "Forecast")
 
     Repeater {
         model: root.points
@@ -49,7 +50,7 @@ RowLayout {
 
             Accessible.role: Accessible.ListItem
             Accessible.name: Format.timeText(modelData.epochS) + " "
-                + i18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(modelData.temperatureC, root.client.isFahrenheit))
+                + Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(modelData.temperatureC, root.client.isFahrenheit))
 
             ColumnLayout {
                 id: col
@@ -75,7 +76,7 @@ RowLayout {
                 Text {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
-                    text: i18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(slot.modelData.temperatureC, root.client.isFahrenheit))
+                    text: Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(slot.modelData.temperatureC, root.client.isFahrenheit))
                     textFormat: Text.PlainText
                     font: root.style.bodyBoldFont
                     color: root.style.ink

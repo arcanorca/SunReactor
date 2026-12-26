@@ -17,6 +17,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -93,11 +94,11 @@ TermModeScope {
         switch (root.client.mode) {
         case SunReactorClient.Automatic:
         case SunReactorClient.IdleDimmed:
-            return [{ t: "● ", c: t.success }, { t: i18ndc(root.domain, "Daemon state in the status line", "Live"), c: t.textMuted }];
+            return [{ t: "● ", c: t.success }, { t: Tr.srI18ndc(root.domain, "Daemon state in the status line", "Live"), c: t.textMuted }];
         case SunReactorClient.Offline:
-            return [{ t: "○ ", c: t.error }, { t: i18ndc(root.domain, "Daemon state in the status line", "Offline"), c: t.textMuted }];
+            return [{ t: "○ ", c: t.error }, { t: Tr.srI18ndc(root.domain, "Daemon state in the status line", "Offline"), c: t.textMuted }];
         default:
-            return [{ t: "▲ ", c: t.warning }, { t: i18ndc(root.domain, "Daemon state in the status line", "Attention"), c: t.textMuted }];
+            return [{ t: "▲ ", c: t.warning }, { t: Tr.srI18ndc(root.domain, "Daemon state in the status line", "Attention"), c: t.textMuted }];
         }
     }
 
@@ -109,7 +110,7 @@ TermModeScope {
         width: root.width
         focused: root.activeFocus
         regionName: "automation"
-        title: i18nd(root.domain, "Automation")
+        title: Tr.srI18nd(root.domain, "Automation")
         rightRuns: root.modeRuns
         contentRows: Math.max(1, lines.rows)
 

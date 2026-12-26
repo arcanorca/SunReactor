@@ -17,7 +17,7 @@ for path in sorted(p for folder in FOLDERS for p in (UI / folder).rglob("*.qml")
     for number, line in enumerate(lines):
         where = f"{path.relative_to(UI)}:{number + 1}"
         tip = TOOLTIP.search(line)
-        if tip and not (tip[1].strip() == "text" or tip[1].strip().startswith(("i18nd(", "Format.literal(", "root.literal("))):
+        if tip and not (tip[1].strip() == "text" or tip[1].strip().startswith(("i18nd(", "Tr.srI18nd(", "Format.literal(", "root.literal("))):
             problems.append(f"{where}: a tooltip with text that is not from the catalog")
         element = ELEMENT.match(line)
         if not element:

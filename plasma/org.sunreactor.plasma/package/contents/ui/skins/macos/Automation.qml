@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -36,7 +37,7 @@ ColumnLayout {
     spacing: style.gap
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(control.domain, "Accessible name of the automation mode switch", "Automation mode")
+    Accessible.name: Tr.srI18ndc(control.domain, "Accessible name of the automation mode switch", "Automation mode")
 
     Segmented {
         Layout.fillWidth: true

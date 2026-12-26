@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -52,7 +53,7 @@ ColumnLayout {
     spacing: style.rowGap
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(domain, "Accessible name of the display faders", "Displays")
+    Accessible.name: Tr.srI18ndc(domain, "Accessible name of the display faders", "Displays")
 
     /*! The first line of a channel: its label and name, a state tag, the range chip, the value. */
     component ChannelHead: RowLayout {
@@ -151,7 +152,7 @@ ColumnLayout {
         }
 
         ChannelHead {
-            channel: i18ndc(root.domain, "Channel label of the master fader for every display", "All")
+            channel: Tr.srI18ndc(root.domain, "Channel label of the master fader for every display", "All")
             name: all.name
             percent: all.percent
         }
@@ -219,7 +220,7 @@ ColumnLayout {
                 stateShort: card.stateShort
                 stateTone: card.stateTone
                 notice: card.entry.notice
-                rangeText: card.hasLimits ? i18ndc(root.domain, "Range limits", "%1–%2%", card.minPct, card.maxPct) : ""
+                rangeText: card.hasLimits ? Tr.srI18ndc(root.domain, "Range limits", "%1–%2%", card.minPct, card.maxPct) : ""
                 rangeOpen: card.limitsOpen
                 onRangeClicked: card.entry.toggleLimits()
             }
@@ -242,14 +243,14 @@ ColumnLayout {
                     value: card.hasValue ? card.entry.percent : 0
                     Accessible.name: card.entry.spokenName
                     Accessible.description: card.hasValue
-                        ? i18ndc(root.domain, "Brightness percentage", "%1%", card.entry.percent)
-                        : i18ndc(root.domain, "No value is known yet", "—")
+                        ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", card.entry.percent)
+                        : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                 }
                 Pill {
                     visible: card.entry.manual || card.entry.held
                     Layout.alignment: Qt.AlignVCenter
                     style: root.style
-                    text: i18ndc(root.domain, "Button: drop the brightness set by hand", "Auto")
+                    text: Tr.srI18ndc(root.domain, "Button: drop the brightness set by hand", "Auto")
                     tone: root.style.pink
                     onClicked: card.entry.clear()
                 }
@@ -277,7 +278,7 @@ ColumnLayout {
 
                     Text {
                         Layout.preferredWidth: root.style.unit * 3
-                        text: i18ndc(root.domain, "Night minimum boundary", "Night min").toLocaleUpperCase()
+                        text: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night min").toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan
@@ -292,7 +293,7 @@ ColumnLayout {
                         from: 0
                         to: Math.min(100, Math.round(maxSlider.value))
                         value: card.minPct >= 0 ? card.minPct : 0
-                        Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                        Accessible.name: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     }
                     Text {
                         Layout.preferredWidth: root.style.unit * 1.6
@@ -309,7 +310,7 @@ ColumnLayout {
 
                     Text {
                         Layout.preferredWidth: root.style.unit * 3
-                        text: i18ndc(root.domain, "Day maximum boundary", "Day max").toLocaleUpperCase()
+                        text: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day max").toLocaleUpperCase()
                         textFormat: Text.PlainText
                         font: root.style.labelFont
                         color: root.style.cyan
@@ -324,7 +325,7 @@ ColumnLayout {
                         from: Math.round(minSlider.value)
                         to: 100
                         value: card.maxPct >= 0 ? card.maxPct : 100
-                        Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                        Accessible.name: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     }
                     Text {
                         Layout.preferredWidth: root.style.unit * 1.6

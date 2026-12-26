@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Shapes
 import org.sunreactor.plasma
@@ -41,7 +42,7 @@ Item {
     readonly property real heroValue: day.scrubbing ? day.readTarget : targetNow
     readonly property int applied: day.showAll ? -1 : day.appliedNow
     readonly property string title: day.showAll
-        ? i18ndc(domain, "Show the curves of every display", "All")
+        ? Tr.srI18ndc(domain, "Show the curves of every display", "All")
         : (day.current ? String(day.current.monitorId) : "")
     readonly property string heroText: heroValue >= 0 ? Format.percent(Math.round(heroValue)) : Format.percent("--")
 
@@ -109,9 +110,9 @@ Item {
     implicitHeight: screen.implicitHeight
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: day.current && targetNow >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now", "%1: %2% now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now", "%1: %2% now",
                  day.current.monitorId, Math.round(targetNow))
         : ""
 
@@ -187,7 +188,7 @@ Item {
             width: Math.max(1, analogClock.x - x - Math.round(root.gu * 0.4))
             height: Math.round(root.gu * 1.15)
             enabled: day.curves.length > 1
-            name: i18ndc(root.domain, "@action:button", "Show the next display's curve")
+            name: Tr.srI18ndc(root.domain, "@action:button", "Show the next display's curve")
             ring: root.style.ink
             onActivated: root.cycle()
         }
@@ -212,7 +213,7 @@ Item {
             width: Math.max(0, analogClock.x - x - Math.round(root.gu * 0.35))
             elide: Text.ElideRight
             text: day.scrubbing ? Format.timeText(root.scrubTime)
-                : i18ndc(root.domain, "The curve's brightness right now", "Now")
+                : Tr.srI18ndc(root.domain, "The curve's brightness right now", "Now")
             font.family: root.style.family
             font.pixelSize: Math.round(root.gu * 0.62)
             color: root.style.muted
@@ -224,7 +225,7 @@ Item {
             width: Math.max(0, analogClock.x - x - Math.round(root.gu * 0.35))
             elide: Text.ElideRight
             visible: !day.scrubbing && root.applied >= 0
-            text: i18ndc(root.domain, "Brightness the display has right now", "Set %1%", root.applied)
+            text: Tr.srI18ndc(root.domain, "Brightness the display has right now", "Set %1%", root.applied)
             font.family: root.style.family
             font.weight: Font.Bold
             font.pixelSize: Math.round(root.gu * 0.72)

@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -79,7 +80,7 @@ ColumnLayout {
                         id: badge
 
                         anchors.centerIn: parent
-                        text: i18ndc(root.domain, "Channel badge for master brightness row", "ALL")
+                        text: Tr.srI18ndc(root.domain, "Channel badge for master brightness row", "ALL")
                         textFormat: Text.PlainText
                         font: root.style.captionBoldFont
                         color: root.style.inkSoft
@@ -99,10 +100,10 @@ ColumnLayout {
                     visible: all.manual
                     enabled: root.client.isConnected
                     style: root.style
-                    label: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+                    label: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                     variant: "outline"
                     Accessible.role: Accessible.Button
-                    Accessible.name: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+                    Accessible.name: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                     onClicked: all.clear()
                 }
                 Text {
@@ -134,8 +135,8 @@ ColumnLayout {
                 value: all.percent >= 0 ? all.percent : 0
                 Accessible.name: all.spokenName
                 Accessible.description: all.percent >= 0
-                    ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(all.percent))
-                    : i18ndc(root.domain, "No value is known yet", "—")
+                    ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", Math.round(all.percent))
+                    : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                 onRequested: value => all.request(value)
             }
         }
@@ -225,23 +226,23 @@ ColumnLayout {
                         visible: strip.entry.manual || strip.entry.held
                         enabled: root.client.isConnected
                         style: root.style
-                        label: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+                        label: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                         variant: "outline"
                         Accessible.role: Accessible.Button
-                        Accessible.name: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+                        Accessible.name: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
                         onClicked: strip.entry.clear()
                     }
                     WiiPill {
                         Layout.alignment: Qt.AlignVCenter
                         visible: strip.hasLimits
                         style: root.style
-                        hint: i18ndc(root.domain, "Automatic range of a display, as min–max percent", "%1–%2",
+                        hint: Tr.srI18ndc(root.domain, "Automatic range of a display, as min–max percent", "%1–%2",
                                      strip.minPct, strip.maxPct)
                         variant: "outline"
                         arrow: true
                         current: strip.limitsOpen
                         Accessible.role: Accessible.Button
-                        Accessible.name: i18ndc(root.domain, "Strip control: automatic range, opens the limit sliders", "Range %1–%2", strip.minPct, strip.maxPct)
+                        Accessible.name: Tr.srI18ndc(root.domain, "Strip control: automatic range, opens the limit sliders", "Range %1–%2", strip.minPct, strip.maxPct)
                         onClicked: strip.entry.toggleLimits()
                         onArrowClicked: strip.entry.toggleLimits()
                     }
@@ -275,8 +276,8 @@ ColumnLayout {
                     target: strip.target
                     Accessible.name: strip.entry.spokenName
                     Accessible.description: strip.hasValue
-                        ? i18ndc(root.domain, "Brightness percentage", "%1%", Math.round(strip.entry.percent))
-                        : i18ndc(root.domain, "No value is known yet", "—")
+                        ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", Math.round(strip.entry.percent))
+                        : Tr.srI18ndc(root.domain, "No value is known yet", "—")
 
                     onRequested: value => strip.entry.request(value)
                 }
@@ -312,7 +313,7 @@ ColumnLayout {
 
                         Text {
                             Layout.preferredWidth: root.style.snap(root.style.unit * 4.2)
-                            text: i18ndc(root.domain, "Day maximum boundary", "Day max")
+                            text: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day max")
                             textFormat: Text.PlainText
                             font: root.style.captionBoldFont
                             color: root.style.inkSoft
@@ -326,7 +327,7 @@ ColumnLayout {
                             from: Math.min(100, Math.round(minSlider.shown))
                             to: 100
                             value: strip.maxPct
-                            Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                            Accessible.name: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                             onRequested: value => strip.entry.setMax(value)
                         }
                         Text {
@@ -344,7 +345,7 @@ ColumnLayout {
 
                         Text {
                             Layout.preferredWidth: root.style.snap(root.style.unit * 4.2)
-                            text: i18ndc(root.domain, "Night minimum boundary", "Night min")
+                            text: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night min")
                             textFormat: Text.PlainText
                             font: root.style.captionBoldFont
                             color: root.style.inkSoft
@@ -358,7 +359,7 @@ ColumnLayout {
                             from: 0
                             to: Math.max(0, Math.round(maxSlider.shown))
                             value: strip.minPct
-                            Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                            Accessible.name: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                             onRequested: value => strip.entry.setMin(value)
                         }
                         Text {

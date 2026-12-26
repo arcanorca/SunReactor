@@ -5,6 +5,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -45,7 +46,7 @@ ColumnLayout {
     spacing: 0
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(domain, "Title of the sun times panel", "Sun")
+    Accessible.name: Tr.srI18ndc(domain, "Title of the sun times panel", "Sun")
 
     XboxCard {
         id: card
@@ -124,7 +125,7 @@ ColumnLayout {
                 Layout.fillWidth: true
 
                 Text {
-                    text: i18ndc(root.domain, "Sun times: sunrise, then the time", "Rise %1", Format.timeText(root.client.sunriseEpochS))
+                    text: Tr.srI18ndc(root.domain, "Sun times: sunrise, then the time", "Rise %1", Format.timeText(root.client.sunriseEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
                     color: root.style.ink
@@ -132,14 +133,14 @@ ColumnLayout {
                 Item { Layout.fillWidth: true }
                 Text {
                     visible: root.client.solarNoonEpochS > 0
-                    text: i18ndc(root.domain, "Sun times: solar noon, then the time", "Noon %1", Format.timeText(root.client.solarNoonEpochS))
+                    text: Tr.srI18ndc(root.domain, "Sun times: solar noon, then the time", "Noon %1", Format.timeText(root.client.solarNoonEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionFont
                     color: root.style.muted
                 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: i18ndc(root.domain, "Sun times: sunset, then the time", "Set %1", Format.timeText(root.client.sunsetEpochS))
+                    text: Tr.srI18ndc(root.domain, "Sun times: sunset, then the time", "Set %1", Format.timeText(root.client.sunsetEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
                     color: root.style.ink

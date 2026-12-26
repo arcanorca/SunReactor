@@ -10,6 +10,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Templates as T
 import org.sunreactor.plasma
@@ -56,7 +57,7 @@ Item {
     }
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(control.domain, "Accessible name of the automation mode switch", "Automation mode")
+    Accessible.name: Tr.srI18ndc(control.domain, "Accessible name of the automation mode switch", "Automation mode")
 
     function focusCell(index) {
         const count = control.order.length;
@@ -81,7 +82,7 @@ Item {
             theme: root.theme
             style: pstyle
             width: surface.artWidth
-            title: i18ndc(root.control.domain, "Title of the automation panel", "Mode")
+            title: Tr.srI18ndc(root.control.domain, "Title of the automation panel", "Mode")
             contentHeight: column.height
 
             Column {
@@ -148,7 +149,7 @@ Item {
                                 theme: root.theme
                                 style: pstyle
                                 caret: true
-                                accessibleName: i18ndc(root.control.domain,
+                                accessibleName: Tr.srI18ndc(root.control.domain,
                                                        "Accessible name of the drop-down next to Paused", "Pause for")
                                 onClicked: durations.openBelow(this, root)
                             }

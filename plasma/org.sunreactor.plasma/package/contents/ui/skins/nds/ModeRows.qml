@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.sunreactor.plasma
@@ -41,15 +42,15 @@ Item {
 
     /*! The button captions: the short forms fit three big touch buttons. */
     readonly property var captions: ({
-        automatic: i18ndc(control.domain, "Mode segment, compact: follow the sun again", "Auto"),
-        manual: i18ndc(control.domain, "Mode segment, compact: set brightness by hand", "Manual"),
-        paused: i18ndc(control.domain, "Mode segment, compact: stop adjusting for a while", "Pause"),
+        automatic: Tr.srI18ndc(control.domain, "Mode segment, compact: follow the sun again", "Auto"),
+        manual: Tr.srI18ndc(control.domain, "Mode segment, compact: set brightness by hand", "Manual"),
+        paused: Tr.srI18ndc(control.domain, "Mode segment, compact: stop adjusting for a while", "Pause"),
     })
 
     implicitHeight: trayH
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(control.domain, "Accessible name of the automation mode switch", "Automation mode")
+    Accessible.name: Tr.srI18ndc(control.domain, "Accessible name of the automation mode switch", "Automation mode")
 
     Row {
         id: buttons

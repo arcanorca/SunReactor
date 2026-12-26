@@ -3685,3 +3685,9 @@ msgstr "Prebaci na Carbon Dark Blades"
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
 #~ msgstr "%1 %"
+
+msgid "Language"
+msgstr "Jezik"
+
+msgid "System default"
+msgstr "Jezik sustava"

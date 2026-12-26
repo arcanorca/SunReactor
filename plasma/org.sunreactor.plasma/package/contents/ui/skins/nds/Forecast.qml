@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -39,14 +40,14 @@ Item {
     /*! What the daemon's bounded weather multiplier does to the targets, in words. */
     readonly property string effect: weatherText.effect(client)
     readonly property var details: [
-        { label: i18nd(domain, "Brightness"), value: effect },
-        { label: i18nd(domain, "Reading"), value: reading }
+        { label: Tr.srI18nd(domain, "Brightness"), value: effect },
+        { label: Tr.srI18nd(domain, "Reading"), value: reading }
     ]
     readonly property string reading: {
         if (!client.hasWeatherReading) {
-            return client.weatherState === "no_api_key" ? i18nd(domain, "No key") : i18nd(domain, "None yet");
+            return client.weatherState === "no_api_key" ? Tr.srI18nd(domain, "No key") : Tr.srI18nd(domain, "None yet");
         }
-        return client.weatherStale ? i18nd(domain, "Out of date") : i18nd(domain, "Live");
+        return client.weatherStale ? Tr.srI18nd(domain, "Out of date") : Tr.srI18nd(domain, "Live");
     }
 
     readonly property real gu: style.gu
@@ -62,7 +63,7 @@ Item {
     implicitHeight: screen.implicitHeight
 
     Accessible.role: Accessible.List
-    Accessible.name: i18ndc(domain, "Title of the forecast panel", "Forecast")
+    Accessible.name: Tr.srI18ndc(domain, "Title of the forecast panel", "Forecast")
 
     NdsScreen {
         id: screen
@@ -214,7 +215,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             y: tile.height - Math.round(root.gu * 1.05)
-            text: i18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
+            text: Tr.srI18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
                          Format.tempRounded(tile.modelData.temperatureC, root.client.isFahrenheit))
             textFormat: Text.PlainText
             font.family: root.style.family

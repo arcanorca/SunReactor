@@ -14,6 +14,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -48,7 +49,7 @@ ColumnLayout {
     spacing: style.gap
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(root.domain, "Accessible name of the brightness list", "Displays")
+    Accessible.name: Tr.srI18ndc(root.domain, "Accessible name of the brightness list", "Displays")
 
     Surface {
         Layout.fillWidth: true

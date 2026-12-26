@@ -15,10 +15,22 @@ The widget follows the terminal UI's theme by default, or you can pin another th
 
 Other themes are shown in [THEMES.md](THEMES.md#8-screenshots).
 
+### Language
+
+Open **Configure SunReactor → General → Language** or press **5** in the TUI, select **Language** and press
+**Enter**. Use the arrow keys or Page Up and Page Down to browse, then Enter to apply or Esc to cancel.
+The selection takes effect immediately in both interfaces, including other running instances. It is saved in
+`$XDG_CONFIG_HOME/sunreactor/language` (normally `~/.config/sunreactor/language`) independently of the daemon.
+
+**System default** lets Plasma use its language preferences and the TUI use the terminal session’s message
+locale. The TUI checks the colon-separated `LANGUAGE` list, then `LC_ALL`, `LC_MESSAGES` and `LANG`.
+An explicit C or POSIX locale uses English. Unsupported languages fall back to English. Terminal font support
+and text direction depend on the terminal emulator.
+
 ### Requirements
-- Plasma 6 with KF6 (Kirigami, KPackage) and Qt 6 (Core, Gui, Qml, Quick, Network)
+- Plasma 6 with KF6 (Kirigami, KPackage, KI18n) and Qt 6 (Core, Gui, Qml, Quick, Network)
 - No compiler or development packages when the release has a prebuilt widget for your system (x86_64 or aarch64, glibc, Qt 6.8 or newer)
-- To build from source: CMake 3.22 or newer, `extra-cmake-modules` 6.0 or newer, a C++20 compiler and the Qt 6 development files
+- To build from source: CMake 3.22 or newer, `extra-cmake-modules` 6.0 or newer, a C++20 compiler, gettext and the Qt 6 and KF6 I18n development files
 - `sunreactord` from this version for themes and the day curve (older daemons still work, see Troubleshooting)
 
 ### Install

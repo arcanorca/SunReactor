@@ -10,6 +10,7 @@
 //! once a second (falling rain and snow, drifting fog, twinkling stars).
 //! The moon is drawn from the real lunar age.
 
+use crate::tui::i18n::tr;
 use ratatui::{
     style::{Color, Style},
     text::{Line, Span},
@@ -79,14 +80,14 @@ impl MoonView {
     #[must_use]
     pub(crate) fn phase_name(self) -> &'static str {
         match self.age {
-            a if !(0.0339..0.9661).contains(&a) => "New moon",
-            a if a < 0.2161 => "Waxing crescent",
-            a if a < 0.2839 => "First quarter",
-            a if a < 0.4661 => "Waxing gibbous",
-            a if a < 0.5339 => "Full moon",
-            a if a < 0.7161 => "Waning gibbous",
-            a if a < 0.7839 => "Last quarter",
-            _ => "Waning crescent",
+            a if !(0.0339..0.9661).contains(&a) => tr("New moon"),
+            a if a < 0.2161 => tr("Waxing crescent"),
+            a if a < 0.2839 => tr("First quarter"),
+            a if a < 0.4661 => tr("Waxing gibbous"),
+            a if a < 0.5339 => tr("Full moon"),
+            a if a < 0.7161 => tr("Waning gibbous"),
+            a if a < 0.7839 => tr("Last quarter"),
+            _ => tr("Waning crescent"),
         }
     }
 }

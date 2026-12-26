@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use tui_input::Input;
 
 use crate::config::Config;
@@ -71,6 +72,7 @@ impl FormState {
             Tab::Weather => None,
             Tab::Settings => match active_setting {
                 settings_index::THEME
+                | settings_index::LANGUAGE
                 | settings_index::EFFECTS
                 | settings_index::SHOW_LOGO
                 | settings_index::TIME_FORMAT
@@ -184,32 +186,36 @@ impl FormState {
 
     pub(crate) fn validate_values(&self, config: &Config) -> Result<(), String> {
         let latitude = parse_decimal(self.lat_input.value())
-            .map_err(|_| String::from("latitude must be a decimal number"))?;
+            .map_err(|_| String::from(tr("latitude must be a decimal number")))?;
         if !(-90.0..=90.0).contains(&latitude) {
-            return Err(String::from("latitude must be between -90 and 90"));
+            return Err(String::from(tr("latitude must be between -90 and 90")));
         }
         let longitude = parse_decimal(self.lon_input.value())
-            .map_err(|_| String::from("longitude must be a decimal number"))?;
+            .map_err(|_| String::from(tr("longitude must be a decimal number")))?;
         if !(-180.0..=180.0).contains(&longitude) {
-            return Err(String::from("longitude must be between -180 and 180"));
+            return Err(String::from(tr("longitude must be between -180 and 180")));
         }
         let fps = self
             .fps_input
             .value()
             .trim()
             .parse::<u32>()
-            .map_err(|_| String::from("TUI refresh rate must be a whole number"))?;
+            .map_err(|_| String::from(tr("TUI refresh rate must be a whole number")))?;
         if !(1..=120).contains(&fps) {
-            return Err(String::from("TUI refresh rate must be between 1 and 120"));
+            return Err(String::from(tr(
+                "TUI refresh rate must be between 1 and 120",
+            )));
         }
         let idle_minutes = self
             .desktop_idle_timeout_minutes_input
             .value()
             .trim()
             .parse::<u64>()
-            .map_err(|_| String::from("idle timeout must be a whole number"))?;
+            .map_err(|_| String::from(tr("idle timeout must be a whole number")))?;
         if idle_minutes > 24 * 60 {
-            return Err(String::from("idle timeout must be at most 1440 minutes"));
+            return Err(String::from(tr(
+                "idle timeout must be at most 1440 minutes",
+            )));
         }
         if !self
             .manual_hold_minutes_input
@@ -218,40 +224,39 @@ impl FormState {
             .parse::<u32>()
             .is_ok_and(|minutes| minutes <= 24 * 60)
         {
-            return Err(String::from(
+            return Err(String::from(tr(
                 "manual change hold must be 0 to 1440 whole minutes",
-            ));
+            )));
         }
         let cloud_dimming = self
             .cloud_dimming_input
             .value()
             .trim()
             .parse::<u8>()
-            .map_err(|_| String::from("cloud dimming must be a whole percentage"))?;
+            .map_err(|_| String::from(tr("cloud dimming must be a whole percentage")))?;
         if cloud_dimming > 50 {
-            return Err(String::from("cloud dimming must be between 0 and 50"));
+            return Err(String::from(tr("cloud dimming must be between 0 and 50")));
         }
         for (index, (min_input, max_input)) in self.monitor_inputs.iter().enumerate() {
-            let min =
-                min_input.value().trim().parse::<u8>().map_err(|_| {
-                    format!("monitor {} minimum must be a whole percentage", index + 1)
-                })?;
-            let max =
-                max_input.value().trim().parse::<u8>().map_err(|_| {
-                    format!("monitor {} maximum must be a whole percentage", index + 1)
-                })?;
+            let min = min_input.value().trim().parse::<u8>().map_err(|_| {
+                crate::tr_format!("monitor {} minimum must be a whole percentage", index + 1)
+            })?;
+            let max = max_input.value().trim().parse::<u8>().map_err(|_| {
+                crate::tr_format!("monitor {} maximum must be a whole percentage", index + 1)
+            })?;
             if min > max {
-                return Err(format!(
+                return Err(crate::tr_format!(
                     "monitor {} minimum cannot exceed maximum",
                     index + 1
                 ));
             }
         }
         for (index, curve_input) in self.monitor_curve_inputs.iter().enumerate() {
-            let val = parse_decimal(curve_input.value())
-                .map_err(|_| format!("monitor {} gamma must be a valid number", index + 1))?;
+            let val = parse_decimal(curve_input.value()).map_err(|_| {
+                crate::tr_format!("monitor {} gamma must be a valid number", index + 1)
+            })?;
             if !val.is_finite() || val <= 0.0 || val > crate::config::MAX_TRANSITION_GAMMA {
-                return Err(format!(
+                return Err(crate::tr_format!(
                     "monitor {} gamma must be within 0 < gamma <= {}",
                     index + 1,
                     crate::config::MAX_TRANSITION_GAMMA
@@ -316,9 +321,11 @@ fn parse_suspend_duration_minutes(raw: &str) -> Result<Option<u64>, String> {
 
     let minutes = trimmed
         .parse::<u64>()
-        .map_err(|_| String::from("suspend duration must be a whole number of minutes"))?;
+        .map_err(|_| String::from(tr("suspend duration must be a whole number of minutes")))?;
     if minutes == 0 {
-        return Err(String::from("suspend duration must be greater than zero"));
+        return Err(String::from(tr(
+            "suspend duration must be greater than zero",
+        )));
     }
 
     Ok(Some(minutes))

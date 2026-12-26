@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -34,7 +35,7 @@ ColumnLayout {
     Heading {
         visible: root.available
         style: root.style
-        text: i18ndc(root.domain, "Synthwave heading of the sun times", "Sun times")
+        text: Tr.srI18ndc(root.domain, "Synthwave heading of the sun times", "Sun times")
     }
 
     NeonCard {

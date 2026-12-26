@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import "../../Format.js" as Format
 import QtQuick
 import org.sunreactor.plasma
@@ -24,9 +25,9 @@ Item {
     readonly property string domain: settings.domain
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property var entries: [
-        { label: i18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS },
-        { label: i18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS },
-        { label: i18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS },
+        { label: Tr.srI18ndc(domain, "Sunrise, compact", "Rise"), epoch: client.sunriseEpochS },
+        { label: Tr.srI18ndc(domain, "Solar noon, compact", "Noon"), epoch: client.solarNoonEpochS },
+        { label: Tr.srI18ndc(domain, "Sunset, compact", "Set"), epoch: client.sunsetEpochS },
     ]
     readonly property real nextEpoch: {
         for (const entry of entries) {
@@ -71,7 +72,7 @@ Item {
             theme: root.theme
             style: pstyle
             width: surface.artWidth
-            title: i18ndc(root.domain, "Title of the sun times panel", "Sun")
+            title: Tr.srI18ndc(root.domain, "Title of the sun times panel", "Sun")
             contentHeight: column.height
 
             Column {
@@ -138,7 +139,7 @@ Item {
                     width: column.width
                     gauge: true
                     value: Math.round(root.dayProgress * 100)
-                    accessibleName: i18ndc(root.domain, "How much of the day has passed", "Daylight")
+                    accessibleName: Tr.srI18ndc(root.domain, "How much of the day has passed", "Daylight")
                 }
 
                 PixelLabel {
@@ -149,9 +150,9 @@ Item {
                     maximumArtWidth: column.width
                     maximumLines: 2
                     text: root.client.solarElevation >= 0
-                        ? i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° above the horizon",
+                        ? Tr.srI18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° above the horizon",
                                  Format.number(root.client.solarElevation, 1))
-                        : i18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° below the horizon",
+                        : Tr.srI18ndc(root.domain, "Placeholder is an angle in degrees", "Sun %1° below the horizon",
                                  Format.number(-root.client.solarElevation, 1))
                 }
             }

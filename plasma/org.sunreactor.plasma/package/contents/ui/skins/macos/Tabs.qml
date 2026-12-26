@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -29,14 +30,14 @@ FocusScope {
     }
 
     function tr(msg: string): string {
-        return i18nd(root.domain, msg); // qmllint disable unqualified
+        return Tr.srI18nd(root.domain, msg); // qmllint disable unqualified
     }
 
     implicitWidth: barRow.implicitWidth
     implicitHeight: barRow.implicitHeight
 
     Accessible.role: Accessible.PageTabList
-    Accessible.name: i18nd("plasma_applet_org.sunreactor.plasma", "Pages")
+    Accessible.name: Tr.srI18nd("plasma_applet_org.sunreactor.plasma", "Pages")
 
     RowLayout {
         id: barRow

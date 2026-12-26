@@ -20,6 +20,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -61,7 +62,7 @@ Rectangle {
     border.color: style.outline
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18nd(root.domain, "Displays")
+    Accessible.name: Tr.srI18nd(root.domain, "Displays")
 
     /*! One block: name and level, the slider, then the target, range and override. */
     component Channel: ColumnLayout {
@@ -159,8 +160,8 @@ Rectangle {
                 visible: channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
                 style: root.style
                 active: channel.entry.limitsOpen
-                text: i18ndc(root.domain, "Range limits", "RANGE %1–%2", channel.entry.minPct, channel.entry.maxPct)
-                accessibleDescription: i18nd(root.domain, "Open brightness range limits")
+                text: Tr.srI18ndc(root.domain, "Range limits", "RANGE %1–%2", channel.entry.minPct, channel.entry.maxPct)
+                accessibleDescription: Tr.srI18nd(root.domain, "Open brightness range limits")
                 onClicked: channel.entry.toggleLimits()
             }
 
@@ -168,8 +169,8 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 visible: channel.hasOverride
                 style: root.style
-                text: i18ndc(root.domain, "Return to automatic solar tracking", "AUTO")
-                accessibleDescription: i18nd(root.domain, "Return this display to automatic brightness")
+                text: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "AUTO")
+                accessibleDescription: Tr.srI18nd(root.domain, "Return this display to automatic brightness")
                 onClicked: channel.entry.clear()
             }
         }
@@ -185,7 +186,7 @@ Rectangle {
 
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.2
-                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN").toLocaleUpperCase()
+                    text: Tr.srI18ndc(root.domain, "Night minimum boundary, compact", "MIN").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted
@@ -199,7 +200,7 @@ Rectangle {
                     to: Math.max(0, maxDotSlider.shown)
                     value: channel.entry.minPct
                     enabled: channel.entry.controllable && channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
-                    accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                    accessibleName: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     onRequested: p => channel.entry.setMin(p)
                 }
                 Text {
@@ -218,7 +219,7 @@ Rectangle {
 
                 Text {
                     Layout.preferredWidth: root.style.unit * 2.2
-                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX").toLocaleUpperCase()
+                    text: Tr.srI18ndc(root.domain, "Day maximum boundary, compact", "MAX").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.label
                     color: root.style.muted
@@ -232,7 +233,7 @@ Rectangle {
                     to: 100
                     value: channel.entry.maxPct
                     enabled: channel.entry.controllable && channel.entry.hasLimits && channel.entry.minPct >= 0 && channel.entry.maxPct >= 0
-                    accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                    accessibleName: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     onRequested: p => channel.entry.setMax(p)
                 }
                 Text {
@@ -268,7 +269,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
-            text: i18nd(root.domain, "Displays").toLocaleUpperCase()
+            text: Tr.srI18nd(root.domain, "Displays").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.heading
             color: root.style.ink
@@ -279,8 +280,8 @@ Rectangle {
             entry: all
             visible: root.showAllDisplays
             detail: ""
-            accessibleValue: all.percent >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", all.percent)
-                                          : i18ndc(root.domain, "No value is known yet", "—")
+            accessibleValue: all.percent >= 0 ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", all.percent)
+                                          : Tr.srI18ndc(root.domain, "No value is known yet", "—")
         }
 
         // --- one block per display ------------------------------------------------------
@@ -301,17 +302,17 @@ Rectangle {
                 hasOverride: entry.manual || entry.held
                 overrideBadge: (entry.held || entry.overrideUntil <= root.client.nowEpochS
                     ? entry.stateText
-                    : i18ndc(root.domain, "Override badge: set by hand until a time of day", "Manual until %1",
+                    : Tr.srI18ndc(root.domain, "Override badge: set by hand until a time of day", "Manual until %1",
                              Format.timeText(entry.overrideUntil))).toLocaleUpperCase()
                 detail: {
                     if (entry.off || entry.unavailable) {
                         return entry.stateText.toLocaleUpperCase();
                     }
                     const aim = entry.target >= 0 ? String(Math.round(entry.target)) : "—";
-                    return i18ndc(root.domain, "Target of a display, in small caps", "TARGET %1", aim);
+                    return Tr.srI18ndc(root.domain, "Target of a display, in small caps", "TARGET %1", aim);
                 }
-                accessibleValue: entry.percent >= 0 ? i18ndc(root.domain, "Brightness percentage", "%1%", entry.percent)
-                                            : i18ndc(root.domain, "No value is known yet", "—")
+                accessibleValue: entry.percent >= 0 ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", entry.percent)
+                                            : Tr.srI18ndc(root.domain, "No value is known yet", "—")
             }
         }
     }

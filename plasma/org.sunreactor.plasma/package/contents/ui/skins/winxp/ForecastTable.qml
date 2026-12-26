@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -38,10 +39,10 @@ ColumnLayout {
     }
 
     readonly property var columns: [
-        { head: i18ndc(domain, "Forecast column: time of the interval", "Time"), weight: 32 },
-        { head: i18ndc(domain, "Forecast column: sky condition", "Sky"), weight: 34 },
-        { head: i18ndc(domain, "Forecast column: temperature", "Temp"), weight: 17 },
-        { head: i18ndc(domain, "Forecast column: cloud cover", "Cloud"), weight: 17 }
+        { head: Tr.srI18ndc(domain, "Forecast column: time of the interval", "Time"), weight: 32 },
+        { head: Tr.srI18ndc(domain, "Forecast column: sky condition", "Sky"), weight: 34 },
+        { head: Tr.srI18ndc(domain, "Forecast column: temperature", "Temp"), weight: 17 },
+        { head: Tr.srI18ndc(domain, "Forecast column: cloud cover", "Cloud"), weight: 17 }
     ]
 
     function cellText(point, column) {
@@ -51,7 +52,7 @@ ColumnLayout {
         case 1:
             return weatherText.conditionLabel(point.condition) || "—";
         case 2:
-            return i18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(point.temperatureC, root.client.isFahrenheit));
+            return Tr.srI18ndc(domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(point.temperatureC, root.client.isFahrenheit));
         default:
             return point.cloudCoverPercent >= 0 ? Format.percent(point.cloudCoverPercent) : "—";
         }

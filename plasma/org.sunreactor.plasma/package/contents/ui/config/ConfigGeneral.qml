@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -76,11 +77,11 @@ KCM.SimpleKCM {
 
     /*! Durations offered for both "set by hand" and "pause". */
     readonly property var durations: [
-        { minutes: 30, label: i18ndp(root.domain, "%1 minute", "%1 minutes", 30) },
-        { minutes: 60, label: i18ndp(root.domain, "%1 hour", "%1 hours", 1) },
-        { minutes: 120, label: i18ndp(root.domain, "%1 hour", "%1 hours", 2) },
-        { minutes: 240, label: i18ndp(root.domain, "%1 hour", "%1 hours", 4) },
-        { minutes: 0, label: i18nd(root.domain, "Until I undo it") },
+        { minutes: 30, label: Tr.srI18ndp(root.domain, "%1 minute", "%1 minutes", 30) },
+        { minutes: 60, label: Tr.srI18ndp(root.domain, "%1 hour", "%1 hours", 1) },
+        { minutes: 120, label: Tr.srI18ndp(root.domain, "%1 hour", "%1 hours", 2) },
+        { minutes: 240, label: Tr.srI18ndp(root.domain, "%1 hour", "%1 hours", 4) },
+        { minutes: 0, label: Tr.srI18nd(root.domain, "Until I undo it") },
     ]
 
     property string previewSocketPath: ""
@@ -141,11 +142,11 @@ KCM.SimpleKCM {
 
     /*! The themes, by group (the theme's own `group`), then name. */
     readonly property var groupLabels: ({
-        desktop: i18ndc(root.domain, "Theme group", "Desktop"),
-        editor: i18ndc(root.domain, "Theme group", "Editor palettes"),
-        hardware: i18ndc(root.domain, "Theme group", "Hardware"),
-        scifi: i18ndc(root.domain, "Theme group", "Sci-Fi"),
-        retro: i18ndc(root.domain, "Theme group", "Retro"),
+        desktop: Tr.srI18ndc(root.domain, "Theme group", "Desktop"),
+        editor: Tr.srI18ndc(root.domain, "Theme group", "Editor palettes"),
+        hardware: Tr.srI18ndc(root.domain, "Theme group", "Hardware"),
+        scifi: Tr.srI18ndc(root.domain, "Theme group", "Sci-Fi"),
+        retro: Tr.srI18ndc(root.domain, "Theme group", "Retro"),
     })
     readonly property var sortedThemes: {
         const order = Object.keys(groupLabels);
@@ -161,12 +162,12 @@ KCM.SimpleKCM {
     readonly property var allModules: Object.keys(Modules.FILES)
     readonly property var sectionIds: allModules.filter(id => id !== statusId)
     readonly property var moduleLabels: ({
-        curve: i18ndc(root.domain, "Popup section", "Light cycle"),
-        displays: i18ndc(root.domain, "Popup section", "Displays"),
-        automation: i18ndc(root.domain, "Popup section", "Automation"),
-        weather: i18ndc(root.domain, "Popup section", "Weather"),
-        forecast: i18ndc(root.domain, "Popup section", "Forecast"),
-        suntimes: i18ndc(root.domain, "Popup section", "Sun times")
+        curve: Tr.srI18ndc(root.domain, "Popup section", "Light cycle"),
+        displays: Tr.srI18ndc(root.domain, "Popup section", "Displays"),
+        automation: Tr.srI18ndc(root.domain, "Popup section", "Automation"),
+        weather: Tr.srI18ndc(root.domain, "Popup section", "Weather"),
+        forecast: Tr.srI18ndc(root.domain, "Popup section", "Forecast"),
+        suntimes: Tr.srI18ndc(root.domain, "Popup section", "Sun times")
     })
     /*! The sections the theme itself shows, in its order. */
     readonly property var themeModules: {
@@ -315,9 +316,9 @@ KCM.SimpleKCM {
                             Layout.alignment: Qt.AlignHCenter
                             visible: temperatureCheckBox.checked
                             text: preview.hasTemperature
-                                ? i18ndc(root.domain, "Temperature in degrees, panel-sized", "%1°",
+                                ? Tr.srI18ndc(root.domain, "Temperature in degrees, panel-sized", "%1°",
                                          Format.tempRounded(preview.temperatureC, preview.isFahrenheit))
-                                : i18ndc(root.domain, "No value is known yet", "—")
+                                : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                             font.features: ({ "tnum": 1 })
                             font.pixelSize: elevationCheckBox.checked
                                 ? previewTheme.fontSizeSmall
@@ -329,9 +330,9 @@ KCM.SimpleKCM {
                             Layout.alignment: Qt.AlignHCenter
                             visible: elevationCheckBox.checked
                             text: preview.hasSolarElevation
-                                ? i18ndc(root.domain, "Sun height above the horizon, panel-sized",
+                                ? Tr.srI18ndc(root.domain, "Sun height above the horizon, panel-sized",
                                          "%1°", Number(preview.solarElevation).toLocaleString(Qt.locale(), "f", 1))
-                                : i18ndc(root.domain, "No value is known yet", "—")
+                                : Tr.srI18ndc(root.domain, "No value is known yet", "—")
                             font.features: ({ "tnum": 1 })
                             font.pixelSize: previewTheme.fontSizeSmall
                             opacity: 0.75
@@ -344,8 +345,8 @@ KCM.SimpleKCM {
                 textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: preview.isConnected
-                    ? i18nd(root.domain, "How the widget looks in the panel right now")
-                    : i18nd(root.domain, "Preview — the background service is not answering")
+                    ? Tr.srI18nd(root.domain, "How the widget looks in the panel right now")
+                    : Tr.srI18nd(root.domain, "Preview — the background service is not answering")
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
             }
@@ -356,51 +357,62 @@ KCM.SimpleKCM {
         Kirigami.FormLayout {
             Layout.fillWidth: true
 
+            ValueComboBox {
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Language")
+                configValue: WidgetLanguage.code
+                model: [{ value: "system", label: Tr.srI18nd(root.domain, "System default") }]
+                       .concat(Array.from(WidgetLanguage.choices))
+                onValueSelected: value => {
+                    if (!WidgetLanguage.save(value))
+                        sync()
+                }
+            }
+
             Item {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "In the panel")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "In the panel")
             }
 
             ValueComboBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Show:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Show:")
                 configValue: root.cfg_panelMode
                 model: [
-                    { value: "sky", label: i18ndc(root.domain, "Panel item", "Weather picture") },
-                    { value: "readout", label: i18ndc(root.domain, "Panel item", "Brightness number") },
-                    { value: "sparkline", label: i18ndc(root.domain, "Panel item", "Today's brightness curve") },
-                    { value: "ring", label: i18ndc(root.domain, "Panel item", "Brightness ring") },
+                    { value: "sky", label: Tr.srI18ndc(root.domain, "Panel item", "Weather picture") },
+                    { value: "readout", label: Tr.srI18ndc(root.domain, "Panel item", "Brightness number") },
+                    { value: "sparkline", label: Tr.srI18ndc(root.domain, "Panel item", "Today's brightness curve") },
+                    { value: "ring", label: Tr.srI18ndc(root.domain, "Panel item", "Brightness ring") },
                 ]
                 onValueSelected: value => root.cfg_panelMode = value
             }
 
             ValueComboBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Display:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Display:")
                 enabled: root.cfg_panelMode !== "sky"
                 configValue: root.cfg_panelDisplay
-                model: [{ value: "", label: i18nd(root.domain, "All displays together") }].concat(
+                model: [{ value: "", label: Tr.srI18nd(root.domain, "All displays together") }].concat(
                     root.monitorIds.map(id => ({ value: id, label: id })))
                 onValueSelected: value => root.cfg_panelDisplay = value
             }
 
             QQC2.CheckBox {
                 id: temperatureCheckBox
-                Kirigami.FormData.label: i18nd(root.domain, "Also show:")
-                text: i18nd(root.domain, "The outside temperature")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Also show:")
+                text: Tr.srI18nd(root.domain, "The outside temperature")
             }
 
             QQC2.CheckBox {
                 id: elevationCheckBox
-                text: i18nd(root.domain, "How high the sun stands")
+                text: Tr.srI18nd(root.domain, "How high the sun stands")
             }
 
             Item {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "How long your changes last")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "How long your changes last")
             }
 
             QQC2.ComboBox {
                 id: overrideDurationBox
-                Kirigami.FormData.label: i18nd(root.domain, "Brightness you set by hand:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Brightness you set by hand:")
                 model: root.durations
                 textRole: "label"
                 valueRole: "minutes"
@@ -411,7 +423,7 @@ KCM.SimpleKCM {
             QQC2.Label {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "When the time is up, brightness follows the sun again.")
+                text: Tr.srI18nd(root.domain, "When the time is up, brightness follows the sun again.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
@@ -419,7 +431,7 @@ KCM.SimpleKCM {
 
             QQC2.ComboBox {
                 id: suspendDurationBox
-                Kirigami.FormData.label: i18nd(root.domain, "Pausing:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Pausing:")
                 model: root.durations
                 textRole: "label"
                 valueRole: "minutes"
@@ -430,7 +442,7 @@ KCM.SimpleKCM {
             QQC2.Label {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset.")
+                text: Tr.srI18nd(root.domain, "Used by the Pause button and by middle-clicking the panel icon. In the popup you can also pause until sunrise or sunset.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
@@ -438,11 +450,11 @@ KCM.SimpleKCM {
 
             Item {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "Weather")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Weather")
             }
 
             RowLayout {
-                Kirigami.FormData.label: i18nd(root.domain, "Maximum cloud dimming:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Maximum cloud dimming:")
                 spacing: Kirigami.Units.smallSpacing
 
                 CommitThrottle {
@@ -458,7 +470,7 @@ KCM.SimpleKCM {
 
                 QQC2.Slider {
                     id: cloudDimmingSlider
-                    Accessible.name: i18nd(root.domain, "Maximum cloud dimming:")
+                    Accessible.name: Tr.srI18nd(root.domain, "Maximum cloud dimming:")
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                     from: 0
                     to: 50
@@ -480,7 +492,7 @@ KCM.SimpleKCM {
                     textFormat: Text.PlainText
                     text: preview.cloudDimmingPercent >= 0
                         ? Format.percent(cloudDimmingSlider.value)
-                        : i18nd(root.domain, "Daemon offline")
+                        : Tr.srI18nd(root.domain, "Daemon offline")
                     font: Kirigami.Theme.smallFont
                 }
             }
@@ -489,8 +501,8 @@ KCM.SimpleKCM {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: preview.cloudDimmingPercent >= 0
-                    ? i18nd(root.domain, "Applied to the daemon immediately")
-                    : i18nd(root.domain, "Daemon offline")
+                    ? Tr.srI18nd(root.domain, "Applied to the daemon immediately")
+                    : Tr.srI18nd(root.domain, "Daemon offline")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
@@ -498,8 +510,8 @@ KCM.SimpleKCM {
 
             // Location and weather live in the terminal interface; this opens it.
             QQC2.Button {
-                Kirigami.FormData.label: i18nd(root.domain, "Location and weather:")
-                text: i18ndc(root.domain, "@action:button", "Open in terminal")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Location and weather:")
+                text: Tr.srI18ndc(root.domain, "@action:button", "Open in terminal")
                 icon.name: "utilities-terminal"
                 onClicked: {
                     terminalError.text = "";
@@ -510,7 +522,7 @@ KCM.SimpleKCM {
             QQC2.Label {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "Set them on the Location and Weather tabs.")
+                text: Tr.srI18nd(root.domain, "Set them on the Location and Weather tabs.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
@@ -543,7 +555,7 @@ KCM.SimpleKCM {
 
             Item {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "Look")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Look")
             }
 
             Kirigami.InlineMessage {
@@ -558,9 +570,9 @@ KCM.SimpleKCM {
 
             QQC2.RadioButton {
                 id: followRadio
-                Kirigami.FormData.label: i18nd(root.domain, "Theme:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Theme:")
                 QQC2.ButtonGroup.group: themeModeGroup
-                text: i18nd(root.domain, "Follow SunReactor")
+                text: Tr.srI18nd(root.domain, "Follow SunReactor")
                 onClicked: root.cfg_themeMode = "follow"
 
                 Binding {
@@ -573,7 +585,7 @@ KCM.SimpleKCM {
             QQC2.RadioButton {
                 id: pinRadio
                 QQC2.ButtonGroup.group: themeModeGroup
-                text: i18nd(root.domain, "Pick one for this widget")
+                text: Tr.srI18nd(root.domain, "Pick one for this widget")
                 onClicked: root.cfg_themeMode = "pinned"
 
                 Binding {
@@ -630,7 +642,7 @@ KCM.SimpleKCM {
                         onClicked: root.cfg_pinnedTheme = themeRow.modelData.id
 
                         Accessible.name: modelData.name
-                        Accessible.description: highlighted ? i18nd(root.domain, "Selected") : ""
+                        Accessible.description: highlighted ? Tr.srI18nd(root.domain, "Selected") : ""
 
                         contentItem: RowLayout {
                             spacing: Kirigami.Units.smallSpacing
@@ -653,7 +665,7 @@ KCM.SimpleKCM {
             QQC2.Label {
                 visible: root.cfg_themeMode === "pinned" && root.themesAvailable && preview.themeListOmitted > 0
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "Themes not shown because the list is full: %1", preview.themeListOmitted)
+                text: Tr.srI18nd(root.domain, "Themes not shown because the list is full: %1", preview.themeListOmitted)
                 textFormat: Text.PlainText
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
@@ -664,15 +676,15 @@ KCM.SimpleKCM {
                 visible: root.cfg_themeMode === "pinned" && !root.themesAvailable
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
                 text: preview.isConnected
-                    ? i18nd(root.domain, "The background service is too old to offer other themes; the widget keeps following the terminal app's theme.")
-                    : i18nd(root.domain, "The theme list appears once the background service answers.")
+                    ? Tr.srI18nd(root.domain, "The background service is too old to offer other themes; the widget keeps following the terminal app's theme.")
+                    : Tr.srI18nd(root.domain, "The theme list appears once the background service answers.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
             }
 
             RowLayout {
-                Kirigami.FormData.label: i18nd(root.domain, "Accent colour:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Accent colour:")
                 spacing: Kirigami.Units.smallSpacing
 
                 Rectangle {
@@ -688,14 +700,14 @@ KCM.SimpleKCM {
                 QQC2.TextField {
                     id: accentField
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 10
-                    placeholderText: i18nd(root.domain, "Theme default, or #rrggbb")
+                    placeholderText: Tr.srI18nd(root.domain, "Theme default, or #rrggbb")
                     validator: RegularExpressionValidator { regularExpression: /^(#[0-9a-fA-F]{6})?$/ }
                 }
 
                 QQC2.ToolButton {
                     visible: accentField.text.length > 0
                     icon.name: "edit-clear"
-                    text: i18nd(root.domain, "Use the theme's accent")
+                    text: Tr.srI18nd(root.domain, "Use the theme's accent")
                     display: QQC2.AbstractButton.IconOnly
                     onClicked: accentField.text = ""
 
@@ -705,24 +717,24 @@ KCM.SimpleKCM {
             }
 
             ValueComboBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Density:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Density:")
                 configValue: root.cfg_densityOverride
                 model: [
-                    { value: "", label: i18nd(root.domain, "Theme default") },
-                    { value: "compact", label: i18nd(root.domain, "Compact") },
-                    { value: "comfortable", label: i18nd(root.domain, "Comfortable") },
+                    { value: "", label: Tr.srI18nd(root.domain, "Theme default") },
+                    { value: "compact", label: Tr.srI18nd(root.domain, "Compact") },
+                    { value: "comfortable", label: Tr.srI18nd(root.domain, "Comfortable") },
                 ]
                 onValueSelected: value => root.cfg_densityOverride = value
             }
 
             ValueComboBox {
                 id: scaleCombo
-                Kirigami.FormData.label: i18nd(root.domain, "Interface scale:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Interface scale:")
                 configValue: root.cfg_uiScale
                 model: [
-                    { value: 0, label: i18ndc(root.domain, "Scale option", "Automatic (screen-based)") },
+                    { value: 0, label: Tr.srI18ndc(root.domain, "Scale option", "Automatic (screen-based)") },
                     { value: 85, label: Format.percent(85) },
-                    { value: 100, label: i18ndc(root.domain, "Scale option", "%1% (Standard)", 100) },
+                    { value: 100, label: Tr.srI18ndc(root.domain, "Scale option", "%1% (Standard)", 100) },
                     { value: 115, label: Format.percent(115) },
                     { value: 125, label: Format.percent(125) },
                     { value: 135, label: Format.percent(135) },
@@ -734,12 +746,12 @@ KCM.SimpleKCM {
             }
 
             RowLayout {
-                Kirigami.FormData.label: i18nd(root.domain, "Fine scale adjustment:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Fine scale adjustment:")
                 spacing: Kirigami.Units.smallSpacing
 
                 QQC2.Slider {
                     id: customScaleSlider
-                    Accessible.name: i18nd(root.domain, "Fine scale adjustment:")
+                    Accessible.name: Tr.srI18nd(root.domain, "Fine scale adjustment:")
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                     from: 50
                     to: 250
@@ -751,15 +763,15 @@ KCM.SimpleKCM {
                 QQC2.Label {
                     textFormat: Text.PlainText
                     text: root.cfg_uiScale === 0
-                        ? i18ndc(root.domain, "Scale status", "Auto (%1%)", Math.round(previewTheme.scaleFactor * 100))
-                        : i18ndc(root.domain, "Percentage scale", "%1%", Math.round(customScaleSlider.value))
+                        ? Tr.srI18ndc(root.domain, "Scale status", "Auto (%1%)", Math.round(previewTheme.scaleFactor * 100))
+                        : Tr.srI18ndc(root.domain, "Percentage scale", "%1%", Math.round(customScaleSlider.value))
                     font: Kirigami.Theme.smallFont
                 }
 
                 QQC2.ToolButton {
                     visible: root.cfg_uiScale !== 0
                     icon.name: "edit-clear"
-                    text: i18nd(root.domain, "Reset to automatic scale")
+                    text: Tr.srI18nd(root.domain, "Reset to automatic scale")
                     display: QQC2.AbstractButton.IconOnly
                     onClicked: root.cfg_uiScale = 0
 
@@ -771,21 +783,21 @@ KCM.SimpleKCM {
             QQC2.Label {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density.")
+                text: Tr.srI18nd(root.domain, "Scales text, icons, and layout across all themes. Automatic dynamically selects the ideal size for your screen resolution and density.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
             }
 
             ValueComboBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Drawing style:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Drawing style:")
                 configValue: root.cfg_rendererOverride
                 model: [
-                    { value: "", label: i18nd(root.domain, "Theme default") },
-                    { value: "pixel", label: i18ndc(root.domain, "Drawing style", "Pixel art") },
-                    { value: "vector", label: i18ndc(root.domain, "Drawing style", "Instrument panel") },
-                    { value: "terminal", label: i18ndc(root.domain, "Drawing style", "Terminal text") },
-                    { value: "native", label: i18ndc(root.domain, "Drawing style", "Normal desktop widget") },
+                    { value: "", label: Tr.srI18nd(root.domain, "Theme default") },
+                    { value: "pixel", label: Tr.srI18ndc(root.domain, "Drawing style", "Pixel art") },
+                    { value: "vector", label: Tr.srI18ndc(root.domain, "Drawing style", "Instrument panel") },
+                    { value: "terminal", label: Tr.srI18ndc(root.domain, "Drawing style", "Terminal text") },
+                    { value: "native", label: Tr.srI18ndc(root.domain, "Drawing style", "Normal desktop widget") },
                 ]
                 onValueSelected: value => root.cfg_rendererOverride = value
             }
@@ -793,21 +805,21 @@ KCM.SimpleKCM {
             QQC2.Label {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font.")
+                text: Tr.srI18nd(root.domain, "“Normal desktop widget” shows any theme's colours, such as Nord or Dracula, with ordinary desktop controls and your system font.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
             }
 
             ValueComboBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Light or dark:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Light or dark:")
                 enabled: previewTheme.hasLightPalette
                 configValue: root.cfg_colorMode
                 model: [
-                    { value: "auto", label: i18ndc(root.domain, "Colour mode", "Follow the system colours") },
-                    { value: "light", label: i18ndc(root.domain, "Colour mode", "Always light") },
-                    { value: "dark", label: i18ndc(root.domain, "Colour mode", "Always dark") },
-                    { value: "sun", label: i18ndc(root.domain, "Colour mode", "Light by day, dark at night") },
+                    { value: "auto", label: Tr.srI18ndc(root.domain, "Colour mode", "Follow the system colours") },
+                    { value: "light", label: Tr.srI18ndc(root.domain, "Colour mode", "Always light") },
+                    { value: "dark", label: Tr.srI18ndc(root.domain, "Colour mode", "Always dark") },
+                    { value: "sun", label: Tr.srI18ndc(root.domain, "Colour mode", "Light by day, dark at night") },
                 ]
                 onValueSelected: value => root.cfg_colorMode = value
             }
@@ -816,19 +828,19 @@ KCM.SimpleKCM {
                 textFormat: Text.PlainText
                 visible: !previewTheme.hasLightPalette
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "This theme has a single palette.")
+                text: Tr.srI18nd(root.domain, "This theme has a single palette.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
             }
 
             ValueComboBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Pixel size:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Pixel size:")
                 configValue: root.cfg_pixelScale
                 model: [0, 1, 2, 3, 4, 5, 6].map(n => ({
                     value: n,
-                    label: n === 0 ? i18ndc(root.domain, "Pixel size chosen from the screen scale", "Automatic")
-                                   : i18ndp(root.domain, "%1 pixel", "%1 pixels", n)
+                    label: n === 0 ? Tr.srI18ndc(root.domain, "Pixel size chosen from the screen scale", "Automatic")
+                                   : Tr.srI18ndp(root.domain, "%1 pixel", "%1 pixels", n)
                 }))
                 onValueSelected: value => root.cfg_pixelScale = value
             }
@@ -836,39 +848,39 @@ KCM.SimpleKCM {
             QQC2.Label {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale.")
+                text: Tr.srI18nd(root.domain, "Pixel themes draw every art pixel as a whole block of screen pixels, so they stay sharp at any display scale.")
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
             }
 
             ValueComboBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Weather icons:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Weather icons:")
                 configValue: root.cfg_weatherIconStyle
                 model: [
-                    { value: "auto", label: i18ndc(root.domain, "Weather icon style", "Match the theme") },
-                    { value: "modern", label: i18ndc(root.domain, "Weather icon style", "Modern (colour)") },
-                    { value: "line", label: i18ndc(root.domain, "Weather icon style", "Outline") },
-                    { value: "solid", label: i18ndc(root.domain, "Weather icon style", "Filled") },
-                    { value: "pixel", label: i18ndc(root.domain, "Weather icon style", "Pixel art") },
+                    { value: "auto", label: Tr.srI18ndc(root.domain, "Weather icon style", "Match the theme") },
+                    { value: "modern", label: Tr.srI18ndc(root.domain, "Weather icon style", "Modern (colour)") },
+                    { value: "line", label: Tr.srI18ndc(root.domain, "Weather icon style", "Outline") },
+                    { value: "solid", label: Tr.srI18ndc(root.domain, "Weather icon style", "Filled") },
+                    { value: "pixel", label: Tr.srI18ndc(root.domain, "Weather icon style", "Pixel art") },
                 ]
                 onValueSelected: value => root.cfg_weatherIconStyle = value
             }
 
             Item {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "Popup sections")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Popup sections")
             }
 
             QQC2.CheckBox {
-                Kirigami.FormData.label: i18nd(root.domain, "Status line:")
-                text: i18nd(root.domain, "Show the status line at the top of the popup")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Status line:")
+                text: Tr.srI18nd(root.domain, "Show the status line at the top of the popup")
                 checked: root.statusLineShown
                 onToggled: root.setStatusLine(checked)
             }
 
             ColumnLayout {
-                Kirigami.FormData.label: i18nd(root.domain, "Show and arrange:")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Show and arrange:")
                 Kirigami.FormData.labelAlignment: Qt.AlignTop
                 spacing: 0
 
@@ -896,24 +908,24 @@ KCM.SimpleKCM {
                         QQC2.ToolButton {
                             enabled: moduleRow.modelData.inOrder && moduleRow.modelData.pos > 0
                             icon.name: "go-up"
-                            text: i18nd(root.domain, "Move up")
+                            text: Tr.srI18nd(root.domain, "Move up")
                             display: QQC2.AbstractButton.IconOnly
                             onClicked: root.moveModule(moduleRow.modelData.id, -1)
 
                             QQC2.ToolTip.visible: hovered
-                            QQC2.ToolTip.text: i18nd(root.domain, "Move %1 up", moduleRow.modelData.label)
+                            QQC2.ToolTip.text: Tr.srI18nd(root.domain, "Move %1 up", moduleRow.modelData.label)
                         }
 
                         QQC2.ToolButton {
                             enabled: moduleRow.modelData.inOrder
                                 && moduleRow.modelData.pos < moduleRow.modelData.count - 1
                             icon.name: "go-down"
-                            text: i18nd(root.domain, "Move down")
+                            text: Tr.srI18nd(root.domain, "Move down")
                             display: QQC2.AbstractButton.IconOnly
                             onClicked: root.moveModule(moduleRow.modelData.id, 1)
 
                             QQC2.ToolTip.visible: hovered
-                            QQC2.ToolTip.text: i18nd(root.domain, "Move %1 down", moduleRow.modelData.label)
+                            QQC2.ToolTip.text: Tr.srI18nd(root.domain, "Move %1 down", moduleRow.modelData.label)
                         }
                     }
                 }
@@ -922,7 +934,7 @@ KCM.SimpleKCM {
             QQC2.Button {
                 visible: root.modulesCustomised
                 icon.name: "edit-undo"
-                text: i18nd(root.domain, "Use the theme's sections")
+                text: Tr.srI18nd(root.domain, "Use the theme's sections")
                 onClicked: root.resetModules()
             }
 
@@ -931,7 +943,7 @@ KCM.SimpleKCM {
             Item {
                 visible: root.awayIds.length > 0
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "Saved displays")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Saved displays")
             }
 
             Repeater {
@@ -954,13 +966,13 @@ KCM.SimpleKCM {
 
                     QQC2.Label {
                         textFormat: Text.PlainText
-                        text: i18nd(root.domain, "Not connected")
+                        text: Tr.srI18nd(root.domain, "Not connected")
                         color: Kirigami.Theme.disabledTextColor
                     }
 
                     QQC2.Button {
                         icon.name: "edit-delete"
-                        text: i18nd(root.domain, "Forget")
+                        text: Tr.srI18nd(root.domain, "Forget")
                         onClicked: preview.forgetMonitor(awayRow.modelData)
                     }
                 }
@@ -968,21 +980,21 @@ KCM.SimpleKCM {
 
             Item {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "Your own themes")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Your own themes")
             }
 
             QQC2.Label {
                 textFormat: Text.PlainText
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 18
-                text: i18nd(root.domain, "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings.")
+                text: Tr.srI18nd(root.domain, "Your own themes are text files in a folder in your home directory, one file per theme. Copy a built-in theme there and change its colours to make your own; it shows up in the list once the background service reloads its settings.")
                 wrapMode: Text.WordWrap
             }
 
             QQC2.Button {
                 icon.name: "folder-open"
-                text: i18nd(root.domain, "Open themes folder")
+                text: Tr.srI18nd(root.domain, "Open themes folder")
                 onClicked: root.folderNote = preview.openThemesFolder()
-                    ? "" : i18nd(root.domain, "The themes folder could not be opened.")
+                    ? "" : Tr.srI18nd(root.domain, "The themes folder could not be opened.")
             }
 
             QQC2.Label {
@@ -994,13 +1006,13 @@ KCM.SimpleKCM {
 
             Item {
                 Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18nd(root.domain, "Advanced")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Advanced")
             }
 
             QQC2.TextField {
                 id: socketPathField
-                Kirigami.FormData.label: i18nd(root.domain, "Service socket:")
-                placeholderText: i18nd(root.domain, "Leave empty to use the default location")
+                Kirigami.FormData.label: Tr.srI18nd(root.domain, "Service socket:")
+                placeholderText: Tr.srI18nd(root.domain, "Leave empty to use the default location")
                 Layout.fillWidth: true
             }
         }

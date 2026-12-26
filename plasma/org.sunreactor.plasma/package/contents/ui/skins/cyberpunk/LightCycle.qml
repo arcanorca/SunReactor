@@ -16,6 +16,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -55,17 +56,17 @@ ColumnLayout {
     spacing: style.rowGap
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: day.current && day.readTarget >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
     CyberFrame {
         Layout.fillWidth: true
         style: root.style
-        title: i18ndc(root.domain, "Panel title: today's brightness curve", "Light cycle")
-        tag: root.available ? i18ndc(root.domain, "Plot window in hours", "%1 H WINDOW", day.hours) : ""
+        title: Tr.srI18ndc(root.domain, "Panel title: today's brightness curve", "Light cycle")
+        tag: root.available ? Tr.srI18ndc(root.domain, "Plot window in hours", "%1 H WINDOW", day.hours) : ""
 
         // The caption (what the readouts describe) and the channel chips on one clean row;
         // chips wrap only when many displays leave no room on the line.
@@ -77,18 +78,18 @@ ColumnLayout {
                 id: captionMetrics
 
                 font: root.style.labelFont
-                text: i18ndc(root.domain, "Readout caption, then the time under the pointer", "CURSOR · %1", "23:59 AM")
+                text: Tr.srI18ndc(root.domain, "Readout caption, then the time under the pointer", "CURSOR · %1", "23:59 AM")
             }
 
             Text {
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: day.showAll ? implicitWidth : Math.ceil(Math.max(implicitWidth, captionMetrics.width))
                 text: (day.showAll
-                    ? i18ndc(root.domain, "Readout caption: every display is plotted", "TODAY · ALL DISPLAYS")
+                    ? Tr.srI18ndc(root.domain, "Readout caption: every display is plotted", "TODAY · ALL DISPLAYS")
                     : (day.scrubbing
-                        ? i18ndc(root.domain, "Readout caption, then the time under the pointer", "CURSOR · %1",
+                        ? Tr.srI18ndc(root.domain, "Readout caption, then the time under the pointer", "CURSOR · %1",
                                  Format.timeText(day.readTime))
-                        : i18ndc(root.domain, "Readout caption: what the curve targets right now", "TARGET · NOW"))).toLocaleUpperCase()
+                        : Tr.srI18ndc(root.domain, "Readout caption: what the curve targets right now", "TARGET · NOW"))).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.labelFont
                 color: day.scrubbing ? root.style.ink : root.style.muted
@@ -117,7 +118,7 @@ ColumnLayout {
                         height: root.style.tabHeight
                         hpad: root.style.snap(root.style.pad * 0.45)
                         font: root.style.techFont
-                        text: isAll ? i18ndc(root.domain, "Channel chip: every display", "ALL")
+                        text: isAll ? Tr.srI18ndc(root.domain, "Channel chip: every display", "ALL")
                             : DayCurve.shortName(chip.monitorId, day.curves)
                         active: root.selected === value
                         Accessible.name: isAll ? text : chip.monitorId
@@ -168,7 +169,7 @@ ColumnLayout {
                 id: clearSkyMetrics
 
                 font: root.style.tinyFont
-                text: i18ndc(root.domain, "Readout: target with a clear sky", "CLEAR SKY")
+                text: Tr.srI18ndc(root.domain, "Readout: target with a clear sky", "CLEAR SKY")
             }
 
             GridLayout {
@@ -187,7 +188,7 @@ ColumnLayout {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: i18ndc(root.domain, "Label before the automatic target value", "TARGET")
+                        text: Tr.srI18ndc(root.domain, "Label before the automatic target value", "TARGET")
                         textFormat: Text.PlainText
                         font: root.style.tinyFont
                         color: root.style.muted
@@ -209,8 +210,8 @@ ColumnLayout {
                         width: Math.ceil(Math.max(implicitWidth, clearSkyMetrics.width))
                         horizontalAlignment: Text.AlignRight
                         text: day.scrubbing
-                            ? i18ndc(root.domain, "Readout: target with a clear sky", "CLEAR SKY")
-                            : i18ndc(root.domain, "Readout: brightness the daemon last applied", "APPLIED")
+                            ? Tr.srI18ndc(root.domain, "Readout: target with a clear sky", "CLEAR SKY")
+                            : Tr.srI18ndc(root.domain, "Readout: brightness the daemon last applied", "APPLIED")
                         textFormat: Text.PlainText
                         font: root.style.tinyFont
                         color: root.style.muted
@@ -229,7 +230,7 @@ ColumnLayout {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: i18ndc(root.domain, "Readout: brightness the weather takes away", "WEATHER")
+                        text: Tr.srI18ndc(root.domain, "Readout: brightness the weather takes away", "WEATHER")
                         textFormat: Text.PlainText
                         font: root.style.tinyFont
                         color: root.style.muted
@@ -248,7 +249,7 @@ ColumnLayout {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: i18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "RANGE")
+                        text: Tr.srI18ndc(root.domain, "Readout: the display's automatic minimum and maximum", "RANGE")
                         textFormat: Text.PlainText
                         font: root.style.tinyFont
                         color: root.style.muted
@@ -543,7 +544,7 @@ ColumnLayout {
                         id: nowText
 
                         anchors.centerIn: parent
-                        text: i18ndc(root.domain, "Cursor tag: the current time", "NOW %1", Format.timeText(day.now))
+                        text: Tr.srI18ndc(root.domain, "Cursor tag: the current time", "NOW %1", Format.timeText(day.now))
                         textFormat: Text.PlainText
                         font: root.style.tinyFont
                         color: root.style.inkOnRed

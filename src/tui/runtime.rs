@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::error::Error;
 use std::io::{self, Stdout};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -126,6 +127,7 @@ fn stop_until_continued() {
 fn stop_until_continued() {}
 
 pub fn run() -> Result<String, Box<dyn Error>> {
+    super::i18n::refresh();
     // Release builds abort on panic, so no destructor would run.
     let previous_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -158,13 +160,13 @@ pub fn run() -> Result<String, Box<dyn Error>> {
     drop(guard);
     result?;
     if unloaded {
-        return Ok(String::from(
+        return Ok(String::from(tr(
             "Saved, but the daemon is busy and has not loaded it. \
              Run `sunreactorctl reload` when the display answers.",
-        ));
+        )));
     }
 
-    Ok(String::from("TUI exited successfully."))
+    Ok(String::from(tr("TUI exited successfully.")))
 }
 
 /// Waits briefly for queued commands to leave; `true` when a saved file is
@@ -292,6 +294,7 @@ fn run_app(
             redraw_requested = true;
         }
 
+        redraw_requested |= super::i18n::refresh();
         let dirty_before_tick = app.config_dirty;
         let action_before_tick = app.action_state.clone();
         update::update(app, update::Message::Tick);

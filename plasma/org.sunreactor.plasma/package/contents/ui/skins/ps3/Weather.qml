@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -119,7 +120,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: root.client.hasWeatherReading
                     ? (weatherText.conditionLabel(root.client.weatherCondition)
-                       || i18nd(root.domain, "No weather reading"))
+                       || Tr.srI18nd(root.domain, "No weather reading"))
                     : root.stateNote
                 textFormat: Text.PlainText
                 font: root.style.labelFont

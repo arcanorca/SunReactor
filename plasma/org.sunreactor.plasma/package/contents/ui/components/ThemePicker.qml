@@ -19,6 +19,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -59,9 +60,9 @@ QQC2.Popup {
             return "";
         }
         if (root.themeRegistry === SunReactorClient.CapabilityUnsupported) {
-            return i18nd(root.domain, "Themes unavailable");
+            return Tr.srI18nd(root.domain, "Themes unavailable");
         }
-        return root.connected ? i18nd(root.domain, "Loading themes…") : "";
+        return root.connected ? Tr.srI18nd(root.domain, "Loading themes…") : "";
     }
     /*! Small text: the theme's body face (its bitmap face is for the tab bar). */
     readonly property string textFamily: theme.available && theme.bodyFont.length > 0
@@ -116,15 +117,15 @@ QQC2.Popup {
     function groupLabel(group) {
         switch (group) {
         case "desktop":
-            return i18ndc(domain, "Theme group", "Desktop");
+            return Tr.srI18ndc(domain, "Theme group", "Desktop");
         case "editor":
-            return i18ndc(domain, "Theme group", "Editor palettes");
+            return Tr.srI18ndc(domain, "Theme group", "Editor palettes");
         case "scifi":
-            return i18ndc(domain, "Theme group", "Sci-Fi");
+            return Tr.srI18ndc(domain, "Theme group", "Sci-Fi");
         case "retro":
-            return i18ndc(domain, "Theme group", "Retro");
+            return Tr.srI18ndc(domain, "Theme group", "Retro");
         default:
-            return i18ndc(domain, "Theme group", "Hardware");
+            return Tr.srI18ndc(domain, "Theme group", "Hardware");
         }
     }
 
@@ -337,7 +338,7 @@ QQC2.Popup {
             focusPolicy: Qt.StrongFocus
             hoverEnabled: true
             Accessible.role: Accessible.RadioButton
-            Accessible.name: i18ndc(root.domain, "Placeholder is the theme name", "Follow SunReactor (%1)", root.followedName)
+            Accessible.name: Tr.srI18ndc(root.domain, "Placeholder is the theme name", "Follow SunReactor (%1)", root.followedName)
             Accessible.checkable: true
             Accessible.checked: !root.pinned
 
@@ -371,7 +372,7 @@ QQC2.Popup {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
-                        text: i18nd(root.domain, "Follow SunReactor")
+                        text: Tr.srI18nd(root.domain, "Follow SunReactor")
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: root.ink
@@ -382,7 +383,7 @@ QQC2.Popup {
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
                         visible: root.followedName.length > 0
-                        text: i18ndc(root.domain, "Placeholder is a theme name", "Terminal theme: %1", root.followedName)
+                        text: Tr.srI18ndc(root.domain, "Placeholder is a theme name", "Terminal theme: %1", root.followedName)
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: root.theme.textMuted
@@ -425,7 +426,7 @@ QQC2.Popup {
             Layout.leftMargin: root.theme.spacing
             Layout.rightMargin: root.theme.spacing
             visible: root.client.themeListOmitted > 0
-            text: i18nd(root.domain, "Themes not shown because the list is full: %1", root.client.themeListOmitted)
+            text: Tr.srI18nd(root.domain, "Themes not shown because the list is full: %1", root.client.themeListOmitted)
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             color: root.theme.textMuted
@@ -519,7 +520,7 @@ QQC2.Popup {
                 hoverEnabled: true
                 focusPolicy: Qt.NoFocus
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: i18ndc(root.domain, "Theme name, then its group", "Pin %1 (%2)",
+                Accessible.name: Tr.srI18ndc(root.domain, "Theme name, then its group", "Pin %1 (%2)",
                                         name, root.groupLabel(group))
                 Accessible.checkable: true
                 Accessible.checked: active

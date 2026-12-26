@@ -116,19 +116,19 @@ impl Distro {
         match self {
             Self::Arch => Some(
                 "pacman -S --needed base-devel cmake extra-cmake-modules gettext qt6-base \
-                 qt6-declarative",
+                 qt6-declarative ki18n",
             ),
             Self::Debian => Some(
                 "apt install cmake extra-cmake-modules g++ gettext make qt6-base-dev \
-                 qt6-declarative-dev",
+                 qt6-declarative-dev libkf6i18n-dev",
             ),
             Self::Fedora => Some(
                 "dnf install cmake extra-cmake-modules gcc-c++ gettext make qt6-qtbase-devel \
-                 qt6-qtdeclarative-devel",
+                 qt6-qtdeclarative-devel kf6-ki18n-devel",
             ),
             Self::OpenSuse => Some(
                 "zypper install cmake kf6-extra-cmake-modules gcc-c++ gettext-tools make \
-                 qt6-core-devel qt6-gui-devel qt6-network-devel qt6-qml-devel qt6-quick-devel",
+                 qt6-core-devel qt6-gui-devel qt6-network-devel qt6-qml-devel qt6-quick-devel kf6-ki18n-devel",
             ),
             _ => None,
         }

@@ -5,6 +5,7 @@
 //! and the day-phase band. The chart uses the absolute 0–100 % scale so the
 //! monitor's range is never exaggerated.
 
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use chrono::{DateTime, Duration, FixedOffset, NaiveDateTime};
@@ -46,7 +47,34 @@ const PREFERRED_CHART_ROWS: u16 = 9;
 /// Lower block elements from empty to seven eighths.
 pub(super) const EIGHTHS: [&str; 8] = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇"];
 
-const PHASE_NAMES: [&str; 6] = ["Night", "Dawn", "Morning", "Afternoon", "Dusk", "Night"];
+fn short_date(now: DateTime<FixedOffset>) -> String {
+    use chrono::Datelike;
+    let weekday = match now.weekday() {
+        // Keep Monday distinct from the compact Monitors tab.
+        chrono::Weekday::Mon => tr("Mon.").trim_end_matches('.'),
+        chrono::Weekday::Tue => tr("Tue"),
+        chrono::Weekday::Wed => tr("Wed"),
+        chrono::Weekday::Thu => tr("Thu"),
+        chrono::Weekday::Fri => tr("Fri"),
+        chrono::Weekday::Sat => tr("Sat"),
+        chrono::Weekday::Sun => tr("Sun"),
+    };
+    let month = match now.month() {
+        1 => tr("Jan"),
+        2 => tr("Feb"),
+        3 => tr("Mar"),
+        4 => tr("Apr"),
+        5 => tr("May"),
+        6 => tr("Jun"),
+        7 => tr("Jul"),
+        8 => tr("Aug"),
+        9 => tr("Sep"),
+        10 => tr("Oct"),
+        11 => tr("Nov"),
+        _ => tr("Dec"),
+    };
+    format!("{weekday} {month} {}", now.day())
+}
 
 pub(super) fn render_light_cycle_panel(
     f: &mut Frame,
@@ -60,11 +88,8 @@ pub(super) fn render_light_cycle_panel(
     }
     let now = app.current_local_time();
     let block = kit::with_meta(
-        kit::panel("Today's light cycle", false, styles),
-        vec![Span::styled(
-            now.format("%a %b %-d").to_string(),
-            styles.text_muted,
-        )],
+        kit::panel(tr("Today's light cycle"), false, styles),
+        vec![Span::styled(short_date(now), styles.text_muted)],
     );
     let inner = block.inner(area);
     f.render_widget(Clear, area);
@@ -74,7 +99,7 @@ pub(super) fn render_light_cycle_panel(
     }
     if monitor_limits(app, logical_id).is_none() {
         f.render_widget(
-            Paragraph::new(Span::styled("Policy unavailable", styles.text_muted)),
+            Paragraph::new(Span::styled(tr("Policy unavailable"), styles.text_muted)),
             inner,
         );
         return;
@@ -245,7 +270,7 @@ fn render_legend(
     let palette = styles.palette;
     let mut spans = vec![
         Span::styled("━ ", Style::default().fg(palette.accent)),
-        Span::styled("Brightness target", styles.text_muted),
+        Span::styled(tr("Brightness target"), styles.text_muted),
     ];
     if let Some(target) = target_preview(app, logical_id) {
         spans.push(Span::styled(
@@ -420,7 +445,7 @@ fn render_chart(
     // "Now" rides on the top row when the line stays clear of it.
     let top_free = area_top.iter().flatten().all(|row| *row > 1);
     if top_free {
-        let label = format!(
+        let label = crate::tr_format!(
             " Now {} ",
             format_time(&app.current_local_time(), app.config.tui.use_12h_time)
         );
@@ -454,7 +479,7 @@ fn render_axis(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyles) 
         return;
     }
     let width = usize::from(area.width);
-    let mut row = vec![' '; width];
+    let mut row = String::new();
     let mut next_free = 0;
     for hour in (0..=24).step_by(hour_step(area.width)) {
         let label = if app.config.tui.use_12h_time {
@@ -462,31 +487,24 @@ fn render_axis(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyles) 
                 0 => 12,
                 other => other,
             };
-            let suffix = if hour % 24 < 12 { "am" } else { "pm" };
+            let suffix = if hour % 24 < 12 { tr("am") } else { tr("pm") };
             format!("{display}{suffix}")
         } else {
             format!("{hour:02}:00")
         };
-        let length = label.chars().count();
+        let length = kit::cell_width(&label);
         let center = ((f64::from(hour) / 24.0) * (width - 1) as f64).round() as usize;
         let start = center
             .saturating_sub(length / 2)
             .min(width.saturating_sub(length));
-        if start < next_free {
+        if start < next_free || length > width {
             continue;
         }
-        for (offset, character) in label.chars().enumerate() {
-            row[start + offset] = character;
-        }
+        row.push_str(&" ".repeat(start.saturating_sub(kit::cell_width(&row))));
+        row.push_str(&label);
         next_free = start + length + 1;
     }
-    f.render_widget(
-        Paragraph::new(Span::styled(
-            row.into_iter().collect::<String>(),
-            styles.text_muted,
-        )),
-        area,
-    );
+    f.render_widget(Paragraph::new(Span::styled(row, styles.text_muted)), area);
 }
 
 fn render_events(
@@ -511,17 +529,22 @@ fn render_events(
     let items = [
         (
             "↑",
-            "Sunrise",
+            tr("Sunrise"),
             time(anchors.sunrise.as_ref()),
             String::new(),
         ),
         (
             kit::BRAND_MARK,
-            "Solar noon",
+            tr("Solar noon"),
             time(anchors.noon.as_ref()),
             peak,
         ),
-        ("↓", "Sunset", time(anchors.sunset.as_ref()), String::new()),
+        (
+            "↓",
+            tr("Sunset"),
+            time(anchors.sunset.as_ref()),
+            String::new(),
+        ),
     ];
     let column_width = area.width / 3;
     for (index, (icon, label, value, extra)) in items.into_iter().enumerate() {
@@ -627,13 +650,21 @@ fn render_phase_labels(
     }
     let bounds = cycle_bounds(anchors);
     let width = usize::from(area.width);
+    let phase_names = [
+        tr("Night"),
+        tr("Dawn"),
+        tr("Morning"),
+        tr("Afternoon"),
+        tr("Dusk"),
+        tr("Night"),
+    ];
     let current = phase_at(sky.now_minute, &bounds);
     let mut occupied = vec![false; width];
     let mut placed: Vec<(usize, usize)> = Vec::new();
     // Broad phases claim space first; short twilight labels fill in if they fit.
     for index in [2, 3, 0, 5, 1, 4] {
-        let label = PHASE_NAMES[index];
-        let length = label.chars().count();
+        let label = phase_names[index];
+        let length = kit::cell_width(label);
         let start_column = column_of(bounds[index], width);
         let end_column = column_of(bounds[index + 1], width);
         let center = usize::midpoint(start_column, end_column);
@@ -653,7 +684,7 @@ fn render_phase_labels(
     let mut cursor = 0;
     for (start, index) in placed {
         spans.push(Span::raw(" ".repeat(start - cursor)));
-        let label = PHASE_NAMES[index];
+        let label = phase_names[index];
         let style =
             if index == current || (current == 5 && index == 0 && sky.now_minute < bounds[1]) {
                 styles.text_primary.add_modifier(Modifier::BOLD)
@@ -661,7 +692,7 @@ fn render_phase_labels(
                 styles.text_muted
             };
         spans.push(Span::styled(label, style));
-        cursor = start + label.chars().count();
+        cursor = start + kit::cell_width(label);
     }
     f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
@@ -672,16 +703,16 @@ fn render_now_marker(f: &mut Frame, sky: &SkyContext, area: Rect, styles: &Seman
     }
     let width = usize::from(area.width);
     let column = column_of(sky.now_minute, width);
-    let line = if column + 5 <= width {
+    let line = if column + 1 + kit::cell_width(tr(" Now")) <= width {
         Line::from(vec![
             Span::raw(" ".repeat(column)),
             Span::styled("▲", styles.focus_marker),
-            Span::styled(" Now", styles.text_muted),
+            Span::styled(tr(" Now"), styles.text_muted),
         ])
     } else {
         Line::from(vec![
-            Span::raw(" ".repeat(column.saturating_sub(4))),
-            Span::styled("Now ", styles.text_muted),
+            Span::raw(" ".repeat(column.saturating_sub(kit::cell_width(tr("Now "))))),
+            Span::styled(tr("Now "), styles.text_muted),
             Span::styled("▲", styles.focus_marker),
         ])
     };
@@ -707,7 +738,7 @@ fn render_info(
     );
     let location = &app.config.location;
     let city = if location.city.trim().is_empty() {
-        String::from("Configured location")
+        String::from(tr("Configured location"))
     } else {
         location.city.clone()
     };
@@ -737,12 +768,12 @@ fn render_info(
     let day_length = match (&anchors.sunrise, &anchors.sunset) {
         (Some(sunrise), Some(sunset)) if sunset > sunrise => {
             let minutes = (*sunset - *sunrise).num_minutes();
-            format!("{}h {:02}m", minutes / 60, minutes % 60)
+            crate::tr_format!("{}h {:02}m", minutes / 60, minutes % 60)
         }
         _ => String::from("—"),
     };
     let twilight = match (&anchors.dawn, &anchors.dusk) {
-        (Some(dawn), Some(dusk)) => format!(
+        (Some(dawn), Some(dusk)) => crate::tr_format!(
             "Twilight {}–{}",
             format_time(dawn, use_12h),
             format_time(dusk, use_12h)
@@ -751,7 +782,7 @@ fn render_info(
     };
     let right = vec![
         Line::from(vec![
-            Span::styled("Day length ", styles.text_muted),
+            Span::styled(tr("Day length "), styles.text_muted),
             Span::styled(day_length, styles.text_primary.add_modifier(Modifier::BOLD)),
         ]),
         Line::from(Span::styled(twilight, styles.text_muted)),

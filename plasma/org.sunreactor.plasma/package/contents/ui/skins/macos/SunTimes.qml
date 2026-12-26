@@ -11,6 +11,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -42,7 +43,7 @@ ColumnLayout {
     function hoursText(seconds) {
         const minutes = Math.round(seconds / 60);
         const hours = Math.floor(minutes / 60);
-        return i18ndc(domain, "Length of the day, hours and minutes", "%1 h %2 min", hours, minutes % 60);
+        return Tr.srI18ndc(domain, "Length of the day, hours and minutes", "%1 h %2 min", hours, minutes % 60);
     }
 
     /*! The arc's height above the horizon at fraction f, 0..1. */
@@ -66,7 +67,7 @@ ColumnLayout {
     spacing: style.gap
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18ndc(root.domain, "Accessible name of the sun times", "Sun")
+    Accessible.name: Tr.srI18ndc(root.domain, "Accessible name of the sun times", "Sun")
 
     Item {
         id: sunBand
@@ -143,7 +144,7 @@ ColumnLayout {
         Text {
             anchors.left: parent.left
             anchors.bottom: parent.bottom
-            text: i18ndc(root.domain, "Sunrise time", "Rise %1", Format.timeText(root.client.sunriseEpochS))
+            text: Tr.srI18ndc(root.domain, "Sunrise time", "Rise %1", Format.timeText(root.client.sunriseEpochS))
             textFormat: Text.PlainText
             font: root.style.caption
             color: root.style.inkSecondary
@@ -153,7 +154,7 @@ ColumnLayout {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             text: root.showElevation
-                ? i18ndc(root.domain, "Solar elevation in degrees", "%1°", Format.number(root.client.solarElevation, 1))
+                ? Tr.srI18ndc(root.domain, "Solar elevation in degrees", "%1°", Format.number(root.client.solarElevation, 1))
                 : root.hoursText(root.dayLength)
             textFormat: Text.PlainText
             font: root.style.captionMedium
@@ -163,7 +164,7 @@ ColumnLayout {
         Text {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            text: i18ndc(root.domain, "Sunset time", "Set %1", Format.timeText(root.client.sunsetEpochS))
+            text: Tr.srI18ndc(root.domain, "Sunset time", "Set %1", Format.timeText(root.client.sunsetEpochS))
             textFormat: Text.PlainText
             font: root.style.caption
             color: root.style.inkSecondary

@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
@@ -33,15 +34,15 @@ NativeCard {
     readonly property var details: client.weatherDetails
     readonly property string condition: {
         const label = weatherText.conditionLabel(client.weatherCondition);
-        return label.length > 0 ? label : i18nd(root.domain, "No weather reading");
+        return label.length > 0 ? label : Tr.srI18nd(root.domain, "No weather reading");
     }
 
     readonly property string effect: weatherText.effect(client)
 
     /*! The other readings, as "name value" pairs. */
     readonly property var extras: weatherText.detailsListInUnit(details, "full", client.isFahrenheit === true)
-        .filter(entry => entry.k !== i18ndc(domain, "Weather details: apparent temperature", "Feels like")
-            && entry.k !== i18ndc(domain, "Weather details: wind speed", "Wind"))
+        .filter(entry => entry.k !== Tr.srI18ndc(domain, "Weather details: apparent temperature", "Feels like")
+            && entry.k !== Tr.srI18ndc(domain, "Weather details: wind speed", "Wind"))
 
     spacing: root.theme.nativeStyle.verticalPadding
 
@@ -105,9 +106,9 @@ NativeCard {
             value: root.client.hasTemperature
                 ? Format.tempText(root.client.temperatureC, root.client.isFahrenheit) : ""
             name: root.details.feelsLikeC !== undefined
-                ? i18ndc(root.domain, "Apparent temperature, compact", "Feels like %1°",
+                ? Tr.srI18ndc(root.domain, "Apparent temperature, compact", "Feels like %1°",
                          Format.tempRounded(root.details.feelsLikeC, root.client.isFahrenheit))
-                : i18nd(root.domain, "Temperature")
+                : Tr.srI18nd(root.domain, "Temperature")
         }
 
         WeatherIcon {
@@ -122,9 +123,9 @@ NativeCard {
 
         Reading {
             value: root.details.windSpeedMps !== undefined
-                ? i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s",
+                ? Tr.srI18ndc(root.domain, "Wind speed in metres per second", "%1 m/s",
                          Format.number(root.details.windSpeedMps, 1)) : ""
-            name: i18ndc(root.domain, "Weather details: wind speed", "Wind")
+            name: Tr.srI18ndc(root.domain, "Weather details: wind speed", "Wind")
         }
     }
 
@@ -162,7 +163,7 @@ NativeCard {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 horizontalAlignment: Text.AlignHCenter
-                text: i18ndc(root.domain, "Weather reading: its name, then its value", "%1 %2",
+                text: Tr.srI18ndc(root.domain, "Weather reading: its name, then its value", "%1 %2",
                              modelData.k, modelData.v)
             }
         }

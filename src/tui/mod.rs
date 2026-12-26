@@ -8,6 +8,7 @@ mod decision_tests;
 mod form;
 pub mod geometry;
 pub(crate) mod globe;
+pub(crate) mod i18n;
 mod input;
 mod land_mask;
 pub mod model;

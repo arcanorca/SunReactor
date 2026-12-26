@@ -5,6 +5,7 @@
  * tooltip cannot drift apart.
  */
 
+import "../Translate.js" as Tr
 import QtQuick
 
 import "../Format.js" as Format
@@ -17,27 +18,27 @@ QtObject {
     function conditionLabel(condition) {
         switch (condition) {
         case "clear":
-            return i18ndc(root.domain, "Weather condition", "Clear");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Clear");
         case "partly_cloudy":
-            return i18ndc(root.domain, "Weather condition", "Partly cloudy");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Partly cloudy");
         case "cloudy":
-            return i18ndc(root.domain, "Weather condition", "Cloudy");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Cloudy");
         case "drizzle":
-            return i18ndc(root.domain, "Weather condition", "Drizzle");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Drizzle");
         case "rain":
-            return i18ndc(root.domain, "Weather condition", "Rain");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Rain");
         case "heavy_rain":
-            return i18ndc(root.domain, "Weather condition", "Heavy rain");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Heavy rain");
         case "thunderstorm":
-            return i18ndc(root.domain, "Weather condition", "Thunderstorm");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Thunderstorm");
         case "snow":
-            return i18ndc(root.domain, "Weather condition", "Snow");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Snow");
         case "mist":
-            return i18ndc(root.domain, "Weather condition", "Mist");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Mist");
         case "fog":
-            return i18ndc(root.domain, "Weather condition", "Fog");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Fog");
         case "atmospheric":
-            return i18ndc(root.domain, "Weather condition", "Hazy");
+            return Tr.srI18ndc(root.domain, "Weather condition", "Hazy");
         default:
             return "";
         }
@@ -48,58 +49,58 @@ QtObject {
         switch (condition) {
         case "clear":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "CLEAR")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Clear");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "CLEAR")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Clear");
             break;
         case "partly_cloudy":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "P.CLDY")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "P.cloudy");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "P.CLDY")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "P.cloudy");
             break;
         case "cloudy":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "CLOUDY")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Cloudy");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "CLOUDY")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Cloudy");
             break;
         case "drizzle":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "DRIZZLE")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Drizzle");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "DRIZZLE")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Drizzle");
             break;
         case "rain":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "RAIN")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Rain");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "RAIN")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Rain");
             break;
         case "heavy_rain":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "H.RAIN")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "H.rain");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "H.RAIN")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "H.rain");
             break;
         case "thunderstorm":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "STORM")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Storm");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "STORM")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Storm");
             break;
         case "snow":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "SNOW")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Snow");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "SNOW")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Snow");
             break;
         case "mist":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "MIST")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Mist");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "MIST")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Mist");
             break;
         case "fog":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "FOG")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Fog");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "FOG")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Fog");
             break;
         case "atmospheric":
             label = caps
-                ? i18ndc(root.domain, "Short weather condition (max ~7 letters)", "HAZE")
-                : i18ndc(root.domain, "Short weather condition (max ~7 letters)", "Haze");
+                ? Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "HAZE")
+                : Tr.srI18ndc(root.domain, "Short weather condition (max ~7 letters)", "Haze");
             break;
         default:
             label = "";
@@ -112,17 +113,17 @@ QtObject {
     function stateNote(state) {
         switch (state) {
         case "no_api_key":
-            return i18nd(root.domain, "No API key: add one in sunreactorctl tui");
+            return Tr.srI18nd(root.domain, "No API key: add one in sunreactorctl tui");
         case "loading":
-            return i18nd(root.domain, "Looking up the current conditions…");
+            return Tr.srI18nd(root.domain, "Looking up the current conditions…");
         case "unauthorized":
-            return i18nd(root.domain, "API key rejected: check it in sunreactorctl tui");
+            return Tr.srI18nd(root.domain, "API key rejected: check it in sunreactorctl tui");
         case "rate_limited":
-            return i18nd(root.domain, "Request quota used up: retrying later");
+            return Tr.srI18nd(root.domain, "Request quota used up: retrying later");
         case "network_error":
-            return i18nd(root.domain, "Offline: check your internet connection");
+            return Tr.srI18nd(root.domain, "Offline: check your internet connection");
         default:
-            return i18nd(root.domain, "No reading yet");
+            return Tr.srI18nd(root.domain, "No reading yet");
         }
     }
 
@@ -132,40 +133,40 @@ QtObject {
         if (!client.hasWeatherReading) {
             switch (client.weatherState) {
             case "no_api_key":
-                return [i18nd(root.domain, "No API key: add one in sunreactorctl tui"), i18nd(root.domain, "No API key")];
+                return [Tr.srI18nd(root.domain, "No API key: add one in sunreactorctl tui"), Tr.srI18nd(root.domain, "No API key")];
             case "loading":
-                return [i18nd(root.domain, "Looking up the current conditions…"),
-                        i18nd(root.domain, "Looking up conditions…"),
-                        i18nd(root.domain, "Looking up…")];
+                return [Tr.srI18nd(root.domain, "Looking up the current conditions…"),
+                        Tr.srI18nd(root.domain, "Looking up conditions…"),
+                        Tr.srI18nd(root.domain, "Looking up…")];
             case "unauthorized":
-                return [i18nd(root.domain, "API key rejected: check it in sunreactorctl tui"),
-                        i18nd(root.domain, "API key rejected")];
+                return [Tr.srI18nd(root.domain, "API key rejected: check it in sunreactorctl tui"),
+                        Tr.srI18nd(root.domain, "API key rejected")];
             case "rate_limited":
-                return [i18nd(root.domain, "Request quota used up: retrying later"),
-                        i18nd(root.domain, "Rate limited")];
+                return [Tr.srI18nd(root.domain, "Request quota used up: retrying later"),
+                        Tr.srI18nd(root.domain, "Rate limited")];
             case "network_error":
-                return [i18nd(root.domain, "Offline: check your internet connection"),
-                        i18nd(root.domain, "Provider unreachable")];
+                return [Tr.srI18nd(root.domain, "Offline: check your internet connection"),
+                        Tr.srI18nd(root.domain, "Provider unreachable")];
             default:
-                return [i18nd(root.domain, "No reading yet")];
+                return [Tr.srI18nd(root.domain, "No reading yet")];
             }
         }
         if (includeStale !== false && client.weatherStale) {
-            return [i18nd(root.domain, "Last reading is out of date"),
-                    i18nd(root.domain, "Reading out of date")];
+            return [Tr.srI18nd(root.domain, "Last reading is out of date"),
+                    Tr.srI18nd(root.domain, "Reading out of date")];
         }
         const change = Math.round((1.0 - client.weatherMultiplier) * 100);
         if (change >= 2) {
-            return [i18ndc(root.domain, "Placeholder is a percentage", "Dimming displays by %1%", change),
-                    i18ndc(root.domain, "Placeholder is a percentage", "Dimming by %1%", change),
-                    i18ndc(root.domain, "Placeholder is a percentage", "Dim %1%", change)];
+            return [Tr.srI18ndc(root.domain, "Placeholder is a percentage", "Dimming displays by %1%", change),
+                    Tr.srI18ndc(root.domain, "Placeholder is a percentage", "Dimming by %1%", change),
+                    Tr.srI18ndc(root.domain, "Placeholder is a percentage", "Dim %1%", change)];
         }
         if (change <= -2) {
-            return [i18ndc(root.domain, "Placeholder is a percentage", "Brightening displays by %1%", -change),
-                    i18ndc(root.domain, "Placeholder is a percentage", "Brightening by %1%", -change),
-                    i18ndc(root.domain, "Placeholder is a percentage", "Brighter %1%", -change)];
+            return [Tr.srI18ndc(root.domain, "Placeholder is a percentage", "Brightening displays by %1%", -change),
+                    Tr.srI18ndc(root.domain, "Placeholder is a percentage", "Brightening by %1%", -change),
+                    Tr.srI18ndc(root.domain, "Placeholder is a percentage", "Brighter %1%", -change)];
         }
-        return [i18nd(root.domain, "Not changing brightness right now"), i18nd(root.domain, "No change")];
+        return [Tr.srI18nd(root.domain, "Not changing brightness right now"), Tr.srI18nd(root.domain, "No change")];
     }
 
     /*! What the weather does to the brightness right now, or why it cannot say. */
@@ -185,27 +186,27 @@ QtObject {
         const isCaps = mode === "caps";
         const isCompact = mode === "compact";
         if (d.feelsLikeC !== undefined) {
-            const k = isCaps ? i18ndc(root.domain, "Short legend: apparent temperature", "FEELS")
-                : (isCompact ? i18ndc(root.domain, "Short legend: apparent temperature", "Feels")
-                             : i18ndc(root.domain, "Weather details: apparent temperature", "Feels like"));
-            out.push({ k: k, v: i18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, isFahrenheit)) });
+            const k = isCaps ? Tr.srI18ndc(root.domain, "Short legend: apparent temperature", "FEELS")
+                : (isCompact ? Tr.srI18ndc(root.domain, "Short legend: apparent temperature", "Feels")
+                             : Tr.srI18ndc(root.domain, "Weather details: apparent temperature", "Feels like"));
+            out.push({ k: k, v: Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°", Format.tempRounded(d.feelsLikeC, isFahrenheit)) });
         }
         if (d.humidityPercent !== undefined) {
-            const k = isCaps ? i18ndc(root.domain, "Short legend: relative humidity", "RH")
-                : (isCompact ? i18ndc(root.domain, "Short legend: relative humidity", "RH")
-                             : i18ndc(root.domain, "Weather details: relative humidity", "Humidity"));
-            out.push({ k: k, v: i18ndc(root.domain, "Percentage", "%1%", Math.round(d.humidityPercent)) });
+            const k = isCaps ? Tr.srI18ndc(root.domain, "Short legend: relative humidity", "RH")
+                : (isCompact ? Tr.srI18ndc(root.domain, "Short legend: relative humidity", "RH")
+                             : Tr.srI18ndc(root.domain, "Weather details: relative humidity", "Humidity"));
+            out.push({ k: k, v: Tr.srI18ndc(root.domain, "Percentage", "%1%", Math.round(d.humidityPercent)) });
         }
         if (d.windSpeedMps !== undefined) {
-            const k = isCaps ? i18ndc(root.domain, "Short legend: wind speed", "WIND")
-                : (isCompact ? i18ndc(root.domain, "Short legend: wind speed", "Wind")
-                             : i18ndc(root.domain, "Weather details: wind speed", "Wind"));
-            out.push({ k: k, v: i18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) });
+            const k = isCaps ? Tr.srI18ndc(root.domain, "Short legend: wind speed", "WIND")
+                : (isCompact ? Tr.srI18ndc(root.domain, "Short legend: wind speed", "Wind")
+                             : Tr.srI18ndc(root.domain, "Weather details: wind speed", "Wind"));
+            out.push({ k: k, v: Tr.srI18ndc(root.domain, "Wind speed in metres per second", "%1 m/s", Format.number(d.windSpeedMps, 1)) });
         }
         if (d.airQualityIndex !== undefined) {
-            const k = isCaps ? i18ndc(root.domain, "Short legend: US EPA air quality index", "AQI")
-                : (isCompact ? i18ndc(root.domain, "Short legend: US EPA air quality index", "AQI")
-                             : i18ndc(root.domain, "Weather details: US EPA air quality index", "Air quality"));
+            const k = isCaps ? Tr.srI18ndc(root.domain, "Short legend: US EPA air quality index", "AQI")
+                : (isCompact ? Tr.srI18ndc(root.domain, "Short legend: US EPA air quality index", "AQI")
+                             : Tr.srI18ndc(root.domain, "Weather details: US EPA air quality index", "Air quality"));
             out.push({ k: k, v: String(Math.round(d.airQualityIndex)) });
         }
         return out;
@@ -214,8 +215,8 @@ QtObject {
     function temperatureLabel(celsius, isFahrenheit) {
         const value = Format.tempRounded(celsius, isFahrenheit);
         return isFahrenheit
-            ? i18ndc(root.domain, "Temperature in degrees Fahrenheit", "%1 °F", value)
-            : i18ndc(root.domain, "Temperature in degrees Celsius", "%1 °C", value);
+            ? Tr.srI18ndc(root.domain, "Temperature in degrees Fahrenheit", "%1 °F", value)
+            : Tr.srI18ndc(root.domain, "Temperature in degrees Celsius", "%1 °C", value);
     }
 
     /*! "21 °C · Partly cloudy", or whichever half of it is known. */
@@ -226,7 +227,7 @@ QtObject {
         }
         const temperature = temperatureLabel(client.temperatureC, client.isFahrenheit === true);
         return condition.length > 0
-            ? i18ndc(root.domain, "Temperature, then sky condition", "%1 · %2", temperature, condition)
+            ? Tr.srI18ndc(root.domain, "Temperature, then sky condition", "%1 · %2", temperature, condition)
             : temperature;
     }
 }

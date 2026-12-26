@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -32,7 +33,7 @@ WinWindow {
 
     readonly property string domain: settings.domain
     readonly property bool available: day.available
-    title: i18ndc(domain, "Window title of the light cycle chart", "Light cycle")
+    title: Tr.srI18ndc(domain, "Window title of the light cycle chart", "Light cycle")
 
     CurveModel {
         id: day
@@ -59,7 +60,7 @@ WinWindow {
                 readonly property int slot: isAll ? -1 : index
 
                 style: root.ui
-                text: isAll ? i18ndc(root.domain, "Light cycle selector: every display", "All")
+                text: isAll ? Tr.srI18ndc(root.domain, "Light cycle selector: every display", "All")
                     : DayCurve.shortName(day.curves[index]?.monitorId ?? "", day.curves)
                 current: root.selected === slot
                 onClicked: root.selected = slot
@@ -71,7 +72,7 @@ WinWindow {
         Text {
             visible: day.targetNow >= 0
             text: day.targetNow >= 0
-                ? i18ndc(root.domain, "Light cycle caption: the brightness the curve targets now",
+                ? Tr.srI18ndc(root.domain, "Light cycle caption: the brightness the curve targets now",
                          "Target now %1%", Math.round(day.targetNow))
                 : ""
             textFormat: Text.PlainText

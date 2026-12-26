@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -31,9 +32,9 @@ ColumnLayout {
     readonly property real dayLength: client.sunsetEpochS - client.sunriseEpochS
     readonly property bool showElevation: settings.showSolarElevation && client.hasSolarElevation
     readonly property var entries: [
-        { label: i18ndc(domain, "Short legend: sunrise", "RISE"), epoch: client.sunriseEpochS },
-        { label: i18ndc(domain, "Short legend: solar noon", "NOON"), epoch: client.solarNoonEpochS },
-        { label: i18ndc(domain, "Short legend: sunset", "SET"), epoch: client.sunsetEpochS }
+        { label: Tr.srI18ndc(domain, "Short legend: sunrise", "RISE"), epoch: client.sunriseEpochS },
+        { label: Tr.srI18ndc(domain, "Short legend: solar noon", "NOON"), epoch: client.solarNoonEpochS },
+        { label: Tr.srI18ndc(domain, "Short legend: sunset", "SET"), epoch: client.sunsetEpochS }
     ]
     readonly property real nextEpoch: {
         for (const entry of entries) {
@@ -87,7 +88,7 @@ ColumnLayout {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: i18ndc(root.domain, "Short legend: the sun's height above the horizon", "ELEV").toLocaleUpperCase()
+                text: Tr.srI18ndc(root.domain, "Short legend: the sun's height above the horizon", "ELEV").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.labelFont
                 color: root.style.muted

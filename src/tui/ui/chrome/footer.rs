@@ -1,3 +1,4 @@
+use crate::tui::i18n::{tr, tr_dynamic};
 use std::time::Instant;
 
 use ratatui::{
@@ -36,6 +37,33 @@ fn truncate_message(message: &str, width: usize) -> String {
     truncate(message, width.saturating_sub(4))
 }
 
+fn error_text(category: ErrorCategory, message: &str) -> String {
+    let message = tr_dynamic(message);
+    let already_prefixed = [
+        tr("Invalid value:"),
+        tr("Save failed:"),
+        tr("Offline:"),
+        tr("Rejected:"),
+        tr("Timeout:"),
+    ]
+    .iter()
+    .any(|prefix| message.starts_with(prefix));
+    if already_prefixed {
+        message.to_owned()
+    } else {
+        let prefix = match category {
+            ErrorCategory::Validation => tr("Invalid value: "),
+            ErrorCategory::ConfigWrite => tr("Save failed: "),
+            ErrorCategory::DaemonUnavailable => tr("Offline: "),
+            ErrorCategory::DaemonRejected => tr("Rejected: "),
+            ErrorCategory::Busy => tr("Busy: "),
+            ErrorCategory::Timeout => tr("Timeout: "),
+            ErrorCategory::Transport => tr("IPC error: "),
+        };
+        format!("{prefix}{message}")
+    }
+}
+
 pub(crate) fn render_footer(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyles) {
     if area.height == 0 || area.width == 0 {
         return;
@@ -45,6 +73,17 @@ pub(crate) fn render_footer(f: &mut Frame, app: &Model, area: Rect, styles: &Sem
     let now = Instant::now();
     let animated = app.motion.level == MotionLevel::Instrument;
 
+    if matches!(
+        app.active_modal,
+        crate::tui::model::ActiveModal::Language { .. }
+    ) {
+        f.render_widget(
+            Paragraph::new(tr("↑↓ Move · PgUp/PgDn · Enter Select · Esc Cancel"))
+                .style(styles.key_hint),
+            row,
+        );
+        return;
+    }
     let line = match &app.action_state {
         ActionState::Pending {
             description,
@@ -59,6 +98,11 @@ pub(crate) fn render_footer(f: &mut Frame, app: &Model, area: Rect, styles: &Sem
                 ),
                 Span::raw(" "),
             ];
+            let description = if description == crate::tui::model::WAITING_FOR_DISPLAY {
+                tr("Waiting for a display…")
+            } else {
+                tr_dynamic(description)
+            };
             spans.extend(kit::shimmer_spans(
                 &truncate_message(description, width),
                 *started_at,
@@ -72,43 +116,25 @@ pub(crate) fn render_footer(f: &mut Frame, app: &Model, area: Rect, styles: &Sem
         ActionState::Success { message, .. } => Line::from(vec![
             Span::raw(" "),
             Span::styled(
-                format!("✓ {}", truncate_message(message, width)),
+                format!("✓ {}", truncate_message(tr_dynamic(message), width)),
                 styles.status_success.add_modifier(Modifier::BOLD),
             ),
         ]),
         ActionState::Warning { message, .. } => Line::from(vec![
             Span::raw(" "),
             Span::styled(
-                format!("{} {}", kit::WARN, truncate_message(message, width)),
+                format!(
+                    "{} {}",
+                    kit::WARN,
+                    truncate_message(tr_dynamic(message), width)
+                ),
                 styles.status_warning.add_modifier(Modifier::BOLD),
             ),
         ]),
         ActionState::Error {
             category, message, ..
         } => {
-            let already_prefixed = [
-                "Invalid value:",
-                "Save failed:",
-                "Offline:",
-                "Rejected:",
-                "Timeout:",
-            ]
-            .iter()
-            .any(|prefix| message.starts_with(prefix));
-            let text = if already_prefixed {
-                message.clone()
-            } else {
-                let prefix = match category {
-                    ErrorCategory::Validation => "Invalid value: ",
-                    ErrorCategory::ConfigWrite => "Save failed: ",
-                    ErrorCategory::DaemonUnavailable => "Offline: ",
-                    ErrorCategory::DaemonRejected => "Rejected: ",
-                    ErrorCategory::Busy => "Busy: ",
-                    ErrorCategory::Timeout => "Timeout: ",
-                    ErrorCategory::Transport => "IPC error: ",
-                };
-                format!("{prefix}{message}")
-            };
+            let text = error_text(*category, message);
             Line::from(vec![
                 Span::raw(" "),
                 Span::styled(
@@ -147,9 +173,9 @@ fn idle_footer_line(app: &Model, width: usize, styles: &SemanticStyles) -> Line<
             .iter()
             .map(|command| {
                 let label = if matches!(command.id, crate::tui::CommandId::RetryWeather) {
-                    weather_action.unwrap_or(command.footer_label)
+                    weather_action.unwrap_or_else(|| tr(command.footer_label))
                 } else {
-                    command.footer_label
+                    tr(command.footer_label)
                 };
                 (
                     if compact {
@@ -181,7 +207,7 @@ fn idle_footer_line(app: &Model, width: usize, styles: &SemanticStyles) -> Line<
                             } else {
                                 command.keys
                             },
-                            command.footer_label,
+                            tr(command.footer_label),
                         )
                     }),
             );
@@ -192,7 +218,7 @@ fn idle_footer_line(app: &Model, width: usize, styles: &SemanticStyles) -> Line<
     let prefix: Vec<Span<'static>> = if editing {
         vec![
             Span::raw(" "),
-            Span::styled(" EDIT ", styles.mode_edit),
+            Span::styled(tr(" EDIT "), styles.mode_edit),
             Span::raw("  "),
         ]
     } else {

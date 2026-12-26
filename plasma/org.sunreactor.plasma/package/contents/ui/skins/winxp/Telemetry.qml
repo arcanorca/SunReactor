@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -38,15 +39,15 @@ Item {
     readonly property string stateText: {
         switch (client.mode) {
         case SunReactorClient.Offline:
-            return i18ndc(domain, "Daemon state in the taskbar start pill", "OFFLINE");
+            return Tr.srI18ndc(domain, "Daemon state in the taskbar start pill", "OFFLINE");
         case SunReactorClient.Paused:
-            return i18ndc(domain, "Daemon state in the taskbar start pill", "PAUSED");
+            return Tr.srI18ndc(domain, "Daemon state in the taskbar start pill", "PAUSED");
         case SunReactorClient.Manual:
-            return i18ndc(domain, "Daemon state in the taskbar start pill", "MANUAL");
+            return Tr.srI18ndc(domain, "Daemon state in the taskbar start pill", "MANUAL");
         case SunReactorClient.IdleDimmed:
-            return i18ndc(domain, "Daemon state in the taskbar start pill", "IDLE");
+            return Tr.srI18ndc(domain, "Daemon state in the taskbar start pill", "IDLE");
         default:
-            return i18ndc(domain, "Daemon state in the taskbar start pill", "LIVE");
+            return Tr.srI18ndc(domain, "Daemon state in the taskbar start pill", "LIVE");
         }
     }
 

@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use chrono::Utc;
@@ -36,12 +37,12 @@ pub(super) fn render_earth_panel(f: &mut Frame, app: &Model, area: Rect, styles:
     let subsolar = crate::solar::ephemeris::subsolar_point_utc(Utc::now());
     let local_light = daylight_at(target.lon_deg, target.lat_deg, subsolar);
     let block = kit::with_meta(
-        kit::panel("Earth", false, styles),
+        kit::panel(tr("Earth"), false, styles),
         vec![Span::styled(
             match local_light {
-                Daylight::Day => "day at location",
-                Daylight::Twilight => "twilight at location",
-                Daylight::Night => "night at location",
+                Daylight::Day => tr("day at location"),
+                Daylight::Twilight => tr("twilight at location"),
+                Daylight::Night => tr("night at location"),
             },
             styles.text_muted,
         )],
@@ -174,9 +175,9 @@ fn render_legend(f: &mut Frame, app: &Model, inner: Rect, styles: &SemanticStyle
         .as_ref()
         .is_some_and(|status| status.location_approximate);
     let city = if approximate {
-        String::from("From timezone · set your city")
+        String::from(tr("From timezone · set your city"))
     } else if app.config.location.city.trim().is_empty() {
-        String::from("Location")
+        String::from(tr("Location"))
     } else {
         app.config.location.city.clone()
     };
@@ -185,10 +186,10 @@ fn render_legend(f: &mut Frame, app: &Model, inner: Rect, styles: &SemanticStyle
         Span::styled(city, styles.text_primary),
         Span::raw("    "),
         Span::styled(format!("{} ", kit::BRAND_MARK), styles.status_warning),
-        Span::styled("sun overhead", styles.text_muted),
+        Span::styled(tr("sun overhead"), styles.text_muted),
         Span::raw("    "),
         Span::styled("⣿ ", styles.text_muted),
-        Span::styled("dim land is night", styles.text_muted),
+        Span::styled(tr("dim land is night"), styles.text_muted),
     ]);
     f.render_widget(
         Paragraph::new(legend).alignment(Alignment::Center),

@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Shapes
 import "../../components"
@@ -32,7 +33,7 @@ Item {
     height: implicitHeight
 
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
-    Accessible.name: !interactive && !lit ? i18ndc("plasma_applet_org.sunreactor.plasma", "Screen reader: an indicator that is not lit", "%1 (off)", text) : text
+    Accessible.name: !interactive && !lit ? Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Screen reader: an indicator that is not lit", "%1 (off)", text) : text
 
     Rectangle {
         anchors.fill: parent

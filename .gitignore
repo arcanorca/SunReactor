@@ -24,6 +24,7 @@ Thumbs.db
 # The screenshot harness scripts under plasma/**/tools are source, not scratch.
 !plasma/**/tools/*.py
 !tests/distros/desktop/*.py
+!scripts/check-tui-translations.py
 check_errors.txt
 test_tz.rs
 *.tar.gz

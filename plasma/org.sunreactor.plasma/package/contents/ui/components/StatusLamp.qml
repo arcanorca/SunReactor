@@ -13,6 +13,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -47,15 +48,15 @@ Item {
     readonly property string stateText: {
         switch (client.mode) {
         case SunReactorClient.Offline:
-            return i18nd(domain, "Not connected");
+            return Tr.srI18nd(domain, "Not connected");
         case SunReactorClient.Paused:
-            return i18nd(domain, "Paused");
+            return Tr.srI18nd(domain, "Paused");
         case SunReactorClient.Manual:
-            return i18nd(domain, "Set by hand");
+            return Tr.srI18nd(domain, "Set by hand");
         case SunReactorClient.IdleDimmed:
-            return i18nd(domain, "Dimmed while idle");
+            return Tr.srI18nd(domain, "Dimmed while idle");
         default:
-            return i18nd(domain, "Following the sun");
+            return Tr.srI18nd(domain, "Following the sun");
         }
     }
 

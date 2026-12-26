@@ -3681,3 +3681,9 @@ msgstr "رفتن به Carbon Dark Blades"
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
 #~ msgstr "⁦%1 %⁩"
+
+msgid "Language"
+msgstr "زبان"
+
+msgid "System default"
+msgstr "پیش‌فرض سیستم"

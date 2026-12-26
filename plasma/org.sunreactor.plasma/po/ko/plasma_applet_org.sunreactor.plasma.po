@@ -3677,3 +3677,9 @@ msgstr "Carbon Dark Blades로"
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
 #~ msgstr "%1 %"
+
+msgid "Language"
+msgstr "언어"
+
+msgid "System default"
+msgstr "시스템 기본값"

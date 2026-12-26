@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::tui::model::{settings_index, ActionKind};
@@ -113,7 +114,7 @@ fn commit_edit(app: &mut Model) {
                 }
                 Err(_) => app.reject_value(
                     ActionKind::SetCloudDimming,
-                    "Cloud dimming must be a whole percentage",
+                    tr("Cloud dimming must be a whole percentage"),
                 ),
             }
         }
@@ -158,7 +159,7 @@ fn adopt_city(app: &mut Model) {
         } else {
             app.reject_value(
                 ActionKind::SaveConfig,
-                "No city matches; Esc, then set latitude and longitude",
+                tr("No city matches; Esc, then set latitude and longitude"),
             );
         }
         return;

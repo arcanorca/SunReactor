@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -33,9 +34,9 @@ ColumnLayout {
     }
     readonly property bool available: (client.isConnected || client.statusStale) && client.sunriseEpochS > 0 && client.sunsetEpochS > 0
     readonly property var entries: [
-        { label: i18ndc(root.domain, "Short legend: sunrise", "Rise"), epoch: client.sunriseEpochS },
-        { label: i18ndc(root.domain, "Short legend: solar noon", "Noon"), epoch: client.solarNoonEpochS },
-        { label: i18ndc(root.domain, "Short legend: sunset", "Set"), epoch: client.sunsetEpochS },
+        { label: Tr.srI18ndc(root.domain, "Short legend: sunrise", "Rise"), epoch: client.sunriseEpochS },
+        { label: Tr.srI18ndc(root.domain, "Short legend: solar noon", "Noon"), epoch: client.solarNoonEpochS },
+        { label: Tr.srI18ndc(root.domain, "Short legend: sunset", "Set"), epoch: client.sunsetEpochS },
     ]
     /*! How far the day has run: 0 at sunrise, 1 at sunset. */
     readonly property real dayProgress: {

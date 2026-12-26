@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -58,7 +59,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         style: root.style
-        text: i18ndc(root.domain, "Instrument legend over the weather reading", "Weather")
+        text: Tr.srI18ndc(root.domain, "Instrument legend over the weather reading", "Weather")
 
         Text {
             id: cityLabel
@@ -84,7 +85,7 @@ ColumnLayout {
             visible: root.client.hasWeatherReading && root.client.weatherStale
             style: root.style
             tone: root.style.warning
-            text: i18ndc(root.domain, "Tag: the weather reading is out of date", "Stale")
+            text: Tr.srI18ndc(root.domain, "Tag: the weather reading is out of date", "Stale")
         }
     }
 
@@ -132,7 +133,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignBaseline
             text: root.client.hasWeatherReading
-                ? (weatherText.conditionLabel(root.client.weatherCondition) || i18nd(root.domain, "No weather reading"))
+                ? (weatherText.conditionLabel(root.client.weatherCondition) || Tr.srI18nd(root.domain, "No weather reading"))
                 : root.stateNote
             textFormat: Text.PlainText
             font: root.style.bodyFont
@@ -148,9 +149,9 @@ ColumnLayout {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: (root.change >= 2 ? i18ndc(root.domain, "Legend: weather is dimming the displays", "Dim")
-                    : (root.change <= -2 ? i18ndc(root.domain, "Legend: weather is brightening the displays", "Boost")
-                                         : i18ndc(root.domain, "Legend: weather has no effect now", "No effect"))).toLocaleUpperCase()
+                text: (root.change >= 2 ? Tr.srI18ndc(root.domain, "Legend: weather is dimming the displays", "Dim")
+                    : (root.change <= -2 ? Tr.srI18ndc(root.domain, "Legend: weather is brightening the displays", "Boost")
+                                         : Tr.srI18ndc(root.domain, "Legend: weather has no effect now", "No effect"))).toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -183,8 +184,8 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Math.abs(root.change) >= 2
-                text: root.change >= 2 ? i18ndc(root.domain, "Percent points removed", "−%1%", root.change)
-                                       : i18ndc(root.domain, "Percent points added", "+%1%", -root.change)
+                text: root.change >= 2 ? Tr.srI18ndc(root.domain, "Percent points removed", "−%1%", root.change)
+                                       : Tr.srI18ndc(root.domain, "Percent points added", "+%1%", -root.change)
                 textFormat: Text.PlainText
                 font: root.style.dataFont
                 color: root.change >= 2 ? root.style.warning : root.style.ok

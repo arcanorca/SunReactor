@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::sync::mpsc;
 use std::time::Instant;
 
@@ -29,6 +30,10 @@ pub enum ActiveModal {
     ThemeSelect(ratatui::widgets::ListState, crate::config::ThemeId),
     /// Confirms forgetting the display of this id.
     Forget(String),
+    Language {
+        index: usize,
+        error: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,20 +82,20 @@ impl DaemonLifecycle {
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Active => "active",
-            Self::IdleDimmed => "idle dimmed",
-            Self::Suspended => "suspended",
-            Self::Unreachable => "unreachable",
+            Self::Active => tr("active"),
+            Self::IdleDimmed => tr("idle dimmed"),
+            Self::Suspended => tr("suspended"),
+            Self::Unreachable => tr("unreachable"),
         }
     }
 
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Active => "LIVE",
-            Self::IdleDimmed => "IDLE",
-            Self::Suspended => "SUSPENDED",
-            Self::Unreachable => "OFFLINE",
+            Self::Active => tr("LIVE"),
+            Self::IdleDimmed => tr("IDLE"),
+            Self::Suspended => tr("SUSPENDED"),
+            Self::Unreachable => tr("OFFLINE"),
         }
     }
 }
@@ -108,11 +113,11 @@ impl OperationalMode {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Offline => "OFFLINE",
-            Self::Suspended => "SUSPENDED",
-            Self::IdleDimmed => "IDLE DIMMED",
-            Self::Override => "OVERRIDE",
-            Self::Automatic => "AUTOMATIC",
+            Self::Offline => tr("OFFLINE"),
+            Self::Suspended => tr("SUSPENDED"),
+            Self::IdleDimmed => tr("IDLE DIMMED"),
+            Self::Override => tr("OVERRIDE"),
+            Self::Automatic => tr("AUTOMATIC"),
         }
     }
 }
@@ -159,13 +164,13 @@ impl ActionKind {
     #[must_use]
     pub fn label(&self) -> &'static str {
         match self {
-            Self::Suspend => "Suspend",
-            Self::Resume => "Resume",
-            Self::SaveConfig => "Save config",
-            Self::ReloadConfig => "Reload config",
-            Self::RefreshWeather => "Refresh weather",
-            Self::SetCloudDimming => "Cloud dimming",
-            Self::Forget => "Forget display",
+            Self::Suspend => tr("Suspend"),
+            Self::Resume => tr("Resume"),
+            Self::SaveConfig => tr("Save config"),
+            Self::ReloadConfig => tr("Reload config"),
+            Self::RefreshWeather => tr("Refresh weather"),
+            Self::SetCloudDimming => tr("Cloud dimming"),
+            Self::Forget => tr("Forget display"),
         }
     }
 }
@@ -188,13 +193,13 @@ impl ErrorCategory {
     #[must_use]
     pub fn label(&self) -> &'static str {
         match self {
-            Self::Validation => "Validation error",
-            Self::ConfigWrite => "Save error",
-            Self::DaemonUnavailable => "Daemon unavailable",
-            Self::DaemonRejected => "Daemon rejected",
-            Self::Busy => "Daemon busy",
-            Self::Timeout => "Timeout",
-            Self::Transport => "IPC error",
+            Self::Validation => tr("Validation error"),
+            Self::ConfigWrite => tr("Save error"),
+            Self::DaemonUnavailable => tr("Daemon unavailable"),
+            Self::DaemonRejected => tr("Daemon rejected"),
+            Self::Busy => tr("Daemon busy"),
+            Self::Timeout => tr("Timeout"),
+            Self::Transport => tr("IPC error"),
         }
     }
 }
@@ -263,11 +268,11 @@ impl Tab {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::Monitors => "Monitors",
-            Self::Limits => "Automation",
-            Self::Location => "Location",
-            Self::Weather => "Weather",
-            Self::Settings => "Settings",
+            Self::Monitors => tr("Monitors"),
+            Self::Limits => tr("Automation"),
+            Self::Location => tr("Location"),
+            Self::Weather => tr("Weather"),
+            Self::Settings => tr("Settings"),
         }
     }
 
@@ -337,13 +342,14 @@ pub(crate) mod settings_index {
     pub const REFRESH_RATE: usize = 3;
     pub const TIME_FORMAT: usize = 4;
     pub const TEMPERATURE_UNIT: usize = 5;
-    pub const IDLE_DIM: usize = 6;
-    pub const MANUAL_HOLD: usize = 7;
-    pub const SUSPEND_DURATION: usize = 8;
-    pub const WEATHER_ENABLED: usize = 9;
-    pub const CLOUD_DIMMING: usize = 10;
-    pub const WEATHER_API_KEY: usize = 11;
-    pub const COUNT: usize = 12;
+    pub const LANGUAGE: usize = 6;
+    pub const IDLE_DIM: usize = 7;
+    pub const MANUAL_HOLD: usize = 8;
+    pub const SUSPEND_DURATION: usize = 9;
+    pub const WEATHER_ENABLED: usize = 10;
+    pub const CLOUD_DIMMING: usize = 11;
+    pub const WEATHER_API_KEY: usize = 12;
+    pub const COUNT: usize = 13;
 }
 
 pub struct Model {

@@ -10,6 +10,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -94,7 +95,7 @@ Item {
                 KeyTarget {
                     anchors.fill: parent
                     enabled: channel.hasOverride && root.client.isConnected
-                    name: i18ndc(root.domain, "@action:button", "Automatic brightness for %1", channel.entry.name)
+                    name: Tr.srI18ndc(root.domain, "@action:button", "Automatic brightness for %1", channel.entry.name)
                     ring: root.style.ink
                     onActivated: channel.entry.clear()
                 }
@@ -126,7 +127,7 @@ Item {
 
                     anchors.fill: parent
                     hoverEnabled: true
-                    name: i18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", channel.entry.name,
+                    name: Tr.srI18ndc(root.domain, "@action:button", "Limits for %1: %2%–%3%", channel.entry.name,
                                  channel.entry.minPct, channel.entry.maxPct)
                     ring: root.style.ink
                     onActivated: channel.entry.toggleLimits()
@@ -172,7 +173,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.4)
-                    text: i18ndc(root.domain, "Night minimum boundary, compact", "MIN").toLocaleUpperCase()
+                    text: Tr.srI18ndc(root.domain, "Night minimum boundary, compact", "MIN").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -186,7 +187,7 @@ Item {
                     to: Math.max(0, maxBar.shown)
                     value: channel.entry.minPct
                     interactive: root.client.isConnected && channel.entry.hasLimits
-                    accessibleName: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+                    accessibleName: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
                     onCommitted: v => channel.entry.setMin(v)
                 }
                 Text {
@@ -205,7 +206,7 @@ Item {
 
                 Text {
                     Layout.preferredWidth: root.style.snap(root.style.unit * 2.4)
-                    text: i18ndc(root.domain, "Day maximum boundary, compact", "MAX").toLocaleUpperCase()
+                    text: Tr.srI18ndc(root.domain, "Day maximum boundary, compact", "MAX").toLocaleUpperCase()
                     textFormat: Text.PlainText
                     font: root.style.cap(root.style.sizeCap)
                     color: root.style.inkMuted
@@ -219,7 +220,7 @@ Item {
                     to: 100
                     value: channel.entry.maxPct
                     interactive: root.client.isConnected && channel.entry.hasLimits
-                    accessibleName: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+                    accessibleName: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
                     onCommitted: v => channel.entry.setMax(v)
                 }
                 Text {
@@ -250,9 +251,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         style: root.style
-        title: i18nd(root.domain, "Displays")
+        title: Tr.srI18nd(root.domain, "Displays")
         trailing: list.count > 1
-            ? i18ndc(root.domain, "Number of display channels", "%1 CH", list.count) : ""
+            ? Tr.srI18ndc(root.domain, "Number of display channels", "%1 CH", list.count) : ""
 
         ChannelRow {
             entry: all

@@ -21,6 +21,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -148,11 +149,11 @@ Item {
     readonly property var legendTop: {
         const t = root.theme;
         if (day.showAll) {
-            return [{ t: i18ndc(root.domain, "Every display on the chart", "all displays"), c: t.fg, b: true }];
+            return [{ t: Tr.srI18ndc(root.domain, "Every display on the chart", "all displays"), c: t.fg, b: true }];
         }
         const name = day.current ? day.current.monitorId : "";
         const when = root.scrubbing ? root.shortTime(root.scrubT)
-            : i18ndc(root.domain, "Brightness target now", "target now");
+            : Tr.srI18ndc(root.domain, "Brightness target now", "target now");
         return [{ t: name + " ", c: t.fg, b: true }, { t: when, c: t.textMuted }];
     }
 
@@ -168,15 +169,15 @@ Item {
             return out;
         }
         if (root.scrubbing) {
-            return [{ t: i18ndc(root.domain, "Target at the time under the pointer", "target "), c: t.textMuted },
+            return [{ t: Tr.srI18ndc(root.domain, "Target at the time under the pointer", "target "), c: t.textMuted },
                     { t: Format.percent(Math.round(root.scrubPct)), c: t.fg, b: true }];
         }
         if (root.costNow >= 1) {
             return [{ t: "▼ ", c: t.warning },
-                    { t: i18ndc(root.domain, "Brightness the weather is taking away right now", "weather −%1%",
+                    { t: Tr.srI18ndc(root.domain, "Brightness the weather is taking away right now", "weather −%1%",
                                 Math.round(root.costNow)), c: t.warning }];
         }
-        return [{ t: i18ndc(root.domain, "The weather takes nothing away right now", "no weather cost"), c: t.textMuted }];
+        return [{ t: Tr.srI18ndc(root.domain, "The weather takes nothing away right now", "no weather cost"), c: t.textMuted }];
     }
 
     /*! Hour labels on one row: every step hours, centred, dropped when they would collide. */
@@ -214,9 +215,9 @@ Item {
         if (!root.available) {
             return [];
         }
-        const names = [i18ndc(root.domain, "Phase of the day", "NIGHT"), i18ndc(root.domain, "Phase of the day", "DAWN"),
-                       i18ndc(root.domain, "Phase of the day", "MORNING"), i18ndc(root.domain, "Phase of the day", "AFTERNOON"),
-                       i18ndc(root.domain, "Phase of the day", "DUSK"), i18ndc(root.domain, "Phase of the day", "NIGHT")];
+        const names = [Tr.srI18ndc(root.domain, "Phase of the day", "NIGHT"), Tr.srI18ndc(root.domain, "Phase of the day", "DAWN"),
+                       Tr.srI18ndc(root.domain, "Phase of the day", "MORNING"), Tr.srI18ndc(root.domain, "Phase of the day", "AFTERNOON"),
+                       Tr.srI18ndc(root.domain, "Phase of the day", "DUSK"), Tr.srI18ndc(root.domain, "Phase of the day", "NIGHT")];
         const width = root.plotCols;
         const span = Math.max(1, day.t1 - day.t0);
         const col = s => Math.round(Math.max(0, Math.min(1, s / span)) * (width - 1));
@@ -245,7 +246,7 @@ Item {
     implicitHeight: (tabs ? term.cy(2) : 0) + section.implicitHeight
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
 
     TermTabs {
         id: switcher
@@ -253,10 +254,10 @@ Item {
         tm: term
         theme: root.theme
         visible: root.tabs
-        accessibleName: i18nd(root.domain, "Displays")
+        accessibleName: Tr.srI18nd(root.domain, "Displays")
         width: term.cx(term.cols(root.width))
         labels: day.curves.map(c => DayCurve.shortName(c.monitorId, day.curves))
-            .concat([i18ndc(root.domain, "Show the curves of every display", "All")])
+            .concat([Tr.srI18ndc(root.domain, "Show the curves of every display", "All")])
         current: Math.min(root.selected, day.curves.length)
         onActivated: index => root.selected = index
     }
@@ -268,7 +269,7 @@ Item {
         theme: root.theme
         y: root.tabs ? term.cy(2) : 0
         width: root.width
-        title: i18ndc(root.domain, "Section title of the light cycle", "BRIGHTNESS")
+        title: Tr.srI18ndc(root.domain, "Section title of the light cycle", "BRIGHTNESS")
         bracket: true
         metaRuns: root.available
             ? [{ t: new Date(day.now * 1000).toLocaleDateString(Qt.locale(), "ddd d MMM").toLocaleUpperCase(), c: root.theme.textMuted }]
@@ -447,7 +448,7 @@ Item {
             TermText {
                 tm: term
                 readonly property bool free: root.columns.every(d => d.topRow > 1)
-                readonly property string label: " " + i18ndc(root.domain, "The current time on the chart", "NOW %1",
+                readonly property string label: " " + Tr.srI18ndc(root.domain, "The current time on the chart", "NOW %1",
                                                               "\u2068" + root.shortTime(day.now) + "\u2069") + " "
                 visible: day.nowInDay && !day.showAll && free && term.len(label) + 2 < root.plotCols
                 x: root.plotX + term.cx(Math.max(0, Math.min(root.plotCols - term.len(label), root.nowCol - Math.floor(term.len(label) / 2))))

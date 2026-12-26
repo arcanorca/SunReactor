@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::Rect,
     text::{Line, Span},
@@ -19,7 +20,7 @@ pub(super) fn render_impact(
     view: &WeatherViewModel,
     styles: &SemanticStyles,
 ) {
-    let block = kit::panel("SunReactor impact", false, styles);
+    let block = kit::panel(tr("SunReactor impact"), false, styles);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
@@ -28,26 +29,26 @@ pub(super) fn render_impact(
     }
     let (headline, detail, arrow) = match view.multiplier {
         Some(multiplier) if multiplier < 0.995 => (
-            "Lower solar input",
-            format!(
+            tr("Lower solar input"),
+            crate::tr_format!(
                 "Clouds lower daylight targets by about {:.0}%.",
                 (1.0 - multiplier) * 100.0
             ),
             "↓",
         ),
         Some(_) => (
-            "Full solar input",
-            String::from("The sky is not reducing brightness."),
+            tr("Full solar input"),
+            String::from(tr("The sky is not reducing brightness.")),
             "→",
         ),
         None if view.state.is_warning() || view.refresh_due => (
-            "Weather not in use",
-            String::from("The forecast is stale; brightness follows the sun."),
+            tr("Weather not in use"),
+            String::from(tr("The forecast is stale; brightness follows the sun.")),
             "·",
         ),
         None => (
-            "Weather not in use",
-            String::from("Brightness follows the sun alone."),
+            tr("Weather not in use"),
+            String::from(tr("Brightness follows the sun alone.")),
             "·",
         ),
     };
@@ -97,12 +98,12 @@ fn wind_chill(celsius: f32, wind_kmh: f32) -> Option<f32> {
 
 fn air_quality_label(aqi: u16) -> &'static str {
     match aqi {
-        0..=50 => "Good",
-        51..=100 => "Moderate",
-        101..=150 => "Sensitive groups",
-        151..=200 => "Unhealthy",
-        201..=300 => "Very unhealthy",
-        _ => "Hazardous",
+        0..=50 => tr("Good"),
+        51..=100 => tr("Moderate"),
+        101..=150 => tr("Sensitive groups"),
+        151..=200 => tr("Unhealthy"),
+        201..=300 => tr("Very unhealthy"),
+        _ => tr("Hazardous"),
     }
 }
 
@@ -113,7 +114,7 @@ pub(super) fn render_additional(
     view: &WeatherViewModel,
     styles: &SemanticStyles,
 ) {
-    let block = kit::panel("Additional conditions", false, styles);
+    let block = kit::panel(tr("Additional conditions"), false, styles);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
@@ -123,27 +124,27 @@ pub(super) fn render_additional(
     let unit = app.config.tui.temperature_unit;
     let details = view.details;
     let mut rows: Vec<(&str, String)> = vec![(
-        "Air quality",
+        tr("Air quality"),
         details.air_quality.map_or_else(
-            || String::from("Unavailable"),
-            |air| format!("{}  (AQI {})", air_quality_label(air.us_aqi), air.us_aqi),
+            || String::from(tr("Unavailable")),
+            |air| crate::tr_format!("{}  (AQI {})", air_quality_label(air.us_aqi), air.us_aqi),
         ),
     )];
     if let (Some(celsius), Some(humidity)) = (view.temperature_celsius, details.humidity_percent) {
         if let Some(dew) = dew_point(celsius, humidity) {
             rows.push((
-                "Dew point",
+                tr("Dew point"),
                 super::super::weather_model::format_temp(dew, unit),
             ));
         }
     }
     if let Some(chance) = details.precipitation_percent {
-        rows.push(("Precipitation", format!("{chance}% chance")));
+        rows.push((tr("Precipitation"), crate::tr_format!("{chance}% chance")));
     }
     if let (Some(celsius), Some(speed)) = (view.temperature_celsius, details.wind_speed_mps) {
         if let Some(chill) = wind_chill(celsius, speed * 3.6) {
             rows.push((
-                "Wind chill",
+                tr("Wind chill"),
                 super::super::weather_model::format_temp(chill, unit),
             ));
         }
@@ -151,7 +152,7 @@ pub(super) fn render_additional(
     if view.day_phase == WeatherDayPhase::Night {
         if let Some(moon) = view.moon {
             rows.push((
-                "Moon",
+                tr("Moon"),
                 format!("{} {:.0}%", moon.phase_name(), moon.illumination() * 100.0),
             ));
         }

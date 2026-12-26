@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 
 import "../components"
@@ -38,7 +39,7 @@ QtObject {
     /*! "39", or "--", for drawings that set the figure apart from its sign. */
     readonly property string figure: known ? String(percent) : "--"
     /*! The display's name to a screen reader, saying so while its brightness is unknown. */
-    readonly property string spokenName: known ? name : i18ndc(displays.settings.domain,
+    readonly property string spokenName: known ? name : Tr.srI18ndc(displays.settings.domain,
         "Display name, while its brightness is not known", "%1, unknown brightness", name)
     /*! Where the automatic curve wants the display now, or -1. */
     readonly property real target: !monitor ? -1
@@ -168,34 +169,34 @@ QtObject {
     readonly property string stateText: {
         const domain = displays.settings.domain;
         if (off) {
-            return i18ndc(domain, "Display state: excluded from automation", "Off");
+            return Tr.srI18ndc(domain, "Display state: excluded from automation", "Off");
         }
         if (unavailable) {
-            return i18ndc(domain, "Display state: not answering", "Unavailable");
+            return Tr.srI18ndc(domain, "Display state: not answering", "Unavailable");
         }
         if (tag.length > 0) {
             return tag;
         }
         if (manual) {
-            return i18ndc(domain, "Display state: set by hand", "Manual");
+            return Tr.srI18ndc(domain, "Display state: set by hand", "Manual");
         }
-        return held ? i18ndc(domain, "Display state: changed outside SunReactor", "Held · %1", holdAge) : "";
+        return held ? Tr.srI18ndc(domain, "Display state: changed outside SunReactor", "Held · %1", holdAge) : "";
     }
     readonly property string stateShort: {
         const domain = displays.settings.domain;
         if (off) {
-            return i18ndc(domain, "Display state, short: excluded from automation", "Off");
+            return Tr.srI18ndc(domain, "Display state, short: excluded from automation", "Off");
         }
         if (unavailable) {
-            return i18ndc(domain, "Display state, short: not answering", "N/A");
+            return Tr.srI18ndc(domain, "Display state, short: not answering", "N/A");
         }
         if (tag.length > 0) {
             return tag;
         }
         if (manual) {
-            return i18ndc(domain, "Display state, short: set by hand", "Man");
+            return Tr.srI18ndc(domain, "Display state, short: set by hand", "Man");
         }
-        return held ? i18ndc(domain, "Display state, short: changed outside SunReactor", "Held") : "";
+        return held ? Tr.srI18ndc(domain, "Display state, short: changed outside SunReactor", "Held") : "";
     }
 
     /*! The line under a row in the card skins (wii, xbox360): a notice, where the
@@ -207,13 +208,13 @@ QtObject {
             parts.push(notice);
         }
         if (target >= 0) {
-            parts.push(i18ndc(domain, "Strip legend: where the automatic curve is now", "Target %1", Math.round(target)));
+            parts.push(Tr.srI18ndc(domain, "Strip legend: where the automatic curve is now", "Target %1", Math.round(target)));
         }
         if (applied >= 0 && applied !== Math.round(percent)) {
-            parts.push(i18ndc(domain, "Strip legend: what the daemon last wrote", "Applied %1", applied));
+            parts.push(Tr.srI18ndc(domain, "Strip legend: what the daemon last wrote", "Applied %1", applied));
         }
         if (!known) {
-            parts.push(i18ndc(domain, "Strip legend: the display has not reported a value", "No reading"));
+            parts.push(Tr.srI18ndc(domain, "Strip legend: the display has not reported a value", "No reading"));
         }
         return parts.join(" · ");
     }

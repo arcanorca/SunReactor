@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -44,9 +45,9 @@ ColumnLayout {
     Legend {
         Layout.fillWidth: true
         style: root.style
-        text: i18ndc(root.domain, "Instrument legend over the brightness faders", "Displays")
+        text: Tr.srI18ndc(root.domain, "Instrument legend over the brightness faders", "Displays")
         trailing: list.count > 1
-            ? i18ndc(root.domain, "Number of display channels", "%1 ch", list.count) : ""
+            ? Tr.srI18ndc(root.domain, "Number of display channels", "%1 ch", list.count) : ""
     }
 
     DisplayWindow {
@@ -58,7 +59,7 @@ ColumnLayout {
             entry: all
             visible: root.showAllDisplays
             style: root.style
-            channel: i18ndc(root.domain, "Channel label of the master fader for every display", "All")
+            channel: Tr.srI18ndc(root.domain, "Channel label of the master fader for every display", "All")
             // The way back from a global override is the Automation module's.
             hasOverride: false
             stateText: ""

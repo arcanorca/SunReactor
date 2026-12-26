@@ -14,6 +14,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -44,9 +45,9 @@ ColumnLayout {
     }
     /*! The four row legends; their column is as wide as the widest. */
     readonly property var legends: [
-        i18ndc(root.domain, "Forecast row legend", "Time"), i18ndc(root.domain, "Forecast row legend", "Temp"),
-        i18ndc(root.domain, "Forecast row legend", "Sky"),
-        i18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud")
+        Tr.srI18ndc(root.domain, "Forecast row legend", "Time"), Tr.srI18ndc(root.domain, "Forecast row legend", "Temp"),
+        Tr.srI18ndc(root.domain, "Forecast row legend", "Sky"),
+        Tr.srI18ndc(root.domain, "Forecast row legend: cloud cover", "Cloud")
     ].map(word => word.toLocaleUpperCase())
     TextMetrics {
         id: timeMetrics
@@ -75,7 +76,7 @@ ColumnLayout {
     Legend {
         Layout.fillWidth: true
         style: root.style
-        text: i18ndc(root.domain, "Instrument legend over the weather forecast", "Forecast")
+        text: Tr.srI18ndc(root.domain, "Instrument legend over the weather forecast", "Forecast")
     }
 
     GridLayout {
@@ -122,7 +123,7 @@ ColumnLayout {
                 Layout.preferredWidth: 1
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: i18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
+                text: Tr.srI18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
                              Format.tempRounded(modelData.temperatureC, root.client.isFahrenheit))
                 textFormat: Text.PlainText
                 font: root.style.dataFont

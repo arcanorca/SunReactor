@@ -40,6 +40,33 @@ pub(crate) fn update(model: &mut Model, msg: Message) {
     }
 }
 
+fn handle_language_key(key: KeyEvent, app: &mut Model) -> bool {
+    if let ActiveModal::Language {
+        ref mut index,
+        ref mut error,
+    } = app.active_modal
+    {
+        let choices = super::i18n::choices();
+        let last = choices.len() - 1;
+        match key.code {
+            KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+            KeyCode::Down | KeyCode::Char('j') => *index = (*index + 1).min(last),
+            KeyCode::PageUp => *index = index.saturating_sub(10),
+            KeyCode::PageDown => *index = (*index + 10).min(last),
+            KeyCode::Home => *index = 0,
+            KeyCode::End => *index = last,
+            KeyCode::Esc => app.active_modal = ActiveModal::None,
+            KeyCode::Enter => match super::i18n::set_language(choices[*index].0) {
+                Ok(()) => app.active_modal = ActiveModal::None,
+                Err(err) => *error = Some(crate::tr_format!("Could not save language: {err}")),
+            },
+            _ => {}
+        }
+        return true;
+    }
+    false
+}
+
 fn handle_key(key: KeyEvent, app: &mut Model) {
     if key.kind == crossterm::event::KeyEventKind::Release {
         return;
@@ -58,6 +85,10 @@ fn handle_key(key: KeyEvent, app: &mut Model) {
         if matches!(key.code, KeyCode::Char('q')) {
             app.request_quit();
         }
+        return;
+    }
+
+    if handle_language_key(key, app) {
         return;
     }
 

@@ -3681,3 +3681,9 @@ msgstr "Vaihda Carbon Dark Blades -teemaan"
 #~ msgctxt "Cloud dimming percentage"
 #~ msgid "%1 %"
 #~ msgstr "%1 %"
+
+msgid "Language"
+msgstr "Kieli"
+
+msgid "System default"
+msgstr "Järjestelmän oletus"

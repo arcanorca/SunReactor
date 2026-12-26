@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
@@ -99,9 +100,14 @@ pub(super) fn render_conditions(
     let meta = view
         .valid_at_label
         .as_ref()
-        .map(|valid| vec![Span::styled(format!("for {valid}"), styles.text_muted)])
+        .map(|valid| {
+            vec![Span::styled(
+                crate::tr_format!("for {valid}"),
+                styles.text_muted,
+            )]
+        })
         .unwrap_or_default();
-    let block = kit::with_meta(kit::panel("Current conditions", false, styles), meta);
+    let block = kit::with_meta(kit::panel(tr("Current conditions"), false, styles), meta);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
@@ -114,16 +120,16 @@ pub(super) fn render_conditions(
     let mut rows: Vec<Line<'static>> = Vec::new();
     if let Some(feels_like) = details.feels_like {
         rows.push(detail_row(
-            "Feels like",
+            tr("Feels like"),
             super::super::weather_model::format_temp(feels_like, unit),
             styles,
         ));
     }
     if let Some(humidity) = details.humidity_percent {
-        rows.push(detail_row("Humidity", format!("{humidity}%"), styles));
+        rows.push(detail_row(tr("Humidity"), format!("{humidity}%"), styles));
     }
     if let Some(cloud) = view.cloud_cover_percent {
-        rows.push(detail_row("Cloud cover", format!("{cloud}%"), styles));
+        rows.push(detail_row(tr("Cloud cover"), format!("{cloud}%"), styles));
     }
     if let Some(speed) = details.wind_speed_mps {
         let direction = details
@@ -131,21 +137,25 @@ pub(super) fn render_conditions(
             .map(|degrees| format!(" {}", compass(degrees)))
             .unwrap_or_default();
         rows.push(detail_row(
-            "Wind",
-            format!("{:.0} km/h{direction}", speed * 3.6),
+            tr("Wind"),
+            crate::tr_format!("{:.0} km/h{direction}", speed * 3.6),
             styles,
         ));
     }
     if let Some(pressure) = details.pressure_hpa {
-        rows.push(detail_row("Pressure", format!("{pressure} hPa"), styles));
+        rows.push(detail_row(
+            tr("Pressure"),
+            crate::tr_format!("{pressure} hPa"),
+            styles,
+        ));
     }
     if let Some(visibility) = details.visibility_m {
         let text = if visibility >= 1000 {
-            format!("{:.0} km", f64::from(visibility) / 1000.0)
+            crate::tr_format!("{:.0} km", f64::from(visibility) / 1000.0)
         } else {
-            format!("{visibility} m")
+            crate::tr_format!("{visibility} m")
         };
-        rows.push(detail_row("Visibility", text, styles));
+        rows.push(detail_row(tr("Visibility"), text, styles));
     }
 
     // Condition, temperature, and freshness always show; the scene and the
@@ -181,6 +191,7 @@ pub(super) fn render_conditions(
     if let Some(description) = view
         .condition_description
         .as_deref()
+        .map(crate::tui::i18n::tr_dynamic)
         .filter(|description| !description.eq_ignore_ascii_case(&view.condition_label))
     {
         condition.push(Span::styled(

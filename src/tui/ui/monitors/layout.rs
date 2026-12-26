@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::Modifier,
@@ -78,7 +79,7 @@ fn render_notices(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticStyle
         }
         if status.location_approximate {
             lines.extend(wrapped(
-                "Location is a guess from your timezone. Press 3 to set your city.",
+                tr("Location is a guess from your timezone. Press 3 to set your city."),
                 area.width,
                 styles.status_warning,
             ));
@@ -146,10 +147,17 @@ pub(crate) fn render_monitor_switcher(
     let ids = monitor_ids(app);
     let count = ids.len();
     let index = app.selected_monitor.min(count.saturating_sub(1));
-    let name = ids
-        .get(index)
-        .map_or_else(|| String::from("No monitor"), |id| display_name(app, id));
-    let name_width = usize::from(area.width.saturating_sub(24)).max(6);
+    let name = ids.get(index).map_or_else(
+        || String::from(tr("No monitor")),
+        |id| display_name(app, id),
+    );
+    let count_label = if count > 0 {
+        crate::tr_format!("  {} of {count}", index + 1)
+    } else {
+        String::new()
+    };
+    let fixed = 8 + kit::cell_width(tr("Monitor  ")) + kit::cell_width(&count_label);
+    let name_width = usize::from(area.width).saturating_sub(fixed).max(6);
     let focused =
         matches!(app.monitor_pane_focus, MonitorPaneFocus::List) && app.workspace_focused();
     let arrow = if focused {
@@ -159,7 +167,7 @@ pub(crate) fn render_monitor_switcher(
     };
     let mut spans = vec![
         kit::cursor_span(focused, styles),
-        Span::styled("Monitor  ", styles.data_label),
+        Span::styled(tr("Monitor  "), styles.data_label),
         Span::styled("‹ ", arrow),
         Span::styled(
             format!(" {} ", truncate(&name, name_width)),
@@ -172,10 +180,7 @@ pub(crate) fn render_monitor_switcher(
         Span::styled(" ›", arrow),
     ];
     if count > 0 {
-        spans.push(Span::styled(
-            format!("  {} of {count}", index + 1),
-            styles.text_muted,
-        ));
+        spans.push(Span::styled(count_label, styles.text_muted));
     }
     f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
@@ -185,9 +190,9 @@ fn render_monitor_list(f: &mut Frame, app: &Model, area: Rect, styles: &Semantic
         matches!(app.monitor_pane_focus, MonitorPaneFocus::List) && app.workspace_focused();
     let ids = monitor_ids(app);
     let block = kit::with_meta(
-        kit::panel("Monitors", focused, styles),
+        kit::panel(tr("Monitors"), focused, styles),
         vec![Span::styled(
-            format!(
+            crate::tr_format!(
                 "{} of {}",
                 app.selected_monitor.min(ids.len().saturating_sub(1)) + 1,
                 ids.len()
@@ -234,7 +239,7 @@ fn render_monitor_list(f: &mut Frame, app: &Model, area: Rect, styles: &Semantic
                 .map(|value| format!("{value}%"));
             let mut detail = vec![Span::styled(format!("{glyph} "), state_style)];
             match applied {
-                Some(applied) if state_text == "Ready" => {
+                Some(applied) if glyph == kit::DOT => {
                     detail.push(Span::styled(applied, styles.text_primary));
                 }
                 _ => detail.push(Span::styled(state_text, styles.text_muted)),
@@ -244,7 +249,7 @@ fn render_monitor_list(f: &mut Frame, app: &Model, area: Rect, styles: &Semantic
                 .filter(|hold| hold.remaining_s > 0)
             {
                 detail.push(Span::styled(
-                    format!("  external · {}m", hold.remaining_s.saturating_add(59) / 60),
+                    crate::tr_format!("  external · {}m", hold.remaining_s.saturating_add(59) / 60),
                     styles.status_warning,
                 ));
             }

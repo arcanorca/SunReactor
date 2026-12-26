@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
@@ -32,9 +33,9 @@ ColumnLayout {
     readonly property bool elevationShown: showElevation && (client.isConnected || client.statusStale) && client.hasSolarElevation
     readonly property int visibleCount: (temperatureShown ? 1 : 0) + (elevationShown ? 1 : 0)
 
-    readonly property string temperatureText: i18ndc(domain, "Temperature in degrees, panel-sized",
+    readonly property string temperatureText: Tr.srI18ndc(domain, "Temperature in degrees, panel-sized",
                                                       "%1°", Format.tempRounded(client.temperatureC, client.isFahrenheit))
-    readonly property string elevationText: i18ndc(domain, "Sun height above the horizon, panel-sized",
+    readonly property string elevationText: Tr.srI18ndc(domain, "Sun height above the horizon, panel-sized",
                                                     "%1°", Format.number(client.solarElevation, 1))
     readonly property bool bitmap: theme.isPixel
         && Math.max(bitmapTemperature.implicitWidth, elevationShown ? bitmapElevation.implicitWidth : 0) <= available

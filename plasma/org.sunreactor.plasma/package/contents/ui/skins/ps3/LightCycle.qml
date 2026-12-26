@@ -13,6 +13,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -55,9 +56,9 @@ ColumnLayout {
     // What the readout shows: the time under the pointer while scrubbing, else now.
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: day.current && day.targetNow >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", day.current.monitorId, Math.round(day.targetNow))
         : ""
 
@@ -76,9 +77,9 @@ ColumnLayout {
 
             Text {
                 text: day.scrubbing
-                    ? i18ndc(root.domain, "Readout caption, then the time under the pointer", "Cursor · %1",
+                    ? Tr.srI18ndc(root.domain, "Readout caption, then the time under the pointer", "Cursor · %1",
                              Format.timeText(day.readTime))
-                    : i18ndc(root.domain, "Readout caption: what the curve targets right now", "Target · now")
+                    : Tr.srI18ndc(root.domain, "Readout caption: what the curve targets right now", "Target · now")
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkSoft
@@ -119,7 +120,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignRight
-                text: i18ndc(root.domain, "Readout caption: the brightness applied now", "Applied")
+                text: Tr.srI18ndc(root.domain, "Readout caption: the brightness applied now", "Applied")
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkSoft

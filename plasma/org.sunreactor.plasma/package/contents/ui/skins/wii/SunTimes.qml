@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -40,7 +41,7 @@ ColumnLayout {
     spacing: style.rowGap
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: i18nd(domain, "Sun times")
+    Accessible.name: Tr.srI18nd(domain, "Sun times")
 
     WiiTile {
         id: tile
@@ -156,7 +157,7 @@ ColumnLayout {
                 spacing: root.style.gap
 
                 Text {
-                    text: i18ndc(root.domain, "Sun times: sunrise, then the time", "Rise %1",
+                    text: Tr.srI18ndc(root.domain, "Sun times: sunrise, then the time", "Rise %1",
                                  Format.timeText(root.client.sunriseEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
@@ -166,7 +167,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 Text {
-                    text: i18ndc(root.domain, "Sun times: solar noon, then the time", "Noon %1",
+                    text: Tr.srI18ndc(root.domain, "Sun times: solar noon, then the time", "Noon %1",
                                  Format.timeText(root.client.solarNoonEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionFont
@@ -176,7 +177,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 Text {
-                    text: i18ndc(root.domain, "Sun times: sunset, then the time", "Set %1",
+                    text: Tr.srI18ndc(root.domain, "Sun times: sunset, then the time", "Set %1",
                                  Format.timeText(root.client.sunsetEpochS))
                     textFormat: Text.PlainText
                     font: root.style.captionBoldFont
@@ -184,7 +185,7 @@ ColumnLayout {
                 }
                 Text {
                     visible: root.showElevation
-                    text: i18ndc(root.domain, "Angle in degrees", "%1°", Format.number(root.client.solarElevation, 1))
+                    text: Tr.srI18ndc(root.domain, "Angle in degrees", "%1°", Format.number(root.client.solarElevation, 1))
                     textFormat: Text.PlainText
                     font: root.style.captionFont
                     color: root.style.inkSoft

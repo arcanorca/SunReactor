@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use std::time::Instant;
 
 use ratatui::{
@@ -41,7 +42,7 @@ pub(super) fn render_controls_panel(
             styles.text_muted,
         )]
     };
-    let block = kit::with_meta(kit::panel("Automation", focused, styles), meta);
+    let block = kit::with_meta(kit::panel(tr("Automation"), focused, styles), meta);
     let inner = block.inner(area);
     f.render_widget(Clear, area);
     f.render_widget(block.style(styles.base), area);
@@ -51,7 +52,7 @@ pub(super) fn render_controls_panel(
 
     let Some((_, _, shape)) = monitor_limits(app, logical_id) else {
         f.render_widget(
-            Paragraph::new(Span::styled("Not configured", styles.status_warning)),
+            Paragraph::new(Span::styled(tr("Not configured"), styles.status_warning)),
             inner,
         );
         return;
@@ -97,7 +98,7 @@ fn render_full_controls(
     let gap = if roomy { 2 } else { 1 };
 
     f.render_widget(
-        Paragraph::new(kit::heading("Monitor", width, styles)),
+        Paragraph::new(kit::heading(tr("Monitor"), width, styles)),
         row(0, 1),
     );
     render_monitor_box(f, app, row(1, 3), styles);
@@ -105,7 +106,7 @@ fn render_full_controls(
     if roomy {
         f.render_widget(
             Paragraph::new(Line::from(Span::styled(
-                "  [ ] switch from anywhere",
+                tr("  [ ] switch from anywhere"),
                 styles.text_muted,
             ))),
             row(y, 1),
@@ -115,7 +116,7 @@ fn render_full_controls(
 
     y += gap;
     f.render_widget(
-        Paragraph::new(kit::heading("Solar curvature", width, styles)),
+        Paragraph::new(kit::heading(tr("Solar curvature"), width, styles)),
         row(y, 1),
     );
     let curve_row = y + 1;
@@ -123,7 +124,7 @@ fn render_full_controls(
         Paragraph::new(vec![
             curve_shape_line(app, shape, styles),
             shape_track_line(app, shape, width, styles),
-            track_labels_line("Brighter", "Dimmer", width, styles),
+            track_labels_line(tr("Brighter"), tr("Dimmer"), width, styles),
         ]),
         row(curve_row, 3),
     );
@@ -131,7 +132,7 @@ fn render_full_controls(
     if roomy {
         f.render_widget(
             Paragraph::new(Line::from(Span::styled(
-                "  Lower stays bright longer",
+                tr("  Lower stays bright longer"),
                 styles.text_muted,
             ))),
             row(y, 1),
@@ -165,7 +166,7 @@ fn render_monitor_box(f: &mut Frame, app: &Model, area: Rect, styles: &SemanticS
     f.render_widget(block, area);
     if ids.is_empty() || inner.width < 6 {
         f.render_widget(
-            Paragraph::new(Span::styled(" No monitor", styles.text_muted)),
+            Paragraph::new(Span::styled(tr(" No monitor"), styles.text_muted)),
             inner,
         );
         return;
@@ -256,7 +257,7 @@ fn track_labels_line(
 fn monitor_selector_line(app: &Model, width: usize, styles: &SemanticStyles) -> Line<'static> {
     let ids = monitor_ids(app);
     if ids.is_empty() {
-        return Line::from(Span::styled("No monitor selected", styles.text_muted));
+        return Line::from(Span::styled(tr("No monitor selected"), styles.text_muted));
     }
     let selected = app.selected_monitor.min(ids.len() - 1);
     let focused =
@@ -265,10 +266,14 @@ fn monitor_selector_line(app: &Model, width: usize, styles: &SemanticStyles) -> 
     // The full control surface already has a Monitor heading. At the tightest
     // width, spend those cells on the complete friendly display name instead
     // of clipping it for a repeated inline label.
-    let show_label = width >= 27;
+    let label_width = kit::cell_width(tr("Monitor "));
+    let show_label = width >= 19 + label_width;
     let show_count = width >= 34;
-    let fixed =
-        2 + usize::from(show_label) * 8 + usize::from(many) * 4 + 2 + usize::from(show_count) * 7;
+    let fixed = 2
+        + usize::from(show_label) * label_width
+        + usize::from(many) * 4
+        + 2
+        + usize::from(show_count) * 7;
     let name_width = width.saturating_sub(fixed).clamp(4, 24);
     let name = super::super::truncate(&display_name(app, &ids[selected]), name_width);
     let label_style = if focused {
@@ -288,7 +293,7 @@ fn monitor_selector_line(app: &Model, width: usize, styles: &SemanticStyles) -> 
     };
     let mut spans = vec![kit::cursor_span(focused, styles)];
     if show_label {
-        spans.push(Span::styled("Monitor ", label_style));
+        spans.push(Span::styled(tr("Monitor "), label_style));
     }
     if many {
         spans.push(Span::styled("‹ ", arrow_style));
@@ -316,7 +321,7 @@ fn curve_shape_line(app: &Model, shape: f64, styles: &SemanticStyles) -> Line<'s
         .map(|input| input.value().to_owned())
         .unwrap_or_default();
     kit::field_line(
-        "Gamma",
+        tr("Gamma"),
         FIELD_LABEL_WIDTH,
         &format!("{shape:.2}"),
         FieldKind::Adjustable,
@@ -370,7 +375,7 @@ fn target_line(
         None => kit::data_line(
             label,
             label_width,
-            vec![Span::styled("Waiting", styles.text_muted)],
+            vec![Span::styled(tr("Waiting"), styles.text_muted)],
             styles,
         ),
     }
@@ -378,11 +383,11 @@ fn target_line(
 
 fn target_label(pending: bool, width: u16) -> &'static str {
     if pending && width >= 27 {
-        "Target updating…"
+        tr("Target updating…")
     } else if pending {
-        "Target…"
+        tr("Target…")
     } else {
-        "Target now"
+        tr("Target now")
     }
 }
 
@@ -423,7 +428,7 @@ fn render_target_instrument(
             .map_or_else(|| String::from("—"), |v| format!("{v}%"));
         f.render_widget(
             Paragraph::new(vec![
-                kit::heading("Output", area.width, styles),
+                kit::heading(tr("Output"), area.width, styles),
                 Line::from(vec![
                     Span::raw(kit::BLANK_CURSOR),
                     Span::styled(value, styles.text_heading.add_modifier(Modifier::BOLD)),
@@ -437,7 +442,7 @@ fn render_target_instrument(
     let now = Instant::now();
     let roll = app.motion.output_roll(logical_id, now);
     let palette = styles.palette;
-    let mut lines = vec![kit::heading("Output", area.width, styles)];
+    let mut lines = vec![kit::heading(tr("Output"), area.width, styles)];
     match applied.or(target) {
         Some(value) => {
             let (shown, glow) = roll.map_or((value, None), |(shown, phase)| (shown, Some(phase)));
@@ -465,20 +470,23 @@ fn render_target_instrument(
                 lines.push(Line::from(spans));
             }
             let caption = if applied.is_none() {
-                vec![Span::styled("Target · not written yet", styles.text_muted)]
+                vec![Span::styled(
+                    tr("Target · not written yet"),
+                    styles.text_muted,
+                )]
             } else {
                 match output_trend(app, logical_id) {
                     Some(std::cmp::Ordering::Greater) => vec![
                         Span::styled("▲ ", styles.focus_marker),
-                        Span::styled("Brightening", styles.text_muted),
+                        Span::styled(tr("Brightening"), styles.text_muted),
                     ],
                     Some(std::cmp::Ordering::Less) => vec![
                         Span::styled("▼ ", styles.focus_marker),
-                        Span::styled("Dimming", styles.text_muted),
+                        Span::styled(tr("Dimming"), styles.text_muted),
                     ],
                     _ => vec![
                         Span::styled(format!("{} ", kit::DOT), styles.current_marker),
-                        Span::styled("Steady", styles.text_muted),
+                        Span::styled(tr("Steady"), styles.text_muted),
                     ],
                 }
             };
@@ -490,7 +498,7 @@ fn render_target_instrument(
         }
         None => lines.push(Line::from(vec![
             Span::raw(kit::BLANK_CURSOR),
-            Span::styled("Waiting for the daemon", styles.text_muted),
+            Span::styled(tr("Waiting for the daemon"), styles.text_muted),
         ])),
     }
     f.render_widget(Paragraph::new(lines), area);

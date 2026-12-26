@@ -13,6 +13,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -86,9 +87,9 @@ Item {
         theme: root.theme
         width: root.width
         regionName: "forecast"
-        title: i18nd(root.domain, "Forecast")
+        title: Tr.srI18nd(root.domain, "Forecast")
         rightTitle: root.points.length > 0
-            ? i18ndp(root.domain, "next hour", "next %1 h", Math.max(1, Math.round((root.points[root.points.length - 1].epochS - root.client.nowEpochS) / 3600)))
+            ? Tr.srI18ndp(root.domain, "next hour", "next %1 h", Math.max(1, Math.round((root.points[root.points.length - 1].epochS - root.client.nowEpochS) / 3600)))
             : ""
         contentRows: 6
 
@@ -151,7 +152,7 @@ Item {
                     tm: term
                     y: term.cy(4)
                     x: term.cx(Math.max(0, Math.floor((slot.geometry.width - usedCells) / 2)))
-                    value: i18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
+                    value: Tr.srI18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
                                   Format.tempRounded(slot.modelData.temperatureC, root.client.isFahrenheit))
                     cells: slot.geometry.width
                     strong: true

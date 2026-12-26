@@ -15,6 +15,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 
@@ -61,7 +62,7 @@ ColumnLayout {
     TextMetrics {
         id: channelMetrics
         font: root.style.dataSmallFont
-        text: i18ndc(root.domain, "Channel label of the master fader for every display", "All").toLocaleUpperCase()
+        text: Tr.srI18ndc(root.domain, "Channel label of the master fader for every display", "All").toLocaleUpperCase()
     }
 
     readonly property real indent: style.snap(channelMetrics.width + style.gap2)
@@ -108,7 +109,7 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignBaseline
             visible: root.hasOverride && root.overrideUntil > 0
-            text: i18ndc(root.domain, "Placeholder is a time of day", "Until %1", Format.timeText(root.overrideUntil)).toLocaleUpperCase()
+            text: Tr.srI18ndc(root.domain, "Placeholder is a time of day", "Until %1", Format.timeText(root.overrideUntil)).toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -118,7 +119,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignVCenter
             visible: root.hasOverride
             style: root.style
-            text: i18ndc(root.domain, "Return to automatic solar tracking", "Auto")
+            text: Tr.srI18ndc(root.domain, "Return to automatic solar tracking", "Auto")
             onClicked: root.entry.clear()
         }
 
@@ -163,8 +164,8 @@ ColumnLayout {
         value: root.hasValue ? root.entry.percent : 0
 
         Accessible.name: root.entry.spokenName
-        Accessible.description: root.hasValue ? i18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
-                                              : i18ndc(root.domain, "No value is known yet", "—")
+        Accessible.description: root.hasValue ? Tr.srI18ndc(root.domain, "Brightness percentage", "%1%", root.entry.percent)
+                                              : Tr.srI18ndc(root.domain, "No value is known yet", "—")
     }
 
     // --- legend row ------------------------------------------------------------------
@@ -191,7 +192,7 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: targetValue.baseline
-                text: i18ndc(root.domain, "Strip legend: where the automatic curve is now", "Target").toLocaleUpperCase()
+                text: Tr.srI18ndc(root.domain, "Strip legend: where the automatic curve is now", "Target").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -212,7 +213,7 @@ ColumnLayout {
 
             Text {
                 anchors.baseline: appliedValue.baseline
-                text: i18ndc(root.domain, "Strip legend: what the daemon last wrote", "Applied").toLocaleUpperCase()
+                text: Tr.srI18ndc(root.domain, "Strip legend: what the daemon last wrote", "Applied").toLocaleUpperCase()
                 textFormat: Text.PlainText
                 font: root.style.legendFont
                 color: root.style.inkMuted
@@ -229,7 +230,7 @@ ColumnLayout {
         Text {
             Layout.alignment: Qt.AlignVCenter
             visible: root.entry.notice.length === 0 && !root.hasValue
-            text: i18ndc(root.domain, "Strip legend: the display has not reported a value", "No reading").toLocaleUpperCase()
+            text: Tr.srI18ndc(root.domain, "Strip legend: the display has not reported a value", "No reading").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -248,9 +249,9 @@ ColumnLayout {
             bare: !root.entry.limitsOpen
             filled: root.entry.limitsOpen
             tone: root.entry.limitsOpen ? root.style.ink : root.style.inkMuted
-            text: i18ndc(root.domain, "Strip control: automatic range, opens the limit faders", "Range %1–%2 %3",
+            text: Tr.srI18ndc(root.domain, "Strip control: automatic range, opens the limit faders", "Range %1–%2 %3",
                          root.entry.minPct, root.entry.maxPct, root.entry.limitsOpen ? "▴" : "▾")
-            Accessible.name: i18ndc(root.domain, "Range limits", "%1%–%2%", root.entry.minPct, root.entry.maxPct)
+            Accessible.name: Tr.srI18ndc(root.domain, "Range limits", "%1%–%2%", root.entry.minPct, root.entry.maxPct)
             onClicked: root.entry.toggleLimits()
         }
     }
@@ -267,7 +268,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: i18ndc(root.domain, "Day maximum boundary", "Day max").toLocaleUpperCase()
+            text: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day max").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -282,7 +283,7 @@ ColumnLayout {
             from: Math.max(0, Math.round(minFader.value))
             to: 100
             value: root.entry.maxPct >= 0 ? root.entry.maxPct : 100
-            Accessible.name: i18ndc(root.domain, "Day maximum boundary", "Day maximum")
+            Accessible.name: Tr.srI18ndc(root.domain, "Day maximum boundary", "Day maximum")
         }
         Text {
             Layout.alignment: Qt.AlignVCenter
@@ -296,7 +297,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignVCenter
-            text: i18ndc(root.domain, "Night minimum boundary", "Night min").toLocaleUpperCase()
+            text: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night min").toLocaleUpperCase()
             textFormat: Text.PlainText
             font: root.style.legendFont
             color: root.style.inkMuted
@@ -311,7 +312,7 @@ ColumnLayout {
             from: 0
             to: Math.min(100, Math.round(maxFader.value))
             value: root.entry.minPct >= 0 ? root.entry.minPct : 0
-            Accessible.name: i18ndc(root.domain, "Night minimum boundary", "Night minimum")
+            Accessible.name: Tr.srI18ndc(root.domain, "Night minimum boundary", "Night minimum")
         }
         Text {
             Layout.alignment: Qt.AlignVCenter

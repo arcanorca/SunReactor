@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../Translate.js" as Tr
 import QtQuick
 import org.kde.kirigami as Kirigami
 
@@ -81,8 +82,8 @@ Column {
     Rectangle {
         id: button
 
-        readonly property string label: copied.running ? i18nd(root.domain, "Copied")
-                                                       : i18nd(root.domain, "Copy command")
+        readonly property string label: copied.running ? Tr.srI18nd(root.domain, "Copied")
+                                                       : Tr.srI18nd(root.domain, "Copy command")
 
         visible: root.offersFix
         width: Math.min(root.width, caption.implicitWidth + 4 * Kirigami.Units.smallSpacing)

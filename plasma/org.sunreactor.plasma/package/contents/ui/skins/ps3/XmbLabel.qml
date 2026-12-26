@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Shapes
 import "../../components"
@@ -115,7 +116,7 @@ FocusScope {
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.arrowActivated()
         Accessible.role: Accessible.Button
-        Accessible.name: i18ndc("plasma_applet_org.sunreactor.plasma", "@action:button", "Open the menu of %1",
+        Accessible.name: Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "@action:button", "Open the menu of %1",
                                label.text)
         Accessible.onPressAction: root.arrowActivated()
     }

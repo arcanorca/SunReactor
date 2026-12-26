@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -48,7 +49,7 @@ Rectangle {
     border.color: style.outline
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: i18nd(root.settings.domain, "Forecast")
+    Accessible.name: Tr.srI18nd(root.settings.domain, "Forecast")
 
     RowLayout {
         id: row
@@ -108,7 +109,7 @@ Rectangle {
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
-                        text: i18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
+                        text: Tr.srI18ndc(root.settings.domain, "Temperature in degrees, compact", "%1°",
                                      Format.tempRounded(slot.modelData.temperatureC, root.client.isFahrenheit))
                         textFormat: Text.PlainText
                         font: root.style.dotValue

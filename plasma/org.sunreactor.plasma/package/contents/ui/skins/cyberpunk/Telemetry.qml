@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -52,10 +53,10 @@ ColumnLayout {
 
     /*! SYS.LUM, then one readout per display; "--" where nothing is known yet. */
     readonly property var channels: {
-        const out = [{ label: i18ndc(root.domain, "HUD readout label: system luminance, very short", "SYS.LUM"), value: client.globalPercent >= 0 ? String(client.globalPercent) : "--" }];
+        const out = [{ label: Tr.srI18ndc(root.domain, "HUD readout label: system luminance, very short", "SYS.LUM"), value: client.globalPercent >= 0 ? String(client.globalPercent) : "--" }];
         for (const monitor of client.monitors) {
             out.push({
-                label: i18ndc(root.domain, "HUD readout label: luminance of display %1, very short", "%1.LUM",
+                label: Tr.srI18ndc(root.domain, "HUD readout label: luminance of display %1, very short", "%1.LUM",
                              status.name(monitor.logicalId)),
                 value: monitor.appliedPercent >= 0 ? String(monitor.appliedPercent) : "--"
             });

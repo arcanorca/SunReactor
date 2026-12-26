@@ -17,6 +17,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -60,9 +61,9 @@ ColumnLayout {
     spacing: root.theme.spacing
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: current && targetNow >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", current.monitorId, Math.round(targetNow))
         : ""
 
@@ -91,7 +92,7 @@ ColumnLayout {
                 width: Math.min(implicitWidth, chips.width)
                 checkable: true
                 checked: root.selected === value
-                text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
+                text: isAll ? Tr.srI18ndc(root.domain, "Show the curves of every display", "All")
                             : (root.curves[index]?.monitorId ?? "")
                 font.family: root.theme.bodyFont
                 onClicked: root.selected = value
@@ -116,13 +117,13 @@ ColumnLayout {
             text: {
                 if (scrub.active && root.current) {
                     const pct = DayCurve.valueAt(root.current.samples, scrub.time, "pct");
-                    return i18ndc(root.domain, "Time of day, then the brightness the curve targets then",
+                    return Tr.srI18ndc(root.domain, "Time of day, then the brightness the curve targets then",
                                   "%1 · %2%", Format.timeText(scrub.time), Math.round(pct));
                 }
                 if (root.showAll || root.targetNow < 0) {
-                    return i18nd(root.domain, "Today");
+                    return Tr.srI18nd(root.domain, "Today");
                 }
-                return i18ndc(root.domain, "Brightness the curve targets now", "Now %1%", Math.round(root.targetNow));
+                return Tr.srI18ndc(root.domain, "Brightness the curve targets now", "Now %1%", Math.round(root.targetNow));
             }
         }
 
@@ -133,7 +134,7 @@ ColumnLayout {
             font.pixelSize: root.theme.fontSizeBody
             font.features: ({ "tnum": 1 })
             color: root.style.secondaryText
-            text: i18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
+            text: Tr.srI18ndc(root.domain, "Brightness the weather is taking away right now", "Weather −%1%",
                          Math.round(root.costNow))
         }
     }

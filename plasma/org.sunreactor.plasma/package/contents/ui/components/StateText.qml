@@ -4,6 +4,7 @@
  * not each carry (and translate) their own copy of the switch.
  */
 
+import "../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -16,15 +17,15 @@ QtObject {
     function label(mode) {
         switch (mode) {
         case SunReactorClient.Offline:
-            return i18ndc(root.domain, "Daemon state in the status line", "OFFLINE");
+            return Tr.srI18ndc(root.domain, "Daemon state in the status line", "OFFLINE");
         case SunReactorClient.Paused:
-            return i18ndc(root.domain, "Daemon state in the status line", "PAUSED");
+            return Tr.srI18ndc(root.domain, "Daemon state in the status line", "PAUSED");
         case SunReactorClient.Manual:
-            return i18ndc(root.domain, "Daemon state in the status line", "MANUAL");
+            return Tr.srI18ndc(root.domain, "Daemon state in the status line", "MANUAL");
         case SunReactorClient.IdleDimmed:
-            return i18ndc(root.domain, "Daemon state in the status line", "IDLE");
+            return Tr.srI18ndc(root.domain, "Daemon state in the status line", "IDLE");
         default:
-            return i18ndc(root.domain, "Daemon state in the status line", "LIVE");
+            return Tr.srI18ndc(root.domain, "Daemon state in the status line", "LIVE");
         }
     }
 }

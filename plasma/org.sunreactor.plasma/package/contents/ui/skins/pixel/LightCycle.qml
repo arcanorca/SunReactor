@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -80,9 +81,9 @@ Item {
     implicitHeight: surface.implicitHeight
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: current && targetNow >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now", "%1: %2% now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now", "%1: %2% now",
                  current.monitorId, Math.round(targetNow))
         : ""
 
@@ -101,7 +102,7 @@ Item {
             theme: root.theme
             style: pstyle
             width: surface.artWidth
-            title: i18ndc(root.domain, "Title of the day curve panel", "Today")
+            title: Tr.srI18ndc(root.domain, "Title of the day curve panel", "Today")
             contentHeight: column.height
 
             Column {
@@ -128,7 +129,7 @@ Item {
                             width: implicitWidth + (pstyle.mac ? 14 : 0)
                             choice: true
                             checked: root.selected === value
-                            text: isAll ? i18ndc(root.domain, "Show the curves of every display", "All")
+                            text: isAll ? Tr.srI18ndc(root.domain, "Show the curves of every display", "All")
                                         : DayCurve.shortName(root.curves[index]?.monitorId ?? "", root.curves)
                             accessibleName: isAll ? text : root.curves[index]?.monitorId ?? ""
                             onClicked: root.selected = value
@@ -166,8 +167,8 @@ Item {
                             style: pstyle
                             maximumArtWidth: facts.width
                             text: root.scrubbing ? PixelFormat.time(root.scrubTime)
-                                : (root.showAll ? i18ndc(root.domain, "Show the curves of every display", "All")
-                                                : i18ndc(root.domain, "The curve's brightness right now", "Now"))
+                                : (root.showAll ? Tr.srI18ndc(root.domain, "Show the curves of every display", "All")
+                                                : Tr.srI18ndc(root.domain, "The curve's brightness right now", "Now"))
                         }
                         PixelLabel {
                             theme: root.theme
@@ -179,11 +180,11 @@ Item {
                                     return "";
                                 }
                                 if (root.costNow >= 1) {
-                                    return i18ndc(root.domain, "Brightness the weather takes away", "Weather −%1%",
+                                    return Tr.srI18ndc(root.domain, "Brightness the weather takes away", "Weather −%1%",
                                                   Math.round(root.costNow));
                                 }
                                 return root.applied >= 0
-                                    ? i18ndc(root.domain, "Brightness the display has right now", "Set %1%", root.applied)
+                                    ? Tr.srI18ndc(root.domain, "Brightness the display has right now", "Set %1%", root.applied)
                                     : "";
                             }
                         }

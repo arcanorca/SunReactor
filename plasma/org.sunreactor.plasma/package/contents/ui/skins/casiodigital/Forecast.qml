@@ -7,6 +7,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -70,8 +71,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         style: root.style
-        title: i18nd(root.domain, "Forecast")
-        trailing: i18ndc(root.domain, "Forecast horizon in hours", "%1 H", root.points.length)
+        title: Tr.srI18nd(root.domain, "Forecast")
+        trailing: Tr.srI18ndc(root.domain, "Forecast horizon in hours", "%1 H", root.points.length)
 
         RowLayout {
             id: row

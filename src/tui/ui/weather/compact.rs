@@ -1,3 +1,4 @@
+use crate::tui::i18n::tr;
 use ratatui::{
     layout::{Alignment, Rect},
     style::Modifier,
@@ -32,7 +33,7 @@ pub(super) fn render_tiny(
     ])];
     if let Some(cloud) = view.cloud_cover_percent {
         lines.push(Line::from(vec![
-            Span::styled("Cloud cover ", styles.data_label),
+            Span::styled(tr("Cloud cover "), styles.data_label),
             Span::styled(format!("{cloud}%"), styles.text_primary),
         ]));
     }
@@ -54,7 +55,7 @@ pub(super) fn render_status_only(
     let width = area.width.min(64);
     let height = area.height.min(7);
     let panel_area = kit::centered(area, width, height);
-    let block = kit::panel("Weather", false, styles);
+    let block = kit::panel(tr("Weather"), false, styles);
     let lines = vec![
         Line::from(""),
         Line::from(freshness_spans(

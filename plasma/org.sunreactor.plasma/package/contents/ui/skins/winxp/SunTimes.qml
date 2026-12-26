@@ -6,6 +6,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -29,7 +30,7 @@ WinWindow {
     /*! The Weather window draws the status bar when it is listed. */
     readonly property bool hosted: theme.modules.indexOf("weather") >= 0
     readonly property bool available: !hosted && bar.available
-    title: i18ndc(settings.domain, "Window title of the sun times", "Sun")
+    title: Tr.srI18ndc(settings.domain, "Window title of the sun times", "Sun")
 
     SunStatus {
         id: bar

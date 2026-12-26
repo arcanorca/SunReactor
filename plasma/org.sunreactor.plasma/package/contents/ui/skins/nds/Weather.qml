@@ -8,6 +8,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import org.sunreactor.plasma
 
@@ -32,7 +33,7 @@ Item {
 
     readonly property string condition: {
         const text = weatherText.conditionLabel(client.weatherCondition);
-        return client.hasWeatherReading && text.length > 0 ? text : i18nd(domain, "No weather reading");
+        return client.hasWeatherReading && text.length > 0 ? text : Tr.srI18nd(domain, "No weather reading");
     }
 
     readonly property real gu: style.gu

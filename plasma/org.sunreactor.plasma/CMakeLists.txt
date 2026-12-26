@@ -8,6 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 find_package(ECM 6.0 REQUIRED NO_MODULE)
+find_package(KF6I18n REQUIRED)
 list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 
 include(KDEInstallDirs6)
@@ -69,6 +70,8 @@ else()
 endif()
 
 target_sources(sunreactorplugin PRIVATE
+    plugin/widgetlanguage.cpp
+    plugin/widgetlanguage.h
     plugin/sunreactorclient.cpp
     plugin/sunreactorclient.h
     plugin/sunreactorclient_private.h
@@ -97,6 +100,11 @@ set(fallback_icons arrow-down arrow-up configure view-refresh edit-undo window-c
     draw-watercolor dialog-warning object-locked)
 list(TRANSFORM fallback_icons PREPEND plugin/icons/)
 list(TRANSFORM fallback_icons APPEND .svg)
+qt_add_resources(sunreactorplugin languages
+    PREFIX /org/sunreactor/plasma
+    BASE package/contents/data
+    FILES package/contents/data/languages.tsv
+)
 qt_add_resources(sunreactorplugin fallback_icons
     PREFIX /org/sunreactor/plasma/icons
     BASE plugin/icons
@@ -109,6 +117,7 @@ target_include_directories(sunreactorplugin PUBLIC
 
 target_link_libraries(sunreactorplugin
     PRIVATE
+        KF6::I18n
         Qt6::Core
         Qt6::Gui
         Qt6::Qml
@@ -360,6 +369,18 @@ if (BUILD_TESTING)
             set_tests_properties(test_desktop_layout PROPERTIES
                 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_FORCE_STDERR_LOGGING=1;QML_IMPORT_PATH=${CMAKE_CURRENT_BINARY_DIR}/qml;XDG_RUNTIME_DIR=/nonexistent/sunreactor-test")
         endif()
+    endif()
+
+    if (Gettext_FOUND)
+        add_executable(test_widgetlanguage tests/test_widgetlanguage.cpp tests/i18nstub.h)
+        target_compile_definitions(test_widgetlanguage PRIVATE
+            QML_IMPORT_DIR="${CMAKE_CURRENT_BINARY_DIR}/qml"
+            PLASMA_UI_DIR="${CMAKE_CURRENT_SOURCE_DIR}/package/contents/ui"
+            LOCALE_DIR="${SUNREACTOR_LOCALE_DIR}"
+        )
+        target_link_libraries(test_widgetlanguage PRIVATE Qt6::Qml Qt6::Test KF6::I18n)
+        add_dependencies(test_widgetlanguage sunreactorpluginplugin)
+        add_test(NAME test_widgetlanguage COMMAND test_widgetlanguage)
     endif()
 
     add_executable(test_cyberpunk_layout

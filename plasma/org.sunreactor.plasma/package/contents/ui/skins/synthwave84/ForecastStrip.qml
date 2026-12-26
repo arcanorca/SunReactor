@@ -12,6 +12,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -124,7 +125,7 @@ ColumnLayout {
                 Text {
                     x: Math.round(column.width / 2 - width / 2)
                     y: Math.round(strip.yOf(column.modelData.temperatureC) - height - root.style.gap * 0.5)
-                    text: i18ndc(root.domain, "Temperature in degrees, compact", "%1°",
+                    text: Tr.srI18ndc(root.domain, "Temperature in degrees, compact", "%1°",
                                  Format.tempRounded(column.modelData.temperatureC, root.client.isFahrenheit))
                     textFormat: Text.PlainText
                     font: root.style.dataFont

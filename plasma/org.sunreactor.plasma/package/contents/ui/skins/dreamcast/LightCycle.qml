@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import org.sunreactor.plasma
@@ -44,9 +45,9 @@ ColumnLayout {
     spacing: 0
 
     Accessible.role: Accessible.Chart
-    Accessible.name: i18nd(domain, "Today's brightness curve")
+    Accessible.name: Tr.srI18nd(domain, "Today's brightness curve")
     Accessible.description: day.current && day.readTarget >= 0
-        ? i18ndc(domain, "Display name, then the brightness the curve targets now",
+        ? Tr.srI18ndc(domain, "Display name, then the brightness the curve targets now",
                  "%1: %2% now", day.current.monitorId, Math.round(day.readTarget))
         : ""
 
@@ -182,8 +183,8 @@ ColumnLayout {
                 maximumArtWidth: lcd.artWidth - 60
                 text: day.scrubbing ? Format.timeText(day.readTime).replace(/[\u2009\u202f]/g, " ")
                     : day.appliedNow >= 0 && day.appliedNow !== Math.round(day.readTarget)
-                    ? i18ndc(root.domain, "What the daemon last wrote, in percent", "Applied %1", day.appliedNow)
-                    : i18ndc(root.domain, "Brightness the curve targets at the current time", "Target now")
+                    ? Tr.srI18ndc(root.domain, "What the daemon last wrote, in percent", "Applied %1", day.appliedNow)
+                    : Tr.srI18ndc(root.domain, "Brightness the curve targets at the current time", "Target now")
             }
 
             // The present: an arrow over its column.

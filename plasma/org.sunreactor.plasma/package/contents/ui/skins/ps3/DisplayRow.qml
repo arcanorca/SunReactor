@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import "../../Translate.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 
@@ -28,7 +29,7 @@ Item {
     readonly property bool emphasised: hover.hovered || slider.visualFocus || minSlider.visualFocus
         || maxSlider.visualFocus || range.activeFocus || auto.activeFocus
     readonly property string valueText: hasValue
-        ? i18ndc("plasma_applet_org.sunreactor.plasma", "Brightness percentage", "%1%", row.entry.percent)
+        ? Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Brightness percentage", "%1%", row.entry.percent)
         : "—"
 
     /*! The user asked for a brightness (throttled while dragging, once on release). */
@@ -222,7 +223,7 @@ Item {
                 id: auto
 
                 visible: row.hasOverride
-                label: i18ndc("plasma_applet_org.sunreactor.plasma",
+                label: Tr.srI18ndc("plasma_applet_org.sunreactor.plasma",
                               "Return to automatic solar tracking", "Auto")
                 onTriggered: row.entry.clear()
             }
@@ -238,7 +239,7 @@ Item {
                 id: minSlider
 
                 Layout.fillWidth: true
-                accessibleName: i18ndc("plasma_applet_org.sunreactor.plasma", "Night minimum boundary", "Night minimum")
+                accessibleName: Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Night minimum boundary", "Night minimum")
                 style: row.style
                 enabled: row.entry.controllable && row.entry.hasLimits
                 from: 0
@@ -250,7 +251,7 @@ Item {
                 id: maxSlider
 
                 Layout.fillWidth: true
-                accessibleName: i18ndc("plasma_applet_org.sunreactor.plasma", "Day maximum boundary", "Day maximum")
+                accessibleName: Tr.srI18ndc("plasma_applet_org.sunreactor.plasma", "Day maximum boundary", "Day maximum")
                 style: row.style
                 enabled: row.entry.controllable && row.entry.hasLimits
                 from: Math.max(0, Math.round(minSlider.value))

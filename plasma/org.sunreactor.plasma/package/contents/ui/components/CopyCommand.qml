@@ -4,6 +4,7 @@
  * clipboard API. The button shows a checkmark for a moment afterwards.
  */
 
+import "../Translate.js" as Tr
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -71,10 +72,10 @@ RowLayout {
         icon.name: root.copied ? "checkmark" : "edit-copy"
         icon.color: root.fgColor
         display: QQC2.AbstractButton.IconOnly
-        text: i18nd(root.domain, "Copy command")
+        text: Tr.srI18nd(root.domain, "Copy command")
         Accessible.name: text
         PlasmaComponents3.ToolTip.visible: hovered || pressed
-        PlasmaComponents3.ToolTip.text: Format.literal(root.copied ? i18nd(root.domain, "Copied") : text)
+        PlasmaComponents3.ToolTip.text: Format.literal(root.copied ? Tr.srI18nd(root.domain, "Copied") : text)
         onClicked: root.copy()
     }
 
