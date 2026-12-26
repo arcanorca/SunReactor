@@ -1,7 +1,7 @@
 pkgbase = sunreactor
 	pkgdesc = Adaptive screen brightness daemon that follows the sun (DDC/CI and backlight), with CLI/TUI
 	pkgver = 0.15.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/arcanorca/SunReactor
 	arch = x86_64
 	arch = aarch64
@@ -16,7 +16,7 @@ pkgbase = sunreactor
 	makedepends = libplasma
 	options = !lto
 	source = sunreactor-0.15.0.tar.gz::https://github.com/arcanorca/SunReactor/archive/refs/tags/v0.15.0.tar.gz
-	sha256sums = 69f1b42537e7938c09a70517a5b0a068cf438ea78832d66f842ccacbb9d05918
+	sha256sums = 26c601174c06126db5cc22d4cdc100cd8295f34f7f8269fff1de9dea06566d08
 
 pkgname = sunreactor
 	install = sunreactor.install

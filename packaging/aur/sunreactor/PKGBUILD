@@ -8,7 +8,7 @@
 pkgbase=sunreactor
 pkgname=(sunreactor plasma6-applets-sunreactor)
 pkgver=0.15.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Adaptive screen brightness daemon that follows the sun (DDC/CI and backlight), with CLI/TUI'
 arch=(x86_64 aarch64)
 url='https://github.com/arcanorca/SunReactor'
@@ -18,7 +18,7 @@ makedepends=(cargo cmake extra-cmake-modules gettext qt6-base qt6-declarative ki
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # SKIP is a placeholder only: at release time run `updpkgsums` in this
 # directory to fill in the real checksum (see ../README.md) before publishing.
-sha256sums=('69f1b42537e7938c09a70517a5b0a068cf438ea78832d66f842ccacbb9d05918')
+sha256sums=('26c601174c06126db5cc22d4cdc100cd8295f34f7f8269fff1de9dea06566d08')
 
 _srcdir() { echo "$srcdir/SunReactor-$pkgver"; }
 
