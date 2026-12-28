@@ -33,8 +33,9 @@ Containers have no monitors, no logind seat and usually no user systemd. A conta
 | :--- | :--- | :--- |
 | September 2026 | CachyOS, KDE Plasma 6 Wayland, two external monitors, ddcutil 2.2.7 | DDC/CI brightness, DRM hotplug recovery, systemd user service, TUI |
 | December 23, 2026 | Same machine, ddcutil 3.0.2 | `sunreactorctl discover` only (read-only): both monitors found |
+| December 2026 | Arch with KDE Plasma, a laptop panel, GNOME | Used by the maintainer; versions and individual checks were not recorded |
 
-No other distribution has been tested with a real display. ddcutil 3.0.2 has not been tested for brightness writes.
+Distributions not listed here have not been tested with a real display. ddcutil 3.0.2 has not been tested for brightness writes.
 
 ### Prebuilt Plasma widget (containers, December 23, 2026, x86_64)
 

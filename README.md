@@ -55,9 +55,9 @@ interface, and your own are plain TOML files. [All themes](docs/THEMES.md)
   this.
 - The prebuilt widget needs x86_64 or aarch64, glibc and Qt 6.8 or newer; otherwise it is
   [built from source](docs/PLASMA.md).
-- **Tested on** one machine: CachyOS, KDE Plasma, two DDC monitors. Installation is checked
-  [in containers](docs/DISTRIBUTION_COMPATIBILITY.md#2-evidence) on other distributions. Laptop panels, GNOME and
-  Hyprland have not been tested on real hardware.
+- **Used daily on** CachyOS and Arch with KDE Plasma. External DDC monitors, a laptop panel and GNOME have been tried on
+  real hardware. On other distributions only the installation is checked,
+  [in containers](docs/DISTRIBUTION_COMPATIBILITY.md#2-evidence).
 - The widget and TUI cover all 67 language options in Plasma 6.8.4, plus Croatian, for a total of 68 including
   regional variants. Both follow the system by default.
   Change **Language** in either the widget settings or the TUI’s **Settings** tab (5). The translations are
